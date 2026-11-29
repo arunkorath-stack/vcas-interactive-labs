@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computational Logic Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.fin{width:100%;min-height:46px;font:700 18px "Red Hat Mono",monospace;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.fin.bad{border-color:var(--bad)}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ops button{font:700 15px "Red Hat Mono",monospace;min-width:44px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.tt{border-collapse:collapse;width:100%;font:600 14px "Red Hat Mono",monospace;text-align:center}
+.tt th,.tt td{border-bottom:1px solid var(--line);padding:5px 8px}
+.tt th.res,.tt td.res{background:color-mix(in srgb,var(--c2) 10%,transparent);font-weight:800}
+.tt td.T{color:var(--good)}.tt td.F{color:var(--bad)}
+.tt tr.cx td{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.tbl-wrap{max-height:330px;overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:800;font-size:14px}
+.badge.taut{background:color-mix(in srgb,var(--good) 18%,var(--panel));color:var(--good)}.badge.contra{background:color-mix(in srgb,var(--bad) 16%,var(--panel));color:var(--bad)}.badge.cont{background:color-mix(in srgb,var(--c2) 16%,var(--panel));color:var(--c2)}
+.plot{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.plot svg{display:block;width:100%;height:auto}
+.plot text{font:800 13px "Red Hat Text",sans-serif;fill:var(--ink)}
+.mx{border-collapse:collapse;font:700 15px "Red Hat Mono",monospace}
+.mx th{padding:6px 10px;color:var(--muted)}
+.mx td button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:800 16px "Red Hat Mono",monospace;color:var(--muted)}
+.mx td button.on{background:var(--ink);color:var(--panel)}
+.props{display:grid;gap:6px}
+.props div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.stud{display:grid;gap:8px}
+.stud .st{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.stud .st.right{border-color:var(--good)}.stud .st.wrong{border-color:var(--bad)}
+.edge{cursor:pointer}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 2</div>
+   <div class="kick">Computational Logic</div>
+   <h1>Type any statement. Get its truth table.</h1>
+   <p class="lead" style="margin-top:14px">Write a formula with p, q, r and the connectives. The lab builds the full truth table and tells you whether it is a <b style="color:#fff">tautology</b>, a <b style="color:#fff">contradiction</b> or a <b style="color:#fff">contingency</b>.</p>
+   <div class="codes-row"><span>AIN2CJ101 · B.Sc AI S2</span></div>
+   <div class="modlist"><a href="#m1">I · Logic</a><a href="#m2">II · Sets &amp; relations</a><a href="#m3">III · Graphs</a><a href="#m4">IV · Trees</a><a href="#m5">V · SciLab</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <input class="fin" id="f" value="(p → q) ↔ (¬q → ¬p)" aria-label="Formula" spellcheck="false" autocomplete="off">
+   <div class="ops" id="ops"></div>
+   <div class="row" style="margin:10px 0;justify-content:space-between"><span id="fKind"></span><span class="hint" id="fErr"></span></div>
+   <div class="tbl-wrap" id="tt"></div>
+   <div class="ops" id="presets" style="margin-top:10px"></div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Logic">
+ <div class="wrap">
+  <div class="kick">Module I · Mathematical logic</div>
+  <h2>Is the argument valid?</h2>
+  <p class="lead">An argument is <b>valid</b> if the conclusion is true in <b>every</b> row where all premises are true. One row with true premises and a false conclusion (a <b>counterexample</b>) makes it invalid.</p>
+  <div class="row" style="margin:14px 0"><div class="seg" id="args"></div></div>
+  <div class="grid2"><div class="tbl-wrap" id="argT"></div><div class="explain" id="argX"></div></div>
+  <h3 style="margin:44px 0 6px">Laws of logic: test an equivalence</h3>
+  <p class="hint">Two formulas are logically equivalent (≡) when their truth tables match in every row.</p>
+  <div class="grid2">
+   <div class="card"><input class="fin" id="e1" value="¬(p ∧ q)" aria-label="Left formula"><div class="hint" style="text-align:center;margin:6px 0;font-size:20px">≡ ?</div><input class="fin" id="e2" value="¬p ∨ ¬q" aria-label="Right formula"><div class="ops" id="laws" style="margin-top:10px"></div></div>
+   <div class="explain" id="eqX"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Quantifiers on a real class</h3>
+  <p class="hint">Domain: the five students below. P(x) = "x attended 75%", Q(x) = "x passed". Decide whether each statement is true.</p>
+  <div class="grid2">
+   <div class="card scroll"><table class="t" id="studs"></table></div>
+   <div class="stud" id="quant"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Sets">
+ <div class="wrap">
+  <div class="kick">Module II · Sets, relations and functions</div>
+  <h2>Set operations on a Venn diagram</h2>
+  <p class="lead">U = students in the AI class. A = those in the coding club, B = those in the robotics club.</p>
+  <div class="row" style="margin:14px 0"><div class="seg" id="setOp"></div></div>
+  <div class="grid2"><div class="plot" id="venn"></div><div class="explain" id="setX"></div></div>
+  <h3 style="margin:44px 0 6px">Relation properties: click the matrix</h3>
+  <p class="hint">R is a relation on {1, 2, 3, 4}. A 1 in row a, column b means a R b. Toggle cells and see which properties hold.</p>
+  <div class="grid2">
+   <div class="card"><div class="scroll"><table class="mx" id="mx"></table></div><div class="ops" id="relP" style="margin-top:12px"></div></div>
+   <div><div class="props" id="props"></div><div class="explain" id="relX" style="margin-top:12px"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Graphs">
+ <div class="wrap">
+  <div class="kick">Module III · Graph theory</div>
+  <h2>Euler, Hamilton, planarity and colouring</h2>
+  <p class="lead">Pick a graph. The lab counts degrees, checks for Euler paths and circuits, searches for a Hamiltonian cycle and finds the fewest colours needed so that no two neighbours share a colour.</p>
+  <div class="row" style="margin:14px 0"><div class="seg" id="gSel"></div></div>
+  <div class="grid2"><div class="plot" id="graph"></div><div class="explain" id="gX"></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="showH">Highlight Hamiltonian cycle</button><button class="btn" id="showC">Show colouring</button><button class="btn" id="showP">Plain</button></div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Trees">
+ <div class="wrap">
+  <div class="kick">Module IV · Trees and spanning trees</div>
+  <h2>Connect six towns with the least cable: Prim vs Kruskal</h2>
+  <p class="lead">Weights are distances in km between towns near the college. A minimum spanning tree connects all n towns with n − 1 edges and the smallest total length.</p>
+  <div class="row" style="margin:14px 0"><div class="seg" id="mstAlg"></div></div>
+  <div class="grid2">
+   <div><div class="plot" id="mst"></div><div class="row" style="margin-top:10px"><button class="btn" id="tB">← Back</button><button class="btn primary" id="tP">▶ Play</button><button class="btn" id="tN">Next →</button><span class="hint" id="tS"></span></div></div>
+   <div class="explain" id="mstX"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Find a cut-set</h3>
+  <p class="hint">Click edges to cut them. A <b>cut-set</b> is a set of edges whose removal disconnects the graph, where no smaller part of it would do.</p>
+  <div class="grid2"><div class="plot" id="cut"></div><div class="explain" id="cutX"></div></div>
+ </div>
+</section>
+
+<section class="band" id="m5" data-nav="V · SciLab">
+ <div class="wrap">
+  <div class="kick">Module V · Lab with SciLab</div>
+  <h2>The same ideas in SciLab</h2>
+  <p class="lead">Run these in the SciLab console. Compare the output with what this lab computed above.</p>
+  <div class="grid2" id="sci"></div>
+ </div>
+</section>
+
+<section class="band alt" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for AIN2CJ101. All results are computed live in your browser.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,quiz,flash}=Lab;
+Lab.init('logic');
+
+/* ---------- formula engine ---------- */
+function parse(src){const s=src.replace(/<->|<=>|↔/g,'≡').replace(/->|=>|→/g,'⇒').replace(/[~!¬]/g,'¬').replace(/&|\^|∧/g,'∧').replace(/\||∨/g,'∨').replace(/\s+/g,'');let i=0;
+ const iff=()=>{let a=imp();while(s[i]==='≡'){i++;const b=imp(),x=a;a={op:'↔',a:x,b}}return a};
+ const imp=()=>{const a=or();if(s[i]==='⇒'){i++;return {op:'→',a,b:imp()}}return a};
+ const or=()=>{let a=and();while(s[i]==='∨'){i++;a={op:'∨',a,b:and()}}return a};
+ const and=()=>{let a=not();while(s[i]==='∧'){i++;a={op:'∧',a,b:not()}}return a};
+ const not=()=>{if(s[i]==='¬'){i++;return {op:'¬',a:not()}}if(s[i]==='('){i++;const e=iff();if(s[i]!==')')throw 'missing )';i++;return e}if(s[i]==='T'||s[i]==='F'){return {c:s[i++]==='T'}}if(/[a-z]/.test(s[i]||'')){return {v:s[i++]}}throw s[i]?`unexpected "${s[i]}"`:'formula ends too early'};
+ if(!s)throw 'empty formula';const e=iff();if(i<s.length)throw `unexpected "${s[i]}"`;return e}
+const ev=(e,env)=>'c' in e?e.c:e.v?env[e.v]:e.op==='¬'?!ev(e.a,env):e.op==='∧'?ev(e.a,env)&&ev(e.b,env):e.op==='∨'?ev(e.a,env)||ev(e.b,env):e.op==='→'?!ev(e.a,env)||ev(e.b,env):ev(e.a,env)===ev(e.b,env);
+const vars=(...es)=>{const v=new Set(),w=e=>{if(e.v)v.add(e.v);if(e.a)w(e.a);if(e.b)w(e.b)};es.forEach(w);return [...v].sort()};
+const rows=vs=>Array.from({length:2**vs.length},(_,r)=>Object.fromEntries(vs.map((v,k)=>[v,!((r>>(vs.length-1-k))&1)])));
+const TF=b=>b?'T':'F';
+
+/* ---------- hero ---------- */
+const OPS=[['¬','not'],['∧','and'],['∨','or'],['→','implies'],['↔','if and only if'],['(','('],[')',')'],['p','p'],['q','q'],['r','r']];
+$('#ops').innerHTML=OPS.map(o=>`<button title="${o[1]}" data-o="${o[0]}">${o[0]}</button>`).join('')+'<button data-o="⌫" title="delete">⌫</button>';
+$$('#ops button').forEach(b=>b.onclick=()=>{const f=$('#f');if(b.dataset.o==='⌫')f.value=f.value.slice(0,-1);else f.value+=(/[∧∨→↔]/.test(b.dataset.o)?' '+b.dataset.o+' ':b.dataset.o);hero();f.focus()});
+const PRE=['p ∨ ¬p','p ∧ ¬p','(p → q) ∧ p → q','p → q','(p → q) ∧ (q → r) → (p → r)','¬(p ∨ q) ↔ (¬p ∧ ¬q)'];
+$('#presets').innerHTML=PRE.map(p=>`<button style="font-size:13px;padding:0 10px">${p}</button>`).join('');$$('#presets button').forEach(b=>b.onclick=()=>{$('#f').value=b.textContent;hero()});
+function hero(){let e;try{e=parse($('#f').value)}catch(err){$('#f').classList.add('bad');$('#fErr').textContent='Syntax: '+err;return}$('#f').classList.remove('bad');$('#fErr').textContent='Type ~ & | -> <-> on a keyboard if you like';
+ const vs=vars(e),R=rows(vs),out=R.map(r=>ev(e,r)),nT=out.filter(Boolean).length;
+ $('#tt').innerHTML=`<table class="tt"><thead><tr>${vs.map(v=>`<th>${v}</th>`).join('')}<th class="res">${esc($('#f').value)}</th></tr></thead><tbody>${R.map((r,k)=>`<tr>${vs.map(v=>`<td class="${TF(r[v])}">${TF(r[v])}</td>`).join('')}<td class="res ${TF(out[k])}">${TF(out[k])}</td></tr>`).join('')}</tbody></table>`;
+ $('#fKind').innerHTML=nT===out.length?'<span class="badge taut">Tautology: always true</span>':nT===0?'<span class="badge contra">Contradiction: always false</span>':`<span class="badge cont">Contingency: true in ${nT} of ${out.length} rows</span>`;Lab.done('m1')}
+$('#f').oninput=hero;hero();
+
+/* ---------- M1 arguments ---------- */
+const ARG={'Modus ponens':[['p → q','p'],'q','If it rains (p), the match is cancelled (q). It rains. So the match is cancelled.'],'Modus tollens':[['p → q','¬q'],'¬p','If it rains, the ground is wet. The ground is not wet. So it did not rain.'],'Hypothetical syllogism':[['p → q','q → r'],'p → r','If I study, I pass; if I pass, I graduate. So if I study, I graduate.'],'Disjunctive syllogism':[['p ∨ q','¬p'],'q','The bug is in the loop or in the input. It is not in the loop. So it is in the input.'],'Affirming the consequent':[['p → q','q'],'p','If it rains, the ground is wet. The ground is wet. So it rained? (A sprinkler could have done it.)'],'Denying the antecedent':[['p → q','¬p'],'¬q','If you are a topper, you get a medal. You are not a topper. So no medal? (Sports medals exist.)']};
+const ak=Object.keys(ARG);seg('#args',ak,i=>{const [P,C,story]=ARG[ak[i]],pe=P.map(parse),ce=parse(C),vs=vars(...pe,ce),R=rows(vs);let cx=-1;
+ $('#argT').innerHTML=`<table class="tt"><thead><tr>${vs.map(v=>`<th>${v}</th>`).join('')}${P.map(p=>`<th>${p}</th>`).join('')}<th class="res">∴ ${C}</th></tr></thead><tbody>${R.map((r,k)=>{const pv=pe.map(e=>ev(e,r)),cv=ev(ce,r),bad=pv.every(Boolean)&&!cv;if(bad&&cx<0)cx=k;const crit=pv.every(Boolean);return `<tr class="${bad?'cx':''}" style="${crit?'':'opacity:.55'}">${vs.map(v=>`<td class="${TF(r[v])}">${TF(r[v])}</td>`).join('')}${pv.map(b=>`<td class="${TF(b)}">${TF(b)}</td>`).join('')}<td class="res ${TF(cv)}">${TF(cv)}</td></tr>`}).join('')}</tbody></table>`;
+ const valid=cx<0;$('#argX').innerHTML=`<div class="k">${ak[i]}</div><p>${P.join(', ')} ⊢ ${C}</p><p class="hint">${story}</p><p style="margin-top:10px">${valid?'<span class="badge taut">VALID</span> In every row where all premises are true (bright rows), the conclusion is also true.':`<span class="badge contra">INVALID (a fallacy)</span> The red row is a counterexample: ${vs.map(v=>v+' = '+TF(R[cx][v])).join(', ')} makes every premise true but the conclusion false.`}</p>`;Lab.done('m1')});$('#args button').click();
+/* equivalence */
+const LAWS=[['De Morgan','¬(p ∧ q)','¬p ∨ ¬q'],['Contrapositive','p → q','¬q → ¬p'],['Converse?','p → q','q → p'],['Implication','p → q','¬p ∨ q'],['Distributive','p ∧ (q ∨ r)','(p ∧ q) ∨ (p ∧ r)'],['Absorption','p ∨ (p ∧ q)','p'],['Double negation','¬¬p','p']];
+$('#laws').innerHTML=LAWS.map((l,i)=>`<button data-i="${i}" style="font:700 13px 'Red Hat Text',sans-serif;padding:0 10px">${l[0]}</button>`).join('');$$('#laws button').forEach(b=>b.onclick=()=>{const l=LAWS[+b.dataset.i];$('#e1').value=l[1];$('#e2').value=l[2];eq()});
+function eq(){let a,b;try{a=parse($('#e1').value);$('#e1').classList.remove('bad')}catch(e){$('#e1').classList.add('bad');return}try{b=parse($('#e2').value);$('#e2').classList.remove('bad')}catch(e){$('#e2').classList.add('bad');return}
+ const vs=vars(a,b),R=rows(vs),diff=R.filter(r=>ev(a,r)!==ev(b,r));$('#eqX').innerHTML=diff.length?`<span class="badge contra">NOT equivalent</span><p style="margin-top:10px">They differ in ${diff.length} of ${R.length} rows, for example when ${vs.map(v=>v+' = '+TF(diff[0][v])).join(', ')}: left is ${TF(ev(a,diff[0]))}, right is ${TF(ev(b,diff[0]))}.</p><p class="hint">A conditional is <b>not</b> equivalent to its converse. It <b>is</b> equivalent to its contrapositive.</p>`:`<span class="badge taut">Equivalent</span><p style="margin-top:10px">All ${R.length} rows match, so (${esc($('#e1').value)}) ↔ (${esc($('#e2').value)}) is a tautology.</p>`;Lab.done('m1')}
+$('#e1').oninput=eq;$('#e2').oninput=eq;eq();
+/* quantifiers */
+const ST=[['Anu',1,1],['Biju',1,1],['Cini',0,0],['Dev',1,0],['Esha',0,1]];
+$('#studs').innerHTML=`<thead><tr><th>x</th><th>P(x) attended</th><th>Q(x) passed</th></tr></thead><tbody>${ST.map(s=>`<tr><td><b>${s[0]}</b></td><td class="${s[1]?'ok':'no'}">${s[1]?'T':'F'}</td><td class="${s[2]?'ok':'no'}">${s[2]?'T':'F'}</td></tr>`).join('')}</tbody>`;
+const QS=[['∀x P(x)','Every student attended 75%.',ST.every(s=>s[1]),'Cini and Esha did not.'],['∃x Q(x)','Some student passed.',ST.some(s=>s[2]),'Anu passed, which is enough.'],['∀x (P(x) → Q(x))','Everyone who attended passed.',ST.every(s=>!s[1]||s[2]),'Dev attended but failed: one counterexample breaks ∀.'],['∃x (¬P(x) ∧ Q(x))','Someone passed without attending.',ST.some(s=>!s[1]&&s[2]),'Esha.'],['¬∀x Q(x) ≡ ∃x ¬Q(x)','"Not everyone passed" = "someone failed".',true,'Negating ∀ gives ∃ with the inside negated. This is always true as a law, and here Cini and Dev failed.']];let qa={};
+function quant(){$('#quant').innerHTML=QS.map((q,i)=>`<div class="st ${i in qa?(qa[i]===q[2]?'right':'wrong'):''}"><span><b class="mono">${q[0]}</b><br><span class="hint">${q[1]}</span>${i in qa?`<br><span class="${qa[i]===q[2]?'ok':'no'}">${qa[i]===q[2]?'Correct':'No'}: it is ${q[2]?'TRUE':'FALSE'}. ${q[3]}</span>`:''}</span><span class="row" style="gap:4px"><button class="btn sm" data-i="${i}" data-v="1" ${i in qa?'disabled':''}>True</button><button class="btn sm" data-i="${i}" data-v="0" ${i in qa?'disabled':''}>False</button></span></div>`).join('');$$('#quant button').forEach(b=>b.onclick=()=>{qa[+b.dataset.i]=b.dataset.v==='1';quant();Lab.done('m1')})}quant();
+
+/* ---------- M2 Venn ---------- */
+const U=['Anu','Biju','Cini','Dev','Esha','Fazil','Gopi','Hiba'],A=['Anu','Biju','Cini','Dev'],B=['Cini','Dev','Esha','Fazil'];
+const SOPS={'A ∪ B':[x=>A.includes(x)||B.includes(x),'Union: in A or B (or both).','ab'],'A ∩ B':[x=>A.includes(x)&&B.includes(x),'Intersection: in both A and B.','i'],'A − B':[x=>A.includes(x)&&!B.includes(x),'Difference: in A but not in B.','a'],'B − A':[x=>B.includes(x)&&!A.includes(x),'Difference: in B but not in A.','b'],'A △ B':[x=>A.includes(x)!==B.includes(x),'Symmetric difference: in exactly one of them = (A − B) ∪ (B − A).','ab-'],'Aᶜ':[x=>!A.includes(x),'Complement: everything in U that is not in A.','c'],'(A ∪ B)ᶜ':[x=>!A.includes(x)&&!B.includes(x),'Not in either club. By De Morgan this equals Aᶜ ∩ Bᶜ.','n']};
+const POS={Anu:[120,110],Biju:[110,165],Cini:[210,115],Dev:[210,170],Esha:[305,110],Fazil:[310,165],Gopi:[60,245],Hiba:[370,245]};
+const sk=Object.keys(SOPS);seg('#setOp',sk,i=>{const [f,d]=SOPS[sk[i]],inS=U.filter(f);const isIn=x=>inS.includes(x);
+ const shade=(cond)=>cond?'color-mix(in srgb,var(--accent) 30%,transparent)':'transparent';const onlyA=isIn('Anu')||isIn('Biju'),both=isIn('Cini'),onlyB=isIn('Esha'),out=isIn('Gopi');
+ $('#venn').innerHTML=`<svg viewBox="0 0 420 280" role="img" aria-label="Venn diagram of ${sk[i]}"><defs><clipPath id="cA"><circle cx="160" cy="140" r="95"/></clipPath><clipPath id="cB"><circle cx="260" cy="140" r="95"/></clipPath><mask id="notA"><rect width="420" height="280" fill="#fff"/><circle cx="160" cy="140" r="95" fill="#000"/></mask><mask id="notB"><rect width="420" height="280" fill="#fff"/><circle cx="260" cy="140" r="95" fill="#000"/></mask></defs>
+ <rect x="6" y="6" width="408" height="268" rx="14" fill="${shade(out)}" stroke="var(--line)" stroke-width="2"/><circle cx="160" cy="140" r="95" fill="var(--panel)"/><circle cx="260" cy="140" r="95" fill="var(--panel)"/>
+ <circle cx="160" cy="140" r="95" fill="${shade(onlyA)}" mask="url(#notB)"/><circle cx="260" cy="140" r="95" fill="${shade(onlyB)}" mask="url(#notA)"/><circle cx="160" cy="140" r="95" fill="${shade(both)}" clip-path="url(#cB)"/>
+ <circle cx="160" cy="140" r="95" fill="none" stroke="var(--c2)" stroke-width="3"/><circle cx="260" cy="140" r="95" fill="none" stroke="var(--c3)" stroke-width="3"/><text x="80" y="40" style="fill:var(--c2)">A coding</text><text x="290" y="40" style="fill:var(--c3)">B robotics</text><text x="20" y="28">U</text>
+ ${U.map(x=>`<text x="${POS[x][0]}" y="${POS[x][1]}" text-anchor="middle" style="${isIn(x)?'':'fill:var(--muted);font-weight:500'}">${x}</text>`).join('')}</svg>`;
+ $('#setX').innerHTML=`<div class="k">${sk[i]}</div><p>${d}</p><p class="mono" style="font-size:15px;margin-top:8px">{ ${inS.join(', ')} }</p><div class="stat" style="margin-top:8px"><div><b>${inS.length}</b>elements</div></div><p class="hint" style="margin-top:8px">|A ∪ B| = |A| + |B| − |A ∩ B| = 4 + 4 − 2 = 6 (inclusion–exclusion).</p>`;Lab.done('m2')});$('#setOp button').click();
+/* relation matrix */
+let M=[[1,1,0,0],[1,1,0,0],[0,0,1,0],[0,0,0,1]];const N4=[1,2,3,4];
+const REL={'Equality':[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]],'≤':[[1,1,1,1],[0,1,1,1],[0,0,1,1],[0,0,0,1]],'<':[[0,1,1,1],[0,0,1,1],[0,0,0,1],[0,0,0,0]],'Same parity':[[1,0,1,0],[0,1,0,1],[1,0,1,0],[0,1,0,1]],'Divides':[[1,1,1,1],[0,1,0,1],[0,0,1,0],[0,0,0,1]],'Empty':[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]};
+$('#relP').innerHTML=Object.keys(REL).map(k=>`<button style="font:700 13px 'Red Hat Text',sans-serif;padding:0 10px">${k}</button>`).join('');$$('#relP button').forEach(b=>b.onclick=()=>{M=REL[b.textContent].map(r=>[...r]);rel()});
+function rel(){$('#mx').innerHTML=`<tr><th>R</th>${N4.map(n=>`<th>${n}</th>`).join('')}</tr>${M.map((r,i)=>`<tr><th>${i+1}</th>${r.map((v,j)=>`<td><button class="${v?'on':''}" data-i="${i}" data-j="${j}" aria-label="${i+1} R ${j+1}: ${v}">${v}</button></td>`).join('')}</tr>`).join('')}`;$$('#mx button').forEach(b=>b.onclick=()=>{M[+b.dataset.i][+b.dataset.j]^=1;rel();Lab.done('m2')});
+ const n=4,refl=M.every((r,i)=>r[i]),why={};let sym=true,anti=true,tr=true;for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(M[i][j]&&!M[j][i]){sym=false;why.sym=why.sym||`(${i+1},${j+1}) is in R but (${j+1},${i+1}) is not`}if(i!==j&&M[i][j]&&M[j][i]){anti=false;why.anti=why.anti||`both (${i+1},${j+1}) and (${j+1},${i+1})`}for(let k=0;k<n;k++)if(M[i][j]&&M[j][k]&&!M[i][k]){tr=false;why.tr=why.tr||`(${i+1},${j+1}) and (${j+1},${k+1}) but not (${i+1},${k+1})`}}
+ if(!refl)why.refl=`(${M.findIndex((r,i)=>!r[i])+1},${M.findIndex((r,i)=>!r[i])+1}) is missing`;
+ const row=(nm,ok,w)=>`<div><span>${nm}</span><span class="${ok?'ok':'no'}"><b>${ok?'Yes':'No'}</b>${!ok&&w?` <span class="hint">${w}</span>`:''}</span></div>`;
+ $('#props').innerHTML=row('Reflexive',refl,why.refl)+row('Symmetric',sym,why.sym)+row('Antisymmetric',anti,why.anti)+row('Transitive',tr,why.tr);
+ const isFn=M.every(r=>r.filter(Boolean).length===1),inj=isFn&&N4.every((_,j)=>M.filter(r=>r[j]).length<=1);
+ let x='';if(refl&&sym&&tr){const cls=[];const seen=new Set();N4.forEach((a,i)=>{if(seen.has(i))return;const c=N4.filter((_,j)=>M[i][j]);c.forEach(v=>seen.add(v-1));cls.push('{'+c.join(', ')+'}')});x=`<span class="badge taut">Equivalence relation</span><p style="margin-top:8px">Equivalence classes: <b class="mono">${cls.join(' ')}</b>. They <b>partition</b> the set: every element is in exactly one class.</p>`}
+ else if(refl&&anti&&tr)x='<span class="badge cont">Partial order</span><p style="margin-top:8px">Reflexive, antisymmetric and transitive, like ≤ or "divides".</p>';
+ else x='<p>Neither an equivalence relation (reflexive + symmetric + transitive) nor a partial order (reflexive + antisymmetric + transitive).</p>';
+ $('#relX').innerHTML=x+`<p class="hint" style="margin-top:8px">${isFn?`R is also a <b>function</b> (every element maps to exactly one value)${inj?', and it is one-to-one and onto (a bijection).':', but not one-to-one.'}`:'R is not a function: a function needs exactly one 1 in every row.'}</p>`}
+rel();
+
+/* ---------- M3 graphs ---------- */
+const GR={'Königsberg':{v:{A:[70,150],B:[220,40],C:[220,260],D:[370,150]},e:[['A','B'],['A','B'],['A','C'],['A','C'],['A','D'],['B','D'],['C','D']],planar:true,note:'The 1736 puzzle: four land areas, seven bridges. Euler proved no walk crosses every bridge exactly once.'},
+ 'House':{v:{A:[220,30],B:[110,120],C:[330,120],D:[110,270],E:[330,270]},e:[['A','B'],['A','C'],['B','C'],['B','D'],['C','E'],['D','E']],planar:true,note:'A square with a roof.'},
+ 'Envelope':{v:{A:[220,30],B:[110,120],C:[330,120],D:[110,270],E:[330,270]},e:[['A','B'],['A','C'],['B','C'],['B','D'],['C','E'],['D','E'],['B','E'],['C','D']],planar:true,note:'The classic "draw without lifting your pen" puzzle.'},
+ 'K4':{v:{A:[220,30],B:[70,260],C:[370,260],D:[220,180]},e:[['A','B'],['A','C'],['A','D'],['B','C'],['B','D'],['C','D']],planar:true,note:'Complete graph on 4 vertices: every pair is joined.'},
+ 'K3,3':{v:{A:[90,50],B:[220,50],C:[350,50],X:[90,260],Y:[220,260],Z:[350,260]},e:[['A','X'],['A','Y'],['A','Z'],['B','X'],['B','Y'],['B','Z'],['C','X'],['C','Y'],['C','Z']],planar:false,note:'Three houses, three utilities. By Kuratowski’s theorem it cannot be drawn without crossings.'},
+ 'Cube':{v:{A:[90,70],B:[300,70],C:[300,270],D:[90,270],E:[150,120],F:[360,120],G:[360,300],H:[150,300]},e:[['A','B'],['B','C'],['C','D'],['D','A'],['E','F'],['F','G'],['G','H'],['H','E'],['A','E'],['B','F'],['C','G'],['D','H']],planar:true,note:'The 3-dimensional cube graph Q3: drawn here with crossings, but it can be redrawn without any, so it is planar.'}};
+let gk='Königsberg',gview='plain';
+const COLS=['var(--c2)','var(--accent)','var(--c3)','var(--c4)','var(--c1)'];
+function gInfo(G){const V=Object.keys(G.v),deg=Object.fromEntries(V.map(v=>[v,G.e.filter(e=>e.includes(v)).length*1+G.e.filter(e=>e[0]===v&&e[1]===v).length]));const odd=V.filter(v=>deg[v]%2);const adj=Object.fromEntries(V.map(v=>[v,new Set()]));G.e.forEach(([a,b])=>{adj[a].add(b);adj[b].add(a)});
+ let ham=null;const dfs=(p)=>{if(ham)return;if(p.length===V.length){if(adj[p[p.length-1]].has(p[0]))ham=[...p];return}for(const n of adj[p[p.length-1]])if(!p.includes(n))dfs([...p,n])};dfs([V[0]]);
+ let col=null,chi=0;for(let k=1;k<=5&&!col;k++){const c={};const bt=i=>{if(i===V.length)return true;for(let x=0;x<k;x++){if([...adj[V[i]]].some(n=>c[n]===x))continue;c[V[i]]=x;if(bt(i+1))return true;delete c[V[i]]}return false};if(bt(0)){col={...c};chi=k}}
+ return {V,deg,odd,ham,col,chi,adj}}
+function graph(){const G=GR[gk],I=gInfo(G);const pair={};const hamE=new Set();if(gview==='ham'&&I.ham)I.ham.forEach((v,i)=>hamE.add([v,I.ham[(i+1)%I.ham.length]].sort().join()));
+ $('#graph').innerHTML=`<svg viewBox="0 0 440 320" role="img" aria-label="${gk} graph">${G.e.map(([a,b])=>{const k=[a,b].sort().join(),n=(pair[k]=(pair[k]||0)+1),tot=G.e.filter(e=>[...e].sort().join()===k).length;const [x1,y1]=G.v[a],[x2,y2]=G.v[b];const on=hamE.has(k)&&n===1;if(tot===1)return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?'var(--accent)':'var(--muted)'}" stroke-width="${on?5:2.5}"/>`;const mx=(x1+x2)/2,my=(y1+y2)/2,dx=y2-y1,dy=x1-x2,L=Math.hypot(dx,dy),off=(n===1?-1:1)*34;return `<path d="M${x1} ${y1} Q${mx+dx/L*off} ${my+dy/L*off} ${x2} ${y2}" fill="none" stroke="${on?'var(--accent)':'var(--muted)'}" stroke-width="${on?5:2.5}"/>`}).join('')}
+ ${I.V.map(v=>`<circle cx="${G.v[v][0]}" cy="${G.v[v][1]}" r="20" fill="${gview==='col'&&I.col?COLS[I.col[v]]:'var(--panel)'}" stroke="${I.odd.includes(v)?'var(--bad)':'var(--ink)'}" stroke-width="3"/><text x="${G.v[v][0]}" y="${G.v[v][1]+5}" text-anchor="middle" style="${gview==='col'?'fill:#fff':''}">${v}</text><text x="${G.v[v][0]+24}" y="${G.v[v][1]-18}" style="font-size:11px;fill:var(--muted)">deg ${I.deg[v]}</text>`).join('')}</svg>`;
+ const E=G.e.length,sum=Object.values(I.deg).reduce((a,b)=>a+b,0),eu=I.odd.length===0?'<b class="ok">Euler circuit exists</b> (every degree is even).':I.odd.length===2?`<b class="ok">Euler path exists</b> but no circuit: start at ${I.odd[0]} and end at ${I.odd[1]} (the two odd vertices).`:`<b class="no">No Euler path:</b> ${I.odd.length} vertices have odd degree (${I.odd.join(', ')}). A path allows at most 2.`;
+ $('#gX').innerHTML=`<div class="k">${gk}</div><p class="hint">${G.note}</p><div class="stat" style="margin-top:8px"><div><b>${I.V.length}</b>vertices</div><div><b>${E}</b>edges</div><div><b>${I.chi}</b>chromatic number</div></div><p style="margin-top:10px"><b>Handshake lemma:</b> sum of degrees = ${sum} = 2 × ${E} edges.</p><p>${eu}</p><p>${I.ham?`<b class="ok">Hamiltonian cycle:</b> <span class="mono">${I.ham.join(' → ')} → ${I.ham[0]}</span> visits every vertex once.`:'<b class="no">No Hamiltonian cycle</b> (checked every possible ordering).'}</p><p>${G.planar?'<b class="ok">Planar.</b>':'<b class="no">Not planar</b> (contains K3,3).'} ${G.planar&&E<=3*I.V.length-6?`Check: E ≤ 3V − 6 → ${E} ≤ ${3*I.V.length-6}.`:''}</p>`;Lab.done('m3')}
+seg('#gSel',Object.keys(GR),i=>{gk=Object.keys(GR)[i];gview='plain';graph()});
+$('#showH').onclick=()=>{gview='ham';graph()};$('#showC').onclick=()=>{gview='col';graph()};$('#showP').onclick=()=>{gview='plain';graph()};
+
+/* ---------- M4 MST ---------- */
+const TV={Tirur:[60,170],Kottakkal:[180,70],Malappuram:[330,60],Valanchery:[150,250],Perinthalmanna:[400,200],Kuttippuram:[270,280]};
+const TE=[['Tirur','Kottakkal',12],['Tirur','Valanchery',20],['Tirur','Kuttippuram',22],['Kottakkal','Malappuram',13],['Kottakkal','Valanchery',14],['Kottakkal','Kuttippuram',18],['Malappuram','Perinthalmanna',22],['Valanchery','Kuttippuram',9],['Kuttippuram','Perinthalmanna',33],['Valanchery','Perinthalmanna',27],['Malappuram','Kuttippuram',26]];
+const short=n=>n.length>10?n.slice(0,9)+'…':n;
+function prim(){const inT=new Set(['Tirur']),st=[{t:[],note:'Start Prim at <b>Tirur</b>. Grow one tree: always add the cheapest edge leaving the tree.'}],T=[];while(inT.size<6){const c=TE.filter(([a,b])=>inT.has(a)!==inT.has(b)).sort((x,y)=>x[2]-y[2])[0];T.push(c);inT.add(c[0]);inT.add(c[1]);st.push({t:[...T],c,note:`Cheapest edge leaving the tree: <b>${c[0]}–${c[1]} (${c[2]} km)</b>. Tree now has ${inT.size} towns.`})}return st}
+function kruskal(){const p={};Object.keys(TV).forEach(v=>p[v]=v);const f=x=>p[x]===x?x:(p[x]=f(p[x]));const st=[{t:[],note:'Kruskal: sort <b>all</b> edges by weight and add each one unless it forms a cycle (forest grows into one tree).'}],T=[];for(const e of [...TE].sort((x,y)=>x[2]-y[2])){if(T.length===5)break;const a=f(e[0]),b=f(e[1]);if(a===b){st.push({t:[...T],c:e,rej:true,note:`<b>${e[0]}–${e[1]} (${e[2]} km)</b> would make a cycle: <b class="no">skip</b>.`});continue}p[a]=b;T.push(e);st.push({t:[...T],c:e,note:`Add <b>${e[0]}–${e[1]} (${e[2]} km)</b>, the next lightest edge.`})}return st}
+let alg=0,MS=prim();
+const mstRender=i=>{const s=MS[i],inT=new Set(s.t.map(e=>e.join()));const tot=s.t.reduce((a,e)=>a+e[2],0);$('#mst').innerHTML=`<svg viewBox="0 0 460 330" role="img" aria-label="Weighted graph of towns">${TE.map(e=>{const [x1,y1]=TV[e[0]],[x2,y2]=TV[e[1]],on=inT.has(e.join()),cur=s.c===e;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${cur&&s.rej?'var(--bad)':on?'var(--good)':'var(--line)'}" stroke-width="${on?5:cur?4:2}" ${cur&&s.rej?'stroke-dasharray="6 5"':''}/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-4}" text-anchor="middle" style="font-size:12px;fill:${on?'var(--good)':'var(--muted)'}">${e[2]}</text>`}).join('')}${Object.entries(TV).map(([n,[x,y]])=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--ink)"/><text x="${x}" y="${y+26}" text-anchor="middle" style="font-size:12px">${short(n)}</text>`).join('')}</svg>`;
+ $('#mstX').innerHTML=`<div class="k">${alg?'Kruskal':'Prim'} · step ${i}</div><p>${s.note}</p><div class="stat" style="margin-top:8px"><div><b>${s.t.length}</b>edges</div><div><b>${tot} km</b>total</div></div>${s.t.length===5?`<p style="margin-top:10px"><b class="ok">Done: 6 towns, 5 edges, ${tot} km.</b> Prim and Kruskal always reach the same minimum total (here both give ${tot} km).</p>`:''}`;$('#tS').textContent=`Step ${i+1} of ${MS.length}`;if(s.t.length===5)Lab.done('m4')};
+const mkMst=()=>{['tB','tN','tP'].forEach(id=>{const b=$('#'+id),c=b.cloneNode(true);b.replaceWith(c)});stepper({n:MS.length,back:$('#tB'),next:$('#tN'),play:$('#tP'),delay:1700,render:mstRender})};
+seg('#mstAlg',['Prim','Kruskal'],i=>{alg=i;MS=i?kruskal():prim();mkMst()});
+/* cut-set */
+const CV={a:[70,160],b:[180,60],c:[180,260],d:[300,160],e:[410,160]},CE=[['a','b'],['a','c'],['b','c'],['b','d'],['c','d'],['d','e']];let cut=new Set();
+const conn=(rem)=>{const V=Object.keys(CV),adj=Object.fromEntries(V.map(v=>[v,[]]));CE.forEach((e,i)=>{if(rem.has(i))return;adj[e[0]].push(e[1]);adj[e[1]].push(e[0])});const seen=new Set(['a']),q=['a'];while(q.length){const x=q.shift();adj[x].forEach(y=>{if(!seen.has(y)){seen.add(y);q.push(y)}})}return seen.size===V.length};
+function cutDraw(){$('#cut').innerHTML=`<svg viewBox="0 0 480 320" role="img" aria-label="Graph for cut-set exercise">${CE.map((e,i)=>{const [x1,y1]=CV[e[0]],[x2,y2]=CV[e[1]],c=cut.has(i);return `<g class="edge" data-i="${i}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c?'var(--bad)':'var(--ink)'}" stroke-width="3" ${c?'stroke-dasharray="7 6"':''}/></g>`}).join('')}${Object.entries(CV).map(([n,[x,y]])=>`<circle cx="${x}" cy="${y}" r="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle">${n}</text>`).join('')}</svg>`;
+ $$('#cut .edge').forEach(g=>g.addEventListener('click',()=>{const i=+g.dataset.i;cut.has(i)?cut.delete(i):cut.add(i);cutDraw();Lab.done('m4')}));
+ const disc=!conn(cut),minimal=disc&&[...cut].every(i=>{const s=new Set(cut);s.delete(i);return conn(s)});const names=[...cut].map(i=>CE[i].join('')).join(', ');
+ $('#cutX').innerHTML=`<div class="k">Edges cut: ${cut.size?names:'none'}</div><p>${!cut.size?'Click an edge to cut it.':!disc?'The graph is <b>still connected</b>.':minimal?'<span class="badge taut">Cut-set</span> The graph is disconnected, and putting back any one of these edges reconnects it.':'<span class="badge cont">Disconnected, but not minimal</span> Some edge in your set is not needed. Remove it from the set.'}</p><p class="hint">Edge <b>de</b> alone is a cut-set of size 1 (a <b>bridge</b>). The edge connectivity of this graph is therefore 1. Try {ab, ac} and {bd, cd} too.</p><button class="btn sm" id="cutR">Clear</button>`;$('#cutR').onclick=()=>{cut.clear();cutDraw()}}
+cutDraw();
+
+/* ---------- M5 SciLab ---------- */
+const SCI=[['Truth table of p → q','p = [%T %T %F %F];\nq = [%T %F %T %F];\nimp = ~p | q;\ndisp([p; q; imp]);','The implication is false only in column 2 (p true, q false). Matches the hero table.'],['Set operations','A = [1 2 3 4];\nB = [3 4 5 6];\ndisp(union(A, B));\ndisp(intersect(A, B));\ndisp(setdiff(A, B));','Output: 1 2 3 4 5 6, then 3 4, then 1 2.'],['Relation matrix: is it symmetric?','R = [1 1 0 0; 1 1 0 0; 0 0 1 0; 0 0 0 1];\nissym = and(R == R\');\nisrefl = and(diag(R) == 1);\ndisp(issym, isrefl);','R\' is the transpose. A relation is symmetric when R equals its transpose.'],['Degrees from an adjacency matrix','A = [0 1 1 0 0; 1 0 1 1 0; 1 1 0 0 1; 0 1 0 0 1; 0 0 1 1 0];\ndeg = sum(A, "c");\ndisp(deg\');\ndisp(sum(deg) / 2);','Row sums give each vertex’s degree; half the total is the number of edges (handshake lemma).']];
+$('#sci').innerHTML=SCI.map(s=>`<div class="card"><h3 style="margin-bottom:8px">${s[0]}</h3><div class="code">${s[1].split('\n').map((l,i)=>`<div><span class="ln">${i+1}</span>${esc(l)}</div>`).join('')}</div><p class="hint" style="margin-top:8px">${esc(s[2])}</p></div>`).join('');$$('#sci .card').forEach(c=>c.addEventListener('click',()=>Lab.done('m5')));
+setTimeout(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){Lab.done('m5');io.disconnect()}}));io.observe($('#sci'))},500);
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['When is p → q false?','Only when p is true and q is false.'],['Tautology?','A formula true in every row of its truth table.'],['Contrapositive of p → q?','¬q → ¬p (equivalent to p → q).'],['De Morgan’s laws?','¬(p ∧ q) ≡ ¬p ∨ ¬q and ¬(p ∨ q) ≡ ¬p ∧ ¬q'],['Negation of ∀x P(x)?','∃x ¬P(x)'],['Equivalence relation?','Reflexive, symmetric and transitive.'],['Euler circuit condition?','Connected and every vertex has even degree.'],['Euler path (not circuit)?','Exactly two vertices of odd degree.'],['Handshake lemma?','Sum of degrees = 2 × number of edges.'],['Tree with n vertices has…','n − 1 edges and no cycles.'],['Prim vs Kruskal?','Prim grows one tree from a vertex; Kruskal adds cheapest edges anywhere, avoiding cycles.'],['Planar graph test (simple, V ≥ 3)?','E ≤ 3V − 6; K5 and K3,3 are not planar.']]);
+quiz($('#qz'),[
+ ['p → q is false when…',['p = T, q = T','p = T, q = F','p = F, q = T','p = F, q = F'],1,'A true premise with a false conclusion.'],
+ ['p ∨ ¬p is a…',['contradiction','tautology','contingency','fallacy'],1,'Always true.'],
+ ['From p → q and ¬q we conclude ¬p. This is…',['modus ponens','modus tollens','disjunctive syllogism','affirming the consequent'],1,'Denying the consequent is valid: modus tollens.'],
+ ['¬∀x P(x) is equivalent to…',['∀x ¬P(x)','∃x ¬P(x)','∃x P(x)','¬∃x P(x)'],1,'Move the negation inside and flip the quantifier.'],
+ ['If |A| = 5, |B| = 4 and |A ∩ B| = 2, then |A ∪ B| is…',['9','7','11','2'],1,'5 + 4 − 2.'],
+ ['A relation that is reflexive, symmetric and transitive is…',['a partial order','an equivalence relation','a function','antisymmetric'],1,'Its classes partition the set.'],
+ ['A connected graph has exactly two odd-degree vertices. It has…',['an Euler circuit','an Euler path but not a circuit','no Euler path','a Hamiltonian cycle'],1,'Start and end at the odd vertices.'],
+ ['A graph has degrees 3, 3, 2, 2. How many edges?',['10','5','4','6'],1,'(3+3+2+2) ÷ 2.'],
+ ['A tree with 10 vertices has how many edges?',['10','9','11','20'],1,'n − 1.'],
+ ['Which graph is NOT planar?',['K4','the cube Q3','K3,3','a tree'],2,'Kuratowski: K5 and K3,3.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

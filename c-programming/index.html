@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming in C Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.ram{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.cell{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel);min-width:86px;transition:border-color 200ms ease,background 200ms ease}
+.cell .nm{font:800 15px "Red Hat Mono",monospace}.cell .ty{font-size:11px;color:var(--muted);font-weight:700}
+.cell .vl{font:800 20px "Red Hat Display",sans-serif;margin:4px 0;font-variant-numeric:tabular-nums}
+.cell .ad{font:500 11px "Red Hat Mono",monospace;color:var(--muted)}
+.cell.new{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 10%,var(--panel))}
+.cell.tgt{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.cell.ptr .vl{color:var(--c2)}
+.arr{display:flex;gap:4px}.arr .el{border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center}.arr .el.tgt{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.tok{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.tok code{font-size:16px;font-weight:800}
+.tok.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}.tok.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.ex{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ex .card{padding:14px}.ex code{font-size:16px;font-weight:800}
+.ex input{width:90px}
+.frames{display:grid;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.frame.act{border-color:var(--c2)}
+.frame .fh{font:800 13px "Red Hat Mono",monospace;color:var(--c2);margin-bottom:6px}
+.chars{display:flex;flex-wrap:wrap;gap:4px}
+.chars div{border:1px solid var(--line);border-radius:8px;width:46px;text-align:center;padding:4px 0;background:var(--panel)}
+.chars div b{display:block;font:800 18px "Red Hat Mono",monospace}.chars div small{display:block;font:500 10px "Red Hat Mono",monospace;color:var(--muted)}
+.chars div.nul{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.chars div.unused{opacity:.35}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes span{width:36px;height:36px;display:grid;place-items:center;border-radius:6px;font:700 12px "Red Hat Mono",monospace;border:1px solid var(--line)}
+.heap{display:flex;gap:8px;flex-wrap:wrap;min-height:80px;align-items:flex-start}
+.blk{border:2px solid var(--c4);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--c4) 10%,var(--panel));font:700 13px "Red Hat Mono",monospace}
+.blk.freed{border-style:dashed;opacity:.5;background:var(--panel)}.blk.leak{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.bug{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px}
+.bug pre{margin:0 0 10px;font:500 14px/1.6 "Red Hat Mono",monospace;white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px 12px}
+.bug .ans{display:none;margin-top:8px}.bug.open .ans{display:block}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 2</div>
+   <div class="kick">Programming in C</div>
+   <h1>See your variables inside the RAM</h1>
+   <p class="lead" style="margin-top:14px">Every C variable lives at an <b style="color:#fff">address</b>. A <b style="color:#fff">pointer</b> is just a variable that stores another variable’s address. Step through the program and watch memory change.</p>
+   <div class="codes-row"><span>BCA2CJ101 · BCA S2</span></div>
+   <div class="modlist"><a href="#m1">I · Basics</a><a href="#m2">II · Decisions &amp; loops</a><a href="#m3">III · Arrays, strings, functions</a><a href="#m4">IV · Storage, structures, pointers</a><a href="#m5">V · Lab: find the bug</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <div class="code" id="memCode"></div>
+   <div class="row" style="margin:10px 0"><button class="btn" id="mB">← Back</button><button class="btn primary" id="mP">▶ Play</button><button class="btn" id="mN">Next →</button><button class="btn" id="mR">Reset</button><span class="hint" id="mS"></span></div>
+   <div class="ram" id="ram"></div>
+   <p id="memNote" style="margin-top:10px"></p>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Basics">
+ <div class="wrap">
+  <div class="kick">Module I · Tokens, data types, operators and I/O</div>
+  <h2>Break a statement into tokens</h2>
+  <p class="lead">The compiler first splits your code into <b>tokens</b>, the smallest meaningful units. Classify each token from <code>int count = 0; while (count &lt; 10) printf("Hi");</code></p>
+  <div class="grid2">
+   <div class="frames" id="toks"></div>
+   <div class="explain"><div class="k">Score</div><div class="stat"><div><b id="tokS">0 / 0</b>correct</div></div><p id="tokX" style="margin-top:10px">Pick a type for each token.</p>
+    <div class="tip"><b>Six token types:</b> keywords (32 reserved words such as int, while, return), identifiers (names you choose), constants (10, 3.5, 'A'), string literals ("Hi"), operators (+ = &lt; &amp;&amp;) and special symbols ( ) { } ; ,</div></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Predict the output</h3>
+  <p class="hint">Assume <code>int</code> variables unless a decimal point appears. Type your answer and press Check.</p>
+  <div class="ex" id="exprs"></div>
+  <div class="scroll" style="margin-top:30px"><table class="t"><thead><tr><th>Type</th><th>Typical size*</th><th>Format specifier</th><th>Example</th></tr></thead><tbody>
+   <tr><td><b>char</b></td><td>1 byte</td><td>%c</td><td>char grade = 'A';</td></tr>
+   <tr><td><b>int</b></td><td>4 bytes</td><td>%d</td><td>int marks = 85;</td></tr>
+   <tr><td><b>float</b></td><td>4 bytes (≈7 digits)</td><td>%f</td><td>float cgpa = 8.25f;</td></tr>
+   <tr><td><b>double</b></td><td>8 bytes (≈15 digits)</td><td>%lf</td><td>double pi = 3.14159265;</td></tr>
+   <tr><td><b>long long</b></td><td>8 bytes</td><td>%lld</td><td>long long phone = 9876543210;</td></tr>
+   <tr><td><b>pointer</b></td><td>8 bytes on 64-bit</td><td>%p</td><td>int *p = &amp;marks;</td></tr></tbody></table></div>
+  <p class="hint" style="margin-top:6px">*Sizes depend on the compiler and machine; check with <code>sizeof</code>. Input uses <code>scanf("%d", &amp;marks);</code> (note the &amp;: scanf needs the address).</p>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Control">
+ <div class="wrap">
+  <div class="kick">Module II · Decision making and loops</div>
+  <h2>Trace break and continue</h2>
+  <p class="lead"><code>continue</code> skips to the next iteration; <code>break</code> leaves the loop completely.</p>
+  <div id="loopTrace"></div>
+  <h3 style="margin:44px 0 6px">switch and the missing break</h3>
+  <p class="hint">Without <code>break</code>, execution <b>falls through</b> into the next case. Choose a value of n.</p>
+  <div class="grid2">
+   <div><div class="code" id="swCode"></div><div class="row" style="margin-top:10px"><div class="seg" id="swN"></div></div></div>
+   <div class="explain" id="swX"></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>while</h3><p class="hint">Checks the condition <b>first</b>; the body may run zero times. Use when you do not know the count (read until the user types 0).</p></div>
+   <div class="card"><h3>do…while</h3><p class="hint">Runs the body <b>at least once</b>, then checks. Good for menus: show the menu, then ask whether to repeat.</p></div>
+   <div class="card"><h3>for</h3><p class="hint">Initialisation, condition and update in one line. Use when the count is known: for (i = 0; i &lt; n; i++).</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Arrays & functions">
+ <div class="wrap">
+  <div class="kick">Module III · Arrays, strings and functions</div>
+  <h2>Call by value vs call by reference</h2>
+  <p class="lead">Can a function swap two variables in <code>main</code>? Step through both versions and watch the stack frames.</p>
+  <div class="row" style="margin:12px 0"><div class="seg" id="swapMode"></div></div>
+  <div class="grid2">
+   <div><div class="code" id="swapCode"></div><div class="row" style="margin-top:10px"><button class="btn" id="sB">← Back</button><button class="btn primary" id="sP">▶ Play</button><button class="btn" id="sN">Next →</button><span class="hint" id="sS"></span></div></div>
+   <div><div class="frames" id="swapFrames"></div><p id="swapNote" style="margin-top:10px"></p></div>
+  </div>
+  <h3 style="margin:44px 0 6px">A string is a char array ending in '\0'</h3>
+  <div class="grid2">
+   <div class="card"><label class="hint" style="font-weight:700" for="str">char name[12] = "<input id="str" value="VCAS" maxlength="11" style="width:150px" aria-label="String value">";</label><div class="chars" id="chars" style="margin-top:12px"></div></div>
+   <div class="explain" id="strX"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Command-line arguments</h3>
+  <div class="grid2">
+   <div class="card"><div class="term"><div class="term-b"><span style="color:#7ee0c3">$</span> <input id="cmd" value='./result Anu 85 "B Sc"' style="width:80%;background:transparent;border:0;color:#fff;font:500 15px 'Red Hat Mono',monospace" aria-label="Command line"></div></div><p class="hint" style="margin-top:8px">int main(int argc, char *argv[])</p></div>
+   <div class="explain" id="argX"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Memory">
+ <div class="wrap">
+  <div class="kick">Module IV · Storage classes, structures, unions and dynamic memory</div>
+  <h2>auto vs static: who remembers?</h2>
+  <div class="grid2">
+   <div><div class="code" id="stCode"></div><div class="row" style="margin-top:10px"><button class="btn primary" id="stCall">Call visit()</button><button class="btn" id="stReset">Restart program</button></div></div>
+   <div class="explain" id="stX"></div>
+  </div>
+  <div class="scroll" style="margin-top:20px"><table class="t"><thead><tr><th>Storage class</th><th>Where stored</th><th>Default value</th><th>Lifetime</th><th>Scope</th></tr></thead><tbody>
+   <tr><td><b>auto</b></td><td>Stack</td><td>Garbage</td><td>Until the block ends</td><td>Block</td></tr>
+   <tr><td><b>register</b></td><td>CPU register (a request)</td><td>Garbage</td><td>Until the block ends</td><td>Block; no &amp; allowed</td></tr>
+   <tr><td><b>static</b></td><td>Data segment</td><td>0</td><td>Whole program</td><td>Block (local) or file (global)</td></tr>
+   <tr><td><b>extern</b></td><td>Data segment</td><td>0</td><td>Whole program</td><td>Across files</td></tr></tbody></table></div>
+  <h3 style="margin:44px 0 6px">struct vs union: the same three members</h3>
+  <p class="hint"><code>{ int id; char grade; float cgpa; }</code> A struct gives each member its own space; a union makes all members <b>share</b> the same bytes. Write to one union member and read all three.</p>
+  <div class="grid2">
+   <div class="card"><div class="k">struct student: sizeof = 12 (with 3 padding bytes)</div><div class="bytes" id="stBytes"></div><div class="k" style="margin-top:14px">union data: sizeof = 4 (the largest member)</div><div class="bytes" id="unBytes"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="uId">u.id = 65</button><button class="btn sm" id="uGr">u.grade = 'Z'</button><button class="btn sm" id="uCg">u.cgpa = 8.5</button></div></div>
+   <div class="explain" id="unX"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">The heap: malloc, free and two classic bugs</h3>
+  <div class="grid2">
+   <div class="card"><div class="row" style="gap:6px" id="heapBtns"></div><div class="k" style="margin-top:14px">Pointers on the stack</div><div class="ram" id="hPtr"></div><div class="k" style="margin-top:14px">Heap</div><div class="heap" id="heap"></div></div>
+   <div class="explain" id="heapX"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m5" data-nav="V · Lab">
+ <div class="wrap">
+  <div class="kick">Module V · Lab practice</div>
+  <h2>Find the bug</h2>
+  <p class="lead">These compile (or nearly compile) but do the wrong thing. Spot the bug before you reveal it. These are the mistakes examiners see most often in lab exams.</p>
+  <div class="grid2" id="bugs"></div>
+ </div>
+</section>
+
+<section class="band alt" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA2CJ101. Addresses and sizes are typical of a 64-bit machine; they are shown for learning and vary between compilers.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,tracer,quiz,flash}=Lab;
+Lab.init('c');
+const codeBox=(el,lines,on=[])=>{el.innerHTML=lines.map((l,i)=>`<div class="${on.includes(i)?'on':''}"><span class="ln">${i+1}</span>${esc(l)}</div>`).join('')};
+
+/* ---------- hero: memory ---------- */
+const MC=['int a = 10;','int *p = &a;','*p = 25;',"char c = 'A';",'int arr[3] = {4, 7, 9};','p = arr;','p++;','printf("%d %d", a, *p);'];
+const MS=[
+ {l:-1,m:{},n:'Press <b>Next</b> to run the program one line at a time.'},
+ {l:0,m:{a:10},nw:'a',n:'<b>a</b> gets 4 bytes at address <b>1000</b> and stores 10.'},
+ {l:1,m:{a:10,p:1000},nw:'p',t:'a',n:'<b>&amp;a</b> means "address of a". p stores <b>1000</b>, so p <b>points to</b> a. A pointer takes 8 bytes on a 64-bit machine.'},
+ {l:2,m:{a:25,p:1000},nw:'a',t:'a',n:'<b>*p</b> means "the value at the address in p". Writing *p = 25 changes <b>a</b> without using its name.'},
+ {l:3,m:{a:25,p:1000,c:65},nw:'c',t:'a',n:"A char is 1 byte. 'A' is stored as its ASCII code <b>65</b>."},
+ {l:4,m:{a:25,p:1000,c:65,arr:[4,7,9]},nw:'arr',t:'a',n:'An array is <b>contiguous</b>: arr[0], arr[1], arr[2] sit side by side, 4 bytes apart (1016, 1020, 1024).'},
+ {l:5,m:{a:25,p:1016,c:65,arr:[4,7,9]},nw:'p',t:'arr0',n:'The array name <b>arr</b> is the address of arr[0], so p now holds 1016.'},
+ {l:6,m:{a:25,p:1020,c:65,arr:[4,7,9]},nw:'p',t:'arr1',n:'<b>p++</b> adds <b>sizeof(int) = 4</b>, not 1. Pointer arithmetic moves one whole element: p now points to arr[1].'},
+ {l:7,m:{a:25,p:1020,c:65,arr:[4,7,9]},t:'arr1',out:'25 7',n:'Output: <b>25 7</b>. a was changed through the pointer, and *p is arr[1] = 7.'}];
+const ADDR={a:1000,p:1004,c:1012,arr:1016};
+const memStep=stepper({n:MS.length,back:$('#mB'),next:$('#mN'),play:$('#mP'),reset:$('#mR'),delay:2200,render:i=>{const s=MS[i];codeBox($('#memCode'),MC,[s.l]);$('#mS').textContent=`Step ${i+1} of ${MS.length}`;
+ const m=s.m,cell=(k,ty,sz,val,extra='')=>`<div class="cell ${s.nw===k?'new':''} ${s.t===k?'tgt':''} ${extra}"><div class="nm">${k}</div><div class="ty">${ty} · ${sz} byte${sz>1?'s':''}</div><div class="vl">${val}</div><div class="ad">@ ${ADDR[k]}</div></div>`;
+ let h='';if('a' in m)h+=cell('a','int',4,m.a);if('p' in m)h+=cell('p','int *',8,'→ '+m.p,'ptr');if('c' in m)h+=cell('c','char',1,"'A' (65)");
+ if(m.arr)h+=`<div class="cell ${s.nw==='arr'?'new':''}"><div class="nm">arr</div><div class="ty">int[3] · 12 bytes</div><div class="arr" style="margin-top:6px">${m.arr.map((v,j)=>`<div class="el ${s.t==='arr'+j?'tgt':''}"><b>${v}</b><div class="ad">${1016+j*4}</div></div>`).join('')}</div></div>`;
+ $('#ram').innerHTML=h||'<span class="hint">RAM is empty</span>';$('#memNote').innerHTML=s.n+(s.out?`<span class="term" style="display:block;margin-top:8px"><span class="term-b">${s.out}</span></span>`:'');if(i===MS.length-1)Lab.done('m4')}});
+
+/* ---------- M1 tokens ---------- */
+const TK=[['int','Keyword'],['count','Identifier'],['=','Operator'],['0','Constant'],[';','Special symbol'],['while','Keyword'],['<','Operator'],['10','Constant'],['printf','Identifier'],['"Hi"','String literal'],['(','Special symbol']];const TT=['Keyword','Identifier','Constant','String literal','Operator','Special symbol'];let ta={};
+const TXP={Keyword:'Reserved by C; you cannot use it as a variable name.',Identifier:'A name chosen by the programmer (printf is a library function name, so it is also an identifier, not a keyword).',Constant:'A fixed value written directly in the code.','String literal':'Characters inside double quotes; stored with a hidden \'\\0\' at the end.',Operator:'Performs an operation on operands.','Special symbol':'Punctuation that structures the code: ( ) { } [ ] ; ,'};
+function toks(){$('#toks').innerHTML=TK.map((t,i)=>`<div class="tok ${i in ta?(ta[i]===t[1]?'right':'wrong'):''}"><code>${esc(t[0])}</code><span class="row" style="gap:4px">${TT.map(c=>`<button class="btn sm" data-i="${i}" data-c="${c}" ${i in ta?'disabled':''}>${c}</button>`).join('')}</span></div>`).join('');
+ $$('#toks button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;ta[i]=b.dataset.c;const ok=ta[i]===TK[i][1];$('#tokX').innerHTML=`<code>${esc(TK[i][0])}</code> is ${ok?'<b class="ok">correct</b>':'<b class="no">a '+TK[i][1].toLowerCase()+'</b>'}. ${TXP[TK[i][1]]}`;$('#tokS').textContent=`${Object.entries(ta).filter(([k,v])=>TK[k][1]===v).length} / ${Object.keys(ta).length}`;toks();if(Object.keys(ta).length===TK.length)Lab.done('m1')})}
+toks();
+const EX=[['7 / 2','3','Both operands are int, so the result is truncated: integer division.'],['7 % 3','1','% gives the remainder. It works only with integers.'],['7 / 2.0','3.5','One operand is double, so 7 is promoted and the division is real.'],['(float) 7 / 2','3.5','The cast makes 7 a float before dividing.'],['10 - 4 / 2 * 3','4','/ and * first, left to right: 4/2 = 2, 2*3 = 6, then 10 − 6.'],['5 > 3 && 2 > 4','0','1 && 0 = 0. In C, false is 0 and true is 1.'],["'A' + 2",'67',"'A' is 65 in ASCII. Printed with %c it would be 'C'."],['x = 5; y = x++;  y = ?','5','Post-increment: y gets the old value, then x becomes 6.'],['x = 5; y = ++x;  y = ?','6','Pre-increment: x becomes 6 first, then y gets 6.'],['!0','1','The logical NOT of false is true (1).']];
+$('#exprs').innerHTML=EX.map((e,i)=>`<div class="card"><code>${esc(e[0])}</code><div class="row" style="margin-top:8px"><input data-i="${i}" aria-label="Your answer for ${esc(e[0])}" inputmode="decimal"><button class="btn sm" data-c="${i}">Check</button></div><p class="hint" data-f="${i}" style="margin-top:6px"></p></div>`).join('');
+$$('#exprs [data-c]').forEach(b=>{const i=+b.dataset.c,run=()=>{const v=$(`#exprs input[data-i="${i}"]`).value.trim();const ok=v===EX[i][1]||(+v===+EX[i][1]&&v!=='');$(`#exprs [data-f="${i}"]`).innerHTML=(ok?'<b class="ok">Correct.</b> ':`<b class="no">Answer: ${EX[i][1]}.</b> `)+EX[i][2];Lab.done('m1')};b.onclick=run;$(`#exprs input[data-i="${i}"]`).addEventListener('keydown',e=>{if(e.key==='Enter')run()})});
+
+/* ---------- M2 loop tracer ---------- */
+{const code=['int sum = 0;','for (int i = 1; i <= 6; i++) {','    if (i == 5) break;','    if (i % 2 == 0) continue;','    sum += i;','}','printf("sum = %d", sum);'];const st=[];let sum=0;st.push({l:0,v:{sum:0},note:'sum starts at 0.'});
+ for(let i=1;i<=6;i++){st.push({l:1,v:{sum,i},note:`Check i &lt;= 6: ${i} &lt;= 6 is true.`});if(i===5){st.push({l:2,v:{sum,i},note:'<b>i == 5</b> is true → <b>break</b> leaves the loop immediately. i = 6 never runs.'});break}st.push({l:2,v:{sum,i},note:`i == 5? No.`});if(i%2===0){st.push({l:3,v:{sum,i},note:`${i} % 2 == 0 → <b>continue</b>: skip the rest of the body and go to i++.`});continue}st.push({l:3,v:{sum,i},note:`${i} is odd, so do not continue.`});sum+=i;st.push({l:4,v:{sum,i},note:`sum = sum + ${i} = <b>${sum}</b>.`})}
+ st.push({l:6,v:{sum},out:'sum = '+sum,note:`Only the odd numbers before 5 were added: 1 + 3 = <b>${sum}</b>.`});tracer($('#loopTrace'),{code,steps:st});$('#loopTrace [data-sth]').style.display='none';$('#loopTrace [data-st]').style.display='none';$('#loopTrace [data-n]').addEventListener('click',()=>Lab.done('m2'))}
+const SW=['switch (n) {','  case 1: printf("One ");','  case 2: printf("Two ");','          break;','  case 3: printf("Three ");','  default: printf("Other ");','}'];
+seg('#swN',['n = 1','n = 2','n = 3','n = 4'],i=>{const n=i+1;const run={1:[1,2,3],2:[2,3],3:[4,5],4:[5]}[n],out={1:'One Two',2:'Two',3:'Three Other',4:'Other'}[n];codeBox($('#swCode'),SW,run);
+ $('#swX').innerHTML=`<div class="k">Output</div><div class="term"><div class="term-b">${out}</div></div><p style="margin-top:10px">${{1:'Case 1 has no break, so execution <b>falls through</b> into case 2 and stops at its break.',2:'Case 2 prints and hits <b>break</b>: clean exit.',3:'Case 3 has no break, so it falls into <b>default</b> too.',4:'No case matches, so <b>default</b> runs.'}[n]}</p><p class="hint">Fall-through is sometimes useful (case \'a\': case \'A\': for both cases), but a forgotten break is a common lab-exam bug.</p>`;Lab.done('m2')});$('#swN button').click();
+
+/* ---------- M3 swap ---------- */
+const SWP={val:{code:['void swap(int x, int y) {','    int t = x; x = y; y = t;','}','int main() {','    int a = 5, b = 9;','    swap(a, b);','    printf("%d %d", a, b);','}'],st:[
+ {l:4,f:[['main',{a:5,b:9}]],n:'main creates a = 5 and b = 9.'},
+ {l:5,f:[['main',{a:5,b:9}],['swap',{x:5,y:9}]],n:'Calling swap(a, b) <b>copies</b> the values into new variables x and y in a new stack frame.'},
+ {l:1,f:[['main',{a:5,b:9}],['swap',{x:9,y:5,t:5}]],n:'swap exchanges <b>its own copies</b>. a and b are untouched.'},
+ {l:6,f:[['main',{a:5,b:9}]],out:'5 9',n:'The swap frame is destroyed. Output <b>5 9</b>: <b class="no">nothing was swapped</b>.'}]},
+ ref:{code:['void swap(int *x, int *y) {','    int t = *x; *x = *y; *y = t;','}','int main() {','    int a = 5, b = 9;','    swap(&a, &b);','    printf("%d %d", a, b);','}'],st:[
+ {l:4,f:[['main',{a:5,b:9}]],n:'main creates a = 5 (at 1000) and b = 9 (at 1004).'},
+ {l:5,f:[['main',{a:5,b:9}],['swap',{x:'→ 1000 (a)',y:'→ 1004 (b)'}]],n:'swap(&amp;a, &amp;b) passes the <b>addresses</b>. x and y are pointers into main’s frame.'},
+ {l:1,f:[['main',{a:9,b:5}],['swap',{x:'→ 1000 (a)',y:'→ 1004 (b)',t:5}]],n:'*x and *y write <b>directly into a and b</b>.'},
+ {l:6,f:[['main',{a:9,b:5}]],out:'9 5',n:'Output <b class="ok">9 5</b>: the swap worked. This is how scanf can store your input: you pass &amp;marks.'}]}};
+let sm='val',sStep;
+const swapRender=i=>{const S=SWP[sm],s=S.st[i];codeBox($('#swapCode'),S.code,[s.l]);$('#sS').textContent=`Step ${i+1} of ${S.st.length}`;$('#swapFrames').innerHTML=s.f.slice().reverse().map(([nm,v],k)=>`<div class="frame ${k===0?'act':''}"><div class="fh">${nm}() frame${k===0?' · running':''}</div><div class="ram">${Object.entries(v).map(([a,b])=>`<div class="cell"><div class="nm">${a}</div><div class="vl">${b}</div></div>`).join('')}</div></div>`).join('');$('#swapNote').innerHTML=s.n+(s.out?` <span class="mono">→ ${s.out}</span>`:'');if(i===S.st.length-1)Lab.done('m3')};
+const mkSwap=()=>{['sB','sN','sP'].forEach(id=>{const b=$('#'+id),c=b.cloneNode(true);b.replaceWith(c)});sStep=stepper({n:SWP[sm].st.length,back:$('#sB'),next:$('#sN'),play:$('#sP'),delay:2000,render:swapRender})};
+seg('#swapMode',['Call by value','Call by reference (pointers)'],i=>{sm=i?'ref':'val';mkSwap()});
+/* strings */
+function strs(){const v=$('#str').value.slice(0,11);$('#chars').innerHTML=Array.from({length:12},(_,i)=>i<v.length?`<div><b>${esc(v[i])}</b><small>[${i}] ${v.charCodeAt(i)}</small></div>`:i===v.length?`<div class="nul"><b>\\0</b><small>[${i}] 0</small></div>`:`<div class="unused"><b>?</b><small>[${i}]</small></div>`).join('');
+ $('#strX').innerHTML=`<div class="stat"><div><b>${v.length}</b>strlen(name)</div><div><b>12</b>sizeof(name)</div></div><p style="margin-top:10px">strlen counts characters <b>up to</b> the '\\0' terminator. sizeof gives the whole array. The array must have room for the '\\0', so char name[12] holds at most <b>11</b> visible characters.</p><p class="hint">Use strcpy to assign (name = "BCA" is an error for arrays), strcmp to compare (== compares addresses), and strcat to join, after #include &lt;string.h&gt;.</p>`;Lab.done('m3')}
+$('#str').oninput=strs;strs();
+/* argv */
+function args(){const t=$('#cmd').value,a=[];t.replace(/"([^"]*)"|(\S+)/g,(m,q,w)=>{a.push(q!==undefined?q:w)});$('#argX').innerHTML=`<div class="stat"><div><b>${a.length}</b>argc</div></div><div class="frames" style="margin-top:10px">${a.map((x,i)=>`<div class="tok"><code>argv[${i}]</code><span class="mono">"${esc(x)}"</span></div>`).join('')}<div class="tok"><code>argv[${a.length}]</code><span class="mono">NULL</span></div></div><p class="hint" style="margin-top:8px">argv[0] is the program name. Every argument arrives as a <b>string</b>, so convert numbers with atoi(argv[2]). Quotes keep "B Sc" as one argument.</p>`;Lab.done('m3')}
+$('#cmd').oninput=args;args();
+
+/* ---------- M4 static ---------- */
+const STC=['void visit() {','    int a = 0;          /* auto */','    static int s = 0;   /* static */','    a++; s++;','    printf("a=%d s=%d  ", a, s);','}'];let calls=0,outs=[];
+const stDraw=(on=[])=>{codeBox($('#stCode'),STC,on);$('#stX').innerHTML=`<div class="k">Output after ${calls} call${calls===1?'':'s'}</div><div class="term"><div class="term-b">${outs.join('')||' '}</div></div><p style="margin-top:10px">${calls===0?'Press <b>Call visit()</b> a few times.':'<b>a</b> is created fresh on the stack each call, so it is always 1. <b>s</b> is initialised <b>once</b> and keeps its value between calls, so it counts visits.'}</p>`};
+$('#stCall').onclick=()=>{calls++;outs.push(`a=1 s=${calls}  `);stDraw([3,4]);Lab.done('m4')};$('#stReset').onclick=()=>{calls=0;outs=[];stDraw()};stDraw();
+/* union */
+const buf=new DataView(new ArrayBuffer(4));let last='';
+const hex=b=>b.toString(16).padStart(2,'0').toUpperCase();
+$('#stBytes').innerHTML=[['id','c2'],['id','c2'],['id','c2'],['id','c2'],['grade','accent'],['pad','line'],['pad','line'],['pad','line'],['cgpa','c3'],['cgpa','c3'],['cgpa','c3'],['cgpa','c3']].map(([n,c])=>`<span style="background:color-mix(in srgb,var(--${c}) ${n==='pad'?0:22}%,var(--panel))" title="${n}">${n==='pad'?'·':n[0]}</span>`).join('');
+function un(){const b=[0,1,2,3].map(i=>buf.getUint8(i));$('#unBytes').innerHTML=b.map((x,i)=>`<span style="background:color-mix(in srgb,var(--c4) ${i===0||last!=='grade'?22:6}%,var(--panel))">${hex(x)}</span>`).join('');const id=buf.getInt32(0,true),gr=buf.getUint8(0),cg=buf.getFloat32(0,true);
+ $('#unX').innerHTML=`<div class="k">Reading all members of the union</div><div class="stat"><div><b>${id}</b>u.id</div><div><b>${gr>=32&&gr<127?"'"+String.fromCharCode(gr)+"'":gr}</b>u.grade</div><div><b>${Math.abs(cg)<1e-30&&cg!==0?cg.toExponential(1):+cg.toPrecision(6)}</b>u.cgpa</div></div><p style="margin-top:10px">${last?`You wrote <b>u.${last}</b>. Only that member is meaningful now; the others reinterpret the same bytes and give nonsense (except grade, which reads the first byte).`:'All four bytes are 00. Write a member.'}</p><p class="hint">Bytes shown little-endian (x86). A union saves memory when only one member is needed at a time, e.g. a sensor reading that is either an int or a float.</p>`}
+$('#uId').onclick=()=>{buf.setInt32(0,65,true);last='id';un();Lab.done('m4')};$('#uGr').onclick=()=>{buf.setUint8(0,90);last='grade';un();Lab.done('m4')};$('#uCg').onclick=()=>{buf.setFloat32(0,8.5,true);last='cgpa';un();Lab.done('m4')};un();
+/* heap */
+let HP,blocks,hmsg;const hReset=()=>{HP={p:null,q:null};blocks=[];hmsg='<div class="k">Heap simulator</div><p>Start with <b>malloc</b>. Memory from malloc lives until <b>you</b> free it.</p>'};
+const HB=[['p = malloc(4 * sizeof(int))',()=>{if(HP.p!==null&&!blocks.find(b=>b.a===HP.p).f){return '<p class="no"><b>Leak!</b> p already owns a block. Free it first or that block is lost.</p>'}const a=2000+blocks.length*100;blocks.push({n:'p',a,s:16,f:false});HP.p=a;return `<p>16 bytes reserved at <b>${a}</b>. malloc returns <b>NULL</b> if memory runs out, so always check: if (p == NULL) …</p>`}],
+ ['q = malloc(2 * sizeof(int))',()=>{if(HP.q!==null&&!blocks.find(b=>b.a===HP.q).f)return '<p class="no">q already owns a block.</p>';const a=2000+blocks.length*100;blocks.push({n:'q',a,s:8,f:false});HP.q=a;return `<p>8 bytes reserved at <b>${a}</b>.</p>`}],
+ ['p[0] = 42',()=>{if(HP.p===null)return '<p class="no"><b>Crash:</b> p is NULL. Dereferencing NULL is a segmentation fault.</p>';const b=blocks.find(x=>x.a===HP.p);return b.f?'<p class="no"><b>Dangling pointer!</b> p still holds the old address, but the block was freed. Writing there is <b>undefined behaviour</b>: it may work, crash, or corrupt other data.</p>':'<p class="ok"><b>OK.</b> The heap block now stores 42 in its first int.</p>'}],
+ ['free(p)',()=>{if(HP.p===null)return '<p>free(NULL) is safe and does nothing.</p>';const b=blocks.find(x=>x.a===HP.p);if(b.f)return '<p class="no"><b>Double free!</b> Freeing the same block twice is undefined behaviour.</p>';b.f=true;return '<p>The block is returned to the heap. <b>p still holds the old address</b>: it is now a dangling pointer.</p>'}],
+ ['p = NULL',()=>{if(HP.p!==null){const b=blocks.find(x=>x.a===HP.p);if(!b.f){HP.p=null;b.leak=true;return '<p class="no"><b>Memory leak!</b> The block was never freed and no pointer refers to it now. In a long-running server, leaks slowly eat all RAM.</p>'}}HP.p=null;return '<p class="ok">Good habit: after free(p), set p = NULL so a later use fails clearly instead of silently.</p>'}],
+ ['q = NULL',()=>{if(HP.q!==null){const b=blocks.find(x=>x.a===HP.q);if(!b.f){HP.q=null;b.leak=true;return '<p class="no"><b>Memory leak!</b> q’s 8 bytes are lost: still reserved, but unreachable.</p>'}}HP.q=null;return '<p>q set to NULL.</p>'}],
+ ['Reset',()=>{hReset();return hmsg}]];
+function heap(){$('#hPtr').innerHTML=['p','q'].map(k=>`<div class="cell ptr"><div class="nm">${k}</div><div class="ty">int * (stack)</div><div class="vl">${HP[k]===null?'NULL':'→ '+HP[k]}</div></div>`).join('');$('#heap').innerHTML=blocks.length?blocks.map(b=>`<div class="blk ${b.f?'freed':''} ${b.leak&&!b.f?'leak':''}">@${b.a}<br>${b.s} bytes<br>${b.f?'freed':b.leak?'LEAKED':'in use'}</div>`).join(''):'<span class="hint">empty</span>';$('#heapX').innerHTML=hmsg}
+$('#heapBtns').innerHTML=HB.map((h,i)=>`<button class="btn sm" data-i="${i}">${esc(h[0])}</button>`).join('');$$('#heapBtns button').forEach(b=>b.onclick=()=>{const k=+b.dataset.i,m=HB[k][1]();hmsg=HB[k][0]==='Reset'?m:`<div class="k">${esc(HB[k][0])}</div>`+m;heap();Lab.done('m4')});hReset();heap();
+
+/* ---------- M5 bugs ---------- */
+const BUGS=[['int marks;\nscanf("%d", marks);','Missing <b>&amp;</b>: scanf needs the address, scanf("%d", &amp;marks). Without it scanf writes to a random address.'],['if (marks = 40)\n    printf("Just passed");','<b>=</b> assigns 40 (true), so it always prints. Use <b>==</b> to compare.'],['int a[5];\nfor (i = 0; i <= 5; i++)\n    a[i] = 0;','Off-by-one: valid indexes are 0 to 4. a[5] is outside the array. Use <b>i &lt; 5</b>.'],['if (n > 0);\n    printf("Positive");','The <b>semicolon after if</b> ends the if with an empty statement, so printf always runs.'],['int avg = (a + b + c) / 3;\nprintf("%.2f", avg);','avg is an int, so the decimals are lost, and %f with an int is wrong. Use float avg = (a + b + c) / 3.0f;'],['char name[20];\nname = "Anu";','You cannot assign to an array. Use <b>strcpy(name, "Anu");</b>'],['int i;\nwhile (i < 10) {\n    printf("%d", i);\n    i++;\n}','i is <b>not initialised</b>, so it starts with garbage. Write int i = 0;'],['int *p;\n*p = 10;','p points nowhere (wild pointer). Point it at a variable or malloc memory first.']];
+$('#bugs').innerHTML=BUGS.map((b,i)=>`<div class="bug"><pre>${esc(b[0])}</pre><button class="btn sm" data-i="${i}">Show the bug</button><div class="ans">${b[1]}</div></div>`).join('');$$('#bugs button').forEach(b=>b.onclick=()=>{b.closest('.bug').classList.toggle('open');b.textContent=b.closest('.bug').classList.contains('open')?'Hide':'Show the bug';Lab.done('m5')});
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['What does & do before a variable?','Gives its address.'],['What does * do before a pointer?','Gives the value at the address it stores (dereference).'],['Size of int on most 64-bit compilers?','4 bytes.'],['7 / 2 in C (both int)?','3: integer division.'],['while vs do-while?','do-while runs the body at least once.'],['What does break do in a loop?','Exits the loop immediately.'],['How does a string end?','With the null character \'\\0\'.'],['Call by reference in C?','Pass addresses (pointers) so the function can change the caller’s variables.'],['static local variable?','Initialised once; keeps its value between calls.'],['struct vs union size?','struct: sum of members (+ padding). union: size of the largest member.'],['What must follow malloc?','A NULL check, and later free().'],['argv[0] holds?','The program name.']]);
+quiz($('#qz'),[
+ ['Which of these is a keyword?',['main','printf','while','count'],2,'while is reserved; main and printf are identifiers.'],
+ ['The value of 17 % 5 is…',['3','2','3.4','5'],1,'Remainder of 17 ÷ 5.'],
+ ['After x = 5; y = x++; the values are…',['x=5, y=5','x=6, y=5','x=6, y=6','x=5, y=6'],1,'Post-increment returns the old value.'],
+ ['Which loop always runs its body at least once?',['for','while','do…while','none'],2,'The condition is checked at the end.'],
+ ['A switch case without break will…',['cause a compile error','fall through to the next case','exit the program','skip default'],1,'Execution continues into the next case.'],
+ ['char s[10] = "BCA"; strlen(s) is…',['3','4','10','9'],0,'strlen stops before \'\\0\'.'],
+ ['To let a function change two variables in main, pass…',['their values','their addresses','their names as strings','nothing'],1,'Call by reference with pointers.'],
+ ['If p points to int arr[0] at address 1000, after p++ it holds…',['1001','1004','1008','1000'],1,'p++ adds sizeof(int) = 4.'],
+ ['A static local variable is initialised…',['every call','once','never','at compile error'],1,'And it keeps its value between calls.'],
+ ['Using a pointer after free() is called a…',['memory leak','dangling pointer','null pointer','void pointer'],1,'The address is no longer valid.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>
