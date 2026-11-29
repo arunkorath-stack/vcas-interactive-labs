@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating Systems Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.ptab input{width:64px;min-height:34px;padding:4px 6px;text-align:center;font-family:"Red Hat Mono",monospace}
+.gantt{display:flex;margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.gantt div{display:grid;place-items:center;height:46px;font:800 14px "Red Hat Display",sans-serif;color:#fff;border-right:2px solid var(--panel);animation:grow 400ms var(--ease-out) both;transform-origin:left;min-width:0;overflow:hidden}
+.gantt .idle{background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 6px,var(--line) 6px,var(--line) 12px);color:var(--muted)}
+.ticks{position:relative;height:20px;font:600 12px "Red Hat Mono",monospace;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+@keyframes grow{from{transform:scaleX(0)}}
+.sd text{font:800 14px "Red Hat Text",sans-serif;fill:var(--ink)}
+.sd .st{fill:var(--panel);stroke:var(--c2);stroke-width:2.5;transition:fill 200ms ease}
+.sd .st.on{fill:color-mix(in srgb,var(--accent) 20%,var(--panel));stroke:var(--accent)}
+.sd .tr{stroke:var(--muted);stroke-width:2;fill:none;cursor:pointer}
+.sd .tr.on{stroke:var(--accent);stroke-width:3.5}
+.sd .tl{font:600 12px "Red Hat Text",sans-serif;fill:var(--muted);cursor:pointer}
+.buf{display:flex;gap:6px;margin:10px 0}
+.buf span{width:58px;height:58px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;font:800 15px "Red Hat Display",sans-serif;transition:all 200ms ease}
+.buf span.full{border-style:solid;border-color:var(--c3);background:color-mix(in srgb,var(--c3) 18%,var(--panel))}
+.sem{display:flex;gap:10px;flex-wrap:wrap}
+.sem div{padding:8px 12px;border-radius:10px;background:var(--soft);font:700 14px "Red Hat Mono",monospace}
+.mat td,.mat th{font-family:"Red Hat Mono",monospace;font-size:14px;text-align:center}
+.mat tr.ok td{background:color-mix(in srgb,var(--good) 12%,transparent)}
+.mat tr.cur td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.pr td,.pr th{text-align:center;font-family:"Red Hat Mono",monospace;font-size:14px;padding:6px 4px;min-width:30px}
+.pr td.f{background:color-mix(in srgb,var(--bad) 14%,transparent)}.pr td.h{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.pr td.new{font-weight:900;color:var(--accent)}
+.tline{display:flex;gap:2px}.tline input{flex:1}
+.shell{background:var(--term);border-radius:14px;overflow:hidden}
+.shell .out{font:500 14px/1.55 "Red Hat Mono",monospace;color:#d6def5;padding:12px 14px;height:340px;overflow:auto;white-space:pre-wrap}
+.shell .in{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid #223160;font:500 14px "Red Hat Mono",monospace;color:#7ee0c3}
+.shell .in input{flex:1;background:transparent;border:0;color:#fff;font:500 15px "Red Hat Mono",monospace;min-height:34px;padding:0;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{font:600 13px "Red Hat Mono",monospace;min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap">
+  <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 6</div>
+  <div class="kick">Principles of Operating System</div>
+  <h1 style="max-width:20ch">Schedule the CPU like the kernel does</h1>
+  <p class="lead" style="margin-top:14px">Edit the process table, choose an algorithm and press <b style="color:#fff">Schedule</b>. You get the Gantt chart and every completion, turnaround and waiting time, exactly as the University question asks.</p>
+  <div class="codes-row"><span>BCA6CJ305 · BCA S6</span><span>Textbook: Silberschatz, Galvin &amp; Gagne</span></div>
+  <div class="feature" style="margin-top:22px">
+   <div class="row"><div class="seg" id="algo"></div><label class="hint" id="qWrap">Quantum <input type="number" id="q" value="2" min="1" max="9" style="width:64px"></label><button class="btn primary" id="sched">▶ Schedule</button><button class="btn sm" id="addP">+ Process</button><button class="btn sm" id="exP">Load exam example</button></div>
+   <div class="grid2" style="margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)">
+    <div class="scroll"><table class="t ptab" id="ptab"></table></div>
+    <div><div class="k">Gantt chart</div><div id="gantt"></div><div class="scroll" style="margin-top:12px"><table class="t" id="res"></table></div><div class="stat" style="margin-top:10px" id="avg"></div></div>
+   </div>
+   <p id="algNote" style="margin:10px 0 0;font-size:15px"></p>
+  </div>
+  <div class="modlist" style="margin-top:20px"><a href="#m1">I · Processes</a><a href="#m2">II · Synchronisation &amp; deadlock</a><a href="#m3">III · Memory</a><a href="#m4">IV · Linux shell</a><a href="#practice">Practice</a></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Processes">
+ <div class="wrap">
+  <div class="kick">Module I · Process management</div>
+  <h2>The five-state process model</h2>
+  <p class="lead">Click any arrow to see what causes that transition. Then press <b>Play a life</b> to follow one process from creation to exit.</p>
+  <div class="grid2">
+   <div class="stage sd" id="sd"></div>
+   <div class="explain"><div id="sdx"></div><button class="btn primary" id="life" style="margin-top:10px">▶ Play a life</button>
+    <div class="tip"><b>PCB (Process Control Block)</b> stores: process ID, state, program counter, CPU registers, scheduling info (priority), memory-management info, accounting info and open files. On a <b>context switch</b>, the kernel saves the old process’s PCB and loads the new one’s.</div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Sync & deadlock">
+ <div class="wrap">
+  <div class="kick">Module II · Synchronisation and deadlocks</div>
+  <h2>Producer–consumer with semaphores</h2>
+  <p class="lead">A buffer holds 3 items. <code>empty</code> counts free slots, <code>full</code> counts filled slots, <code>mutex</code> lets only one process touch the buffer at a time. Try producing when the buffer is full.</p>
+  <div class="grid2">
+   <div class="card"><div class="buf" id="buf"></div><div class="sem" id="sems"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="prod">Producer: produce</button><button class="btn" id="cons">Consumer: consume</button></div></div>
+   <div class="explain"><pre class="code" style="padding:10px 14px;margin:0 0 10px">producer:            consumer:
+  wait(empty);         wait(full);
+  wait(mutex);         wait(mutex);
+  add item             remove item
+  signal(mutex);       signal(mutex);
+  signal(full);        signal(empty);</pre><p id="pcx"></p></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Banker’s algorithm: is the system in a safe state?</h3>
+  <p class="hint">5 processes, 3 resource types A, B, C (the textbook example). Step through the safety algorithm.</p>
+  <div class="grid2">
+   <div class="card scroll"><table class="t mat" id="bank"></table></div>
+   <div class="explain"><div class="stat"><div><b id="work" class="mono">3 3 2</b>Work (available)</div><div><b id="seq" class="mono">–</b>safe sequence</div></div><p id="bx" style="margin-top:10px"></p><div class="row"><button class="btn" id="bB">← Back</button><button class="btn primary" id="bP">▶ Play</button><button class="btn" id="bN">Next →</button></div></div>
+  </div>
+  <div class="tip"><b>Four necessary conditions for deadlock (Coffman):</b> mutual exclusion, hold and wait, no preemption, circular wait. Break any one to <b>prevent</b> deadlock; the Banker’s algorithm <b>avoids</b> it by never entering an unsafe state.</div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Memory">
+ <div class="wrap">
+  <div class="kick">Module III · Memory management and virtual memory</div>
+  <h2>Page replacement: count the page faults</h2>
+  <p class="lead">Each column is one memory reference. Red = page fault, green = hit. Compare FIFO, LRU and Optimal on the same reference string.</p>
+  <div class="card" style="margin-top:20px">
+   <div class="row"><label class="hint" for="refs" style="font-weight:700">Reference string</label><input id="refs" value="7 0 1 2 0 3 0 4 2 3 0 3 2" style="flex:1;min-width:220px;font-family:'Red Hat Mono',monospace"><label class="hint">Frames <input type="number" id="frames" value="3" min="1" max="7" style="width:64px"></label></div>
+   <div class="row" style="margin-top:10px"><div class="seg" id="prAlg"></div><button class="btn sm" id="belady">Belady’s anomaly example</button></div>
+   <div class="scroll" style="margin-top:12px"><table class="pr t" id="prTab"></table></div>
+   <div class="stat" style="margin-top:12px" id="prStat"></div><p id="prx" style="margin-top:8px"></p>
+  </div>
+  <h3 style="margin:44px 0 6px">Paging: logical to physical address</h3>
+  <div class="grid2">
+   <div class="card"><div class="row"><label class="hint" for="la" style="font-weight:700">Logical address</label><input type="number" id="la" value="2500" min="0" max="4095" style="width:120px"><span class="hint">page size 1024 bytes</span></div><table class="t" style="margin-top:12px" id="ptbl"></table></div>
+   <div class="explain" id="pax"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Linux shell">
+ <div class="wrap">
+  <div class="kick">Module IV · Linux shell programming</div>
+  <h2>A Linux terminal in your browser</h2>
+  <p class="lead">A practice shell with a small file system. It understands common commands, pipes (<code>|</code>) and redirection (<code>&gt;</code>). Type <code>help</code> or tap a chip.</p>
+  <div class="grid2">
+   <div><div class="shell"><div class="out" id="sh" aria-live="polite"></div><div class="in"><span id="ps1">student@vcas:~$</span><input id="cmd" aria-label="Shell command" autocomplete="off" spellcheck="false"></div></div><div class="chips" id="chips"></div></div>
+   <div class="explain"><div class="k">Shell script: FCFS waiting time (from the lab list)</div><pre class="code" style="padding:10px 14px;margin:6px 0 10px">#!/bin/bash
+read -p "Bursts: " -a bt
+wt=0; total=0
+for ((i=0; i&lt;${#bt[@]}; i++)); do
+  echo "P$((i+1)) waits $wt"
+  total=$((total + wt))
+  wt=$((wt + bt[i]))
+done
+echo "Average: $((total / ${#bt[@]}))"</pre><p class="hint"><code>-a</code> reads into an array; <code>$(( ))</code> does integer arithmetic; <code>${#bt[@]}</code> is the array length. Run with <code>bash fcfs.sh</code> after <code>chmod +x</code>.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA6CJ305. The shell is a teaching simulator, not a real Linux system.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,quiz,flash,sleep,reduce}=Lab;
+Lab.init('os');
+
+/* ---------- CPU scheduling ---------- */
+let P=[{id:'P1',at:0,bt:5,pr:3},{id:'P2',at:1,bt:3,pr:1},{id:'P3',at:2,bt:8,pr:4},{id:'P4',at:3,bt:6,pr:2}];let A=0;
+const COL=['var(--c2)','var(--accent)','var(--c3)','var(--c4)','var(--c1)','#0ea5e9','#64748b'];
+const ALGS=['FCFS','SJF','SRTF','Priority','Round Robin'];
+const NOTE=['<b>First come, first served.</b> Non-preemptive. Simple, but a long job at the front makes everyone wait: the <b>convoy effect</b>.','<b>Shortest job first</b> (non-preemptive). When the CPU is free, pick the arrived job with the smallest burst. Gives the minimum average waiting time for non-preemptive scheduling, but long jobs can <b>starve</b>.','<b>Shortest remaining time first</b>: preemptive SJF. If a new job arrives with a shorter remaining time, it takes the CPU. Optimal average waiting time overall.','<b>Priority</b> (non-preemptive; smaller number = higher priority). Low-priority jobs can starve; <b>ageing</b> slowly raises their priority.','<b>Round Robin.</b> Each process runs for at most one time quantum, then goes to the back of the ready queue. Good response time for interactive systems. Too small a quantum = many context switches; too large = FCFS.'];
+function schedule(){const ps=P.map((p,i)=>({...p,i,rem:p.bt,first:null,ct:0}));const seg=[];let t=0,done=0;const push=(id,s,e)=>{if(s===e)return;const l=seg[seg.length-1];if(l&&l.id===id&&l.e===s)l.e=e;else seg.push({id,s,e})};
+ if(A===4){const q=Math.max(1,+$('#q').value||2);const rq=[];const arrived=new Set();const add=tt=>ps.filter(p=>p.at<=tt&&!arrived.has(p.i)).sort((a,b)=>a.at-b.at||a.i-b.i).forEach(p=>{arrived.add(p.i);rq.push(p)});add(0);
+  while(done<ps.length){if(!rq.length){const nx=Math.min(...ps.filter(p=>!arrived.has(p.i)).map(p=>p.at));push('idle',t,nx);t=nx;add(t);continue}
+   const p=rq.shift();if(p.first===null)p.first=t;const run=Math.min(q,p.rem);push(p.id,t,t+run);t+=run;p.rem-=run;add(t);if(p.rem>0)rq.push(p);else{p.ct=t;done++}}}
+ else if(A===2){while(done<ps.length){const av=ps.filter(p=>p.at<=t&&p.rem>0);if(!av.length){const nx=Math.min(...ps.filter(p=>p.rem>0).map(p=>p.at));push('idle',t,nx);t=nx;continue}
+   av.sort((a,b)=>a.rem-b.rem||a.at-b.at||a.i-b.i);const p=av[0];if(p.first===null)p.first=t;push(p.id,t,t+1);t++;p.rem--;if(!p.rem){p.ct=t;done++}}}
+ else{while(done<ps.length){let av=ps.filter(p=>p.at<=t&&p.rem>0);if(!av.length){const nx=Math.min(...ps.filter(p=>p.rem>0).map(p=>p.at));push('idle',t,nx);t=nx;continue}
+   av.sort(A===0?(a,b)=>a.at-b.at||a.i-b.i:A===1?(a,b)=>a.bt-b.bt||a.at-b.at||a.i-b.i:(a,b)=>a.pr-b.pr||a.at-b.at||a.i-b.i);const p=av[0];p.first=t;push(p.id,t,t+p.bt);t+=p.bt;p.rem=0;p.ct=t;done++}}
+ return{seg,ps}}
+function drawP(){$('#ptab').innerHTML=`<thead><tr><th>Process</th><th>Arrival</th><th>Burst</th><th>Priority</th><th></th></tr></thead><tbody>${P.map((p,i)=>`<tr><td><b style="color:${COL[i%COL.length]}">${p.id}</b></td><td><input type="number" min="0" max="50" value="${p.at}" data-i="${i}" data-k="at"></td><td><input type="number" min="1" max="30" value="${p.bt}" data-i="${i}" data-k="bt"></td><td><input type="number" min="1" max="9" value="${p.pr}" data-i="${i}" data-k="pr"></td><td>${P.length>2?`<button class="btn sm" data-d="${i}" aria-label="Remove ${p.id}">✕</button>`:''}</td></tr>`).join('')}</tbody>`;
+ $$('#ptab input').forEach(inp=>inp.onchange=()=>{const v=Math.max(+inp.min,Math.min(+inp.max,parseInt(inp.value)||0));P[+inp.dataset.i][inp.dataset.k]=v;run()});
+ $$('#ptab [data-d]').forEach(b=>b.onclick=()=>{P.splice(+b.dataset.d,1);P.forEach((p,i)=>p.id='P'+(i+1));drawP();run()})}
+function run(){const {seg:sg,ps}=schedule(),T=sg[sg.length-1].e;
+ $('#gantt').innerHTML=`<div class="gantt">${sg.map((s,k)=>`<div class="${s.id==='idle'?'idle':''}" style="flex:${s.e-s.s} 1 0;background:${s.id==='idle'?'':COL[P.findIndex(p=>p.id===s.id)%COL.length]};animation-delay:${reduce?0:k*90}ms">${s.id==='idle'?'idle':s.id}</div>`).join('')}</div><div class="ticks">${[...new Set(sg.flatMap(s=>[s.s,s.e]))].map(v=>`<span style="left:${v/T*100}%">${v}</span>`).join('')}</div>`;
+ const rows=ps.map(p=>({id:p.id,at:p.at,bt:p.bt,ct:p.ct,tat:p.ct-p.at,wt:p.ct-p.at-p.bt,rt:p.first-p.at}));const av=k=>(rows.reduce((s,r)=>s+r[k],0)/rows.length).toFixed(2);
+ $('#res').innerHTML=`<thead><tr><th>P</th><th class="n">AT</th><th class="n">BT</th><th class="n">CT</th><th class="n">TAT = CT−AT</th><th class="n">WT = TAT−BT</th><th class="n">RT</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.id}</b></td><td class="n">${r.at}</td><td class="n">${r.bt}</td><td class="n">${r.ct}</td><td class="n">${r.tat}</td><td class="n">${r.wt}</td><td class="n">${r.rt}</td></tr>`).join('')}</tbody>`;
+ $('#avg').innerHTML=`<div><b>${av('tat')}</b>avg turnaround</div><div><b>${av('wt')}</b>avg waiting</div><div><b>${av('rt')}</b>avg response</div><div><b>${(P.reduce((s,p)=>s+p.bt,0)/T*100).toFixed(0)}%</b>CPU utilisation</div>`;
+ $('#algNote').innerHTML=NOTE[A];$('#qWrap').style.display=A===4?'':'none';Lab.done('watch')}
+seg('#algo',ALGS,i=>{A=i;run()});$('#sched').onclick=run;$('#q').onchange=run;
+$('#addP').onclick=()=>{if(P.length>=7)return;P.push({id:'P'+(P.length+1),at:P.length*2,bt:4,pr:P.length+1});drawP();run()};
+$('#exP').onclick=()=>{P=[{id:'P1',at:0,bt:8,pr:3},{id:'P2',at:1,bt:4,pr:1},{id:'P3',at:2,bt:9,pr:4},{id:'P4',at:3,bt:5,pr:2}];drawP();run()};
+drawP();run();
+
+/* ---------- M1 state diagram ---------- */
+const SP={New:[70,60],Ready:[230,150],Running:[470,150],Waiting:[350,290],Terminated:[630,60]};
+const TR=[['New','Ready','admitted','The OS has created the PCB and loaded the program: the process joins the ready queue.','M110 72 Q170 90 200 132'],['Ready','Running','scheduler dispatch','The short-term scheduler picks this process; the dispatcher gives it the CPU (context switch).','M280 140 Q350 110 420 140'],['Running','Ready','interrupt / time-out','Its time quantum expired or a higher-priority process arrived: preempted back to Ready.','M420 166 Q350 196 280 166'],['Running','Waiting','I/O or event wait','It asked for I/O (e.g. reading a file) and cannot continue until it completes.','M450 182 Q430 250 395 275'],['Waiting','Ready','I/O or event completion','The I/O finished; the process is ready again but must wait for the CPU.','M305 275 Q250 250 235 182'],['Running','Terminated','exit','The process finished (or was killed). Its resources are released and the PCB is removed.','M510 134 Q560 90 598 72']];
+function drawSD(on=-1,st=''){$('#sd').innerHTML=Lab.svgEl(700,340,`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>`+TR.map((t,i)=>{const m=t[4].match(/Q(\d+) (\d+)/);return `<g data-i="${i}"><path class="tr ${i===on?'on':''}" d="${t[4]}" marker-end="url(#${i===on?'ar2':'ar'})"/><text class="tl" x="${m[1]}" y="${+m[2]+(i===2||i===3||i===4?18:-6)}" text-anchor="middle">${t[2]}</text><path d="${t[4]}" stroke="transparent" stroke-width="18" fill="none" style="cursor:pointer"/></g>`}).join('')+Object.entries(SP).map(([n,[x,y]])=>`<rect class="st ${n===st?'on':''}" x="${x-50}" y="${y-22}" width="100" height="44" rx="22"/><text x="${x}" y="${y+5}" text-anchor="middle">${n}</text>`).join(''),'Five-state process model');
+ $$('#sd g[data-i]').forEach(g=>g.addEventListener('click',()=>pickT(+g.dataset.i)))}
+function pickT(i){drawSD(i,TR[i][1]);$('#sdx').innerHTML=`<div class="k">${TR[i][0]} → ${TR[i][1]}</div><h3 style="margin-bottom:8px">${TR[i][2]}</h3><p>${TR[i][3]}</p>`;Lab.done('m1')}
+drawSD();$('#sdx').innerHTML='<div class="k">Process states</div><p>A process is a program <b>in execution</b>. Only one process per CPU core can be <b>Running</b> at a time; many can be <b>Ready</b> or <b>Waiting</b>.</p>';
+$('#life').onclick=async()=>{for(const i of [0,1,2,1,3,4,1,5]){pickT(i);await sleep(reduce?200:1300)}};
+
+/* ---------- M2 producer-consumer ---------- */
+let items=[],nextItem=1;
+function pc(msg){$('#buf').innerHTML=[0,1,2].map(k=>`<span class="${items[k]?'full':''}">${items[k]?'item '+items[k]:'empty'}</span>`).join('');$('#sems').innerHTML=`<div>empty = ${3-items.length}</div><div>full = ${items.length}</div><div>mutex = 1</div>`;if(msg)$('#pcx').innerHTML=msg}
+$('#prod').onclick=()=>{if(items.length===3){pc('<b class="no">Producer blocked!</b> <code>wait(empty)</code> found empty = 0, so the producer sleeps until a consumer signals empty. No item is lost or overwritten.');return}items.push(nextItem++);pc(`Produced item ${nextItem-1}: wait(empty) → empty−1, add item, signal(full) → full+1.`);Lab.done('m2')};
+$('#cons').onclick=()=>{if(!items.length){pc('<b class="no">Consumer blocked!</b> <code>wait(full)</code> found full = 0: nothing to consume, so it sleeps until a producer signals full.');return}const it=items.shift();pc(`Consumed item ${it}: wait(full) → full−1, remove item, signal(empty) → empty+1.`);Lab.done('m2')};
+pc('The buffer is empty. Produce something.');
+/* Banker's */
+const AL=[[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]],MX=[[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]],AV0=[3,3,2],ND=MX.map((m,i)=>m.map((v,j)=>v-AL[i][j]));
+const BS=[];(()=>{let work=[...AV0],fin=[0,0,0,0,0],seq=[],i=0,guard=0;BS.push({work:[...work],fin:[...fin],seq:[],cur:-1,msg:'Start: Work = Available = (3, 3, 2). Need = Max − Allocation. Look for a process whose Need ≤ Work.'});
+ while(seq.length<5&&guard<30){guard++;if(!fin[i]){const ok=ND[i].every((v,j)=>v<=work[j]);if(ok){const old=work.join(', ');work=work.map((v,j)=>v+AL[i][j]);fin[i]=1;seq.push('P'+i);BS.push({work:[...work],fin:[...fin],seq:[...seq],cur:i,msg:`P${i}: Need (${ND[i].join(', ')}) ≤ Work (${old}). ✓ It can finish and release its allocation: Work = (${old}) + (${AL[i].join(', ')}) = (${work.join(', ')}).`})}else BS.push({work:[...work],fin:[...fin],seq:[...seq],cur:i,msg:`P${i}: Need (${ND[i].join(', ')}) > Work (${work.join(', ')}). ✕ It must wait; check the next process.`})}i=(i+1)%5}
+ BS.push({work:[...work],fin:[...fin],seq:[...seq],cur:-1,msg:`All processes can finish. <b class="ok">The system is in a SAFE state</b>, with safe sequence &lt;${seq.join(', ')}&gt;. (Other safe sequences may also exist.)`})})();
+stepper({n:BS.length,back:$('#bB'),next:$('#bN'),play:$('#bP'),delay:1700,onEnd:()=>Lab.done('m2'),render:k=>{const s=BS[k];
+ $('#bank').innerHTML=`<thead><tr><th>P</th><th>Allocation<br>A B C</th><th>Max<br>A B C</th><th>Need<br>A B C</th><th>Finish</th></tr></thead><tbody>${AL.map((a,i)=>`<tr class="${s.cur===i?'cur':s.fin[i]?'ok':''}"><td><b>P${i}</b></td><td>${a.join(' ')}</td><td>${MX[i].join(' ')}</td><td>${ND[i].join(' ')}</td><td>${s.fin[i]?'true':'false'}</td></tr>`).join('')}</tbody>`;
+ $('#work').textContent=s.work.join(' ');$('#seq').textContent=s.seq.length?'<'+s.seq.join(',')+'>':'–';$('#bx').innerHTML=s.msg}});
+
+/* ---------- M3 page replacement ---------- */
+let PA=0;
+function pr(){const refs=$('#refs').value.trim().split(/[\s,]+/).filter(Boolean).slice(0,30),F=Math.max(1,Math.min(7,+$('#frames').value||3));let fr=[],q=[],last={},faults=0;const cols=[];
+ refs.forEach((r,t)=>{last[r]=t;let fault=false,newIdx=-1;if(fr.includes(r)){if(PA===1)last[r]=t}else{fault=true;faults++;if(fr.length<F){fr.push(r);newIdx=fr.length-1;q.push(r)}else{let victim;if(PA===0)victim=q.shift();else if(PA===1){victim=fr.reduce((a,b)=>(last[a]??-1)<(last[b]??-1)?a:b);last[r]=t}else{victim=fr.map(f=>{const n=refs.slice(t+1).indexOf(f);return[f,n<0?1e9:n]}).reduce((a,b)=>b[1]>a[1]?b:a)[0]}const vi=fr.indexOf(victim);fr[vi]=r;newIdx=vi;if(PA===0)q.push(r)}}
+  if(PA===1)last[r]=t;cols.push({r,fr:[...fr],fault,newIdx})});
+ $('#prTab').innerHTML=`<thead><tr><th>Ref</th>${cols.map(c=>`<th>${c.r}</th>`).join('')}</tr></thead><tbody>${Array.from({length:F},(_,k)=>`<tr><th class="hint">F${k+1}</th>${cols.map(c=>`<td class="${c.fault?'f':'h'} ${c.newIdx===k?'new':''}">${c.fr[k]??''}</td>`).join('')}</tr>`).join('')}<tr><th class="hint"></th>${cols.map(c=>`<td class="${c.fault?'f':'h'}" style="font-size:12px">${c.fault?'F':'H'}</td>`).join('')}</tr></tbody>`;
+ $('#prStat').innerHTML=`<div><b>${faults}</b>page faults</div><div><b>${refs.length-faults}</b>hits</div><div><b>${refs.length?((refs.length-faults)/refs.length*100).toFixed(1):0}%</b>hit ratio</div>`;
+ $('#prx').innerHTML=['<b>FIFO</b> replaces the page that has been in memory longest. Easy to implement with a queue, but it can throw out a page that is still in heavy use.','<b>LRU</b> replaces the page not used for the longest time in the past. A good approximation of Optimal; needs hardware help (counters or a stack).','<b>Optimal (OPT)</b> replaces the page that will not be used for the longest time in the future. Lowest possible faults, but impossible in practice (we cannot know the future); used as a benchmark.'][PA];Lab.done('m3')}
+seg('#prAlg',['FIFO','LRU','Optimal'],i=>{PA=i;pr()});['refs','frames'].forEach(id=>$('#'+id).oninput=pr);
+$('#belady').onclick=()=>{$('#refs').value='1 2 3 4 1 2 5 1 2 3 4 5';PA=0;$$('#prAlg button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));$('#frames').value=3;pr();const f3=$('#prStat b').textContent;$('#frames').value=4;pr();const f4=$('#prStat b').textContent;$('#prx').innerHTML=`<b>Belady’s anomaly:</b> with FIFO, 3 frames give <b>${f3}</b> faults but 4 frames give <b>${f4}</b>. More memory, more faults! LRU and Optimal never show this anomaly (they are stack algorithms). Change frames back to 3 to compare.`};
+pr();
+/* address translation */
+const PT=[5,2,7,1];
+function pa(){const la=Math.max(0,Math.min(4095,+$('#la').value||0)),p=Math.floor(la/1024),d=la%1024,f=PT[p],phys=f*1024+d;
+ $('#ptbl').innerHTML=`<thead><tr><th>Page</th><th>Frame</th></tr></thead><tbody>${PT.map((fr,i)=>`<tr style="${i===p?'background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800':''}"><td>${i}</td><td>${fr}</td></tr>`).join('')}</tbody>`;
+ $('#pax').innerHTML=`<div class="k">Translation</div><p class="mono" style="font-size:16px">page = ${la} ÷ 1024 = <b>${p}</b><br>offset = ${la} mod 1024 = <b>${d}</b><br>frame = page_table[${p}] = <b>${f}</b><br>physical = ${f} × 1024 + ${d} = <b class="ok">${phys}</b></p><p class="hint">The page table maps each logical page to a physical frame. Pages need not be contiguous in memory, so there is no external fragmentation, only a little <b>internal fragmentation</b> in the last page.</p>`}
+$('#la').oninput=pa;pa();
+
+/* ---------- M4 shell ---------- */
+const FS={'/home/student':{type:'d'},'/home/student/notes.txt':{type:'f',c:'Operating systems manage hardware.\nProcesses need the CPU.\nThreads share memory.\nDeadlock needs four conditions.'},'/home/student/marks.csv':{type:'f',c:'name,dept,marks\nAnjana,BCA,78\nRahul,BCA,55\nFathima,AI,91\nNihal,CYS,81\nSneha,AI,66'},'/home/student/scripts':{type:'d'},'/home/student/scripts/hello.sh':{type:'f',c:'#!/bin/bash\necho "Hello, $USER"'},'/var/log/syslog':{type:'f',c:'Nov 29 10:01 kernel: eth0 link up\nNov 29 10:02 sshd: Failed password for root\nNov 29 10:03 cron: job started\nNov 29 10:05 sshd: Failed password for admin\nNov 29 10:06 sshd: Accepted password for student'},'/var/log':{type:'d'},'/var':{type:'d'},'/home':{type:'d'},'/':{type:'d'}};
+let cwd='/home/student';const norm=p=>{if(!p)return cwd;if(p==='~'||p.startsWith('~/'))p='/home/student'+p.slice(1);if(!p.startsWith('/'))p=cwd+'/'+p;const parts=[];p.split('/').forEach(s=>{if(!s||s==='.')return;if(s==='..')parts.pop();else parts.push(s)});return '/'+parts.join('/')};
+const kids=d=>Object.keys(FS).filter(k=>k!==d&&k.startsWith(d==='/'?'/':d+'/')&&!k.slice(d==='/'?1:d.length+1).includes('/'));
+const ps1=()=>`student@vcas:${cwd.replace('/home/student','~')}$`;
+function runOne(cmd,input){const a=cmd.trim().split(/\s+/),c=a[0],args=a.slice(1);const file=f=>{const p=norm(f);if(!FS[p])throw `${c}: ${f}: No such file or directory`;if(FS[p].type==='d')throw `${c}: ${f}: Is a directory`;return FS[p].c};
+ const textIn=()=>args.filter(x=>!x.startsWith('-')).length>(c==='grep'?1:0)?file(args.filter(x=>!x.startsWith('-')).slice(c==='grep'?1:0)[0]):(input??'');
+ switch(c){case 'help':return 'pwd ls [-l] cd cat echo mkdir touch rm grep wc head sort whoami date clear chmod\nPipes: cat marks.csv | grep BCA | wc -l   Redirect: echo hi > a.txt';
+ case 'pwd':return cwd;case 'whoami':return 'student';case 'date':return new Date().toString().slice(0,24);
+ case 'ls':{const d=norm(args.find(x=>!x.startsWith('-')));if(!FS[d])throw `ls: cannot access '${args[0]}': No such file or directory`;const k=kids(d).map(x=>x.split('/').pop()).sort();return args.includes('-l')?k.map(n=>{const e=FS[(d==='/'?'':d)+'/'+n];return `${e.type==='d'?'drwxr-xr-x':'-rw-r--r--'} 1 student student ${String(e.c?e.c.length:4096).padStart(5)} Nov 29 10:00 ${n}`}).join('\n'):k.join('  ')}
+ case 'cd':{const d=norm(args[0]||'~');if(!FS[d]||FS[d].type!=='d')throw `cd: ${args[0]}: No such file or directory`;cwd=d;return ''}
+ case 'cat':return args.length?args.map(file).join('\n'):input??'';
+ case 'echo':return args.join(' ').replace(/^["']|["']$/g,'').replace('$USER','student');
+ case 'mkdir':args.forEach(n=>FS[norm(n)]={type:'d'});return '';case 'touch':args.forEach(n=>{if(!FS[norm(n)])FS[norm(n)]={type:'f',c:''}});return '';
+ case 'rm':args.filter(x=>!x.startsWith('-')).forEach(n=>{const p=norm(n);if(!FS[p])throw `rm: cannot remove '${n}': No such file or directory`;if(FS[p].type==='d'&&!args.includes('-r'))throw `rm: cannot remove '${n}': Is a directory`;delete FS[p]});return '';
+ case 'chmod':return '';
+ case 'grep':{const pat=args.filter(x=>!x.startsWith('-'))[0];if(!pat)throw 'usage: grep PATTERN [FILE]';const ic=args.includes('-i'),cnt=args.includes('-c'),re=new RegExp(pat.replace(/["']/g,''),ic?'i':'');const m=textIn().split('\n').filter(l=>re.test(l));return cnt?String(m.length):m.join('\n')}
+ case 'wc':{const t=textIn(),l=t?t.split('\n').length:0;return args.includes('-l')?String(l):`${l} ${t.split(/\s+/).filter(Boolean).length} ${t.length}`}
+ case 'head':{const n=args.includes('-n')?+args[args.indexOf('-n')+1]:10;return textIn().split('\n').slice(0,n).join('\n')}
+ case 'sort':{let l=textIn().split('\n');l=args.includes('-n')?l.sort((x,y)=>parseFloat(x)-parseFloat(y)):l.sort();if(args.includes('-r'))l.reverse();return l.join('\n')}
+ case 'clear':$('#sh').textContent='';return null;
+ case 'bash':case 'sh':case './scripts/hello.sh':return 'Hello, student';
+ default:throw `${c}: command not found`}}
+function exec(line){if(!line.trim())return;$('#sh').insertAdjacentHTML('beforeend',`<span style="color:#7ee0c3">${esc(ps1())}</span> ${esc(line)}\n`);
+ try{let redirect=null;let l=line;const m=l.match(/^(.*?)\s*>\s*(\S+)\s*$/);if(m){l=m[1];redirect=m[2]}let out='';for(const part of l.split('|')){out=runOne(part,out);if(out===null)return}
+  if(redirect){FS[norm(redirect)]={type:'f',c:out};out=''}if(out)$('#sh').insertAdjacentHTML('beforeend',esc(out)+'\n')}catch(e){$('#sh').insertAdjacentHTML('beforeend',`<span style="color:#ff8a95">${esc(e)}</span>\n`)}
+ $('#ps1').textContent=ps1();$('#sh').scrollTop=$('#sh').scrollHeight;Lab.done('m4')}
+$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('#cmd').value);$('#cmd').value=''}});
+const CH=['ls -l','cat marks.csv','grep BCA marks.csv','cat marks.csv | grep AI | wc -l','grep -c Failed /var/log/syslog','sort -r notes.txt','cd scripts','cd ..','echo "OS lab" > lab.txt','head -n 2 notes.txt','pwd'];
+$('#chips').innerHTML=CH.map(c=>`<button>${esc(c)}</button>`).join('');$$('#chips button').forEach(b=>b.onclick=()=>exec(b.textContent));
+$('#sh').textContent='Welcome to the VCAS practice shell. Type help.\n';
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Turnaround time?','TAT = completion time − arrival time.'],['Waiting time?','WT = turnaround time − burst time.'],['Which algorithm causes the convoy effect?','FCFS.'],['Which non-preemptive algorithm minimises average waiting time?','SJF.'],['What is a critical section?','Code that accesses shared data and must not be run by two processes at once.'],['Four conditions for deadlock?','Mutual exclusion, hold and wait, no preemption, circular wait.'],['Safe state?','There is an order in which every process can get its maximum need and finish.'],['Internal vs external fragmentation?','Internal: wasted space inside an allocated block. External: free space split into pieces too small to use.'],['Belady’s anomaly?','With FIFO, more frames can cause more page faults.'],['What is thrashing?','The system spends more time paging than executing because processes lack enough frames.'],['What does a pipe | do?','Sends the output of one command as the input of the next.']]);
+quiz($('#qz'),[
+ ['Processes P1 (burst 8) and P2 (burst 2) arrive at time 0 in that order. Under FCFS, P2’s waiting time is…',['0','2','8','10'],2,'P2 waits for all of P1: 8.'],
+ ['For the same two processes under SJF, the average waiting time is…',['1','4','5','8'],0,'P2 runs first (WT 0), then P1 (WT 2): average 1.'],
+ ['Round Robin with a very large time quantum behaves like…',['SJF','FCFS','Priority','SRTF'],1,'Every process finishes within one quantum, in arrival order.'],
+ ['A running process asks to read from disk. It moves to…',['Ready','Waiting','Terminated','New'],1,'It waits for the I/O to complete.'],
+ ['wait(empty) in the producer stops it when…',['the buffer is empty','the buffer is full','mutex is 1','full is 3'],1,'empty = 0 means no free slots.'],
+ ['The Banker’s algorithm is a deadlock…',['prevention method','avoidance method','detection method','recovery method'],1,'It avoids unsafe states.'],
+ ['Reference string 1 2 3 1 4 with 3 frames under FIFO causes how many faults?',['3','4','5','2'],1,'1, 2, 3 fault; 1 hits; 4 faults (replaces 1). Total 4.'],
+ ['Which page-replacement algorithm is impossible to implement exactly?',['FIFO','LRU','Optimal','Clock'],2,'It needs knowledge of future references.'],
+ ['Logical address 2500 with 1 KB pages: the page number is…',['1','2','3','452'],1,'2500 ÷ 1024 = 2 remainder 452.'],
+ ['Which command counts the lines in marks.csv?',['wc -l marks.csv','ls -l marks.csv','grep -l marks.csv','head marks.csv'],0,'wc -l prints the line count.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

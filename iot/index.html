@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internet of Things Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gauge{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px}
+.gauge span{font-size:13px;font-weight:700;color:var(--muted)}
+.gauge b{display:block;font:900 30px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.gauge .bar{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.gauge .bar i{display:block;height:100%;background:var(--c);transition:width 400ms ease}
+.gauge.off{opacity:.4}
+.pump{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-weight:800}
+.pump i{width:14px;height:14px;border-radius:50%;background:var(--line)}.pump.on i{background:#22c55e;box-shadow:0 0 12px #22c55e}
+.mq{font:500 13px/1.5 "Red Hat Mono",monospace;height:150px;overflow:auto;background:var(--term);color:#c9d3ef;border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+.mq .t{color:#7ee0c3}.mq .a{color:#ffd479}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chain button{padding:10px 14px;border-radius:12px;border:1px solid var(--line);border-bottom:4px solid var(--c);background:var(--panel);font-weight:800}
+.chain button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 14%,var(--panel))}
+.subs{display:grid;gap:8px}
+.sub{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:all 250ms ease}
+.sub code{font-size:14px}.sub.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.wsn text{font:700 11px "Red Hat Text",sans-serif;fill:var(--ink)}
+.wsn .nd{fill:var(--panel);stroke:var(--c2);stroke-width:2;cursor:pointer}.wsn .nd.dead{fill:color-mix(in srgb,var(--bad) 30%,var(--panel));stroke:var(--bad)}
+.wsn .lk{stroke:var(--line);stroke-width:2}.wsn .lk.on{stroke:var(--good);stroke-width:4}
+.layers{display:grid;gap:6px}
+.layers button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-left:6px solid var(--c);background:var(--panel);font-weight:800}
+.layers button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 14%,var(--panel))}
+.layers small{display:block;font-weight:500;color:var(--muted)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+@media(max-width:600px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 6 · Computer Networks specialisation</div>
+   <div class="kick">Internet of Things</div>
+   <h1>Run a smart farm from your phone</h1>
+   <p class="lead" style="margin-top:14px">Three sensors in the college farm publish readings every second. A rule switches the irrigation pump on when the soil is dry. Change the weather, unplug a sensor, and watch the <b style="color:#fff">MQTT</b> messages flow.</p>
+   <div class="codes-row"><span>BCA6EJ304(2) · BCA S6 elective</span><span>Computer Networks specialisation</span></div>
+   <div class="modlist"><a href="#m1">I · Introduction</a><a href="#m2">II · Protocols</a><a href="#m3">III · Architecture</a><a href="#m4">IV · Data</a><a href="#m5">V · Case studies</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="wx"></div><button class="btn sm" id="unplug">Unplug soil sensor</button></div>
+   <div class="dash" id="dash"></div>
+   <div class="row" style="margin:10px 0;justify-content:space-between"><div class="pump" id="pump"><i></i><span>Pump OFF</span></div><span class="hint">Rule: IF soil &lt; 30% THEN pump ON; IF soil &gt; 60% THEN pump OFF</span></div>
+   <div class="mq" id="mq" aria-live="off"></div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Introduction">
+ <div class="wrap">
+  <div class="kick">Module I · Introduction to IoT</div>
+  <h2>From a sensor to your screen</h2>
+  <p class="lead">IoT means everyday physical things that <b>sense</b>, <b>connect</b> and <b>act</b> without a person in the loop. Click each link in the chain.</p>
+  <div class="chain" id="chain"></div>
+  <div class="explain" id="chainx" style="margin-top:14px"></div>
+  <div class="tip"><b>Characteristics of IoT (exam list):</b> connectivity, unique identity for every thing (IP or ID), sensing, intelligence (local or cloud decisions), dynamic nature (devices join and leave), enormous scale, heterogeneity (many vendors and protocols), and security and privacy concerns.</div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Protocols">
+ <div class="wrap">
+  <div class="kick">Module II · IoT protocols</div>
+  <h2>MQTT publish / subscribe</h2>
+  <p class="lead">Devices never talk to each other directly. They <b>publish</b> to a <b>topic</b> on a <b>broker</b>; the broker forwards each message to every client <b>subscribed</b> to a matching topic. <code>+</code> matches one level, <code>#</code> matches everything below.</p>
+  <div class="grid2">
+   <div class="card"><div class="k">Publish a message</div><div class="row"><select id="topic" aria-label="Topic"><option>vcas/farm/soil</option><option>vcas/farm/temp</option><option>vcas/lab1/temp</option><option>vcas/hostel/door</option></select><input id="payload" value="42" style="width:90px" aria-label="Payload"><button class="btn primary" id="pub">Publish</button></div><p class="hint" style="margin-top:10px">QoS 0 = at most once · QoS 1 = at least once · QoS 2 = exactly once. MQTT runs over TCP, port 1883 (8883 with TLS).</p></div>
+   <div class="subs" id="subs"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Wireless sensor network: self-healing mesh</h3>
+  <p class="hint">Sensor nodes relay each other’s data to the gateway. Click a node to make its battery die and watch the route change.</p>
+  <div class="grid2"><div class="stage wsn" id="wsn"></div><div class="explain" id="wsnx"></div></div>
+  <h3 style="margin:44px 0 6px">Which protocol for which job?</h3>
+  <div class="scroll"><table class="t"><thead><tr><th>Protocol</th><th>Type</th><th>Range</th><th>Typical use</th></tr></thead><tbody>
+   <tr><td><b>MQTT</b></td><td>Messaging (pub/sub over TCP)</td><td>Internet</td><td>Sensors to cloud, dashboards</td></tr>
+   <tr><td><b>CoAP</b></td><td>Web-like request/response over UDP</td><td>Internet</td><td>Very constrained devices</td></tr>
+   <tr><td><b>RFID</b></td><td>Radio tag identification</td><td>cm to a few metres</td><td>Library books, toll gates, inventory</td></tr>
+   <tr><td><b>Zigbee</b></td><td>Low-power mesh (IEEE 802.15.4)</td><td>10–100 m per hop</td><td>Smart homes, WSNs</td></tr>
+   <tr><td><b>BLE</b></td><td>Bluetooth Low Energy</td><td>~10–50 m</td><td>Wearables, beacons</td></tr>
+   <tr><td><b>LoRaWAN</b></td><td>Long-range, low-power WAN</td><td>Several km</td><td>Farms, smart meters</td></tr>
+   <tr><td><b>SCADA (Modbus etc.)</b></td><td>Industrial supervisory control</td><td>Plant network</td><td>Factories, water, power grids</td></tr>
+   <tr><td><b>M2M</b></td><td>Machine-to-machine over cellular/wired</td><td>Wide area</td><td>ATMs, vehicle tracking</td></tr></tbody></table></div>
+  <div class="tip"><b>Security and liability:</b> the 2016 <b>Mirai</b> botnet took over hundreds of thousands of cameras and routers that still had <b>default passwords</b>, and used them to knock major websites offline. Change default credentials, update firmware and encrypt traffic (MQTT over TLS).</div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Architecture">
+ <div class="wrap">
+  <div class="kick">Module III · IoT architecture</div>
+  <h2>The layers of the smart farm</h2>
+  <div class="grid2">
+   <div class="layers" id="layers"></div>
+   <div class="explain" id="layx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Four stages of an IoT solution</h3>
+  <div class="grid3">
+   <div class="card" style="border-top:5px solid var(--c1)"><h3>1 · Things</h3><p class="hint">Sensors and actuators in the field: soil probes, the pump relay.</p></div>
+   <div class="card" style="border-top:5px solid var(--c2)"><h3>2 · Gateways &amp; data acquisition</h3><p class="hint">Collect analog readings, convert them to digital and send them on (an ESP32 or Raspberry Pi gateway).</p></div>
+   <div class="card" style="border-top:5px solid var(--c3)"><h3>3 · Edge IT</h3><p class="hint">Pre-processing close to the farm: filtering, averaging, local rules, so the pump still works if the internet drops.</p></div>
+   <div class="card" style="border-top:5px solid var(--c4)"><h3>4 · Data centre / cloud</h3><p class="hint">Long-term storage, analytics, dashboards and machine learning across many farms.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Data">
+ <div class="wrap">
+  <div class="kick">Module IV · IoT data management</div>
+  <h2>Edge or cloud? Count the bytes</h2>
+  <p class="lead">500 sensors each send a 40-byte reading every second. Should every reading go to the cloud, or should the edge gateway send only averages and alerts?</p>
+  <div class="grid2">
+   <div class="card"><div class="seg" id="edge" style="margin-bottom:10px"></div><div class="chart" id="edgeChart"></div></div>
+   <div class="explain" id="edgex"></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Collection</h3><p class="hint">Sampling rate, time stamps and device IDs. Missing or faulty readings must be detected (a stuck value or a sudden jump).</p></div>
+   <div class="card"><h3>Storage</h3><p class="hint">Time-series databases (InfluxDB), NoSQL stores, data lakes in the cloud (AWS IoT, Azure IoT Hub, Google Cloud).</p></div>
+   <div class="card"><h3>Analytics</h3><p class="hint">Descriptive (what happened), predictive (when will the tank run dry), prescriptive (water at 5 am).</p></div>
+   <div class="card"><h3>Ethics</h3><p class="hint">Who owns farm or health data? Consent, privacy (smart meters reveal when you are home), security and fair use.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m5" data-nav="V · Case studies">
+ <div class="wrap">
+  <div class="kick">Module V · Capstone case studies</div>
+  <h2>IoT in seven sectors</h2>
+  <p class="lead">Pick a sector to see the things, the network, the data and the decision.</p>
+  <div class="row" style="margin:14px 0"><div class="seg" id="cases"></div></div>
+  <div class="explain" id="casex"></div>
+ </div>
+</section>
+
+<section class="band alt" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA6EJ304(2). The farm, sensors and broker are simulated.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash,sleep,reduce}=Lab;
+Lab.init('iot');
+
+/* ---------- hero: smart farm ---------- */
+let soil=45,temp=29,tank=80,pump=false,weather=0,soilOn=true,tick=0;
+const mq=(t,p,cls='')=>{const m=$('#mq');m.insertAdjacentHTML('beforeend',`<span class="${cls}">PUBLISH <span class="t">${t}</span> ${esc(p)}</span>\n`);if(m.childNodes.length>80)m.innerHTML=m.innerHTML.split('\n').slice(-40).join('\n');m.scrollTop=m.scrollHeight};
+function dash(){const g=(n,v,u,max,c,off)=>`<div class="gauge ${off?'off':''}" style="--c:var(--${c})"><span>${n}</span><b>${off?'--':v.toFixed(0)+u}</b><div class="bar"><i style="width:${off?0:Math.min(100,v/max*100)}%"></i></div></div>`;
+ $('#dash').innerHTML=g('Soil moisture',soil,'%',100,'c3',!soilOn)+g('Temperature',temp,'°C',50,'accent')+g('Water tank',tank,'%',100,'c2');
+ $('#pump').classList.toggle('on',pump);$('#pump span').textContent=pump?'Pump ON':'Pump OFF'}
+function step(){tick++;const dry=[1.2,0.4,-2.5][weather];soil=Math.max(5,Math.min(95,soil-dry+(pump?3.2:0)+(Math.random()-.5)));temp=Math.max(18,Math.min(42,temp+([.15,-.05,-.2][weather])+(Math.random()-.5)*.4));if(pump)tank=Math.max(0,tank-.6);else tank=Math.min(100,tank+(weather===2?.4:.05));
+ if(soilOn){if(!pump&&soil<30&&tank>5){pump=true;mq('vcas/farm/pump','ON  (rule: soil < 30%)','a')}else if(pump&&(soil>60||tank<=5)){pump=false;mq('vcas/farm/pump',tank<=5?'OFF (tank empty!)':'OFF (rule: soil > 60%)','a')}}
+ else if(tick%4===0)mq('vcas/farm/status','soil sensor OFFLINE: last will message, pump held OFF','a');
+ if(!soilOn&&pump){pump=false}
+ if(tick%2===0){if(soilOn)mq('vcas/farm/soil',`{"moisture": ${soil.toFixed(1)}}`);mq('vcas/farm/temp',`{"celsius": ${temp.toFixed(1)}}`)}if(tick%5===0)mq('vcas/farm/tank',`{"level": ${tank.toFixed(0)}}`);dash()}
+seg('#wx',['Sunny','Cloudy','Rain'],i=>{weather=i;Lab.done('m1')});
+$('#unplug').onclick=()=>{soilOn=!soilOn;$('#unplug').textContent=soilOn?'Unplug soil sensor':'Plug soil sensor back in';if(!soilOn)mq('vcas/farm/status','soil sensor disconnected (MQTT Last Will and Testament sent by broker)','a')};
+dash();setInterval(()=>{if(!document.hidden)step()},reduce?2000:1000);
+
+/* ---------- M1 chain ---------- */
+const CH=[['Sensor','c3','Converts a physical quantity into an electrical signal: soil moisture probe, DHT22 temperature sensor, ultrasonic tank-level sensor.'],['Microcontroller','c2','An <b>embedded system</b>: a small computer on one chip (Arduino, ESP32) that reads sensors, runs simple logic and controls actuators. Low power, low cost.'],['Connectivity','c4','Wi-Fi, Bluetooth LE, Zigbee, LoRa or cellular carry the data. Each thing needs a unique identity (an IP or device ID).'],['Gateway / edge','c1','Translates between local protocols and the internet, filters and buffers data, and can run rules locally.'],['Cloud','accent','Stores history, runs analytics and ML, and exposes APIs. Example platforms: AWS IoT Core, Azure IoT Hub, ThingSpeak.'],['App and actuator','c3','The dashboard shows the farmer the data; an <b>actuator</b> (relay → pump motor) acts in the physical world.']];
+$('#chain').innerHTML=CH.map((c,i)=>`<button style="--c:var(--${c[1]})" aria-pressed="${i===0}" data-i="${i}">${c[0]}</button>${i<CH.length-1?'<span class="hint">→</span>':''}`).join('');
+const pickC=i=>{$$('#chain button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#chainx').innerHTML=`<div class="k">Step ${i+1} of 6</div><h3 style="margin-bottom:8px">${CH[i][0]}</h3><p>${CH[i][2]}</p>`;Lab.done('m1')};
+$$('#chain button').forEach(b=>b.onclick=()=>pickC(+b.dataset.i));pickC(0);
+
+/* ---------- M2 MQTT ---------- */
+const SUBS=[['Farm dashboard','vcas/farm/#'],['All temperature logger','vcas/+/temp'],['Pump controller','vcas/farm/soil'],['Security office','vcas/hostel/door'],['Everything (admin)','#']];
+const match=(f,t)=>{const a=f.split('/'),b=t.split('/');for(let i=0;i<a.length;i++){if(a[i]==='#')return true;if(i>=b.length)return false;if(a[i]!=='+'&&a[i]!==b[i])return false}return a.length===b.length};
+$('#subs').innerHTML=SUBS.map(s=>`<div class="sub"><span><b>${s[0]}</b><br><code>SUBSCRIBE ${s[1]}</code></span><span class="hint" data-m>–</span></div>`).join('');
+$('#pub').onclick=()=>{const t=$('#topic').value,p=$('#payload').value;$$('#subs .sub').forEach((d,i)=>{const hit=match(SUBS[i][1],t);d.classList.toggle('hit',hit);d.querySelector('[data-m]').textContent=hit?'✓ received '+p:'not delivered'});Lab.done('m2')};
+/* WSN */
+const NODES={G:[60,140,'Gateway'],A:[180,70],B:[180,210],C:[310,60],D:[310,150],E:[310,240],F:[440,100],H:[440,200],S:[560,150,'Sensor S']};
+const LINKS=[['G','A'],['G','B'],['A','C'],['A','D'],['B','D'],['B','E'],['C','F'],['D','F'],['D','H'],['E','H'],['F','S'],['H','S']];let deadN=new Set();
+function route(){const adj={};LINKS.forEach(([a,b])=>{if(deadN.has(a)||deadN.has(b))return;(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});const q=[['S']],seen=new Set(['S']);while(q.length){const p=q.shift(),n=p[p.length-1];if(n==='G')return p;for(const m of adj[n]||[])if(!seen.has(m)){seen.add(m);q.push([...p,m])}}return null}
+function wsn(){const r=route(),on=new Set();if(r)for(let i=0;i<r.length-1;i++)on.add([r[i],r[i+1]].sort().join());
+ $('#wsn').innerHTML=Lab.svgEl(620,290,LINKS.map(([a,b])=>`<line class="lk ${on.has([a,b].sort().join())?'on':''}" x1="${NODES[a][0]}" y1="${NODES[a][1]}" x2="${NODES[b][0]}" y2="${NODES[b][1]}"/>`).join('')+Object.entries(NODES).map(([k,[x,y,l]])=>`<g data-k="${k}"><circle class="nd ${deadN.has(k)?'dead':''}" cx="${x}" cy="${y}" r="${l?24:18}" ${k==='G'||k==='S'?'style="stroke:var(--accent);cursor:default"':''}/><text x="${x}" y="${y+4}" text-anchor="middle">${l?k:k}</text>${l?`<text x="${x}" y="${y+40}" text-anchor="middle">${l}</text>`:''}</g>`).join(''),'Wireless sensor network');
+ $$('#wsn g[data-k]').forEach(g=>{const k=g.dataset.k;if(k==='G'||k==='S')return;g.style.cursor='pointer';g.addEventListener('click',()=>{deadN.has(k)?deadN.delete(k):deadN.add(k);wsn();Lab.done('m2')})});
+ $('#wsnx').innerHTML=r?`<div class="k">Route found · ${r.length-1} hops</div><p class="mono">${r.join(' → ')}</p><p>Each node only needs to reach its neighbour, so tiny low-power radios can cover a whole farm. When a node dies, the routing protocol finds another path automatically: the network <b>self-heals</b>.</p><button class="btn sm" id="wR">Revive all nodes</button>`:`<div class="k">No route</div><p class="no"><b>Sensor S is cut off.</b> Too many relay nodes failed. Real WSNs place extra nodes for redundancy and manage battery use carefully.</p><button class="btn sm" id="wR">Revive all nodes</button>`;$('#wR').onclick=()=>{deadN.clear();wsn()}}
+wsn();
+
+/* ---------- M3 layers ---------- */
+const LY=[['Business layer','c1','Profit, policy and decisions','Decides what the system is for: water use reports for the farm manager, subsidies, cost of water vs crop yield.'],['Application layer','c2','Apps and dashboards','The farmer’s phone app: live readings, alerts, manual pump override, history graphs.'],['Processing / middleware layer','c3','Storage, analytics, rules','Stores data in a database, runs the "soil < 30%" rule and ML forecasts. Middleware hides device differences from the app.'],['Network / transport layer','c4','Moving the data','Wi-Fi or LoRa from the field to the gateway, then the internet (MQTT over TCP/IP) to the cloud.'],['Perception layer','accent','Sensing the world','Sensors (soil, temperature, tank level) and actuators (pump relay). Also called the device or physical layer.']];
+$('#layers').innerHTML=LY.map((l,i)=>`<button style="--c:var(--${l[1]})" aria-pressed="${i===4}" data-i="${i}">${l[0]}<small>${l[2]}</small></button>`).join('');
+const pickL=i=>{$$('#layers button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#layx').innerHTML=`<div class="k">${LY[i][2]}</div><h3 style="margin-bottom:8px">${LY[i][0]}</h3><p>${LY[i][3]}</p><div class="tip"><b>Deployment models:</b> cloud-centric (all processing in the cloud), <b>edge / fog</b> (processing near the devices for speed and offline working), and hybrid. The <b>OIC</b> (Open Interconnect Consortium, now part of OCF) defines an open framework so devices from different vendors can discover and talk to each other.</div>`;Lab.done('m3')};
+$$('#layers button').forEach(b=>b.onclick=()=>pickL(+b.dataset.i));pickL(4);
+
+/* ---------- M4 edge vs cloud ---------- */
+let em=0;const series=Array.from({length:120},(_,i)=>28+3*Math.sin(i/12)+(Math.random()-.5)*1.6+(i>90&&i<98?6:0));
+function edge(){const W=520,H=220,x=i=>20+i*(W-40)/119,y=v=>H-20-(v-20)/(20)*(H-40);const avg=[];for(let i=0;i<120;i+=10){const s=series.slice(i,i+10);avg.push([i+5,s.reduce((a,b)=>a+b,0)/s.length])}const alerts=series.map((v,i)=>[i,v]).filter(([,v])=>v>33);
+ $('#edgeChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sensor data sent to cloud"><line x1="20" x2="${W-20}" y1="${y(33)}" y2="${y(33)}" stroke="var(--bad)" stroke-dasharray="5 5"/><text x="${W-22}" y="${y(33)-6}" text-anchor="end" style="font:700 11px 'Red Hat Text',sans-serif;fill:var(--bad)">alert threshold 33 °C</text>${em===0?series.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="var(--c2)"/>`).join(''):`<polyline fill="none" stroke="var(--line)" stroke-width="1.5" points="${series.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`+avg.map(([i,v])=>`<rect x="${x(i)-5}" y="${y(v)-5}" width="10" height="10" rx="2" fill="var(--c3)"/>`).join('')+alerts.map(([i,v])=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--bad)"/>`).join('')}</svg>`;
+ const perDay=em===0?500*40*86400:500*(40*8640+40*20);const mb=perDay/1e6;
+ $('#edgex').innerHTML=em===0?`<div class="k">Send everything to the cloud</div><div class="stat"><div><b>${mb.toFixed(0)} MB</b>per day</div><div><b>86,400</b>messages per sensor per day</div></div><p style="margin-top:10px">Simple, and the cloud has every raw value, but bandwidth, cloud storage and cost grow fast, and nothing works if the internet link drops.</p>`:`<div class="k">Process at the edge</div><div class="stat"><div><b>${mb.toFixed(0)} MB</b>per day</div><div><b>${(100-perDay/(500*40*86400)*100).toFixed(0)}%</b>less data</div></div><p style="margin-top:10px">The gateway sends a 10-second <b>average</b> (green squares) plus every <b>alert</b> instantly (red). Cheaper, faster reaction and works offline. Raw data can be kept locally for a few days.</p>`;Lab.done('m4')}
+seg('#edge',['All raw data to cloud','Edge: averages + alerts'],i=>{em=i;edge()});edge();
+
+/* ---------- M5 cases ---------- */
+const CS={Agriculture:['Soil, weather and tank sensors; drones','LoRaWAN across fields','Moisture trends, rainfall forecast','Water only where and when needed; up to large water savings'],Healthcare:['Wearable heart-rate, SpO₂ and glucose sensors','BLE to phone, then 4G','Continuous vital signs','Alert a doctor before an emergency; elderly care at home'],'Smart city':['Smart streetlights, parking sensors, traffic cameras','Cellular and fibre','Traffic flow, occupancy','Lights dim when streets are empty; drivers guided to free parking'],Industry:['Vibration and temperature sensors on motors','Wired Ethernet, SCADA','Machine health data','Predictive maintenance: fix a motor before it fails'],Environment:['Air-quality (PM2.5) and river-level sensors','LoRa / cellular','Pollution and water levels','Public alerts; early flood warning'],Marketing:['Beacons in shops, smart shelves','BLE','Customer footfall and dwell time','Personalised offers (with consent) and better shelf layout'],Manufacturing:['RFID on parts, robot sensors','Industrial Wi-Fi, 5G','Location of every part, robot status','Digital twin of the factory; automatic stock reorder']};
+const ck=Object.keys(CS);seg('#cases',ck,i=>{const c=CS[ck[i]];$('#casex').innerHTML=`<div class="k">${ck[i]}</div><div class="grid3" style="margin-top:6px"><div><b>Things</b><p class="hint">${c[0]}</p></div><div><b>Network</b><p class="hint">${c[1]}</p></div><div><b>Data</b><p class="hint">${c[2]}</p></div><div><b>Decision / value</b><p class="hint">${c[3]}</p></div></div>`;Lab.done('m5')});$('#cases button').click();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['What does an actuator do?','Acts on the physical world (motor, relay, valve) based on a command.'],['MQTT model?','Publish/subscribe through a broker.'],['MQTT wildcard + ?','Matches exactly one topic level.'],['MQTT wildcard # ?','Matches all remaining levels (must be last).'],['Default MQTT port?','1883 (8883 with TLS).'],['What is RFID used for?','Identifying tagged objects by radio: libraries, tolls, inventory.'],['Why mesh networks in WSN?','Low-power nodes relay data and routes heal when a node fails.'],['Name the IoT layers (5-layer model).','Perception, network/transport, processing, application, business.'],['Edge computing benefit?','Less bandwidth, faster response, works offline.'],['What did the Mirai botnet exploit?','Default passwords on IoT devices.']]);
+quiz($('#qz'),[
+ ['A soil-moisture probe is part of which IoT layer?',['Application','Perception','Business','Network'],1,'Sensors and actuators form the perception layer.'],
+ ['In MQTT, who forwards messages to subscribers?',['The publisher','The broker','The sensor','DNS'],1,'Clients never talk directly; the broker routes messages.'],
+ ['Subscription vcas/+/temp receives which topic?',['vcas/farm/temp','vcas/farm/soil','vcas/farm/temp/max','vcas/temp'],0,'+ matches exactly one level.'],
+ ['Which protocol is designed for several-kilometre, low-power links?',['BLE','LoRaWAN','NFC','USB'],1,'LoRaWAN is a long-range low-power WAN.'],
+ ['Library books checked out by passing them over a reader use…',['Zigbee','RFID','LoRa','SCADA'],1,'Radio-frequency identification.'],
+ ['Processing data near the devices instead of in the cloud is…',['edge computing','virtualisation','RAID','normalisation'],0,'Also called fog computing.'],
+ ['Supervisory control of a power grid from a control room uses…',['RFID','SCADA','BLE','CoAP'],1,'Supervisory control and data acquisition.'],
+ ['When a relay node in a mesh WSN fails, data…',['is always lost','takes another route if one exists','goes to the cloud directly','stops forever'],1,'Mesh routing self-heals.'],
+ ['The main lesson of the Mirai botnet is to…',['use more sensors','change default passwords and update firmware','avoid MQTT','use LoRa'],1,'Mirai logged in with factory default credentials.'],
+ ['A smart meter shows exactly when a family is away. This is mainly a…',['bandwidth problem','privacy and ethics issue','sensor accuracy issue','routing problem'],1,'IoT data can reveal private behaviour.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

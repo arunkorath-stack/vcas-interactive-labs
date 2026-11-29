@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Science Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.xl{border:1px solid #c7ccd6;border-radius:10px;overflow:hidden;background:#fff;color:#1f2937;font:13px system-ui,sans-serif}
+.xl .rib{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1d6f42;color:#fff;font-weight:700}
+.xl .fx{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #c7ccd6;background:#f8fafc}
+.xl .fx b{font:700 12px system-ui;color:#555;width:46px;text-align:center;border-right:1px solid #ddd}
+.xl .fx input{flex:1;min-height:30px;border:1px solid #c7ccd6;border-radius:4px;font:13px "Red Hat Mono",monospace;background:#fff;color:#111;padding:0 8px}
+.xl .grid{max-height:300px;overflow:auto}
+.xl table{border-collapse:collapse;width:100%}
+.xl th{background:#eef1f5;color:#555;font-weight:600;border:1px solid #d6dae2;padding:4px 6px;position:sticky;top:0}
+.xl td{border:1px solid #e3e6ec;padding:4px 8px;white-space:nowrap;cursor:cell;text-align:right}
+.xl td.t{text-align:left}
+.xl td.rn{background:#eef1f5;color:#555;text-align:center;cursor:default;font-weight:600}
+.xl td.sel{outline:2px solid #1d6f42;outline-offset:-2px}
+.xl .res{padding:8px 10px;border-top:1px solid #c7ccd6;background:#f8fafc;font:700 14px "Red Hat Mono",monospace;color:#1d6f42;min-height:36px}
+.xl .res.err{color:#b91c1c}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fchips button{font:600 12px "Red Hat Mono",monospace;min-height:32px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.sorter{display:grid;gap:8px}
+.vrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.vrow .opts2{display:flex;gap:4px;flex-wrap:wrap}
+.vrow.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}.vrow.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
+.chart text{font:600 11px "Red Hat Text",sans-serif;fill:var(--muted)}
+.pv td,.pv th{text-align:right}.pv td:first-child,.pv th:first-child{text-align:left}
+.pv tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
+.words{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.words span{font-family:"Red Hat Display",sans-serif;font-weight:800;color:var(--c)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 6</div>
+   <div class="kick">Fundamentals of Data Science</div>
+   <h1>Analyse a real sales sheet with real formulas</h1>
+   <p class="lead" style="margin-top:14px">This works like Excel: click a cell to see its value, or type a formula such as <code style="color:#fff">=SUMIF(B2:B37,"North",F2:F37)</code> and press Enter. The data is six months of sales from a college stationery shop.</p>
+   <div class="codes-row"><span>AIN6CJ305 · B.Sc AI S6</span><span>Excel-based course</span></div>
+   <div class="modlist"><a href="#m1">I · Analytics &amp; Excel</a><a href="#m2">II · Visualisation</a><a href="#m3">III · Data-driven techniques</a><a href="#m4">IV · Forecasting &amp; what-if</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature"><div class="xl"><div class="rib">▦ sales.xlsx</div><div class="fx"><b id="addr">F2</b><span style="color:#888;font-style:italic">fx</span><input id="fbar" aria-label="Formula bar" spellcheck="false"></div><div class="grid" id="xlg"></div><div class="res" id="xres">Type a formula above and press Enter.</div></div><div class="fchips" id="fchips"></div></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Analytics">
+ <div class="wrap">
+  <div class="kick">Module I · Introduction to data analytics and Excel</div>
+  <h2>What type of variable is it?</h2>
+  <p class="lead">Choosing the right chart or statistic starts with the variable type. Classify each column a business might collect.</p>
+  <div class="grid2">
+   <div class="sorter" id="vars"></div>
+   <div class="explain"><div class="k">Your score</div><div class="stat"><div><b id="vScore">0 / 0</b>correct</div></div><p id="vx" style="margin-top:10px">Choose a type for each variable.</p>
+    <div class="tip"><b>Four levels of measurement:</b> <b>Nominal</b> = names only (region). <b>Ordinal</b> = ordered categories (rating poor/good/excellent). <b>Interval</b> = equal gaps but no true zero (temperature °C). <b>Ratio</b> = true zero, so ratios make sense (units sold, revenue).</div></div>
+  </div>
+  <div class="grid3">
+   <div class="card" style="border-top:5px solid var(--c2)"><h3>Descriptive</h3><p class="hint">What happened? Totals, averages, charts. "Revenue was ₹1.9 lakh in March."</p></div>
+   <div class="card" style="border-top:5px solid var(--c3)"><h3>Diagnostic</h3><p class="hint">Why did it happen? Drill down, correlation. "March rose because exams started."</p></div>
+   <div class="card" style="border-top:5px solid var(--c4)"><h3>Predictive</h3><p class="hint">What will happen? Regression, forecasting. "July will be about ₹2.1 lakh."</p></div>
+   <div class="card" style="border-top:5px solid var(--accent)"><h3>Prescriptive</h3><p class="hint">What should we do? Optimisation, Solver, what-if. "Order 400 notebooks."</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Visualisation">
+ <div class="wrap">
+  <div class="kick">Module II · Data visualisation and PivotTables</div>
+  <h2>Build a PivotTable</h2>
+  <p class="lead">A PivotTable summarises hundreds of rows in seconds. Choose what goes in the rows, what to measure and how.</p>
+  <div class="row" style="margin:16px 0;gap:14px"><label class="hint" style="font-weight:700">Rows <select id="pvR"><option>Region</option><option>Product</option><option>Month</option></select></label><label class="hint" style="font-weight:700">Columns <select id="pvC"><option value="">(none)</option><option>Region</option><option selected>Product</option><option>Month</option></select></label><label class="hint" style="font-weight:700">Values <select id="pvV"><option>Revenue</option><option>Units</option></select></label><label class="hint" style="font-weight:700">Summarise by <select id="pvA"><option>Sum</option><option>Average</option><option>Count</option><option>Max</option></select></label></div>
+  <div class="grid2" style="margin-top:6px"><div class="card scroll"><table class="t pv" id="pv"></table></div><div class="chart" id="pvChart"></div></div>
+  <h3 style="margin:44px 0 6px">Which chart answers which question?</h3>
+  <div class="row" style="margin:10px 0"><div class="seg" id="chq"></div></div>
+  <div class="grid2" style="margin-top:6px"><div class="chart" id="chOut"></div><div class="explain" id="chx"></div></div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Techniques">
+ <div class="wrap">
+  <div class="kick">Module III · Data-driven techniques</div>
+  <h2>Does advertising drive sales? Regression and correlation</h2>
+  <p class="lead">Each point is one month: Instagram ad spend vs units sold. Drag the slider to add an outlier month and watch the trendline, R² and correlation react.</p>
+  <div class="grid2">
+   <div class="card"><div class="chart" id="regChart" style="border:0;padding:0"></div><div class="row" style="margin-top:8px"><label for="outl" class="hint" style="font-weight:700">Outlier month units</label><input type="range" id="outl" min="0" max="900" value="0" style="flex:1"><b class="mono" id="outlO"></b></div></div>
+   <div class="explain" id="regx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Text mining: what are customers saying?</h3>
+  <div class="grid2">
+   <div class="card"><textarea id="rev" rows="7" style="width:100%" aria-label="Customer reviews">Good quality notebooks and fast billing.
+Pens run out quickly, poor quality.
+Great price for students, good service.
+Bags are good but price is high.
+Fast service and good staff.
+Notebook paper quality is poor this month.</textarea><p class="hint" style="margin-top:6px">Edit the reviews; the analysis updates as you type.</p></div>
+   <div class="explain" id="textx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Forecasting">
+ <div class="wrap">
+  <div class="kick">Module IV · Forecasting in Excel and what-if analysis</div>
+  <h2>Forecast the next six months</h2>
+  <p class="lead">Two years of monthly revenue with a trend and an exam-season peak. Compare a straight-line <code>FORECAST.LINEAR</code> with exponential smoothing (the idea behind <code>FORECAST.ETS</code>).</p>
+  <div class="grid2">
+   <div class="card"><div class="seg" id="fm" style="margin-bottom:10px"></div><div class="row"><label for="alpha" class="hint" style="font-weight:700">Smoothing α</label><input type="range" id="alpha" min="0.05" max="0.95" step="0.05" value="0.5" style="flex:1"><b class="mono" id="alphaO"></b></div><div class="chart" id="fChart" style="border:0;padding:0;margin-top:8px"></div></div>
+   <div class="explain" id="fx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">What-if: Goal Seek</h3>
+  <p class="hint">Profit = units × (price − cost) − fixed costs. What must change to reach the target profit?</p>
+  <div class="grid2">
+   <div class="card"><div class="row" style="gap:12px"><label class="hint" style="font-weight:700">Price ₹<input type="number" id="gP" value="60" style="width:90px"></label><label class="hint" style="font-weight:700">Cost ₹<input type="number" id="gC" value="35" style="width:90px"></label><label class="hint" style="font-weight:700">Fixed ₹<input type="number" id="gF" value="15000" style="width:110px"></label><label class="hint" style="font-weight:700">Units<input type="number" id="gU" value="800" style="width:100px"></label></div>
+    <div class="row" style="margin-top:10px"><label class="hint" style="font-weight:700">Target profit ₹<input type="number" id="gT" value="10000" style="width:110px"></label><button class="btn primary" id="gsU">Goal Seek: change Units</button><button class="btn" id="gsP">Goal Seek: change Price</button></div>
+    <div class="stat" style="margin-top:12px" id="gStat"></div></div>
+   <div class="explain" id="gx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for AIN6CJ305. The sales data is a fictional teaching dataset. The formula engine supports a subset of Excel functions.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash}=Lab;
+Lab.init('ds');
+
+/* ---------- dataset ---------- */
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun'],REG=['North','South'],PROD=[['Notebook',45],['Pen',15],['Bag',650]];
+const ROWS=[];let seed=7;const rr=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+MONTHS.forEach((m,mi)=>REG.forEach(r=>PROD.forEach(([p,price])=>{const base=p==='Notebook'?220:p==='Pen'?400:18,season=mi===2||mi===3?1.35:mi===4?.8:1,u=Math.round(base*season*(r==='North'?1.15:.9)*(.85+rr()*.3));ROWS.push([m,r,p,u,price,u*price])})));
+const COLS=['Month','Region','Product','Units','Price','Revenue'];const N=ROWS.length;
+
+/* ---------- formula engine ---------- */
+const colIdx=c=>c.charCodeAt(0)-65;
+const cellVal=(c,r)=>{if(r===1)return COLS[colIdx(c)];const row=ROWS[r-2];if(!row)return null;return row[colIdx(c)]};
+const range=(a,b)=>{const m1=a.match(/^([A-F])(\d+)$/),m2=b.match(/^([A-F])(\d+)$/);if(!m1||!m2)throw 'bad range';const out=[];for(let c=colIdx(m1[1]);c<=colIdx(m2[1]);c++)for(let r=+m1[2];r<=+m2[2];r++)out.push(cellVal(String.fromCharCode(65+c),r));return out};
+const nums=a=>a.flat().filter(v=>typeof v==='number');
+const crit=(v,c)=>{const m=String(c).match(/^(>=|<=|<>|>|<|=)?(.*)$/);const op=m[1]||'=',x=m[2],xn=parseFloat(x),isN=!isNaN(xn)&&x.trim()!=='';const vv=isN?+v:String(v).toLowerCase(),xx=isN?xn:x.toLowerCase();return op==='='?vv==xx:op==='<>'?vv!=xx:op==='>'?vv>xx:op==='<'?vv<xx:op==='>='?vv>=xx:vv<=xx};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const FN={SUM:a=>nums(a).reduce((s,x)=>s+x,0),AVERAGE:a=>mean(nums(a)),COUNT:a=>nums(a).length,COUNTA:a=>a.flat().filter(v=>v!==null&&v!=='').length,MAX:a=>Math.max(...nums(a)),MIN:a=>Math.min(...nums(a)),MEDIAN:a=>{const s=nums(a).sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2},
+ STDEV:a=>{const x=nums(a),m=mean(x);return Math.sqrt(x.reduce((s,v)=>s+(v-m)**2,0)/(x.length-1))},ROUND:(a)=>{const [v,d]=a.map(x=>Array.isArray(x)?x[0]:x);return +(+v).toFixed(d||0)},
+ SUMIF:([r,c,s])=>r.reduce((t,v,i)=>t+(crit(v,c)?(+(s||r)[i]||0):0),0),COUNTIF:([r,c])=>r.filter(v=>crit(v,c)).length,AVERAGEIF:([r,c,s])=>{const m=r.map((v,i)=>crit(v,c)?+(s||r)[i]:null).filter(v=>v!==null);return mean(m)},
+ CORREL:([x,y])=>{const mx=mean(x),my=mean(y);let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2;syy+=(y[i]-my)**2});return sxy/Math.sqrt(sxx*syy)},
+ SLOPE:([y,x])=>{const mx=mean(x),my=mean(y);let sxy=0,sxx=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2});return sxy/sxx},INTERCEPT:([y,x])=>mean(y)-FN.SLOPE([y,x])*mean(x)};
+function evalF(src){let s=src.trim();if(s.startsWith('='))s=s.slice(1);let i=0;const peek=()=>s[i],eat=c=>{if(s[i]===c){i++;return true}return false},ws=()=>{while(s[i]===' ')i++};
+ const expr=()=>{let v=term();ws();while(peek()==='+'||peek()==='-'){const o=s[i++];const r=term();v=o==='+'?v+r:v-r;ws()}return v};
+ const term=()=>{let v=factor();ws();while(peek()==='*'||peek()==='/'){const o=s[i++];const r=factor();v=o==='*'?v*r:v/r;ws()}return v};
+ const factor=()=>{ws();if(eat('(')){const v=expr();ws();if(!eat(')'))throw 'missing )';return v}if(eat('-'))return -factor();
+  if(peek()==='"'){i++;let t='';while(i<s.length&&s[i]!=='"')t+=s[i++];i++;return t}
+  const m=s.slice(i).match(/^(\d+(\.\d+)?)/);if(m){i+=m[0].length;return +m[0]}
+  const id=s.slice(i).match(/^([A-Za-z.]+)(\d*)/);if(!id)throw 'unexpected "'+(s[i]||'end')+'"';
+  if(id[2]){const ref=id[0].toUpperCase();i+=ref.length;ws();if(eat(':')){ws();const m2=s.slice(i).match(/^[A-Fa-f]\d+/);if(!m2)throw 'bad range';i+=m2[0].length;return range(ref,m2[0].toUpperCase())}const v=cellVal(ref[0],+ref.slice(1));return v}
+  const name=id[1].toUpperCase();i+=id[1].length;ws();if(!eat('('))throw 'unknown name '+name;const args=[];ws();if(!eat(')')){do{args.push(expr());ws()}while(eat(','));if(!eat(')'))throw 'missing )'}
+  const f=FN[name];if(!f)throw `#NAME? (${name} is not supported here)`;return ['SUM','AVERAGE','COUNT','COUNTA','MAX','MIN','MEDIAN','STDEV'].includes(name)?f(args):f(args)};
+ const v=expr();ws();if(i<s.length)throw 'unexpected "'+s.slice(i)+'"';return v}
+let selCell='F2';
+function drawGrid(){$('#xlg').innerHTML=`<table><thead><tr><th></th>${COLS.map((c,i)=>`<th>${String.fromCharCode(65+i)}</th>`).join('')}</tr></thead><tbody><tr><td class="rn">1</td>${COLS.map(c=>`<td class="t" style="font-weight:700">${c}</td>`).join('')}</tr>${ROWS.map((r,i)=>`<tr><td class="rn">${i+2}</td>${r.map((v,j)=>`<td class="${j<3?'t':''} ${selCell===String.fromCharCode(65+j)+(i+2)?'sel':''}" data-c="${String.fromCharCode(65+j)}${i+2}">${typeof v==='number'&&j===5?v.toLocaleString('en-IN'):v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ $$('#xlg td[data-c]').forEach(td=>td.onclick=()=>{selCell=td.dataset.c;const r=+selCell.slice(1);$('#addr').textContent=selCell;$('#fbar').value=selCell[0]==='F'?`=D${r}*E${r}`:String(cellVal(selCell[0],r));$$('#xlg td.sel').forEach(x=>x.classList.remove('sel'));td.classList.add('sel')})}
+const fmt=v=>typeof v==='number'?(Number.isInteger(v)?v.toLocaleString('en-IN'):v.toLocaleString('en-IN',{maximumFractionDigits:4})):Array.isArray(v)?'(range of '+v.length+' cells)':String(v);
+function runF(){const f=$('#fbar').value;if(!f.trim().startsWith('=')){$('#xres').className='res';$('#xres').textContent='Formulas start with =';return}try{const v=evalF(f);$('#xres').className='res';$('#xres').textContent=`${f}  →  ${fmt(v)}`;Lab.done('m1')}catch(e){$('#xres').className='res err';$('#xres').textContent=String(e).startsWith('#')?e:'#ERROR: '+e}}
+$('#fbar').addEventListener('keydown',e=>{if(e.key==='Enter')runF()});
+const FC=[`=SUM(F2:F${N+1})`,`=AVERAGE(D2:D${N+1})`,`=MAX(F2:F${N+1})`,`=SUMIF(B2:B${N+1},"North",F2:F${N+1})`,`=COUNTIF(C2:C${N+1},"Pen")`,`=AVERAGEIF(C2:C${N+1},"Bag",D2:D${N+1})`,`=COUNTIF(D2:D${N+1},">300")`,`=CORREL(D2:D${N+1},F2:F${N+1})`,`=ROUND(SUM(F2:F${N+1})/6,0)`];
+$('#fchips').innerHTML=FC.map(f=>`<button>${esc(f)}</button>`).join('');$$('#fchips button').forEach(b=>b.onclick=()=>{$('#fbar').value=b.textContent;runF()});
+drawGrid();$('#fbar').value=FC[0];runF();
+
+/* ---------- M1 variable types ---------- */
+const VT=[['Region (North/South)','Nominal'],['Customer rating (poor/good/excellent)','Ordinal'],['Units sold','Ratio'],['Temperature in the shop (°C)','Interval'],['Product name','Nominal'],['Revenue in ₹','Ratio'],['Class rank (1st, 2nd, 3rd)','Ordinal']];const TY=['Nominal','Ordinal','Interval','Ratio'];let va={};
+function drawV(){$('#vars').innerHTML=VT.map((v,i)=>`<div class="vrow ${i in va?(va[i]===v[1]?'right':'wrong'):''}"><span>${v[0]}</span><span class="opts2">${TY.map(t=>`<button class="btn sm" data-i="${i}" data-t="${t}" ${i in va?'disabled':''}>${t}</button>`).join('')}</span></div>`).join('');
+ $$('#vars button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;va[i]=b.dataset.t;const ok=va[i]===VT[i][1];$('#vx').innerHTML=`${ok?'<b class="ok">Correct.</b>':'<b class="no">Not quite:</b> it is <b>'+VT[i][1]+'</b>.'} ${{Nominal:'Categories with no order: you can count them but not rank them.',Ordinal:'Ordered categories, but the gaps between them are not equal.',Interval:'Equal gaps, but 0 °C does not mean "no temperature", so 30 °C is not "twice as hot" as 15 °C.',Ratio:'A true zero exists, so "twice as many" makes sense.'}[VT[i][1]]}`;drawV();const n=Object.keys(va).length;$('#vScore').textContent=`${Object.entries(va).filter(([k,v])=>VT[k][1]===v).length} / ${n}`;if(n===VT.length)Lab.done('m1')})}
+drawV();
+
+/* ---------- M2 pivot ---------- */
+const FI={Month:0,Region:1,Product:2,Units:3,Revenue:5};
+function pivot(){const R=$('#pvR').value,C=$('#pvC').value,V=$('#pvV').value,A=$('#pvA').value;const rk=[...new Set(ROWS.map(r=>r[FI[R]]))],ck=C&&C!==R?[...new Set(ROWS.map(r=>r[FI[C]]))]:['Total'];
+ const agg=xs=>!xs.length?'':A==='Sum'?xs.reduce((a,b)=>a+b,0):A==='Average'?Math.round(mean(xs)):A==='Count'?xs.length:Math.max(...xs);
+ const cellv=(r,c)=>agg(ROWS.filter(x=>x[FI[R]]===r&&(ck[0]==='Total'||x[FI[C]]===c)).map(x=>x[FI[V]]));
+ const f=v=>v===''?'':(+v).toLocaleString('en-IN');
+ $('#pv').innerHTML=`<thead><tr><th>${A} of ${V}</th>${ck.map(c=>`<th>${c}</th>`).join('')}${ck[0]==='Total'?'':'<th>Grand total</th>'}</tr></thead><tbody>${rk.map(r=>`<tr><td><b>${r}</b></td>${ck.map(c=>`<td>${f(cellv(r,c))}</td>`).join('')}${ck[0]==='Total'?'':`<td><b>${f(agg(ROWS.filter(x=>x[FI[R]]===r).map(x=>x[FI[V]])))}</b></td>`}</tr>`).join('')}<tr class="tot"><td>Grand total</td>${ck.map(c=>`<td>${f(agg(ROWS.filter(x=>ck[0]==='Total'||x[FI[C]]===c).map(x=>x[FI[V]])))}</td>`).join('')}${ck[0]==='Total'?'':`<td>${f(agg(ROWS.map(x=>x[FI[V]])))}</td>`}</tr></tbody>`;
+ const W=440,H=240,vals=rk.map(r=>ck.map(c=>+cellv(r,c)||0)),mx=Math.max(1,...vals.flat()),bw=(W-60)/rk.length,cw=bw*.8/ck.length,colors=['var(--c2)','var(--accent)','var(--c3)','var(--c4)','var(--c1)','#0ea5e9'];
+ $('#pvChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pivot chart">${rk.map((r,i)=>ck.map((c,j)=>{const h=(vals[i][j]/mx)*(H-50);return `<rect x="${40+i*bw+bw*.1+j*cw}" y="${H-30-h}" width="${cw-2}" height="${h}" rx="3" fill="${colors[j%6]}"/>`}).join('')+`<text x="${40+i*bw+bw/2}" y="${H-12}" text-anchor="middle">${r}</text>`).join('')}${ck[0]==='Total'?'':ck.map((c,j)=>`<rect x="${44+j*90}" y="6" width="10" height="10" fill="${colors[j%6]}"/><text x="${58+j*90}" y="15">${c}</text>`).join('')}</svg>`;Lab.done('m2')}
+['pvR','pvC','pvV','pvA'].forEach(id=>$('#'+id).onchange=pivot);pivot();
+/* chart chooser */
+const monthRev=MONTHS.map(m=>ROWS.filter(r=>r[0]===m).reduce((s,r)=>s+r[5],0)),prodRev=PROD.map(([p])=>ROWS.filter(r=>r[2]===p).reduce((s,r)=>s+r[5],0));
+const CQ={'Trend over time':['Line chart','Revenue by month. Lines show change over continuous time; the eye follows the slope.',()=>{const W=440,H=220,mx=Math.max(...monthRev),x=i=>40+i*(W-70)/5,y=v=>H-30-v/mx*(H-50);return `<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${monthRev.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${monthRev.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--accent)"/><text x="${x(i)}" y="${H-10}" text-anchor="middle">${MONTHS[i]}</text>`).join('')}`}],
+ 'Compare categories':['Column / bar chart','Revenue by product. Bars share a common baseline, so lengths are easy to compare.',()=>{const W=440,H=220,mx=Math.max(...prodRev);return prodRev.map((v,i)=>{const h=v/mx*(H-60);return `<rect x="${60+i*120}" y="${H-30-h}" width="80" height="${h}" rx="4" fill="var(--c2)"/><text x="${100+i*120}" y="${H-12}" text-anchor="middle">${PROD[i][0]}</text><text x="${100+i*120}" y="${H-36-h}" text-anchor="middle">₹${Math.round(v/1000)}k</text>`}).join('')}],
+ 'Part of a whole':['Pie chart (few slices)','Share of revenue by product. Only use a pie for 2–5 parts that add up to 100%; otherwise use bars.',()=>{const tot=prodRev.reduce((a,b)=>a+b,0);let a0=-Math.PI/2;const cs=['var(--c2)','var(--accent)','var(--c3)'];return prodRev.map((v,i)=>{const a1=a0+v/tot*2*Math.PI,lg=a1-a0>Math.PI?1:0,p=`M220 110 L${220+90*Math.cos(a0)} ${110+90*Math.sin(a0)} A90 90 0 ${lg} 1 ${220+90*Math.cos(a1)} ${110+90*Math.sin(a1)}Z`,mid=(a0+a1)/2,t=`<text x="${220+120*Math.cos(mid)}" y="${110+120*Math.sin(mid)}" text-anchor="middle">${PROD[i][0]} ${(v/tot*100).toFixed(0)}%</text>`;a0=a1;return `<path d="${p}" fill="${cs[i]}" stroke="var(--panel)" stroke-width="2"/>`+t}).join('')}],
+ 'Relationship':['Scatter plot','Units vs price for each row: are cheaper items sold in larger numbers? Scatter plots show relationships between two numeric variables.',()=>{const W=440,H=220;return ROWS.map(r=>`<circle cx="${40+Math.log10(r[4])/Math.log10(700)*(W-70)}" cy="${H-30-r[3]/600*(H-50)}" r="5" fill="var(--c3)" opacity=".7"/>`).join('')+`<text x="${W/2}" y="${H-6}" text-anchor="middle">price (log scale) →</text>`}],
+ 'Schedule':['Gantt chart','Tasks against time, e.g. preparing the annual stock audit. Built in Excel from a stacked bar with the first series hidden.',()=>{const H=220,T=[['Collect data',0,3],['Clean data',2,3],['Pivot & charts',4,3],['Report',6,2],['Review',8,1]];return T.map((t,i)=>`<text x="10" y="${30+i*36}">${t[0]}</text><rect x="${130+t[1]*30}" y="${16+i*36}" width="${t[2]*30}" height="20" rx="4" fill="var(--c4)"/>`).join('')+[0,2,4,6,8].map(d=>`<text x="${130+d*30}" y="${H-6}">day ${d+1}</text>`).join('')}]};
+const cq=Object.keys(CQ);seg('#chq',cq,i=>{const c=CQ[cq[i]];$('#chOut').innerHTML=`<svg viewBox="0 0 440 220" role="img" aria-label="${c[0]}">${c[2]()}</svg>`;$('#chx').innerHTML=`<div class="k">${cq[i]}</div><h3 style="margin-bottom:8px">${c[0]}</h3><p>${c[1]}</p>`;Lab.done('m2')});$('#chq button').click();
+
+/* ---------- M3 regression ---------- */
+const AD=[[5,120],[8,180],[10,210],[12,230],[15,300],[18,320],[20,360],[22,400],[25,430],[28,470]];
+function reg(){const o=+$('#outl').value;$('#outlO').textContent=o?o+' units':'off';const P=o?[...AD,[30,o]]:AD;const x=P.map(p=>p[0]),y=P.map(p=>p[1]),m=FN.SLOPE([y,x]),c=FN.INTERCEPT([y,x]),r=FN.CORREL([x,y]);
+ const W=440,H=260,X=v=>40+v/32*(W-60),Y=v=>H-30-v/900*(H-50);
+ $('#regChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ad spend vs units scatter">${[0,300,600,900].map(v=>`<line x1="40" x2="${W-20}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="36" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}<line x1="${X(0)}" y1="${Y(c)}" x2="${X(32)}" y2="${Y(m*32+c)}" stroke="var(--accent)" stroke-width="3"/>${P.map((p,i)=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="${i===10?'var(--bad)':'var(--c2)'}"/>`).join('')}<text x="${W/2}" y="${H-6}" text-anchor="middle">ad spend (₹ thousand)</text></svg>`;
+ $('#regx').innerHTML=`<div class="k">Excel: Insert → Scatter → Add trendline → Display equation and R²</div><h3 class="mono" style="margin-bottom:8px">y = ${m.toFixed(2)}x + ${c.toFixed(1)}</h3><div class="stat"><div><b>${r.toFixed(3)}</b>correlation r (=CORREL)</div><div><b>${(r*r).toFixed(3)}</b>R²</div></div><p style="margin-top:10px">${o?'<b>One outlier</b> pulls the line and lowers R². Always look at the chart, not just the numbers, and check whether an outlier is an error or a real event.':'Each extra ₹1,000 of ads goes with about <b>'+m.toFixed(0)+'</b> more units. r close to +1 means a strong positive linear relationship.'}</p><p class="hint"><b>Correlation is not causation:</b> exam season raises both ad spend and sales. <b>Multiple regression</b> (Data Analysis ToolPak → Regression) adds more X variables, such as price and month.</p>`;Lab.done('m3')}
+$('#outl').oninput=reg;reg();
+/* text mining */
+const STOP=new Set('and the is are but for a an of this to in it at on'.split(' ')),POS=new Set(['good','great','fast','quality']),NEG=new Set(['poor','high','out','slow']);
+function text(){const lines=$('#rev').value.split('\n').filter(l=>l.trim());const words=$('#rev').value.toLowerCase().match(/[a-z]+/g)||[];const freq={};words.filter(w=>!STOP.has(w)&&w.length>2).forEach(w=>freq[w]=(freq[w]||0)+1);const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,12);const mx=top.length?top[0][1]:1;
+ const sent=lines.map(l=>{const ws=l.toLowerCase().match(/[a-z]+/g)||[];return ws.filter(w=>POS.has(w)).length-ws.filter(w=>NEG.has(w)).length});const pos=sent.filter(s=>s>0).length,neg=sent.filter(s=>s<0).length;
+ $('#textx').innerHTML=`<div class="k">Word frequency (stop words removed)</div><div class="words">${top.map(([w,n])=>`<span style="--c:${POS.has(w)?'var(--good)':NEG.has(w)?'var(--bad)':'var(--c2)'};font-size:${14+n/mx*22}px">${w}</span>`).join('')}</div><div class="stat" style="margin-top:12px"><div><b class="ok">${pos}</b>positive reviews</div><div><b class="no">${neg}</b>negative</div><div><b>${lines.length-pos-neg}</b>neutral</div></div><p class="hint" style="margin-top:8px">Steps: split text into words (tokenise), remove stop words, count, then score sentiment with a word list. In Excel: TEXTSPLIT, COUNTIF and a lookup table of positive and negative words.</p>`;Lab.done('m3')}
+$('#rev').oninput=text;text();
+
+/* ---------- M4 forecast ---------- */
+const HIST=Array.from({length:24},(_,i)=>Math.round(150+i*3.2+[0,2,26,20,-12,-4,-8,-6,10,6,-2,-10][i%12]+((i*37)%11-5)));let fmode=0;
+function forecast(){const a=+$('#alpha').value;$('#alphaO').textContent=a.toFixed(2);const n=HIST.length,x=HIST.map((_,i)=>i+1),m=FN.SLOPE([HIST,x]),c=FN.INTERCEPT([HIST,x]);let fc;
+ if(fmode===0)fc=Array.from({length:6},(_,k)=>m*(n+k+1)+c);else{/* Holt-Winters additive, season 12 */const L=12,b0=0.3;let lev=mean(HIST.slice(0,12)),tr=(mean(HIST.slice(12,24))-mean(HIST.slice(0,12)))/12;const s=HIST.slice(0,12).map(v=>v-lev);for(let t=0;t<n;t++){const v=HIST[t],ps=s[t%L],nl=a*(v-ps)+(1-a)*(lev+tr),nt=b0*(nl-lev)+(1-b0)*tr;s[t%L]=0.3*(v-nl)+0.7*ps;lev=nl;tr=nt}fc=Array.from({length:6},(_,k)=>lev+(k+1)*tr+s[(n+k)%L])}
+ const W=480,H=250,all=[...HIST,...fc],mx=Math.max(...all)+10,mn=Math.min(...all)-10,X=i=>30+i*(W-50)/29,Y=v=>H-26-(v-mn)/(mx-mn)*(H-46);
+ $('#fChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue forecast">${[0,12,24].map(i=>`<line x1="${X(i)}" x2="${X(i)}" y1="10" y2="${H-26}" stroke="var(--line)"/><text x="${X(i)+4}" y="${H-8}">${['Y1 Jan','Y2 Jan','Y3 Jan'][i/12]}</text>`).join('')}<polyline fill="none" stroke="var(--c2)" stroke-width="2.5" points="${HIST.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="6 4" points="${[[n-1,HIST[n-1]],...fc.map((v,k)=>[n+k,v])].map(([i,v])=>X(i)+','+Y(v)).join(' ')}"/>${fc.map((v,k)=>`<circle cx="${X(n+k)}" cy="${Y(v)}" r="4" fill="var(--accent)"/>`).join('')}</svg>`;
+ $('#fx').innerHTML=`<div class="k">${fmode===0?'=FORECAST.LINEAR(x, known_y, known_x)':'=FORECAST.ETS(target, values, timeline)'}</div><h3 style="margin-bottom:8px">Next 6 months: ${fc.map(v=>Math.round(v)).join(', ')} (₹ thousand)</h3><p>${fmode===0?'A straight trend line through all 24 months. It captures growth but <b>misses the March–April exam peak</b>.':'Exponential smoothing gives recent months more weight (α controls how much) and learns the <b>seasonal</b> pattern, so the exam-season peak appears in the forecast. Excel’s <b>Forecast Sheet</b> (Data tab) builds this chart with a confidence band.'}</p>`;$('#alpha').disabled=fmode===0;Lab.done('m4')}
+seg('#fm',['FORECAST.LINEAR','FORECAST.ETS (seasonal)'],i=>{fmode=i;forecast()});$('#alpha').oninput=forecast;forecast();
+/* goal seek */
+const gv=id=>+$('#'+id).value||0;
+function gs(msg){const p=gv('gP'),c=gv('gC'),f=gv('gF'),u=gv('gU'),profit=u*(p-c)-f;$('#gStat').innerHTML=`<div><b class="${profit>=0?'ok':'no'}">₹${Math.round(profit).toLocaleString('en-IN')}</b>profit</div><div><b>${p>c?Math.ceil(f/(p-c)).toLocaleString('en-IN'):'∞'}</b>break-even units</div>`;$('#gx').innerHTML=msg||'<div class="k">Data → What-If Analysis → Goal Seek</div><p>Goal Seek changes <b>one input cell</b> until a formula cell reaches the value you want. <b>Scenario Manager</b> saves several sets of inputs (best, likely, worst) to compare. A <b>Data Table</b> shows the result for a whole list of inputs. <b>Solver</b> handles many inputs with constraints.</p>'}
+['gP','gC','gF','gU','gT'].forEach(id=>$('#'+id).oninput=()=>gs());
+$('#gsU').onclick=()=>{const p=gv('gP'),c=gv('gC'),f=gv('gF'),t=gv('gT');if(p<=c){gs('<p class="no"><b>Goal Seek cannot find a solution:</b> price must be above cost.</p>');return}const u=Math.ceil((t+f)/(p-c));$('#gU').value=u;gs(`<div class="k">Goal Seek result</div><p>Set cell <b>Profit</b> to <b>₹${t.toLocaleString('en-IN')}</b> by changing <b>Units</b> → <b>${u.toLocaleString('en-IN')}</b> units.</p><p class="hint">Solved: units = (target + fixed) ÷ (price − cost).</p>`);Lab.done('m4')};
+$('#gsP').onclick=()=>{const c=gv('gC'),f=gv('gF'),t=gv('gT'),u=gv('gU');if(u<=0){gs('<p class="no">Units must be above zero.</p>');return}const p=Math.ceil((((t+f)/u)+c)*100)/100;$('#gP').value=p;gs(`<div class="k">Goal Seek result</div><p>Set <b>Profit</b> to <b>₹${t.toLocaleString('en-IN')}</b> by changing <b>Price</b> → <b>₹${p}</b>.</p><p class="hint">Check: would students still buy at this price? Goal Seek does the maths; the decision is yours.</p>`);Lab.done('m4')};
+gs();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Four levels of measurement?','Nominal, ordinal, interval, ratio.'],['SUMIF syntax?','=SUMIF(range, criteria, sum_range)'],['COUNTIF for values above 300?','=COUNTIF(D2:D37,">300")'],['What does a PivotTable do?','Summarises many rows by grouping and aggregating without formulas.'],['Best chart for a trend over time?','Line chart.'],['What does R² measure?','The share of variation in Y explained by the regression line (0 to 1).'],['Correlation vs causation?','Two variables moving together does not prove one causes the other.'],['FORECAST.LINEAR vs FORECAST.ETS?','Linear trend only vs exponential smoothing that can capture seasonality.'],['What does Goal Seek change?','One input cell, to make a formula reach a target value.'],['What-if tools in Excel?','Scenario Manager, Goal Seek, Data Table (and Solver for constraints).']]);
+quiz($('#qz'),[
+ ['Customer ratings "poor, good, excellent" are…',['nominal','ordinal','interval','ratio'],1,'Ordered categories without equal gaps.'],
+ ['Which formula totals revenue only for the North region?',['=SUM(F2:F37)','=SUMIF(B2:B37,"North",F2:F37)','=COUNTIF(B2:B37,"North")','=AVERAGE(F2:F37)'],1,'SUMIF(range, criteria, sum_range).'],
+ ['=COUNTIF(C2:C37,"Pen") returns…',['total pen revenue','the number of rows where Product is Pen','the average pen price','an error'],1,'COUNTIF counts matching cells.'],
+ ['To summarise revenue by region and product without writing formulas, use…',['Goal Seek','a PivotTable','CORREL','Flash Fill'],1,'PivotTables group and aggregate quickly.'],
+ ['The share of revenue from 3 products is best shown as…',['a line chart','a pie or bar chart','a scatter plot','a Gantt chart'],1,'Part-to-whole with few parts: pie (or bar).'],
+ ['CORREL returns 0.95. This means…',['a strong positive linear relationship','ads cause sales','no relationship','a negative relationship'],0,'Strong positive association, not proof of cause.'],
+ ['Which forecasting function captures seasonality?',['FORECAST.LINEAR','FORECAST.ETS','TREND only','AVERAGE'],1,'ETS uses exponential smoothing with seasonality.'],
+ ['You want profit to be exactly ₹10,000 by changing only the number of units. Use…',['Scenario Manager','Goal Seek','PivotTable','Sort'],1,'Goal Seek adjusts one input to hit a target.'],
+ ['"Why did sales fall in May?" is which type of analytics?',['Descriptive','Diagnostic','Predictive','Prescriptive'],1,'Explaining causes is diagnostic.'],
+ ['Removing words like "and", "the", "is" before counting is called…',['stemming','removing stop words','forecasting','pivoting'],1,'Stop words carry little meaning.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

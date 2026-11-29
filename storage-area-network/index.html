@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storage Area Network Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.arch text{font:700 13px "Red Hat Text",sans-serif;fill:var(--ink)}
+.arch .box{fill:var(--panel);stroke:var(--c2);stroke-width:2}
+.arch .disk{fill:color-mix(in srgb,var(--c3) 18%,var(--panel));stroke:var(--c3);stroke-width:2}
+.arch .net{fill:color-mix(in srgb,var(--c4) 14%,var(--panel));stroke:var(--c4);stroke-width:2}
+.arch .ln{stroke:var(--muted);stroke-width:3}
+.arch .pk{fill:var(--accent)}
+.stack{display:grid;gap:6px}
+.stack button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-left:6px solid var(--c);background:var(--panel);font-weight:800;transition:background-color 180ms ease}
+.stack button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.stack small{font-weight:500;color:var(--muted)}
+.env{display:flex;flex-direction:column;gap:4px}
+.env div{border-radius:8px;padding:6px 10px;font:700 13px "Red Hat Mono",monospace;color:#fff;background:var(--c);animation:pop 300ms var(--ease-out) both}
+.topo text{font:700 12px "Red Hat Text",sans-serif;fill:var(--ink)}
+.topo .n{fill:var(--panel);stroke:var(--c2);stroke-width:2}
+.topo .sw{fill:color-mix(in srgb,var(--c4) 18%,var(--panel));stroke:var(--c4);stroke-width:2}
+.topo .l{stroke:var(--muted);stroke-width:2.5}
+.mp text{font:700 12px "Red Hat Text",sans-serif;fill:var(--ink)}
+.mp .comp{cursor:pointer}.mp .comp rect{fill:var(--panel);stroke:var(--c2);stroke-width:2;transition:all 200ms ease}
+.mp .comp.dead rect{fill:color-mix(in srgb,var(--bad) 18%,var(--panel));stroke:var(--bad)}
+.mp .path{stroke:var(--good);stroke-width:4;fill:none;transition:stroke 200ms ease,opacity 200ms ease}
+.mp .path.dead{stroke:var(--bad);opacity:.25;stroke-dasharray:6 6}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal div{border-radius:12px;padding:10px 6px;text-align:center;background:var(--panel);border:1px solid var(--line);font-size:13px}
+.cal b{display:block;font:900 16px "Red Hat Display",sans-serif}
+.cal .need{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.cal .fail{background:var(--bad);color:#fff;border-color:var(--bad)}
+.zone td,.zone th{text-align:center}
+.zone button{min-width:44px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-weight:800}
+.zone button[aria-pressed=true]{background:var(--c3);color:#fff;border-color:var(--c3)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 6 · Computer Networks specialisation</div>
+   <div class="kick">Storage Area Network</div>
+   <h1>DAS, NAS or SAN: follow one read request</h1>
+   <p class="lead" style="margin-top:14px">A server needs a file from disk. Pick an architecture and press <b style="color:#fff">Send read</b>. Watch what travels (whole <b style="color:#fff">files</b> or raw <b style="color:#fff">blocks</b>), over which network, and who else can share the storage.</p>
+   <div class="codes-row"><span>BCA6EJ303(2) · BCA S6 elective</span><span>Computer Networks specialisation</span></div>
+   <div class="modlist"><a href="#m1">I · Concepts</a><a href="#m2">II · Fibre Channel</a><a href="#m3">III · Availability</a><a href="#m4">IV · Replication &amp; backup</a><a href="#m5">V · Design &amp; security</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature"><div class="row" style="margin-bottom:10px"><div class="seg" id="archPick"></div><button class="btn primary sm" id="send">▶ Send read</button></div><div class="stage arch" id="arch"></div><div class="scroll" style="margin-top:10px"><table class="t" id="archT"></table></div></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Concepts">
+ <div class="wrap">
+  <div class="kick">Module I · Networking and storage concepts</div>
+  <h2>Why a separate network just for storage?</h2>
+  <p class="lead">In a college data centre, the exam server, the library server and the ERP server each had their own disks (DAS). One ran out of space while another had terabytes free. A <b>SAN</b> pools all disks into shared storage on a dedicated, high-speed network, and gives each server exactly the space it needs.</p>
+  <div class="grid3">
+   <div class="card" style="border-top:5px solid var(--c2)"><h3>HBA</h3><p class="hint"><b>Host bus adapter</b>: the card in each server that connects it to the SAN (like a network card, but for Fibre Channel). Each port has a unique 64-bit <b>WWN</b> (world wide name).</p></div>
+   <div class="card" style="border-top:5px solid var(--c4)"><h3>FC switch</h3><p class="hint">Connects HBAs to storage ports. Several switches together form the <b>fabric</b>.</p></div>
+   <div class="card" style="border-top:5px solid var(--c3)"><h3>Storage array</h3><p class="hint">Many disks (HDD/SSD) with RAID controllers and cache. It carves its space into <b>LUNs</b> (logical unit numbers): virtual disks given to servers.</p></div>
+   <div class="card" style="border-top:5px solid var(--c1)"><h3>Media</h3><p class="hint">Optical fibre (multi-mode for short runs, single-mode for kilometres) or copper for very short links. Tape libraries are still used for long-term backup.</p></div>
+  </div>
+  <div class="tip"><b>OSI link:</b> SAN traffic is <b>block-level</b> I/O (SCSI commands: "read block 4096"). NAS traffic is <b>file-level</b> (NFS/SMB: "read exam.pdf"). The file system lives on the <b>server</b> in a SAN, but on the <b>NAS device</b> in NAS.</div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Fibre Channel">
+ <div class="wrap">
+  <div class="kick">Module II · Fibre Channel and SAN fundamentals</div>
+  <h2>The Fibre Channel stack (FC-0 to FC-4)</h2>
+  <div class="grid2">
+   <div class="stack" id="fcStack"></div>
+   <div class="explain" id="fcx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Three FC topologies</h3>
+  <div class="row" style="margin:10px 0"><div class="seg" id="topoPick"></div></div>
+  <div class="grid2" style="margin-top:6px"><div class="stage topo" id="topo"></div><div class="explain" id="topox"></div></div>
+  <h3 style="margin:44px 0 6px">SAN protocols: how SCSI gets wrapped</h3>
+  <p class="hint">The same SCSI read command, carried four ways. Compare the envelopes (encapsulation, as in the OSI model).</p>
+  <div class="row" style="margin:10px 0"><div class="seg" id="protoPick"></div></div>
+  <div class="grid2" style="margin-top:6px"><div class="env" id="env"></div><div class="explain" id="protox"></div></div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Availability">
+ <div class="wrap">
+  <div class="kick">Module III · Storage networking architecture</div>
+  <h2>No single point of failure: multipathing</h2>
+  <p class="lead">The server has two HBAs, the SAN has two independent fabrics (A and B), and the array has two controllers. Click any component to make it fail. Can the server still reach its LUN?</p>
+  <div class="grid2">
+   <div class="stage mp" id="mp"></div>
+   <div class="explain" id="mpx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Replication">
+ <div class="wrap">
+  <div class="kick">Module IV · Advanced and backup software for SAN</div>
+  <h2>Synchronous or asynchronous replication?</h2>
+  <p class="lead">The college copies its ERP database to a disaster-recovery site. Move the distance slider: light in fibre travels about 200 km per millisecond.</p>
+  <div class="grid2">
+   <div class="card"><div class="row"><label for="dist" style="font-weight:700">Distance</label><input type="range" id="dist" min="1" max="2000" value="50" style="flex:1"><b class="mono" id="distO"></b></div><div class="row" style="margin-top:10px"><div class="seg" id="repMode"></div><button class="btn sm" id="disaster">⚠ Primary site fails</button></div><div class="stat" style="margin-top:14px" id="repStat"></div></div>
+   <div class="explain" id="repx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Backup: full, incremental or differential?</h3>
+  <p class="hint">Full backup on Sunday. The disk fails on <b>Thursday</b> morning. Which backup sets do you need to restore?</p>
+  <div class="row" style="margin:10px 0"><div class="seg" id="bkPick"></div></div>
+  <div class="cal" id="cal"></div>
+  <div class="grid2"><div class="stat" id="bkStat"></div><p id="bkx" style="margin:0"></p></div>
+ </div>
+</section>
+
+<section class="band" id="m5" data-nav="V · Design & security">
+ <div class="wrap">
+  <div class="kick">Module V · Designing and building a SAN</div>
+  <h2>Zoning and LUN masking: who may see which disk?</h2>
+  <p class="lead">Without controls, every server on the fabric could see every LUN, and a Windows server might try to format a Linux server’s disk. Tick the boxes to zone each host to the LUNs it should see.</p>
+  <div class="grid2">
+   <div class="card scroll"><table class="t zone" id="zone"></table></div>
+   <div class="explain" id="zonex"></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Design checklist</h3><p class="hint">Business needs (capacity, IOPS, budget) → physical layout → availability (dual fabrics) → connectivity (fan-in/fan-out ratios) → scalability (spare switch ports) → migration plan.</p></div>
+   <div class="card"><h3>Congestion</h3><p class="hint">Avoid oversubscribing inter-switch links (ISLs); keep busy servers and their storage on the same switch where possible.</p></div>
+   <div class="card"><h3>Security layers</h3><p class="hint"><b>Zoning</b> on switches, <b>LUN masking</b> on the array, port security (bind WWNs to ports), management access control and encryption at rest.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA6EJ303(2). Figures are typical teaching values.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash,sleep,reduce}=Lab;
+Lab.init('san');
+
+/* ---------- hero: DAS / NAS / SAN ---------- */
+const AR={
+ DAS:{svg:`<rect class="box" x="40" y="40" width="120" height="50" rx="8"/><text x="100" y="70" text-anchor="middle">Exam server</text><rect class="box" x="240" y="40" width="120" height="50" rx="8"/><text x="300" y="70" text-anchor="middle">Library server</text><rect class="box" x="440" y="40" width="120" height="50" rx="8"/><text x="500" y="70" text-anchor="middle">ERP server</text>${[100,300,500].map(x=>`<line class="ln" x1="${x}" y1="90" x2="${x}" y2="170"/><rect class="disk" x="${x-45}" y="170" width="90" height="46" rx="8"/><text x="${x}" y="198" text-anchor="middle">own disks</text>`).join('')}<text x="300" y="250" text-anchor="middle" style="fill:var(--muted)">SAS / SATA cable · each server owns its disks</text>`,path:[[100,90],[100,170]],what:'SCSI blocks',rows:[['Access level','Block'],['Network','None (direct cable)'],['Shared?','No: islands of storage'],['File system on','Server'],['Typical use','A single server, a laptop']]},
+ NAS:{svg:`<rect class="box" x="40" y="30" width="120" height="50" rx="8"/><text x="100" y="60" text-anchor="middle">Exam server</text><rect class="box" x="240" y="30" width="120" height="50" rx="8"/><text x="300" y="60" text-anchor="middle">Library server</text><rect class="box" x="440" y="30" width="120" height="50" rx="8"/><text x="500" y="60" text-anchor="middle">ERP server</text>${[100,300,500].map(x=>`<line class="ln" x1="${x}" y1="80" x2="300" y2="130"/>`).join('')}<rect class="net" x="180" y="124" width="240" height="40" rx="20"/><text x="300" y="149" text-anchor="middle">Ethernet LAN (TCP/IP)</text><line class="ln" x1="300" y1="164" x2="300" y2="190"/><rect class="disk" x="200" y="190" width="200" height="50" rx="8"/><text x="300" y="212" text-anchor="middle">NAS appliance</text><text x="300" y="230" text-anchor="middle" style="font-weight:500">(has its own file system)</text>`,path:[[100,80],[300,130],[300,190]],what:'GET file exam.pdf',rows:[['Access level','File (NFS, SMB/CIFS)'],['Network','Shared Ethernet LAN'],['Shared?','Yes: many clients share files'],['File system on','NAS device'],['Typical use','Shared folders, home directories']]},
+ SAN:{svg:`<rect class="box" x="40" y="20" width="120" height="44" rx="8"/><text x="100" y="47" text-anchor="middle">Exam server</text><rect class="box" x="240" y="20" width="120" height="44" rx="8"/><text x="300" y="47" text-anchor="middle">Library server</text><rect class="box" x="440" y="20" width="120" height="44" rx="8"/><text x="500" y="47" text-anchor="middle">ERP server</text>${[100,300,500].map(x=>`<line class="ln" x1="${x}" y1="64" x2="${x}" y2="80" stroke-dasharray="4 4"/>`).join('')}<rect class="net" x="40" y="80" width="520" height="30" rx="15"/><text x="300" y="100" text-anchor="middle">LAN for users (separate)</text>${[100,300,500].map(x=>`<line class="ln" x1="${x}" y1="64" x2="300" y2="150" style="stroke:var(--c4)"/>`).join('')}<rect class="net" x="200" y="140" width="200" height="34" rx="17" style="fill:color-mix(in srgb,var(--c4) 30%,var(--panel))"/><text x="300" y="162" text-anchor="middle">FC switch fabric</text><line class="ln" x1="300" y1="174" x2="300" y2="194" style="stroke:var(--c4)"/><rect class="disk" x="150" y="194" width="300" height="50" rx="8"/><text x="300" y="216" text-anchor="middle">Storage array: pooled disks</text><text x="300" y="234" text-anchor="middle" style="font-weight:500">LUN 0 · LUN 1 · LUN 2</text>`,path:[[100,64],[300,150],[300,194]],what:'SCSI read block 4096',rows:[['Access level','Block (SCSI over FC/iSCSI)'],['Network','Dedicated storage network'],['Shared?','Yes: pooled, each server gets LUNs'],['File system on','Server (sees LUN as a local disk)'],['Typical use','Databases, virtualisation, ERP']]}
+};
+let ak='SAN';
+function drawArch(){const a=AR[ak];$('#arch').innerHTML=Lab.svgEl(600,260,a.svg+`<g id="pkt" style="display:none"><rect x="-70" y="-13" width="140" height="26" rx="13" class="pk"/><text x="0" y="5" text-anchor="middle" style="fill:#fff;font-size:12px">${a.what}</text></g>`,'Storage architecture diagram');$('#archT').innerHTML='<tbody>'+a.rows.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')+'</tbody>'}
+seg('#archPick',Object.keys(AR),i=>{ak=Object.keys(AR)[i];drawArch()},2);drawArch();
+$('#send').onclick=async()=>{const a=AR[ak],g=$('#pkt');g.style.display='';const pts=a.path;for(let k=0;k<pts.length-1;k++){const [x1,y1]=pts[k],[x2,y2]=pts[k+1];for(let t=0;t<=1;t+=reduce?1:.05){g.setAttribute('transform',`translate(${x1+(x2-x1)*t},${y1+(y2-y1)*t})`);await sleep(reduce?0:25)}}await sleep(400);g.style.display='none';Lab.done('m1')};
+
+/* ---------- M2 FC stack ---------- */
+const FC=[['FC-4','Upper-layer protocol mapping','c1','Maps upper protocols onto FC. The most important is <b>FCP</b>: SCSI commands carried over Fibre Channel. (FICON for mainframes, IP over FC also exist.)'],['FC-3','Common services','c2','Services shared by several ports of one node, such as striping and multicast. Rarely used in practice.'],['FC-2','Framing and flow control','c3','The heart of FC: builds <b>frames</b> (up to 2112 bytes of data), sequences and exchanges, defines <b>classes of service</b> and buffer-to-buffer <b>credit</b> flow control, so frames are never dropped for lack of buffer space.'],['FC-1','Encoding','c4','Line encoding for clock recovery and error detection: <b>8b/10b</b> on older speeds, 64b/66b (and newer schemes) on faster links.'],['FC-0','Physical','accent','Cables, connectors, lasers and signalling speeds, for example 8, 16, 32 and 64 Gbps (GFC) over fibre.']];
+$('#fcStack').innerHTML=FC.map((f,i)=>`<button style="--c:var(--${f[2]})" aria-pressed="${i===2}" data-i="${i}"><span>${f[0]}</span><small>${f[1]}</small></button>`).join('');
+const pickFC=i=>{$$('#fcStack button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#fcx').innerHTML=`<div class="k">${FC[i][0]}</div><h3 style="margin-bottom:8px">${FC[i][1]}</h3><p>${FC[i][3]}</p>${i===2?'<div class="tip"><b>Classes of service:</b> Class 1 dedicated connection · Class 2 connectionless with acknowledgement · <b>Class 3</b> connectionless, no acknowledgement (the most used in SANs) · Class 4 fractional bandwidth · Class 6 multicast · Class F between switches.</div>':''}`;Lab.done('m2')};
+$$('#fcStack button').forEach(b=>b.onclick=()=>pickFC(+b.dataset.i));pickFC(2);
+const node=(x,y,t,c='n')=>`<rect class="${c}" x="${x-42}" y="${y-18}" width="84" height="36" rx="8"/><text x="${x}" y="${y+4}" text-anchor="middle">${t}</text>`;
+const TP={'Point-to-point':[`<line class="l" x1="150" y1="130" x2="450" y2="130"/>`+node(150,130,'Server')+node(450,130,'Storage'),'<b>Two devices</b> connected directly. Simple and fast, but no sharing: really just DAS over fibre.'],
+ 'Arbitrated loop (FC-AL)':[(()=>{const N=6,pts=Array.from({length:N},(_,i)=>[300+150*Math.cos(i/N*2*Math.PI-Math.PI/2),130+95*Math.sin(i/N*2*Math.PI-Math.PI/2)]);return pts.map((p,i)=>`<line class="l" x1="${p[0]}" y1="${p[1]}" x2="${pts[(i+1)%N][0]}" y2="${pts[(i+1)%N][1]}"/>`).join('')+pts.map((p,i)=>node(p[0],p[1],i<3?'Server '+(i+1):'Disk '+(i-2))).join('')})(),'Devices form a <b>ring</b> (often through a hub). Up to <b>127</b> ports share the bandwidth; a device must <b>arbitrate</b> (win control of the loop) before sending. Adding or failing a device disrupts the whole loop, so it is now mostly legacy.'],
+ 'Switched fabric':[[100,300,500].map(x=>`<line class="l" x1="${x}" y1="50" x2="250" y2="130"/><line class="l" x1="${x}" y1="50" x2="350" y2="130"/>`).join('')+[150,450].map(x=>`<line class="l" x1="250" y1="130" x2="${x}" y2="215"/><line class="l" x1="350" y1="130" x2="${x}" y2="215"/>`).join('')+`<line class="l" x1="250" y1="130" x2="350" y2="130"/>`+[100,300,500].map((x,i)=>node(x,50,'Server '+(i+1))).join('')+node(250,130,'Switch A','sw')+node(350,130,'Switch B','sw')+node(150,215,'Array 1')+node(450,215,'Array 2'),'Every device plugs into <b>switches</b>; any port can talk to any other at full speed at the same time. The 24-bit FC address space allows about <b>16 million</b> ports. This is the standard SAN topology today.']};
+seg('#topoPick',Object.keys(TP),i=>{const t=TP[Object.keys(TP)[i]];$('#topo').innerHTML=Lab.svgEl(600,250,t[0],'FC topology');$('#topox').innerHTML=`<div class="k">${Object.keys(TP)[i]}</div><p>${t[1]}</p>`},2);
+(()=>{const t=TP['Switched fabric'];$('#topo').innerHTML=Lab.svgEl(600,250,t[0],'FC topology');$('#topox').innerHTML=`<div class="k">Switched fabric</div><p>${t[1]}</p>`})();
+const PRT={FCP:[['FC frame','c4'],['FCP (FC-4)','c2'],['SCSI READ','c1']],'iSCSI':[['Ethernet','c4'],['IP','c3'],['TCP · port 3260','c2'],['iSCSI','accent'],['SCSI READ','c1']],FCIP:[['Ethernet','c4'],['IP','c3'],['TCP · port 3225','c2'],['FCIP','accent'],['FC frame','c4'],['SCSI READ','c1']],FCoE:[['Ethernet · type 0x8906','c3'],['FC frame','c4'],['SCSI READ','c1']]};
+const PX={FCP:'Native Fibre Channel: SCSI mapped straight onto FC frames. Highest performance and reliability; needs FC HBAs and switches.','iSCSI':'SCSI over <b>TCP/IP</b> on ordinary Ethernet. Cheaper (normal NICs and switches) and works over long distances; slightly more overhead. Very popular for small and medium SANs.',FCIP:'<b>Tunnels</b> FC frames inside TCP/IP to join two FC SANs across a WAN, for example linking the main campus to a disaster-recovery site.',FCoE:'FC frames carried <b>directly in Ethernet frames</b> (no IP, no TCP), so it cannot be routed. Needs lossless Ethernet (Data Center Bridging). Lets one converged network carry LAN and SAN traffic.'};
+seg('#protoPick',Object.keys(PRT),i=>{const k=Object.keys(PRT)[i];$('#env').innerHTML=PRT[k].map((e,j)=>`<div style="--c:var(--${e[1]});margin-left:${j*16}px;animation-delay:${j*60}ms">${e[0]}</div>`).join('');$('#protox').innerHTML=`<div class="k">${k}</div><p>${PX[k]}</p>`;Lab.done('m2')});$('#protoPick button').click();
+
+/* ---------- M3 multipath ---------- */
+const CMP={hba1:[90,150,'HBA 1'],hba2:[210,150,'HBA 2'],swA:[90,250,'Fabric A switch'],swB:[210,250,'Fabric B switch'],ctl1:[90,340,'Controller 1'],ctl2:[210,340,'Controller 2']};
+const PATHS=[['hba1','swA','ctl1'],['hba1','swA','ctl2'],['hba2','swB','ctl1'],['hba2','swB','ctl2']];
+let dead=new Set();
+function mp(){const ok=PATHS.map(p=>p.every(c=>!dead.has(c)));const alive=ok.filter(Boolean).length;
+ const pt=p=>`M150 90 L${CMP[p[0]][0]+0} ${CMP[p[0]][1]} L${CMP[p[1]][0]} ${CMP[p[1]][1]} L${CMP[p[2]][0]} ${CMP[p[2]][1]} L150 420`;
+ $('#mp').innerHTML=Lab.svgEl(300,450,PATHS.map((p,i)=>`<path class="path ${ok[i]?'':'dead'}" d="${pt(p)}"/>`).join('')+`<rect x="90" y="66" width="120" height="44" rx="8" fill="var(--ink)"/><text x="150" y="93" text-anchor="middle" style="fill:var(--panel)">ERP server</text>`+Object.entries(CMP).map(([k,[x,y,t]])=>`<g class="comp ${dead.has(k)?'dead':''}" data-k="${k}"><rect x="${x-55}" y="${y-17}" width="110" height="34" rx="8"/><text x="${x}" y="${y+4}" text-anchor="middle">${dead.has(k)?'✕ ':''}${t}</text></g>`).join('')+`<rect x="80" y="402" width="140" height="40" rx="8" fill="color-mix(in srgb,var(--c3) 20%,var(--panel))" stroke="var(--c3)" stroke-width="2"/><text x="150" y="427" text-anchor="middle">LUN 0 (ERP data)</text>`,'Multipath diagram');
+ $$('#mp .comp').forEach(g=>g.addEventListener('click',()=>{const k=g.dataset.k;dead.has(k)?dead.delete(k):dead.add(k);mp();Lab.done('m3')}));
+ $('#mpx').innerHTML=`<div class="k">${alive} of 4 paths working</div><h3 style="margin-bottom:8px" class="${alive?'ok':'no'}">${alive?'✓ The server can still reach its data':'✕ Outage: no path to the LUN'}</h3><p>${dead.size===0?'All four paths are active. <b>Multipathing software</b> on the server (e.g. Linux dm-multipath) spreads I/O across them for performance (load balancing).':alive?'The multipathing driver noticed the failure and moved I/O to the surviving paths in seconds (<b>failover</b>). Users notice nothing. Click the failed part again to repair it.':'Both fabrics or both HBAs or both controllers are down. Redundancy only protects against a <b>single</b> failure, which is why each pair should be on separate power, racks and cables.'}</p><button class="btn sm" id="mpR">Repair everything</button>`;$('#mpR').onclick=()=>{dead.clear();mp()}}
+mp();
+
+/* ---------- M4 replication ---------- */
+let rm=0;
+function rep(){const d=+$('#dist').value,rtt=2*d/200;$('#distO').textContent=d+' km';
+ const sync=rm===0;const wl=sync?0.2+rtt:0.2;const rpo=sync?0:Math.max(1,Math.round(rtt*20+5));
+ $('#repStat').innerHTML=`<div><b>${rtt.toFixed(2)} ms</b>round-trip time</div><div><b>${wl.toFixed(2)} ms</b>each write takes</div><div><b>${sync?'0':'~'+rpo+' s'}</b>data at risk (RPO)</div>`;
+ $('#repx').innerHTML=sync?`<div class="k">Synchronous</div><p>The primary waits for the DR site to confirm <b>every</b> write before telling the application "done". Zero data loss (<b>RPO = 0</b>), but every write is slowed by the round trip. ${d>200?'<b class="no">At '+d+' km the delay is too high for a busy database.</b> Synchronous replication is normally kept within about 100–200 km.':'At this distance the delay is acceptable.'}</p>`:`<div class="k">Asynchronous</div><p>The primary confirms writes immediately and sends them to the DR site in the background. Writes stay fast at <b>any</b> distance, but the last few seconds of changes may be lost in a disaster (<b>RPO > 0</b>).</p>`}
+seg('#repMode',['Synchronous','Asynchronous'],i=>{rm=i;rep();Lab.done('m4')});$('#dist').oninput=rep;rep();
+$('#disaster').onclick=()=>{$('#repx').innerHTML+=rm===0?'<div class="tip"><b>Primary site lost.</b> The DR copy is identical: switch over with <b>no data lost</b>.</div>':`<div class="tip"><b>Primary site lost.</b> Writes from the last few seconds had not reached the DR site: those transactions are <b>lost</b>. That is the price of async.</div>`;Lab.done('m4')};
+/* backup */
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let bk=0;
+function backup(){const type=['Incremental','Differential','Full every day'][bk];const size=d=>bk===2?100:d===0?100:bk===0?8:8*d;
+ const need=bk===0?[0,1,2,3]:bk===1?[0,3]:[3];
+ $('#cal').innerHTML=DAYS.map((d,i)=>i===4?`<div class="fail"><b>${d}</b>disk fails</div>`:i>4?`<div style="opacity:.4"><b>${d}</b>–</div>`:`<div class="${need.includes(i)?'need':''}"><b>${d}</b>${i===0||bk===2?'Full':type}<br>${size(i)} GB</div>`).join('');
+ const total=[0,1,2,3].reduce((s,i)=>s+size(i),0),rest=need.reduce((s,i)=>s+size(i),0);
+ $('#bkStat').innerHTML=`<div><b>${total} GB</b>backed up Sun–Wed</div><div><b>${need.length}</b>sets to restore</div><div><b>${rest} GB</b>to read back</div>`;
+ $('#bkx').innerHTML=bk===0?'<b>Incremental</b> saves only changes since the <b>last backup of any kind</b>: smallest, fastest nightly backups, but a restore needs the full backup <b>plus every</b> incremental in order.':bk===1?'<b>Differential</b> saves all changes since the <b>last full</b> backup, so it grows each day. A restore needs only the full backup plus the <b>latest</b> differential.':'A full backup every night makes restores simplest (one set) but uses the most storage and time. Most organisations do weekly full + daily incremental or differential.';Lab.done('m4')}
+seg('#bkPick',['Incremental','Differential','Full every day'],i=>{bk=i;backup()});backup();
+
+/* ---------- M5 zoning ---------- */
+const HOSTS=['Exam server (Linux)','Library server (Windows)','ERP server (Linux)'],LUNS=['LUN 0 · exam data','LUN 1 · library DB','LUN 2 · ERP DB'];let Z=[[1,0,0],[0,1,0],[0,0,1]];
+function zone(){$('#zone').innerHTML=`<thead><tr><th style="text-align:left">Host (HBA WWN)</th>${LUNS.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${HOSTS.map((h,i)=>`<tr><td style="text-align:left">${h}</td>${LUNS.map((_,j)=>`<td><button aria-pressed="${!!Z[i][j]}" data-i="${i}" data-j="${j}">${Z[i][j]?'✓':''}</button></td>`).join('')}</tr>`).join('')}</tbody>`;
+ $$('#zone button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j;Z[i][j]=Z[i][j]?0:1;zone();Lab.done('m5')});
+ const shared=LUNS.map((_,j)=>HOSTS.filter((_,i)=>Z[i][j]).length);const bad=shared.map((n,j)=>n>1?j:-1).filter(j=>j>=0);
+ $('#zonex').innerHTML=bad.length?`<div class="k">Warning</div><h3 class="no" style="margin-bottom:8px">${bad.map(j=>LUNS[j].split(' ·')[0]).join(', ')} visible to more than one host</h3><p>Two ordinary servers writing to the same LUN will corrupt its file system, unless they run a <b>cluster file system</b> designed for sharing (e.g. for a database cluster). Restrict access with zoning on the switch and LUN masking on the array.</p>`:`<div class="k">Good configuration</div><h3 class="ok" style="margin-bottom:8px">Each LUN is visible to exactly one host</h3><p><b>Zoning</b> (on the FC switch) controls which HBA ports can talk to which storage ports. <b>LUN masking</b> (on the storage array) controls which LUNs each WWN may see. Use both: defence in depth.</p>`}
+zone();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['DAS vs NAS vs SAN in one line?','DAS: disks attached to one server. NAS: file sharing over the LAN. SAN: block storage over a dedicated network.'],['Block-level vs file-level access?','Block: "read block 4096" (SAN). File: "read exam.pdf" (NAS).'],['What is an HBA?','Host bus adapter: the server card that connects to the SAN.'],['What is a WWN?','World wide name: a unique 64-bit identifier for an FC port.'],['Which FC layer does framing and flow control?','FC-2.'],['Max ports in an arbitrated loop?','127.'],['iSCSI carries SCSI over…','TCP/IP (port 3260).'],['FCIP is used for…','Joining two FC SANs over an IP WAN.'],['RPO of synchronous replication?','Zero: no data loss.'],['Incremental restore needs…','The last full backup plus every incremental since.'],['Zoning vs LUN masking?','Zoning: on the switch. LUN masking: on the storage array.']]);
+quiz($('#qz'),[
+ ['Which architecture gives block-level access over a dedicated network?',['DAS','NAS','SAN','USB'],2,'SANs carry SCSI block I/O over FC or iSCSI.'],
+ ['In a NAS, the file system resides on…',['each client server','the NAS device','the FC switch','the HBA'],1,'NAS serves files, so it owns the file system.'],
+ ['Which FC layer defines cables, connectors and speeds?',['FC-0','FC-2','FC-3','FC-4'],0,'FC-0 is the physical layer.'],
+ ['SCSI commands are mapped onto Fibre Channel by…',['FCP at FC-4','FC-1 encoding','iSCSI','FCoE'],0,'FCP is the FC-4 mapping for SCSI.'],
+ ['The standard FC topology in modern SANs is…',['point-to-point','arbitrated loop','switched fabric','bus'],2,'Switches allow any-to-any full-speed connections.'],
+ ['Which protocol needs lossless Ethernet and cannot be routed over IP?',['iSCSI','FCIP','FCoE','NFS'],2,'FCoE has no IP layer.'],
+ ['A server with two HBAs, dual fabrics and dual controllers survives…',['any single component failure','failure of both fabrics','a site disaster','nothing'],0,'Redundancy removes single points of failure.'],
+ ['Zero data loss at a DR site 50 km away requires…',['asynchronous replication','synchronous replication','weekly tape','RAID 0'],1,'Synchronous replication waits for remote acknowledgement.'],
+ ['Full backup Sunday, differential Mon–Wed, failure Thursday. Restore needs…',['Sunday only','Sunday + Wednesday','Sunday + Mon + Tue + Wed','Wednesday only'],1,'Full plus the latest differential.'],
+ ['Controlling which LUNs a host can see, configured on the storage array, is…',['zoning','LUN masking','multipathing','arbitration'],1,'Zoning is on the switch; masking on the array.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>
