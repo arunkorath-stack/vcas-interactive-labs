@@ -74,9 +74,19 @@
   <p class="lead">Every call to <code>fact</code> gets its own box on the <b>call stack</b> with its own <code>n</code>. The answers come back in reverse order.</p>
   <div id="recTrace" style="margin-top:20px"></div>
   <div class="grid3">
-   <div class="card"><h3>Positional &amp; keyword</h3><pre class="code" style="padding:10px 14px">def fee(name, amount):\n    ...\nfee("Anu", 500)\nfee(amount=500, name="Anu")</pre><p class="hint">Keyword arguments can be in any order.</p></div>
-   <div class="card"><h3>Default &amp; variable-length</h3><pre class="code" style="padding:10px 14px">def total(*nums, tax=0):\n    return sum(nums)+tax\ntotal(10, 20, 30)   # 60\ntotal(10, tax=5)    # 15</pre><p class="hint"><code>*nums</code> collects extra values into a tuple.</p></div>
-   <div class="card"><h3>Lambda &amp; multiple return</h3><pre class="code" style="padding:10px 14px">sq = lambda x: x * x\nsq(7)               # 49\ndef stats(a):\n    return min(a), max(a)\nlo, hi = stats([4,9,1])</pre><p class="hint">Returning a tuple lets one function give back several values.</p></div>
+   <div class="card"><h3>Positional &amp; keyword</h3><pre class="code" style="padding:10px 14px">def fee(name, amount):
+    ...
+fee("Anu", 500)
+fee(amount=500, name="Anu")</pre><p class="hint">Keyword arguments can be in any order.</p></div>
+   <div class="card"><h3>Default &amp; variable-length</h3><pre class="code" style="padding:10px 14px">def total(*nums, tax=0):
+    return sum(nums)+tax
+total(10, 20, 30)   # 60
+total(10, tax=5)    # 15</pre><p class="hint"><code>*nums</code> collects extra values into a tuple.</p></div>
+   <div class="card"><h3>Lambda &amp; multiple return</h3><pre class="code" style="padding:10px 14px">sq = lambda x: x * x
+sq(7)               # 49
+def stats(a):
+    return min(a), max(a)
+lo, hi = stats([4,9,1])</pre><p class="hint">Returning a tuple lets one function give back several values.</p></div>
   </div>
  </div>
 </section>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Engineering Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.tl{position:relative;display:grid;grid-template-columns:90px repeat(12,minmax(0,1fr));gap:3px;font-size:12px}
+.tl .wk{text-align:center;color:var(--muted);font-weight:700}
+.tl .lab{font-weight:700;font-size:13px;align-self:center}
+.tl .blk{height:26px;border-radius:6px;background:var(--c);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;overflow:hidden;white-space:nowrap;animation:pop 300ms var(--ease-out) both}
+.tl .rel{height:26px;display:grid;place-items:center;font-size:16px}
+.chg{grid-column:1/-1;margin-top:8px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.col{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:220px}
+.col h4{font:800 14px "Red Hat Display",sans-serif;margin:0 0 8px;color:var(--muted)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:8px 10px;font-size:14px;margin-bottom:6px;animation:pop 300ms var(--ease-out) both}
+.story small{display:block;color:var(--muted)}
+.req{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.req .btns{display:flex;gap:6px;flex:none}
+.req.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}
+.req.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.uc text{font:700 13px "Red Hat Text",sans-serif;fill:var(--ink)}
+.uc .u{fill:var(--panel);stroke:var(--c2);stroke-width:2;cursor:pointer}
+.uc .u:hover{fill:color-mix(in srgb,var(--c2) 15%,var(--panel))}
+.uc .l{stroke:var(--muted);stroke-width:1.6}
+.sq text{font:600 13px "Red Hat Text",sans-serif;fill:var(--ink)}
+.sq .msg{opacity:.15;transition:opacity 300ms ease}.sq .msg.on{opacity:1}.sq .msg.cur text{fill:var(--accent);font-weight:800}
+.cases{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.case{font:600 14px "Red Hat Mono",monospace;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.case.f{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.case.p{border-color:var(--good)}
+.parts{display:grid;gap:6px}
+.part{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+.part.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.code div.cov{box-shadow:inset 3px 0 0 #34d1bb}
+.code div.miss{opacity:.55}
+@media(max-width:700px){.board{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:62px repeat(12,minmax(0,1fr))}.tl .blk{font-size:0}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4</div>
+   <div class="kick">Software Engineering</div>
+   <h1>Same project, four ways to build it</h1>
+   <p class="lead" style="margin-top:14px">Your team must build the <b style="color:#fff">College Event App</b> in 12 weeks. In week 7 the principal asks for a new feature. Pick a process model and see when users first get working software, and what that late change costs.</p>
+   <div class="codes-row"><span>BCA4CJ207 · BCA S4</span><span>Textbooks: Sommerville · Pressman</span></div>
+   <div class="modlist"><a href="#m1">I · Process models</a><a href="#m2">II · Requirements</a><a href="#m3">III · Modelling</a><a href="#m4">IV · Testing</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature"><div class="seg" id="modelPick" style="margin-bottom:12px"></div><div class="tl" id="tl"></div><div class="stat" id="tlStat" style="margin-top:14px"></div><p id="tlNote" style="margin:10px 0 0;font-size:15px"></p></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Process">
+ <div class="wrap">
+  <div class="kick">Module I · The software process and agile</div>
+  <h2>A Scrum sprint, day by day</h2>
+  <p class="lead">Scrum works in short <b>sprints</b> (here 5 days). Press <b>Next day</b>: at each daily stand-up, stories move across the board and the burndown chart drops toward zero.</p>
+  <div class="grid2">
+   <div><div class="board" id="board"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="dayNext">Next day →</button><button class="btn" id="dayReset">New sprint</button><span class="hint" id="dayLbl"></span></div></div>
+   <div class="explain"><div class="k">Burndown chart</div><div id="burn"></div><p id="standup" style="margin-top:8px"></p></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Product Owner</h3><p class="hint">Owns the <b>product backlog</b> and decides priorities (the "what").</p></div>
+   <div class="card"><h3>Scrum Master</h3><p class="hint">Removes blockers and protects the team; runs the ceremonies.</p></div>
+   <div class="card"><h3>Development Team</h3><p class="hint">Self-organising; turns backlog items into a working <b>increment</b> each sprint.</p></div>
+   <div class="card"><h3>Extreme Programming (XP)</h3><p class="hint">Pair programming, test-first development, small releases, continuous integration, refactoring.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Requirements">
+ <div class="wrap">
+  <div class="kick">Module II · Requirements engineering</div>
+  <h2>Functional or non-functional?</h2>
+  <p class="lead">A <b>functional</b> requirement says <i>what the system does</i>. A <b>non-functional</b> requirement says <i>how well</i> it does it: speed, security, usability, reliability. Sort the College Event App requirements.</p>
+  <div class="grid2">
+   <div id="reqs"></div>
+   <div class="explain"><div class="k">Your score</div><div class="stat"><div><b id="reqScore">0 / 0</b>correct</div></div><p id="reqx" style="margin-top:10px">Click F or NF for each statement.</p>
+    <div class="tip"><b>Requirements engineering process:</b> feasibility study → <b>elicitation</b> (interviews, questionnaires, observation, workshops, prototypes) → <b>specification</b> (SRS document) → <b>validation</b> (reviews, prototyping, test-case generation) → management of changes.</div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Modelling">
+ <div class="wrap">
+  <div class="kick">Module III · System modelling and architectural design</div>
+  <h2>Use cases: who does what</h2>
+  <p class="lead">Click a use case (oval) to see its actor and description. Stick figures are <b>actors</b>; the box is the <b>system boundary</b>.</p>
+  <div class="grid2">
+   <div class="stage uc" id="uc"></div>
+   <div class="explain" id="ucx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Sequence diagram: "Register for an event"</h3>
+  <p class="hint">An <b>interaction model</b>: messages between objects in time order (time flows downward).</p>
+  <div class="grid2">
+   <div class="stage sq" id="sq"></div>
+   <div class="explain"><div class="k" id="sqStep"></div><p id="sqText"></p><div class="row"><button class="btn" id="sqB">← Back</button><button class="btn primary" id="sqP">▶ Play</button><button class="btn" id="sqN">Next →</button></div></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Architectural patterns</h3>
+  <div class="grid3" id="arch"></div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Testing">
+ <div class="wrap">
+  <div class="kick">Module IV · Testing, maintenance and re-engineering</div>
+  <h2>Find the bug: black-box testing</h2>
+  <p class="lead"><b>Specification:</b> grade(marks) returns <code>"Invalid"</code> below 0 or above 100, <code>"Fail"</code> for 0–39, <code>"C"</code> for 40–59, <code>"B"</code> for 60–74 and <code>"A"</code> for 75–100. One of these is coded wrongly. Add test inputs until you find it, then aim to cover every <b>equivalence class</b> and <b>boundary value</b>.</p>
+  <div class="grid2">
+   <div class="card">
+    <div class="row"><input id="tIn" type="number" placeholder="marks" style="width:140px" aria-label="Test input"><button class="btn primary" id="tRun">Run test</button><button class="btn sm" id="tAuto">Show me a good set</button><button class="btn sm" id="tClear">Clear</button></div>
+    <div class="cases" id="cases"></div>
+    <div class="stat" style="margin-top:14px"><div><b id="epCov">0/6</b>equivalence classes</div><div><b id="bvCov">0/10</b>boundary values</div><div><b id="bugs">0</b>bugs found</div></div>
+   </div>
+   <div><div class="parts" id="eps"></div></div>
+  </div>
+  <h3 style="margin:40px 0 6px">White-box view: which lines did your tests run?</h3>
+  <p class="hint">Now look inside the code. Green-edged lines were executed by your tests (statement coverage). Can you see the bug?</p>
+  <div class="grid2">
+   <div class="code" id="wb"></div>
+   <div class="explain"><p id="bugNote" style="margin-bottom:10px"></p><div class="k">Coverage</div><div class="stat"><div><b id="stmtCov">0%</b>statement coverage</div><div><b id="brCov">0/5</b>branches taken</div></div><div class="tip"><b>Black-box</b> testing uses only the specification (EP, BVA, decision tables). <b>White-box</b> testing uses the code (statement, branch and path coverage). <b>Verification</b>: are we building the product right? <b>Validation</b>: are we building the right product?</div></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Types of maintenance</h3>
+  <div class="grid3">
+   <div class="card" style="border-top:5px solid var(--bad)"><h3>Corrective</h3><p class="hint">Fixing bugs found after release, like our grade boundary bug.</p></div>
+   <div class="card" style="border-top:5px solid var(--c2)"><h3>Adaptive</h3><p class="hint">Changing for a new environment: a new Android version, a new payment API.</p></div>
+   <div class="card" style="border-top:5px solid var(--c3)"><h3>Perfective</h3><p class="hint">Adding features or improving performance users asked for.</p></div>
+   <div class="card" style="border-top:5px solid var(--c4)"><h3>Preventive</h3><p class="hint">Refactoring and updating documentation to prevent future problems. Re-engineering restructures old systems without changing what they do.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA4CJ207. The College Event App and its timelines are a teaching example.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,quiz,flash}=Lab;
+Lab.init('se');
+
+/* ---------- hero: process models ---------- */
+const PH={R:['Requirements','var(--c1)'],D:['Design','var(--c2)'],C:['Code','var(--c3)'],T:['Test','var(--c4)'],P:['Prototype','var(--accent)'],S:['Sprint','var(--c3)'],K:['Risk analysis','var(--bad)']};
+const MODELS={
+ 'Waterfall':{rows:[['Plan',[['R',1,2]]],['Design',[['D',3,4]]],['Build',[['C',5,9]]],['Test',[['T',10,12]]]],rel:[12],first:12,cost:'High',note:'Each phase finishes before the next starts. Users see nothing until week 12. The week-7 change means going back to requirements and design: <b>expensive</b>. Best when requirements are fixed and clear (e.g. a payroll system with known rules).'},
+ 'Incremental':{rows:[['Increment 1',[['R',1,1],['D',2,2],['C',3,3],['T',4,4]]],['Increment 2',[['R',5,5],['D',6,6],['C',7,7],['T',8,8]]],['Increment 3',[['R',9,9],['D',10,10],['C',11,11],['T',12,12]]]],rel:[4,8,12],first:4,cost:'Medium',note:'The system is delivered in pieces: registration first, then payments, then certificates. Users get something useful in week 4. The week-7 change can go into increment 3.'},
+ 'Spiral (evolutionary)':{rows:[['Loop 1',[['K',1,1],['P',2,3]]],['Loop 2',[['K',4,4],['P',5,7]]],['Loop 3',[['K',8,8],['C',9,11],['T',12,12]]]],rel:[3,7,12],first:3,cost:'Low',note:'Each loop starts with <b>risk analysis</b> and builds a prototype users can try. Risky parts (online payment) are tackled early. Good for large, risky projects; needs risk-assessment expertise.'},
+ 'Agile (Scrum)':{rows:[['Sprints',[['S',1,2],['S',3,4],['S',5,6],['S',7,8],['S',9,10],['S',11,12]]]],rel:[2,4,6,8,10,12],first:2,cost:'Lowest',note:'Two-week sprints, each ending with working software and a review with the user. The week-7 request simply goes into the backlog for sprint 5. <b>Responding to change over following a plan</b> (Agile Manifesto).'}
+};
+const mk=Object.keys(MODELS);
+function drawTL(k){const m=MODELS[k];let h='<span></span>'+Array.from({length:12},(_,i)=>`<span class="wk">W${i+1}</span>`).join('');
+ m.rows.forEach(([lab,blks])=>{h+=`<span class="lab">${lab}</span>`;let w=1;blks.forEach(([p,a,b])=>{if(a>w)h+=`<span style="grid-column:span ${a-w}"></span>`;h+=`<span class="blk" style="--c:${PH[p][1]};grid-column:span ${b-a+1}">${PH[p][0]}</span>`;w=b+1});if(w<=12)h+=`<span style="grid-column:span ${13-w}"></span>`});
+ h+=`<span class="lab">Release</span>`+Array.from({length:12},(_,i)=>`<span class="rel">${m.rel.includes(i+1)?'<b style="color:var(--c3)">◆</b>':''}</span>`).join('');
+ h+=`<span class="lab" style="color:var(--accent)">Change</span>`+Array.from({length:12},(_,i)=>`<span class="rel">${i===6?'<b style="color:var(--accent)">★</b>':''}</span>`).join('');
+ $('#tl').innerHTML=h;$('#tlStat').innerHTML=`<div><b>Week ${m.first}</b>first working software</div><div><b>${m.cost}</b>cost of the week-7 change</div><div><b>${m.rel.length}</b>release${m.rel.length>1?'s':''}</div>`;$('#tlNote').innerHTML=m.note}
+seg('#modelPick',mk,i=>drawTL(mk[i]));drawTL(mk[0]);
+
+/* ---------- M1 scrum board ---------- */
+const STORIES=[['Student registration form',5,'c1'],['Login with college email',3,'c2'],['Event list page',3,'c3'],['Pay fee online',8,'c4'],['Admin adds an event',3,'c1']];
+const PLAN=[[],[0,1],[0,1,2],[2,3,4],[3,4],[]];/* in progress per day */
+const DONE=[[],[],[1],[0,1,2],[0,1,2,4],[0,1,2,3,4]];
+const NOTES=['Sprint planning: the team picks 5 stories (22 story points) from the product backlog for this sprint.','Day 1 stand-up: "Yesterday: planning. Today: registration form and login. Blockers: none."','Day 2: login is done. Event list started. Registration needs a database table.','Day 3: registration and event list done. Payment started, but the payment gateway test key is missing: a <b>blocker</b>. The Scrum Master gets it from accounts.','Day 4: admin page done. Payment is being tested.','Day 5: payment done. <b>Sprint review</b>: the team demos the increment to the principal. <b>Retrospective</b>: what went well, what to improve.'];
+let day=0;
+function board(){const total=22,left=STORIES.reduce((s,x,i)=>s+(DONE[day].includes(i)?0:x[1]),0);
+ const col=(t,f)=>`<div class="col"><h4>${t}</h4>${STORIES.map((s,i)=>f(i)?`<div class="story" style="--c:var(--${s[2]})">${s[0]}<small>${s[1]} points</small></div>`:'').join('')}</div>`;
+ $('#board').innerHTML=col('To do',i=>!PLAN[day].includes(i)&&!DONE[day].includes(i))+col('In progress',i=>PLAN[day].includes(i)&&!DONE[day].includes(i))+col('Done',i=>DONE[day].includes(i));
+ const pts=DONE.slice(0,day+1).map(d=>total-d.reduce((s,i)=>s+STORIES[i][1],0)),W=380,H=170,x=i=>30+i*((W-50)/5),y=v=>H-24-(v/total)*(H-40);
+ $('#burn').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Burndown chart"><line x1="${x(0)}" y1="${y(total)}" x2="${x(5)}" y2="${y(0)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${pts.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${pts.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--accent)"/>`).join('')}${[0,1,2,3,4,5].map(i=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle" style="font:600 11px 'Red Hat Text',sans-serif;fill:var(--muted)">D${i}</text>`).join('')}<text x="4" y="${y(total)+4}" style="font:600 11px 'Red Hat Text',sans-serif;fill:var(--muted)">${total}</text></svg><p class="hint">Points left: <b>${left}</b>. Dashed line = ideal pace.</p>`;
+ $('#standup').innerHTML=NOTES[day];$('#dayLbl').textContent=day===0?'Day 0 · planning':`Day ${day} of 5`;$('#dayNext').disabled=day===5;if(day===5)Lab.done('m1')}
+$('#dayNext').onclick=()=>{if(day<5){day++;board()}};$('#dayReset').onclick=()=>{day=0;board()};board();
+
+/* ---------- M2 requirements ---------- */
+const RQ=[['Students can register for an event using their roll number.','F',''],['The event list page must load in under 2 seconds on a 4G phone.','NF','Performance'],['The admin can cancel an event and all registered students get an email.','F',''],['Passwords must be stored hashed, never as plain text.','NF','Security'],['The app must be usable by first-year students without training.','NF','Usability'],['The system generates a participation certificate as a PDF.','F',''],['The system must be available 99% of the time during the fest week.','NF','Reliability / availability'],['Students can pay the event fee by UPI.','F','']];
+let rAns={};
+function drawReq(){$('#reqs').innerHTML=RQ.map((r,i)=>`<div class="req ${i in rAns?(rAns[i]===r[1]?'right':'wrong'):''}"><span>${r[0]}</span><span class="btns"><button class="btn sm" data-i="${i}" data-a="F" ${i in rAns?'disabled':''}>F</button><button class="btn sm" data-i="${i}" data-a="NF" ${i in rAns?'disabled':''}>NF</button></span></div>`).join('');
+ $$('#reqs button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;rAns[i]=b.dataset.a;const r=RQ[i],ok=rAns[i]===r[1];$('#reqx').innerHTML=`${ok?'<b class="ok">Correct.</b>':'<b class="no">Not quite.</b>'} This is <b>${r[1]==='F'?'functional':'non-functional'}</b>${r[2]?' ('+r[2]+')':''}: ${r[1]==='F'?'it describes something the system <i>does</i>.':'it describes a <i>quality</i> or constraint.'}`;drawReq();const n=Object.keys(rAns).length;$('#reqScore').textContent=`${Object.entries(rAns).filter(([k,v])=>RQ[k][1]===v).length} / ${n}`;if(n===RQ.length)Lab.done('m2')})}
+drawReq();
+
+/* ---------- M3 use case ---------- */
+const UC=[['Register for event','Student','The student chooses an event and submits the registration form. <b>&lt;&lt;include&gt;&gt;</b> Login: you must be logged in first.'],['Pay fee','Student','Pays by UPI. <b>&lt;&lt;extend&gt;&gt;</b> Apply discount: only happens sometimes, extending the base use case.'],['Login','Student, Admin','Shared by both actors.'],['Create event','Admin','The admin enters name, date, venue and fee.'],['View reports','Admin','Registrations and payments per event.']];
+const ucS=`<rect x="150" y="16" width="300" height="300" rx="12" fill="none" stroke="var(--line)" stroke-width="2"/><text x="300" y="38" text-anchor="middle" style="font-weight:800">College Event App</text>
+${[[60,110,'Student'],[540,210,'Admin']].map(([x,y,n])=>`<circle cx="${x}" cy="${y-30}" r="12" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${x} ${y-18}v30M${x-16} ${y-6}h32M${x} ${y+12}l-14 22M${x} ${y+12}l14 22" stroke="var(--ink)" stroke-width="2" fill="none"/><text x="${x}" y="${y+52}" text-anchor="middle">${n}</text>`).join('')}
+<line class="l" x1="76" y1="100" x2="205" y2="80"/><line class="l" x1="76" y1="100" x2="205" y2="140"/><line class="l" x1="76" y1="100" x2="205" y2="200"/><line class="l" x1="524" y1="200" x2="395" y2="200"/><line class="l" x1="524" y1="200" x2="395" y2="252"/><line class="l" x1="524" y1="200" x2="395" y2="298"/>
+${[[300,80],[300,140],[300,200],[300,252],[300,298]].map(([x,y],i)=>`<g data-i="${i}" style="cursor:pointer"><ellipse class="u" cx="${x}" cy="${y}" rx="96" ry="20"/><text x="${x}" y="${y+5}" text-anchor="middle">${UC[i][0]}</text></g>`).join('')}`;
+$('#uc').innerHTML=Lab.svgEl(600,330,ucS,'Use case diagram');
+$$('#uc g[data-i]').forEach(g=>g.addEventListener('click',()=>{const u=UC[+g.dataset.i];$('#ucx').innerHTML=`<div class="k">Use case · actor: ${u[1]}</div><h3 style="margin-bottom:8px">${u[0]}</h3><p>${u[2]}</p>`;Lab.done('m3')}));
+$('#ucx').innerHTML='<div class="k">Use case diagram</div><p>Shows <b>what</b> the system does for each actor, not <b>how</b>. Click an oval.</p>';
+/* sequence */
+const OB=['Student','App UI','Server','Database','Payment'],OX=i=>60+i*125;
+const MS=[[0,1,'open event page','The student taps the event.'],[1,2,'GET /events/42','The app asks the server for event details.'],[2,3,'SELECT event 42','The server queries the database.'],[3,2,'event row','The database returns the row (dashed = reply).'],[2,1,'event JSON','The server replies to the app.'],[0,1,'tap Register','The student registers.'],[1,2,'POST /register','A request is sent with the student’s id.'],[2,4,'create payment','The server asks the payment gateway for a UPI request.'],[4,2,'paid ✓','Payment confirmed.'],[2,3,'INSERT registration','The registration is saved.'],[2,1,'201 Created','Success!'],[1,0,'show ticket','The student sees the e-ticket.']];
+let sqS=`${OB.map((o,i)=>`<rect x="${OX(i)-52}" y="10" width="104" height="30" rx="6" fill="var(--panel)" stroke="var(--c2)" stroke-width="2"/><text x="${OX(i)}" y="30" text-anchor="middle" style="font-weight:800">${o}</text><line x1="${OX(i)}" y1="40" x2="${OX(i)}" y2="${60+MS.length*30}" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 5"/>`).join('')}<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
+MS.forEach((m,i)=>{const y=64+i*30,a=OX(m[0]),b=OX(m[1]),rep=m[2].match(/row|JSON|✓|201|ticket/);sqS+=`<g class="msg" data-i="${i}"><line x1="${a}" y1="${y}" x2="${b+(b>a?-3:3)}" y2="${y}" stroke="var(--ink)" stroke-width="1.6" ${rep?'stroke-dasharray="5 4"':''} marker-end="url(#sa)"/><text x="${(a+b)/2}" y="${y-5}" text-anchor="middle">${m[2]}</text></g>`});
+$('#sq').innerHTML=Lab.svgEl(640,70+MS.length*30,sqS,'Sequence diagram for registering for an event');
+stepper({n:MS.length,back:$('#sqB'),next:$('#sqN'),play:$('#sqP'),delay:1300,render:i=>{$$('#sq .msg').forEach((g,k)=>{g.classList.toggle('on',k<=i);g.classList.toggle('cur',k===i)});$('#sqStep').textContent=`Message ${i+1} of ${MS.length}: ${OB[MS[i][0]]} → ${OB[MS[i][1]]}`;$('#sqText').textContent=MS[i][3]}});
+$('#arch').innerHTML=[['Layered','Presentation → business logic → data access → database. Each layer uses only the one below it.','UI | Logic | Data'],['Client–server','Many clients send requests to a shared server (our app and its server).','C C C → S'],['Model–View–Controller','Model = data, View = screen, Controller = handles input. Change the screen without touching the data logic.','M ⇄ C ⇄ V'],['Repository','All components share one central data store (e.g. an IDE and its project files).','A, B, C → DB'],['Pipe and filter','Data flows through a chain of processing steps (e.g. a compiler, or billing: read → validate → calculate → print).','→ ▭ → ▭ → ▭ →']].map(a=>`<div class="card"><div class="mono" style="font-size:18px;color:var(--accent);margin-bottom:6px">${a[2]}</div><h3>${a[0]}</h3><p class="hint">${a[1]}</p></div>`).join('');
+
+/* ---------- M4 testing ---------- */
+const spec=m=>m<0||m>100?'Invalid':m<40?'Fail':m<60?'C':m<75?'B':'A';
+const impl=m=>m<0||m>100?'Invalid':m<40?'Fail':m<60?'C':m<=75?'B':'A';/* bug: 75 → B */
+const EP=[['marks < 0','Invalid',m=>m<0],['0 – 39','Fail',m=>m>=0&&m<40],['40 – 59','C',m=>m>=40&&m<60],['60 – 74','B',m=>m>=60&&m<75],['75 – 100','A',m=>m>=75&&m<=100],['marks > 100','Invalid',m=>m>100]];
+const BV=[-1,0,39,40,59,60,74,75,100,101];
+let tests=[];
+const WB=['def grade(m):','    if m < 0 or m > 100:','        return "Invalid"','    if m < 40:','        return "Fail"','    if m < 60:','        return "C"','    if m <= 75:','        return "B"','    return "A"'];
+function lineHits(m){const h=[0,1];if(m<0||m>100){h.push(2);return h}h.push(3);if(m<40){h.push(4);return h}h.push(5);if(m<60){h.push(6);return h}h.push(7);if(m<=75){h.push(8);return h}h.push(9);return h}
+function drawTests(){
+ $('#cases').innerHTML=tests.length?tests.map(m=>{const e=spec(m),g=impl(m),ok=e===g;return `<span class="case ${ok?'p':'f'}" title="expected ${e}, got ${g}">${m} → ${g} ${ok?'✓':'✕ expected '+e}</span>`}).join(''):'<span class="hint">No tests yet. Try a value like 50.</span>';
+ const epHit=EP.map(e=>tests.some(e[2])),bvHit=BV.filter(b=>tests.includes(b)),bugs=tests.filter(m=>spec(m)!==impl(m)).length;
+ $('#eps').innerHTML='<div class="k">Equivalence classes</div>'+EP.map((e,i)=>`<div class="part ${epHit[i]?'hit':''}"><span>${e[0]}</span><b>${e[1]}</b></div>`).join('')+`<div class="k" style="margin-top:10px">Boundary values</div><div class="cases" style="margin-top:0">${BV.map(b=>`<span class="case ${tests.includes(b)?'p':''}">${b}</span>`).join('')}</div>`;
+ $('#epCov').textContent=`${epHit.filter(Boolean).length}/6`;$('#bvCov').textContent=`${bvHit.length}/10`;$('#bugs').textContent=bugs?'1':'0';
+ const hit=new Set(tests.flatMap(lineHits));$('#wb').innerHTML=WB.map((l,i)=>`<div class="${hit.has(i)?'cov':tests.length?'miss':''} ${i===7&&bugs?'on':''}"><span class="ln">${i+1}</span>${esc(l)}</div>`).join('');
+ const stmts=[0,1,2,3,4,5,6,7,8,9];$('#stmtCov').textContent=Math.round(stmts.filter(s=>hit.has(s)).length/stmts.length*100)+'%';$('#brCov').textContent=`${[2,4,6,8,9].filter(s=>hit.has(s)).length}/5`;$('#bugNote').innerHTML=bugs?'<b class="no">Bug found on line 8:</b> <code>m &lt;= 75</code> should be <code>m &lt; 75</code>, so 75 wrongly gets "B". Only a <b>boundary value</b> test (75) catches this: values like 70 or 90 pass. That is why BVA matters.':'';
+ if(bugs)Lab.done('m4')}
+const add=v=>{if(v===''||isNaN(v))return;v=Math.round(+v);if(!tests.includes(v))tests.push(v);tests.sort((a,b)=>a-b);drawTests()};
+$('#tRun').onclick=()=>{add($('#tIn').value);$('#tIn').value='';$('#tIn').focus()};$('#tIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tRun').click()});
+$('#tAuto').onclick=()=>{tests=[...new Set([...BV,20,50,67,88])].sort((a,b)=>a-b);drawTests()};$('#tClear').onclick=()=>{tests=[];drawTests()};drawTests();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Waterfall: main weakness?','Users see nothing until the end; late changes are expensive.'],['What starts every spiral loop?','Risk analysis.'],['Three Scrum roles?','Product Owner, Scrum Master, Development Team.'],['Functional vs non-functional?','What the system does vs how well it does it (performance, security, usability…).'],['What document holds the requirements?','The SRS: Software Requirements Specification.'],['<<include>> vs <<extend>>?','Include: always part of the base use case. Extend: optional, happens only sometimes.'],['Boundary values for 60–74?','59, 60, 74, 75 (just outside and just inside each edge).'],['Black-box vs white-box?','Black-box uses the specification; white-box uses the internal code.'],['Verification vs validation?','Building the product right vs building the right product.'],['Four types of maintenance?','Corrective, adaptive, perfective, preventive.']]);
+quiz($('#qz'),[
+ ['Requirements are fixed and well understood, e.g. a payroll system. The most suitable model is…',['Waterfall','Spiral','Prototyping','None'],0,'Waterfall works well when requirements are stable.'],
+ ['Which model starts every cycle with risk analysis?',['Incremental','Spiral','Waterfall','RAD'],1,'Boehm’s spiral model is risk-driven.'],
+ ['"The page must load in under 2 seconds" is a…',['functional requirement','non-functional (performance) requirement','use case','test case'],1,'It states how well, not what.'],
+ ['In Scrum, who decides the order of the product backlog?',['Scrum Master','Product Owner','Tester','Customer support'],1,'The Product Owner owns and prioritises the backlog.'],
+ ['A diagram showing actors and what they can do with the system is a…',['sequence diagram','class diagram','use case diagram','state diagram'],2,'Use case diagrams show functional requirements from the user’s view.'],
+ ['For an input valid from 1 to 100, which set is boundary value analysis?',['1, 50, 100','0, 1, 100, 101','−5, 50, 500','50 only'],1,'Test just outside and just inside each boundary.'],
+ ['Testing that ensures every line of code runs at least once is…',['statement coverage','equivalence partitioning','acceptance testing','beta testing'],0,'Statement coverage is a white-box criterion.'],
+ ['Updating an app because Android changed its permission rules is…',['corrective','adaptive','perfective','preventive'],1,'Adapting to a changed environment.'],
+ ['"Are we building the right product?" asks about…',['verification','validation','debugging','refactoring'],1,'Validation checks the product meets the user’s real needs.'],
+ ['Pair programming and test-first development are practices of…',['Waterfall','Extreme Programming (XP)','Spiral','V-model'],1,'XP is an agile method built around these practices.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

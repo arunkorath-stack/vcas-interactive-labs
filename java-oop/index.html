@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java OOP Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.mem{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px;position:relative}
+.mem h4{font:800 14px "Red Hat Display",sans-serif;color:var(--muted);margin:0 0 6px}
+.slot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:600 14px "Red Hat Mono",monospace;margin-bottom:6px;animation:pop 250ms var(--ease-out) both}
+.slot .ref{color:var(--c)}
+.obj{border-radius:12px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel));padding:8px 10px;margin-bottom:8px;font:500 13px "Red Hat Mono",monospace;animation:pop 300ms var(--ease-out) both;transition:opacity 300ms ease}
+.obj b{font:800 13px "Red Hat Text",sans-serif;display:block}
+.obj.gc{opacity:.35;border-style:dashed}
+.cmds{display:flex;flex-wrap:wrap;gap:6px}
+.cmds button{min-height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font:600 13px "Red Hat Mono",monospace}
+.cmds button:active{transform:scale(.97)}
+.tree{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tree .lvl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cls{padding:10px 14px;border-radius:12px;border:2px solid var(--c2);background:var(--panel);font:600 13px "Red Hat Mono",monospace;text-align:center;min-width:150px;transition:background-color 200ms ease}
+.cls b{display:block;font:800 15px "Red Hat Text",sans-serif}
+.cls.hit{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border-color:var(--accent)}
+.states{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.state{padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-weight:800;transition:all 200ms ease}
+.state.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.bar{height:22px;border-radius:6px;background:var(--soft);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--c);transition:width 120ms linear}
+.frame{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#eef1f7;color:#111;max-width:420px}
+.frame .tb{background:linear-gradient(#f6f7fa,#dfe3ec);padding:6px 10px;font:700 13px system-ui;display:flex;justify-content:space-between}
+.frame .bd{padding:14px;display:grid;gap:8px;font:14px system-ui}
+.frame input{min-height:30px;border:1px solid #9aa3b8;border-radius:3px;font:14px system-ui;background:#fff;color:#111}
+.frame button{min-height:30px;border:1px solid #8a93a8;border-radius:4px;background:linear-gradient(#fff,#e3e6ee);font:14px system-ui;color:#111}
+.layout{border:1px dashed var(--muted);border-radius:10px;padding:8px;min-height:160px;background:var(--panel)}
+.layout span{display:grid;place-items:center;background:color-mix(in srgb,var(--c2) 16%,var(--panel));border:1px solid var(--c2);border-radius:6px;padding:8px 10px;font:600 13px system-ui}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4</div>
+   <div class="kick">Object Oriented Programming in Java</div>
+   <h1>See where your objects actually live</h1>
+   <p class="lead" style="margin-top:14px">Variables live on the <b style="color:#fff">stack</b>; objects created with <code style="color:#fff">new</code> live on the <b style="color:#fff">heap</b>. Run the statements in order and watch references point, share and let go, until the garbage collector cleans up.</p>
+   <div class="codes-row"><span>AIN4CJ203 · B.Sc AI S4</span><span>Java 17+</span></div>
+   <div class="modlist"><a href="#m1">I · OOP &amp; Java</a><a href="#m2">II · Exceptions &amp; I/O</a><a href="#m3">III · Threads &amp; JDBC</a><a href="#m4">IV · GUI</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature"><div class="cmds" id="cmds"></div><div class="mem" style="margin-top:12px"><div><h4>Stack (references)</h4><div id="stack"></div></div><div><h4>Heap (objects)</h4><div id="heap"></div></div></div><p id="memNote" style="margin:8px 0 0;font-size:15px"></p></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · OOP">
+ <div class="wrap">
+  <div class="kick">Module I · Classes, inheritance, polymorphism, interfaces</div>
+  <h2>Which method runs? Dynamic dispatch</h2>
+  <p class="lead">Pick the <b>reference type</b> (left of =) and the <b>object type</b> (after new), then call a method. The compiler checks the reference type; at run time Java calls the method of the actual object: <b>runtime polymorphism</b>.</p>
+  <div class="grid2">
+   <div class="card">
+    <div class="row"><span class="hint" style="font-weight:700">Reference type</span><div class="seg" id="refT"></div></div>
+    <div class="row" style="margin-top:8px"><span class="hint" style="font-weight:700">Object type (new)</span><div class="seg" id="objT"></div></div>
+    <div class="row" style="margin-top:8px"><span class="hint" style="font-weight:700">Call</span><div class="seg" id="call"></div></div>
+    <pre class="code" id="dispCode" style="padding:12px 14px;margin:12px 0 0;white-space:pre-wrap"></pre>
+   </div>
+   <div><div class="tree" id="tree"></div><div class="explain" id="dispx" style="margin-top:12px"></div></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Overloading</h3><p class="hint">Same name, <b>different parameters</b>, in one class. Chosen at <b>compile time</b>.</p><pre class="code" style="padding:8px 12px">int add(int a, int b)
+double add(double a, double b)</pre></div>
+   <div class="card"><h3>Overriding</h3><p class="hint">Same signature in a <b>subclass</b>. Chosen at <b>run time</b> by the object type.</p><pre class="code" style="padding:8px 12px">@Override
+double interest() {...}</pre></div>
+   <div class="card"><h3>Abstract class vs interface</h3><p class="hint">An <b>abstract class</b> can have state and constructors; a class <b>extends</b> only one. An <b>interface</b> is a contract; a class can <b>implement</b> many.</p></div>
+   <div class="card"><h3>Four pillars</h3><p class="hint"><b>Encapsulation</b> (private fields + getters), <b>inheritance</b> (extends), <b>polymorphism</b> (many forms), <b>abstraction</b> (hide details).</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Exceptions">
+ <div class="wrap">
+  <div class="kick">Module II · Exception handling and I/O</div>
+  <h2>try, catch, finally: follow the path</h2>
+  <p class="lead">The method reads how many students attended and computes the average. Pick an input and watch which lines run. <b>finally</b> always runs.</p>
+  <div class="grid2">
+   <div><div class="code" id="exCode"></div><div class="row" style="margin-top:12px"><span class="hint">input =</span><div class="seg" id="exIn"></div></div></div>
+   <div class="explain" id="exx"></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Checked</h3><p class="hint">Must be caught or declared with <code>throws</code>: IOException, SQLException, FileNotFoundException.</p></div>
+   <div class="card"><h3>Unchecked</h3><p class="hint">Subclasses of RuntimeException: ArithmeticException, NullPointerException, ArrayIndexOutOfBoundsException, NumberFormatException.</p></div>
+   <div class="card"><h3>throw vs throws</h3><p class="hint"><code>throw new X()</code> raises an exception. <code>throws X</code> in a method header declares that it might.</p></div>
+   <div class="card"><h3>Buffered streams</h3><p class="hint"><code>BufferedReader br = new BufferedReader(new FileReader("marks.txt"));</code> reads lines efficiently; use <b>try-with-resources</b> so it closes automatically.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Threads & JDBC">
+ <div class="wrap">
+  <div class="kick">Module III · Multithreading and database connectivity</div>
+  <h2>Race condition: two threads, one counter</h2>
+  <p class="lead">Two threads each add 1 to a shared counter 1000 times. The answer should be 2000. Without <code>synchronized</code>, <code>count++</code> (read, add, write) can interleave and updates get lost.</p>
+  <div class="grid2">
+   <div class="card">
+    <div class="row"><div class="seg" id="sync"></div><button class="btn primary" id="race">▶ Run both threads</button></div>
+    <div style="margin-top:12px"><span class="hint">Thread 1</span><div class="bar" style="--c:var(--c2)"><i id="b1" style="width:0"></i></div><span class="hint">Thread 2</span><div class="bar" style="--c:var(--c3)"><i id="b2" style="width:0"></i></div></div>
+    <div class="stat" style="margin-top:10px"><div><b id="cnt">0</b>final count</div><div><b id="lost">0</b>lost updates</div></div>
+   </div>
+   <div class="explain" id="racex"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Thread life cycle</h3>
+  <div class="states" id="states"></div><p id="statex" style="margin-top:10px"></p>
+  <h3 style="margin:40px 0 6px">JDBC in six steps</h3>
+  <div class="grid2"><div class="code" id="jdbc"></div><div class="explain"><div class="k" id="jk"></div><p id="jt"></p><div class="row"><button class="btn" id="jB">← Back</button><button class="btn primary" id="jP">▶ Play</button><button class="btn" id="jN">Next →</button></div></div></div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · GUI">
+ <div class="wrap">
+  <div class="kick">Module IV · GUI programming, MVC and events</div>
+  <h2>Click the Swing window: follow the event</h2>
+  <p class="lead">Type marks and press <b>Calculate</b>. The log shows the event travelling from the <b>View</b> through the <b>Controller</b> (listener) to the <b>Model</b> and back.</p>
+  <div class="grid2">
+   <div class="frame"><div class="tb"><span>Grade Calculator</span><span>— □ ×</span></div><div class="bd"><label>Marks (JTextField)<input id="gIn" value="82"></label><button id="gBtn">Calculate (JButton)</button><div>Result (JLabel): <b id="gOut">–</b></div></div></div>
+   <div class="term"><div class="term-h">Event log</div><div class="term-b" id="glog"></div></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Layout managers</h3>
+  <div class="row" style="margin:10px 0"><div class="seg" id="lay"></div></div>
+  <div class="grid2" style="margin-top:6px"><div class="layout" id="layBox"></div><div class="explain" id="layx"></div></div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for AIN4CJ203. Memory diagrams are simplified (the JVM manages the real heap).</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,quiz,flash,sleep,reduce}=Lab;
+Lab.init('java');
+
+/* ---------- hero: stack & heap ---------- */
+const CMDS=[['Student s1 = new Student("Anu", 78);',m=>{m.objs.push({id:1,name:'Anu',marks:78});m.vars.s1=1},'<code>new</code> creates an object on the heap (address @1). <code>s1</code> on the stack holds a <b>reference</b> to it, not the object itself.'],
+ ['Student s2 = new Student("Ravi", 64);',m=>{m.objs.push({id:2,name:'Ravi',marks:64});m.vars.s2=2},'A second, separate object (@2).'],
+ ['Student s3 = s1;',m=>{m.vars.s3=m.vars.s1},'No new object! s3 copies the <b>reference</b>, so s1 and s3 point to the <b>same</b> object.'],
+ ['s3.marks = 95;',m=>{const o=m.objs.find(o=>o.id===m.vars.s3);if(o)o.marks=95},'Changed through s3, so <code>s1.marks</code> is now 95 too: same object.'],
+ ['s2 = null;',m=>{m.vars.s2=null},'Ravi’s object has no references left: it is now <b>eligible for garbage collection</b>.'],
+ ['System.gc();',m=>{m.objs=m.objs.filter(o=>Object.values(m.vars).includes(o.id))},'The garbage collector frees unreachable objects. (In real Java, System.gc() is only a request; the JVM decides when.)']];
+let mem,ci;const reset=()=>{mem={vars:{},objs:[]};ci=0};reset();
+function paintMem(note){const col=id=>id===1?'var(--c2)':'var(--c3)';
+ $('#stack').innerHTML=Object.entries(mem.vars).map(([k,v])=>`<div class="slot" style="--c:${v?col(v):'var(--muted)'}"><span>Student ${k}</span><span class="ref">${v?'→ @'+v:'null'}</span></div>`).join('')||'<p class="hint">empty</p>';
+ $('#heap').innerHTML=mem.objs.map(o=>{const refs=Object.entries(mem.vars).filter(([k,v])=>v===o.id).map(([k])=>k);return `<div class="obj ${refs.length?'':'gc'}" style="--c:${col(o.id)}"><b>@${o.id} Student ${refs.length?'':'(unreachable)'}</b>name = "${o.name}"<br>marks = ${o.marks}<br><span class="hint">referenced by: ${refs.join(', ')||'nobody'}</span></div>`}).join('')||'<p class="hint">empty</p>';
+ $('#memNote').innerHTML=note||'Click the first statement.';
+ $('#cmds').innerHTML=CMDS.map((c,i)=>`<button data-i="${i}" ${i===ci?'':'disabled'} style="${i<ci?'opacity:.45':''}">${esc(c[0])}</button>`).join('')+`<button data-r>↺ reset</button>`;
+ $$('#cmds button[data-i]').forEach(b=>b.onclick=()=>{const c=CMDS[ci];c[1](mem);ci++;paintMem(c[2]);if(ci===CMDS.length)Lab.done('m1')});$('#cmds [data-r]').onclick=()=>{reset();paintMem()}}
+paintMem();
+
+/* ---------- M1 dynamic dispatch ---------- */
+const CL={Account:{parent:null,m:{interest:'return balance * 0.03;',withdraw:'balance -= amt;'}},SavingsAccount:{parent:'Account',m:{interest:'return balance * 0.06;  // overrides',addBonus:'balance += 100;'}},CurrentAccount:{parent:'Account',m:{interest:'return 0;  // overrides'}}};
+const isA=(o,r)=>{for(let c=o;c;c=CL[c].parent)if(c===r)return true;return false};
+const find=(o,m)=>{for(let c=o;c;c=CL[c].parent)if(CL[c].m[m])return c;return null};
+let R='Account',O='SavingsAccount',M='interest';
+function disp(){
+ const code=`${R} acc = new ${O}(5000);\nacc.${M}(${M==='withdraw'?'200':''});`;$('#dispCode').textContent=code;
+ let res,hit=null;
+ if(!isA(O,R))res=`<b class="no">Compile error:</b> incompatible types: ${O} cannot be converted to ${R}. A reference can point to its own class or a <b>subclass</b>, never a parent or sibling.`;
+ else if(!find(R,M))res=`<b class="no">Compile error:</b> cannot find symbol <code>${M}()</code> in ${R}. The compiler only looks at the <b>reference type</b>. To call it, cast: <code>((SavingsAccount) acc).${M}()</code>.`;
+ else{hit=find(O,M);res=`<b class="ok">Runs ${hit}.${M}()</b> → <code>${CL[hit].m[M]}</code><br>The compiler accepted it because <b>${R}</b> has ${M}(). At run time the object is a <b>${O}</b>, so Java starts searching there${hit!==O?' and finds it in the parent '+hit:''}.`}
+ $('#tree').innerHTML=`<div class="lvl"><div class="cls ${hit==='Account'?'hit':''}"><b>Account</b>interest()<br>withdraw()</div></div><div class="hint">↑ extends ↑</div><div class="lvl"><div class="cls ${hit==='SavingsAccount'?'hit':''}"><b>SavingsAccount</b>interest() ✎<br>addBonus()</div><div class="cls ${hit==='CurrentAccount'?'hit':''}"><b>CurrentAccount</b>interest() ✎</div></div>`;
+ $('#dispx').innerHTML=res;Lab.done('m1')}
+seg('#refT',['Account','SavingsAccount'],i=>{R=['Account','SavingsAccount'][i];disp()});seg('#objT',['SavingsAccount','CurrentAccount','Account'],i=>{O=['SavingsAccount','CurrentAccount','Account'][i];disp()});seg('#call',['interest()','withdraw()','addBonus()'],i=>{M=['interest','withdraw','addBonus'][i];disp()});disp();
+
+/* ---------- M2 exceptions ---------- */
+const EX=['static void report(String input) {','    try {','        int n = Integer.parseInt(input);','        int avg = 460 / n;','        System.out.println("Average: " + avg);','    } catch (NumberFormatException e) {','        System.out.println("Not a number!");','    } catch (ArithmeticException e) {','        System.out.println("Cannot divide by zero");','    } finally {','        System.out.println("Report closed");','    }','}'];
+const EI=[['"5"',[1,2,3,4,9,10],'Average: 92\nReport closed','No exception. All of <b>try</b> runs, catch blocks are skipped, and <b>finally</b> runs.'],['"0"',[1,2,3,7,8,9,10],'Cannot divide by zero\nReport closed','<code>460 / 0</code> throws <b>ArithmeticException</b> (integer division by zero). Line 5 never runs; Java jumps to the matching catch, then finally.'],['"abc"',[1,2,5,6,9,10],'Not a number!\nReport closed','<code>Integer.parseInt("abc")</code> throws <b>NumberFormatException</b> on line 3. Everything after it in try is skipped.'],['null',[1,2,9,10],'Report closed\nException in thread "main" java.lang.NumberFormatException: Cannot parse null string','parseInt(null) also throws NumberFormatException… wait, no: our catch would handle that. Correct behaviour is shown above? Let’s be careful: parseInt(null) throws NumberFormatException, so it <i>would</i> be caught.']];
+EI[3]=['"9999999999"',[1,2,5,6,9,10],'Not a number!\nReport closed','The value is too big for an int (max 2,147,483,647), so parseInt throws <b>NumberFormatException</b>.'];
+seg('#exIn',EI.map(e=>e[0]),i=>{const e=EI[i];$('#exCode').innerHTML=EX.map((l,k)=>`<div class="${e[1].includes(k)?'on':''}"><span class="ln">${k+1}</span>${esc(l)}</div>`).join('');$('#exx').innerHTML=`<div class="k">report(${esc(e[0])}) prints</div><pre class="code" style="padding:10px 14px;margin:6px 0 10px">${esc(e[2])}</pre><p>${e[3]}</p>`;Lab.done('m2')});
+$('#exIn button').click();
+
+/* ---------- M3 race ---------- */
+let syncOn=false;seg('#sync',['No synchronized','synchronized'],i=>{syncOn=i===1;$('#racex').innerHTML=syncOn?'<div class="k">synchronized void increment()</div><p>Only one thread at a time can hold the object’s <b>lock</b>, so read-add-write happens as one indivisible step. The answer is always 2000, but threads wait for each other (slower).</p>':'<div class="k">void increment() { count++; }</div><p><code>count++</code> is really three steps: <b>read</b> count, <b>add</b> 1, <b>write</b> it back. If thread 2 reads before thread 1 writes, both write the same value and one increment is lost.</p>'});
+$('#sync button').click();
+$('#race').onclick=async()=>{$('#race').disabled=true;let count=0,a=0,b=0,lost=0;
+ for(let step=0;step<100;step++){for(let k=0;k<10;k++){if(syncOn||Math.random()>.12){count+=2}else{count+=1;lost++}a++;b++}$('#b1').style.width=a/10+'%';$('#b2').style.width=b/10+'%';$('#cnt').textContent=count;$('#lost').textContent=lost;if(!reduce)await sleep(15)}
+ $('#race').disabled=false;Lab.done('m3')};
+const TS=[['NEW','Thread t = new Thread(task); The object exists but has not started.'],['RUNNABLE','t.start(): ready to run; the scheduler gives it CPU time. (Running is part of Runnable in Java.)'],['BLOCKED','Waiting to get a lock held by another thread (e.g. entering a synchronized method).'],['WAITING / TIMED_WAITING','After wait(), join() or sleep(ms): paused until notified or the time is up.'],['TERMINATED','run() has finished. A terminated thread cannot be started again.']];
+$('#states').innerHTML=TS.map((s,i)=>`<button class="state" data-i="${i}">${s[0]}</button>${i<TS.length-1?'<span class="hint">→</span>':''}`).join('');
+$$('#states .state').forEach(b=>b.onclick=()=>{$$('#states .state').forEach(x=>x.classList.toggle('on',x===b));$('#statex').innerHTML=`<b>${TS[+b.dataset.i][0]}:</b> ${TS[+b.dataset.i][1]}`});$('#states .state').click();
+const JD=['// 1. load the driver (automatic since JDBC 4)','Class.forName("com.mysql.cj.jdbc.Driver");','// 2. open a connection','Connection con = DriverManager.getConnection(','    "jdbc:mysql://localhost:3306/college", "user", "pass");','// 3. prepare a statement','PreparedStatement ps = con.prepareStatement(','    "SELECT name, marks FROM student WHERE dept = ?");','ps.setString(1, "AI");','// 4. execute','ResultSet rs = ps.executeQuery();','// 5. read the results','while (rs.next()) {','    System.out.println(rs.getString("name") + " " + rs.getInt("marks"));','}','// 6. close (or use try-with-resources)','con.close();'];
+const JS=[[[0,1],'Load the driver','The driver class for your database (MySQL, PostgreSQL…). Modern JDBC loads it automatically from the classpath.'],[[2,3,4],'Get a Connection','The URL names the database type, server, port and database.'],[[5,6,7,8],'PreparedStatement','The <b>?</b> placeholder is filled by setString. This also prevents <b>SQL injection</b>, because the value is never pasted into the SQL text.'],[[9,10],'executeQuery','Use executeQuery for SELECT (returns a ResultSet) and executeUpdate for INSERT/UPDATE/DELETE (returns a row count).'],[[11,12,13,14],'Loop the ResultSet','rs.next() moves a cursor to the next row and returns false when none are left.'],[[15,16],'Close','Release the connection so the database does not run out of them.']];
+$('#jdbc').innerHTML=JD.map((l,i)=>`<div><span class="ln">${i+1}</span>${esc(l)}</div>`).join('');
+stepper({n:JS.length,back:$('#jB'),next:$('#jN'),play:$('#jP'),delay:2200,render:i=>{$$('#jdbc div').forEach((d,k)=>d.classList.toggle('on',JS[i][0].includes(k)));$('#jk').textContent=`Step ${i+1} of 6 · ${JS[i][1]}`;$('#jt').innerHTML=JS[i][2]}});
+
+/* ---------- M4 GUI ---------- */
+const log=(t,c='')=>{const g=$('#glog');g.insertAdjacentHTML('beforeend',`<span class="${c}">${esc(t)}</span>\n`);g.scrollTop=g.scrollHeight};
+log('JFrame created; JButton registered with addActionListener(controller)','c');
+$('#gBtn').onclick=async()=>{const v=$('#gIn').value;log('▶ VIEW: user clicks JButton "Calculate"','y');await sleep(reduce?0:250);log('  EDT: ActionEvent created → actionPerformed(e) called');await sleep(reduce?0:250);log('  CONTROLLER: reads text "'+v+'" from JTextField');let g;
+ try{const m=parseInt(v);if(isNaN(m))throw 0;g=m>=75?'A':m>=60?'B':m>=40?'C':'Fail';await sleep(reduce?0:250);log('  MODEL: grade(' + m + ') = "' + g + '"','p')}catch(e){g='Invalid input';log('  CONTROLLER: NumberFormatException caught','e')}
+ await sleep(reduce?0:250);log('  VIEW: label.setText("'+g+'") → repaint');$('#gOut').textContent=g;Lab.done('m4')};
+const LY={FlowLayout:['display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;justify-content:center',['One','Two','Three','Four','Five'],'Places components left to right like words in a line, wrapping when full. Default for JPanel.'],BorderLayout:['display:grid;grid-template-areas:"n n n" "w c e" "s s s";grid-template-columns:auto 1fr auto;gap:6px',['NORTH','WEST','CENTER','EAST','SOUTH'],'Five regions: NORTH, SOUTH, EAST, WEST, CENTER. CENTER takes the extra space. Default for JFrame.'],GridLayout:['display:grid;grid-template-columns:repeat(3,1fr);gap:6px',['1','2','3','4','5','6'],'new GridLayout(2, 3): equal-sized cells in rows and columns, like a calculator keypad.']};
+const lk=Object.keys(LY);seg('#lay',lk,i=>{const l=LY[lk[i]];$('#layBox').style.cssText=l[0];const areas=['n','w','c','e','s'];$('#layBox').innerHTML=l[1].map((t,k)=>`<span style="${lk[i]==='BorderLayout'?'grid-area:'+areas[k]:''}">${t}</span>`).join('');$('#layx').innerHTML=`<div class="k">setLayout(new ${lk[i]}())</div><p>${l[2]}</p>`});$('#lay button').click();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Where do objects created with new live?','On the heap; variables holding references live on the stack.'],['What does s3 = s1 copy?','The reference only: both point to the same object.'],['When is an object eligible for garbage collection?','When no reference points to it any more.'],['Overloading vs overriding?','Overloading: same name, different parameters (compile time). Overriding: same signature in a subclass (run time).'],['Can a class extend two classes?','No. It can extend one class and implement many interfaces.'],['Does finally run if an exception is caught?','Yes. finally runs whether or not an exception occurs.'],['Checked or unchecked: IOException?','Checked: must be caught or declared.'],['What does synchronized do?','Lets only one thread at a time execute the block on that object’s lock.'],['Why PreparedStatement?','Pre-compiled, reusable, and safe from SQL injection.'],['What does MVC separate?','Model (data), View (screen) and Controller (input handling).']]);
+quiz($('#qz'),[
+ ['Account a = new SavingsAccount(); a.interest(); Both classes define interest(). Which runs?',['Account.interest()','SavingsAccount.interest()','Compile error','Both'],1,'Runtime polymorphism: the object type decides.'],
+ ['Account a = new SavingsAccount(); a.addBonus(); addBonus() exists only in SavingsAccount. Result?',['Runs addBonus()','Compile error','Runtime error','Calls Account.addBonus()'],1,'The compiler checks the reference type Account, which has no addBonus().'],
+ ['Student s3 = s1; s3.marks = 95; What is s1.marks?',['unchanged','95','0','Compile error'],1,'Both references point to the same object.'],
+ ['Two methods named add(int, int) and add(double, double) in one class is…',['overriding','overloading','inheritance','encapsulation'],1,'Same name, different parameter lists.'],
+ ['Integer.parseInt("abc") throws…',['ArithmeticException','NumberFormatException','IOException','NullPointerException'],1,'The text cannot be parsed as an int.'],
+ ['Which block always executes, exception or not?',['try','catch','finally','throws'],2,'finally runs in both cases (except if the JVM exits).'],
+ ['Without synchronized, two threads doing count++ 1000 times each usually give…',['exactly 2000','less than 2000','more than 2000','0'],1,'Interleaved read-add-write loses updates.'],
+ ['A thread that called sleep(1000) is in which state?',['NEW','RUNNABLE','TIMED_WAITING','TERMINATED'],2,'sleep with a time puts the thread in TIMED_WAITING.'],
+ ['Which JDBC method runs a SELECT and returns rows?',['executeUpdate','executeQuery','getConnection','next'],1,'executeQuery returns a ResultSet.'],
+ ['The default layout manager of a JFrame’s content pane is…',['FlowLayout','GridLayout','BorderLayout','None'],2,'JFrame uses BorderLayout; JPanel uses FlowLayout.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

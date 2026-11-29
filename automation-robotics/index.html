@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automation and Robotics Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.ladder text{font:700 13px "Red Hat Mono",monospace;fill:var(--ink)}
+.ladder .rail{stroke:var(--ink);stroke-width:4}
+.ladder .w{stroke:var(--line);stroke-width:4;transition:stroke 150ms ease}
+.ladder .w.on{stroke:#22c55e}
+.ladder .ct{stroke:var(--ink);stroke-width:3;fill:none}
+.ladder .coil{fill:var(--panel);stroke:var(--ink);stroke-width:3;transition:fill 150ms ease}
+.ladder .coil.on{fill:#22c55e}
+.pb{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pb button{min-width:96px;min-height:56px;border-radius:14px;border:0;font:800 14px "Red Hat Display",sans-serif;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform 100ms var(--ease-out)}
+.pb button:active,.pb button.held{transform:translateY(3px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.pb .start{background:#15803d}.pb .stop{background:#c8102e}.pb .estop{background:#b07000}.pb .estop[aria-pressed=true]{background:#7a1010}.pb .sens{background:#2f63e0}
+.motor{width:64px;height:64px;border-radius:50%;border:6px dashed var(--muted);transition:border-color 200ms ease}
+.motor.on{border-color:#22c55e;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lamp{width:34px;height:34px;border-radius:50%;background:var(--line);transition:background-color 150ms ease,box-shadow 150ms ease}
+.lamp.on{background:#ffd23f;box-shadow:0 0 20px #ffd23f}
+.pyr{display:grid;gap:6px;justify-items:center}
+.pyr button{border:0;border-radius:10px;padding:10px;color:#fff;font:800 15px "Red Hat Display",sans-serif;background:var(--c);transition:transform 160ms var(--ease-out),filter 160ms ease}
+.pyr button[aria-pressed=true]{filter:brightness(1.15);box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--c)}
+.pyr button:active{transform:scale(.98)}
+.slider{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-weight:700;font-size:15px}
+.slider output{font-family:"Red Hat Mono",monospace;text-align:right}
+.arm text{font:600 12px "Red Hat Text",sans-serif;fill:var(--muted)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}
+.cfg div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.cfg b{display:block;font:800 16px "Red Hat Display",sans-serif}
+.wp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wp span{font:600 13px "Red Hat Mono",monospace;padding:4px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.motor.on{animation:none}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4 (BCA) · Semester 6 (AI)</div>
+   <div class="kick">Automation and Robotics</div>
+   <h1>Program a PLC: start, stop, and keep it safe</h1>
+   <p class="lead" style="margin-top:14px">This is <b style="color:#fff">ladder logic</b>, the language factory PLCs have used for decades. Press <b style="color:#fff">START</b> briefly: the motor keeps running because of the <b style="color:#fff">seal-in</b> contact. Press <b style="color:#fff">STOP</b> or the <b style="color:#fff">E-STOP</b>, and watch the power flow (green) break.</p>
+   <div class="codes-row"><span>BCA4CJ208 · BCA S4</span><span>AIN6CJ304 · B.Sc AI S6</span><span>Textbook: Groover</span></div>
+   <div class="modlist"><a href="#m1">I · Automation</a><a href="#m2">II · Control systems</a><a href="#m3">III · Industrial robots</a><a href="#m4">IV · Present &amp; future</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <div class="stage ladder" id="ladder"></div>
+   <div class="row" style="justify-content:space-between;margin-top:10px">
+    <div class="pb"><button class="start" id="bStart">START<br><small>I0.0 · NO</small></button><button class="stop" id="bStop">STOP<br><small>I0.1 · NC</small></button><button class="estop" id="bE" aria-pressed="false">E-STOP<br><small>I0.2</small></button><button class="sens" id="bS" aria-pressed="false">BOX SENSOR<br><small>I0.3</small></button></div>
+    <div class="row" style="gap:16px"><div style="text-align:center"><div class="motor" id="motor"></div><span class="hint">Q0.0 motor</span></div><div style="text-align:center"><div class="lamp" id="lamp" style="margin:0 auto 6px"></div><span class="hint">Q0.1 lamp</span></div></div>
+   </div>
+   <p id="plcNote" style="margin:10px 0 0;font-size:15px"></p>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Automation">
+ <div class="wrap">
+  <div class="kick">Module I · Introduction to automation</div>
+  <h2>Five levels of automation in a factory</h2>
+  <p class="lead">Automation exists at every level, from a single sensor up to the company’s planning software. Click a level.</p>
+  <div class="grid2">
+   <div class="pyr" id="pyr"></div>
+   <div class="explain" id="pyrx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Fixed, programmable or flexible?</h3>
+  <p class="hint">Choose a product mix and see which type of automation fits.</p>
+  <div class="grid2">
+   <div class="card"><div class="slider"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="80"><output id="volO"></output></div><div class="slider"><label for="var">Variety</label><input type="range" id="var" min="0" max="100" value="10"><output id="varO"></output></div></div>
+   <div class="explain" id="autx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Control">
+ <div class="wrap">
+  <div class="kick">Module II · Control systems</div>
+  <h2>Feedback control: keep the oven at the set point</h2>
+  <p class="lead">A <b>sensor</b> measures temperature, the <b>controller</b> compares it with the <b>set point</b>, and an <b>actuator</b> (the heater) acts. Compare simple ON/OFF control with proportional control.</p>
+  <div class="grid2">
+   <div class="card"><div class="seg" id="ctlMode" style="margin-bottom:10px"></div><div class="slider"><label for="sp">Set point</label><input type="range" id="sp" min="80" max="220" value="180"><output id="spO"></output></div><div class="slider"><label for="kp">Gain Kp</label><input type="range" id="kp" min="1" max="20" value="6"><output id="kpO"></output></div><div id="ovenChart"></div></div>
+   <div class="explain" id="ctlx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">A/D conversion: how a computer reads a sensor</h3>
+  <p class="hint">A temperature sensor gives a smooth voltage. The ADC samples it and rounds each sample to one of 2<sup>n</sup> levels.</p>
+  <div class="grid2">
+   <div class="card"><div class="slider"><label for="bits">Resolution</label><input type="range" id="bits" min="1" max="8" value="3"><output id="bitsO"></output></div><div class="slider"><label for="rate">Samples</label><input type="range" id="rate" min="4" max="40" value="12"><output id="rateO"></output></div><div id="adc"></div></div>
+   <div class="explain" id="adcx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Robots">
+ <div class="wrap">
+  <div class="kick">Module III · Industrial robotics</div>
+  <h2>Drive a two-joint robot arm</h2>
+  <p class="lead">Move the joint angles. The controller computes where the gripper ends up (<b>forward kinematics</b>). Record positions and play them back, just like teaching a real robot with a <b>teach pendant</b>.</p>
+  <div class="grid2">
+   <div class="stage arm" id="arm"></div>
+   <div class="card">
+    <div class="slider"><label for="t1">Joint 1 (base)</label><input type="range" id="t1" min="0" max="180" value="60"><output id="t1O"></output></div>
+    <div class="slider"><label for="t2">Joint 2 (elbow)</label><input type="range" id="t2" min="-150" max="150" value="-70"><output id="t2O"></output></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="grip">Close gripper</button><button class="btn" id="rec">● Record point</button><button class="btn primary" id="playA">▶ Play program</button><button class="btn sm" id="clrA">Clear</button></div>
+    <div class="wp" id="wp"></div>
+    <div class="stat" style="margin-top:12px"><div><b id="ex">0</b>gripper x (cm)</div><div><b id="ey">0</b>gripper y (cm)</div></div>
+    <p class="hint" style="margin-top:8px">x = L1·cos θ1 + L2·cos(θ1 + θ2) · y = L1·sin θ1 + L2·sin(θ1 + θ2), with L1 = 40 cm, L2 = 30 cm.</p>
+   </div>
+  </div>
+  <h3 style="margin:40px 0 6px">Robot anatomy: five common configurations</h3>
+  <div class="cfg">
+   <div><b>Cartesian (PPP)</b><span class="hint">Three sliding (prismatic) joints along x, y, z. Rectangular workspace. 3D printers, gantry loaders.</span></div>
+   <div><b>Cylindrical (RPP)</b><span class="hint">Rotating base, vertical and radial slides. Cylindrical workspace. Machine loading.</span></div>
+   <div><b>Polar / spherical (RRP)</b><span class="hint">Two rotations and one extension. Spherical workspace. Spot welding.</span></div>
+   <div><b>SCARA (RRP)</b><span class="hint">Two rotating joints in a horizontal plane plus a vertical slide. Very fast pick-and-place, electronics assembly.</span></div>
+   <div><b>Articulated (RRR…)</b><span class="hint">All rotary joints, like a human arm, usually 6 degrees of freedom. Car painting and welding.</span></div>
+  </div>
+  <div class="tip"><b>Exam terms:</b> <b>end effector</b> = the tool at the end (gripper or tool such as a welding torch). <b>Degrees of freedom</b> = number of independent joints. <b>Work envelope</b> = the space the end effector can reach (the dotted ring on the left). Robot programming: <b>lead-through</b> (teach pendant / walk-through) or <b>textual</b> languages.</div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Future">
+ <div class="wrap">
+  <div class="kick">Module IV · Automation and robotics: present and future</div>
+  <h2>Where machine intelligence fits</h2>
+  <div class="grid3">
+   <div class="card" style="border-top:5px solid var(--c1)"><h3>Machine intelligence</h3><p class="hint">Robots that sense and decide: vision systems that inspect parts, robots that pick unsorted objects from a bin, collaborative robots (cobots) that slow down near people.</p></div>
+   <div class="card" style="border-top:5px solid var(--c2)"><h3>Flexible automation vs robotics</h3><p class="hint">Flexible automation changes product type with no lost time (software change only). A robot is one flexible machine; a flexible manufacturing system (FMS) links machines, robots and conveyors under computer control.</p></div>
+   <div class="card" style="border-top:5px solid var(--c3)"><h3>AI in manufacturing</h3><p class="hint">Predictive maintenance (vibration data predicts a motor failure), quality inspection by computer vision, demand forecasting, and digital twins that simulate the line before changing it.</p></div>
+   <div class="card" style="border-top:5px solid var(--c4)"><h3>Robotics in India</h3><p class="hint">Industrial robots are used mainly in automobile plants (welding, painting) and increasingly in electronics, pharmaceuticals and warehouses. Discuss in class: jobs that change, new skills needed, and safety.</p></div>
+  </div>
+  <div class="life"><b>In real life</b><span>A car body shop can have hundreds of articulated robots spot-welding in sequence, all coordinated by PLCs on a SCADA screen: every idea on this page in one building.</span></div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA4CJ208 and AIN6CJ304. Simulations are simplified teaching models.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash,sleep,reduce}=Lab;
+Lab.init('robotics');
+
+/* ---------- PLC ladder ---------- */
+const st={start:false,stop:false,estop:false,sensor:false,motor:false};let plcUsed=0;
+function scan(){/* Rung 1: (START OR M) AND NOT STOP AND NOT ESTOP -> M ; Rung 2: M AND SENSOR -> LAMP */
+ st.motor=(st.start||st.motor)&&!st.stop&&!st.estop;st.lamp=st.motor&&st.sensor;draw()}
+function draw(){const g='on',L=40,R=600;
+ const a=st.start,b=st.motor,branch=a||b,s1=branch&&!st.stop,s2=s1&&!st.estop;
+ const NO=(x,y,closed,lbl)=>`<line class="ct" x1="${x}" y1="${y-14}" x2="${x}" y2="${y+14}"/><line class="ct" x1="${x+22}" y1="${y-14}" x2="${x+22}" y2="${y+14}"/>${closed?`<line x1="${x}" y1="${y}" x2="${x+22}" y2="${y}" stroke="#22c55e" stroke-width="4"/>`:''}<text x="${x+11}" y="${y-20}" text-anchor="middle">${lbl}</text>`;
+ const NC=(x,y,closed,lbl)=>NO(x,y,closed,lbl)+`<line class="ct" x1="${x-2}" y1="${y+12}" x2="${x+24}" y2="${y-12}"/>`;
+ const svg=`<line class="rail" x1="${L}" y1="20" x2="${L}" y2="260"/><line class="rail" x1="${R}" y1="20" x2="${R}" y2="260"/>
+ <line class="w ${g}" x1="${L}" y1="70" x2="100" y2="70"/>${NO(100,70,a,'I0.0 START')}<line class="w ${a?g:''}" x1="122" y1="70" x2="190" y2="70"/>
+ <line class="w ${g}" x1="80" y1="70" x2="80" y2="130"/><line class="w ${g}" x1="80" y1="130" x2="100" y2="130"/>${NO(100,130,b,'Q0.0 seal-in')}<line class="w ${b?g:''}" x1="122" y1="130" x2="170" y2="130"/><line class="w ${b?g:''}" x1="170" y1="130" x2="170" y2="70"/>
+ <line class="w ${branch?g:''}" x1="190" y1="70" x2="250" y2="70"/>${NC(250,70,!st.stop,'I0.1 STOP')}<line class="w ${s1?g:''}" x1="272" y1="70" x2="340" y2="70"/>${NC(340,70,!st.estop,'I0.2 E-STOP')}<line class="w ${s2?g:''}" x1="362" y1="70" x2="520" y2="70"/>
+ <circle class="coil ${st.motor?g:''}" cx="540" cy="70" r="16"/><text x="540" y="40" text-anchor="middle">Q0.0 MOTOR</text><line class="w ${s2?g:''}" x1="556" y1="70" x2="${R}" y2="70"/>
+ <line class="w ${g}" x1="${L}" y1="210" x2="100" y2="210"/>${NO(100,210,st.motor,'Q0.0')}<line class="w ${st.motor?g:''}" x1="122" y1="210" x2="250" y2="210"/>${NO(250,210,st.sensor,'I0.3 SENSOR')}<line class="w ${st.lamp?g:''}" x1="272" y1="210" x2="520" y2="210"/><circle class="coil ${st.lamp?g:''}" cx="540" cy="210" r="16"/><text x="540" y="180" text-anchor="middle">Q0.1 LAMP</text><line class="w ${st.lamp?g:''}" x1="556" y1="210" x2="${R}" y2="210"/>
+ <text x="12" y="74">1</text><text x="12" y="214">2</text>`;
+ $('#ladder').innerHTML=Lab.svgEl(640,270,svg,'Ladder logic diagram');
+ $('#motor').classList.toggle('on',st.motor);$('#lamp').classList.toggle('on',!!st.lamp);
+ $('#plcNote').innerHTML=st.estop?'<b class="no">E-STOP latched.</b> Nothing can start until it is released: safety first.':st.motor?(st.start?'START is held: power flows through it to the motor coil.':'START was released, but power still flows through the <b>seal-in</b> contact Q0.0 (rung 1, lower branch). The motor keeps itself on.')+(st.lamp?' Rung 2: motor ON and box detected → lamp ON.':''):'The motor is OFF. STOP and E-STOP are <b>normally closed</b> (slash): they pass power until pressed.'}
+const hold=(btn,key)=>{const dn=e=>{e.preventDefault();st[key]=true;btn.classList.add('held');scan();if(++plcUsed>3)Lab.done('hero')},up=()=>{if(!st[key])return;st[key]=false;btn.classList.remove('held');scan()};btn.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,up));btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){dn(e)}});btn.addEventListener('keyup',up);btn.addEventListener('click',e=>{if(e.detail===0)return;})};
+hold($('#bStart'),'start');hold($('#bStop'),'stop');
+$('#bE').onclick=()=>{st.estop=!st.estop;$('#bE').setAttribute('aria-pressed',st.estop);scan()};$('#bS').onclick=()=>{st.sensor=!st.sensor;$('#bS').setAttribute('aria-pressed',st.sensor);scan()};
+/* a quick click (pointerdown+up) still latches the motor because the scan runs on press */
+scan();
+
+/* ---------- M1 pyramid ---------- */
+const PY=[['Enterprise level','c1',260,'Corporate information system: ERP software plans production, orders material, handles sales and accounts.'],['Plant level','c2',330,'Factory production system: scheduling, quality control, inventory and production tracking.'],['Cell or system level','c3',400,'A group of machines working together: a manufacturing cell or assembly line, coordinated by a computer or PLC.'],['Machine level','c4',470,'An individual machine controlled by a computer or PLC: a CNC machine, a robot, a packing machine.'],['Device level','accent',540,'Sensors, actuators and other hardware: limit switches, motors, valves. The building blocks of everything above.']];
+$('#pyr').innerHTML=PY.map((p,i)=>`<button style="--c:var(--${p[1]});width:min(${p[2]}px,100%)" aria-pressed="${i===4}" data-i="${i}">${p[0]}</button>`).join('');
+const pickP=i=>{$$('#pyr button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#pyrx').innerHTML=`<div class="k">Level ${5-i} of 5</div><h3 style="margin-bottom:8px">${PY[i][0]}</h3><p>${PY[i][3]}</p>`;Lab.done('m1')};
+$$('#pyr button').forEach(b=>b.onclick=()=>pickP(+b.dataset.i));$('#pyrx').innerHTML=`<div class="k">Level 1 of 5</div><h3 style="margin-bottom:8px">${PY[4][0]}</h3><p>${PY[4][3]}</p>`;
+function aut(){const v=+$('#vol').value,r=+$('#var').value;$('#volO').textContent=v<34?'low':v<67?'medium':'high';$('#varO').textContent=r<34?'low':r<67?'medium':'high';
+ const t=v>=60&&r<35?['Fixed automation','Equipment is built for one product. Very high output, but changing the product is expensive.','Bottling soft drinks, car engine blocks on a transfer line.']:r>=60&&v<45?['Programmable automation','Equipment can be reprogrammed for each <b>batch</b>, but changeover takes time.','CNC machines making different parts in batches; a print shop.']:['Flexible automation','Can switch between product variants with almost no lost time; the program changes automatically.','A car plant building different models on the same line.'];
+ $('#autx').innerHTML=`<div class="k">Best fit</div><h3 style="margin-bottom:8px">${t[0]}</h3><p>${t[1]}</p><div class="life"><b>Example</b><span>${t[2]}</span></div>`}
+['vol','var'].forEach(id=>$('#'+id).oninput=aut);aut();
+
+/* ---------- M2 oven control ---------- */
+let mode=0;
+function oven(){const sp=+$('#sp').value,kp=+$('#kp').value;$('#spO').textContent=sp+' °C';$('#kpO').textContent=kp;
+ const N=240,dt=1,amb=30;let T=amb,heat=0;const pts=[],hp=[];
+ for(let k=0;k<N;k++){if(mode===0){if(T<sp-3)heat=1;else if(T>sp+3)heat=0}else{heat=Math.max(0,Math.min(1,kp*(sp-T)/100))}
+  T+=dt*(heat*3.2-(T-amb)*0.012);pts.push(T);hp.push(heat)}
+ const W=520,H=230,x=k=>30+k*(W-40)/N,y=v=>H-24-(v-20)/(240-20)*(H-40);
+ const last=pts.slice(-60),err=(last.reduce((a,b)=>a+b,0)/last.length-sp),sw=Math.max(...last)-Math.min(...last);
+ $('#ovenChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Oven temperature over time">${[50,100,150,200].map(v=>`<line x1="30" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="26" y="${y(v)+4}" text-anchor="end" style="font:600 11px 'Red Hat Text',sans-serif;fill:var(--muted)">${v}</text>`).join('')}<line x1="30" x2="${W}" y1="${y(sp)}" y2="${y(sp)}" stroke="var(--accent)" stroke-dasharray="6 5" stroke-width="2"/><text x="${W-4}" y="${y(sp)-6}" text-anchor="end" style="font:700 12px 'Red Hat Text',sans-serif;fill:var(--accent)">set point</text><polyline fill="none" stroke="var(--c2)" stroke-width="3" points="${pts.map((v,k)=>x(k)+','+y(v)).join(' ')}"/>${hp.map((h,k)=>k%3?'':`<rect x="${x(k)}" y="${H-14}" width="${(W-40)/N*3}" height="10" fill="var(--c4)" opacity="${.15+h*.85}"/>`).join('')}<text x="30" y="${H-1}" style="font:600 11px 'Red Hat Text',sans-serif;fill:var(--muted)">heater output over time (darker = more power)</text></svg>`;
+ $('#ctlx').innerHTML=mode===0?`<div class="k">ON/OFF control (with hysteresis)</div><h3 style="margin-bottom:8px">Temperature swings by about ${sw.toFixed(0)} °C</h3><p>The heater is either fully ON or fully OFF. It switches on below set point − 3 and off above set point + 3. Simple and cheap (a room iron, a water heater), but the temperature keeps oscillating.</p>`:`<div class="k">Proportional (P) control</div><h3 style="margin-bottom:8px">Settles ${Math.abs(err).toFixed(1)} °C ${err<0?"below":"above"} the set point</h3><p>Heater power is proportional to the error (set point − temperature). The temperature settles smoothly, but a pure P controller usually stops a little short of the set point: the <b>steady-state error</b>. Higher Kp reduces it but can cause overshoot. Real ovens add integral and derivative terms: <b>PID</b>.</p>`;
+ $('#kp').disabled=mode===0;Lab.done('m2')}
+seg('#ctlMode',['ON/OFF','Proportional'],i=>{mode=i;oven()});['sp','kp'].forEach(id=>$('#'+id).oninput=oven);oven();
+/* ADC */
+function adc(){const n=+$('#bits').value,S=+$('#rate').value,lv=2**n;$('#bitsO').textContent=n+'-bit';$('#rateO').textContent=S;
+ const W=520,H=220,f=t=>0.5+0.42*Math.sin(t*2*Math.PI*1.2)+0.05*Math.sin(t*2*Math.PI*5),x=t=>20+t*(W-40),y=v=>H-20-v*(H-40);
+ let curve='';for(let k=0;k<=200;k++){const t=k/200;curve+=`${x(t)},${y(f(t))} `}
+ let st='',dots='',codes=[];for(let k=0;k<S;k++){const t=k/(S-1),q=Math.min(lv-1,Math.floor(f(t)*lv)),qv=(q+.5)/lv;codes.push(q);st+=`${k?'':'M'}${k?'L':''}${x(t)} ${y(qv)} ${k<S-1?'H'+x((k+1)/(S-1)):''} `;dots+=`<circle cx="${x(t)}" cy="${y(f(t))}" r="3.5" fill="var(--accent)"/>`}
+ $('#adc').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Analog signal and its digital samples">${Array.from({length:Math.min(lv,64)+1},(_,i)=>`<line x1="20" x2="${W-20}" y1="${y(i/Math.min(lv,64))}" y2="${y(i/Math.min(lv,64))}" stroke="var(--line)" stroke-width="${lv>32?.4:1}"/>`).join('')}<polyline fill="none" stroke="var(--muted)" stroke-width="2" points="${curve}"/><path d="${st}" fill="none" stroke="var(--c3)" stroke-width="3"/>${dots}</svg>`;
+ $('#adcx').innerHTML=`<div class="k">${n}-bit ADC → ${lv} levels</div><p>Grey = the real (analog) signal. Green steps = what the computer stores. First samples in binary:</p><p class="mono" style="font-size:15px">${codes.slice(0,5).map(c=>c.toString(2).padStart(n,'0')).join(' · ')}</p><p class="hint">More bits = smaller steps (better <b>resolution</b>). More samples = follows fast changes better (sampling rate). A <b>D/A converter</b> does the reverse to drive actuators.</p>`}
+['bits','rate'].forEach(id=>$('#'+id).oninput=adc);adc();
+
+/* ---------- M3 robot arm ---------- */
+const L1=40,L2=30;let grip=false,prog=[],playing=false;
+function arm(){const t1=+$('#t1').value,t2=+$('#t2').value;$('#t1O').textContent=t1+'°';$('#t2O').textContent=t2+'°';
+ const r=Math.PI/180,x1=L1*Math.cos(t1*r),y1=L1*Math.sin(t1*r),x2=x1+L2*Math.cos((t1+t2)*r),y2=y1+L2*Math.sin((t1+t2)*r);
+ $('#ex').textContent=x2.toFixed(1);$('#ey').textContent=y2.toFixed(1);
+ const S=4,ox=300,oy=300,P=(x,y)=>`${ox+x*S},${oy-y*S}`,ga=(t1+t2)*r;
+ const gx=ox+x2*S,gy=oy-y2*S,g1=grip?5:11,px=-Math.sin(ga),py=-Math.cos(ga);
+ $('#arm').innerHTML=Lab.svgEl(600,330,`<circle cx="${ox}" cy="${oy}" r="${(L1+L2)*S}" fill="none" stroke="var(--line)" stroke-dasharray="4 6" stroke-width="2"/><circle cx="${ox}" cy="${oy}" r="${(L1-L2)*S}" fill="none" stroke="var(--line)" stroke-dasharray="4 6" stroke-width="2"/><text x="${ox+(L1+L2)*S-4}" y="${oy-6}" text-anchor="end">work envelope</text><line x1="20" y1="${oy}" x2="580" y2="${oy}" stroke="var(--muted)" stroke-width="2"/>
+ ${prog.map(p=>`<circle cx="${ox+p.x*S}" cy="${oy-p.y*S}" r="5" fill="none" stroke="var(--c4)" stroke-width="2"/>`).join('')}
+ <rect x="${ox-30}" y="${oy}" width="60" height="18" rx="4" fill="var(--ink)"/><line x1="${ox}" y1="${oy}" x2="${P(x1,y1).split(',')[0]}" y2="${P(x1,y1).split(',')[1]}" stroke="var(--c2)" stroke-width="16" stroke-linecap="round"/><line x1="${P(x1,y1).split(',')[0]}" y1="${P(x1,y1).split(',')[1]}" x2="${gx}" y2="${gy}" stroke="var(--c1)" stroke-width="12" stroke-linecap="round"/><circle cx="${ox}" cy="${oy}" r="10" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><circle cx="${P(x1,y1).split(',')[0]}" cy="${P(x1,y1).split(',')[1]}" r="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
+ <line x1="${gx+px*g1}" y1="${gy+py*g1}" x2="${gx+px*g1+Math.cos(ga)*14}" y2="${gy+py*g1-Math.sin(ga)*14}" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/><line x1="${gx-px*g1}" y1="${gy-py*g1}" x2="${gx-px*g1+Math.cos(ga)*14}" y2="${gy-py*g1-Math.sin(ga)*14}" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+ <text x="${ox+14}" y="${oy-14}">θ1</text><text x="${+P(x1,y1).split(',')[0]+12}" y="${+P(x1,y1).split(',')[1]-10}">θ2</text>`,'Two-link robot arm');
+ $('#wp').innerHTML=prog.length?prog.map((p,i)=>`<span>P${i+1}: θ1=${p.t1}° θ2=${p.t2}° ${p.g?'grip':'open'}</span>`).join(''):'<span class="hint" style="background:none;border:0">No points recorded yet.</span>'}
+['t1','t2'].forEach(id=>$('#'+id).oninput=()=>{arm();Lab.done('m3')});
+$('#grip').onclick=()=>{grip=!grip;$('#grip').textContent=grip?'Open gripper':'Close gripper';arm()};
+$('#rec').onclick=()=>{const t1=+$('#t1').value,t2=+$('#t2').value,r=Math.PI/180;prog.push({t1,t2,g:grip,x:L1*Math.cos(t1*r)+L2*Math.cos((t1+t2)*r),y:L1*Math.sin(t1*r)+L2*Math.sin((t1+t2)*r)});arm()};
+$('#clrA').onclick=()=>{prog=[];arm()};
+$('#playA').onclick=async()=>{if(playing||!prog.length)return;playing=true;let c1=+$('#t1').value,c2=+$('#t2').value;
+ for(const p of prog){const s1=c1,s2=c2,n=reduce?1:30;for(let k=1;k<=n;k++){$('#t1').value=s1+(p.t1-s1)*k/n;$('#t2').value=s2+(p.t2-s2)*k/n;arm();await sleep(20)}grip=p.g;$('#grip').textContent=grip?'Open gripper':'Close gripper';arm();await sleep(400);c1=p.t1;c2=p.t2}playing=false};
+arm();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['What is a PLC?','A programmable logic controller: a rugged industrial computer that reads inputs, runs a program (often ladder logic) and drives outputs in a repeating scan.'],['Why is a STOP button wired normally closed?','So a broken wire stops the machine: fail-safe.'],['What is a seal-in (latch) contact?','An output contact in parallel with START that keeps the coil on after START is released.'],['Five levels of automation (bottom up)?','Device, machine, cell/system, plant, enterprise.'],['Fixed vs flexible automation?','Fixed: one product, high volume. Flexible: many variants with no changeover time.'],['What does SCADA do?','Supervisory control and data acquisition: monitors and controls a plant from a central screen.'],['What does an ADC do?','Converts an analog sensor voltage into a digital number.'],['How many levels does an 8-bit ADC have?','2⁸ = 256.'],['What is an end effector?','The tool at the end of a robot arm: gripper, welding torch, spray gun.'],['Which configuration is best for fast electronics assembly?','SCARA.']]);
+quiz($('#qz'),[
+ ['In the ladder program, START is released but the motor keeps running because of…',['the E-STOP','the seal-in contact Q0.0','the lamp','the sensor'],1,'The Q0.0 contact in parallel with START holds the circuit.'],
+ ['A STOP push button in a PLC circuit is normally wired as…',['normally open','normally closed','a coil','an analog input'],1,'Normally closed: a broken wire stops the machine (fail-safe).'],
+ ['Bottling one brand of soft drink in huge quantities suits…',['fixed automation','programmable automation','manual production','flexible automation only'],0,'High volume, low variety → fixed automation.'],
+ ['ERP software that plans production for the whole company belongs to which automation level?',['Device','Machine','Plant','Enterprise'],3,'Enterprise level is the top of the pyramid.'],
+ ['A 4-bit ADC can represent how many levels?',['4','8','16','32'],2,'2⁴ = 16 levels.'],
+ ['ON/OFF control of an oven mainly causes…',['no response','temperature oscillation around the set point','perfect stability','a steady-state error only'],1,'The heater is either fully on or off, so the temperature keeps swinging.'],
+ ['A robot with all rotary joints, like a human arm, is…',['Cartesian','cylindrical','articulated','SCARA'],2,'Articulated (jointed-arm) robots use only revolute joints.'],
+ ['The volume of space a robot’s end effector can reach is its…',['degree of freedom','work envelope','payload','end effector'],1,'Also called the work volume.'],
+ ['Computing the gripper position from known joint angles is called…',['inverse kinematics','forward kinematics','interpolation','calibration'],1,'Forward kinematics: angles → position.'],
+ ['Monitoring a whole water-treatment plant from a central control room uses…',['CNC','SCADA','an ADC','a gripper'],1,'Supervisory control and data acquisition.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

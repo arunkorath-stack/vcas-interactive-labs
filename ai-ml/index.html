@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI and ML Foundations Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.maze{display:grid;gap:2px;user-select:none;touch-action:none}
+.maze i{aspect-ratio:1;border-radius:3px;background:var(--soft);transition:background-color 120ms ease}
+.maze i.w{background:var(--ink)}
+.maze i.s{background:#15803d}.maze i.g{background:var(--accent)}
+.maze i.f{background:color-mix(in srgb,var(--c4) 45%,var(--soft))}
+.maze i.v{background:color-mix(in srgb,var(--c2) 35%,var(--soft))}
+.maze i.p{background:#ffd23f}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.fact{font:600 14px "Red Hat Mono",monospace;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.fact.new{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel));animation:pop 300ms var(--ease-out) both}
+.fact.toggle{cursor:pointer}.fact.toggle[aria-pressed=true]{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 16%,var(--panel))}
+.rule{font:500 14px "Red Hat Mono",monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);margin-bottom:6px;transition:all 200ms ease}
+.rule.fire{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.rule.done{opacity:.5}
+.plot{background:var(--panel);border:1px solid var(--line);border-radius:14px;cursor:crosshair;touch-action:none}
+.plot text{font:600 12px "Red Hat Text",sans-serif;fill:var(--muted)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-weight:700;text-align:center;max-width:360px}
+.cm div{padding:12px 6px;border-radius:10px;background:var(--soft)}
+.cm .tp,.cm .tn{background:color-mix(in srgb,var(--good) 18%,var(--panel))}
+.cm .fp,.cm .fn{background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+.cm b{display:block;font:900 26px "Red Hat Display",sans-serif}
+.node{font:600 13px "Red Hat Text",sans-serif}
+.dt rect{fill:var(--panel);stroke:var(--c2);stroke-width:2}.dt .leaf rect{stroke:var(--c3)}.dt text{font:700 13px "Red Hat Text",sans-serif;fill:var(--ink)}.dt line{stroke:var(--muted);stroke-width:2}.dt .e{font:600 12px "Red Hat Text",sans-serif;fill:var(--accent)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4 (AI) · Semester 6 (BCA)</div>
+   <div class="kick">Foundations of AI and Machine Learning</div>
+   <h1>Race five search algorithms through a maze</h1>
+   <p class="lead" style="margin-top:14px">Draw walls by clicking or dragging on the grid. Pick an algorithm and press <b style="color:#fff">Search</b>. Blue cells were explored; the yellow line is the path found. Compare how many cells each one explores.</p>
+   <div class="codes-row"><span>AIN4CJ205 · B.Sc AI S4</span><span>BCA6CJ304 · BCA S6</span><span>Textbooks: Rich, Knight &amp; Nair · Mitchell</span></div>
+   <div class="modlist"><a href="#m1">I · Search</a><a href="#m2">II · Knowledge &amp; reasoning</a><a href="#m3">III · Neural networks</a><a href="#m4">IV · ML fundamentals</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <div class="row" style="margin-bottom:10px"><div class="seg" id="alg"></div></div>
+   <div class="maze" id="maze"></div>
+   <div class="row" style="margin-top:10px"><button class="btn primary" id="go">▶ Search</button><button class="btn sm" id="clrPath">Clear path</button><button class="btn sm" id="clrWalls">Clear walls</button><button class="btn sm" id="rndWalls">Random maze</button></div>
+   <div class="stat" style="margin-top:10px"><div><b id="sx">0</b>cells explored</div><div><b id="sp">–</b>path length</div><div><b id="so">–</b>shortest?</div></div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Search">
+ <div class="wrap">
+  <div class="kick">Module I · Problem solving and searching</div>
+  <h2>What each algorithm is doing</h2>
+  <p class="lead">The maze above is a <b>state space</b>: each cell is a state, each move is an operator, and the green cell is the <b>start</b>, the pink one the <b>goal</b>. Click a card, then run that algorithm above.</p>
+  <div class="grid3" id="algCards"></div>
+  <div class="tip"><b>Exam table:</b> BFS: complete, optimal (equal step costs), memory-hungry. DFS: low memory, not optimal, can get lost. Best-first (greedy): uses h(n) only, fast, not optimal. A*: f(n) = g(n) + h(n), optimal if h never overestimates (<b>admissible</b>). Hill climbing: keeps only the best neighbour, can stop at a <b>local maximum</b>, plateau or ridge.</div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Reasoning">
+ <div class="wrap">
+  <div class="kick">Module II · Knowledge representation and reasoning</div>
+  <h2>An expert system that identifies animals</h2>
+  <p class="lead">A <b>rule-based expert system</b> stores knowledge as IF–THEN rules. Choose what you observed, then compare <b>forward chaining</b> (data → conclusion) with <b>backward chaining</b> (goal → evidence).</p>
+  <div class="grid2">
+   <div class="card"><div class="k">Observed facts (click to select)</div><div class="facts" id="obs"></div><div class="k" style="margin-top:14px">Rule base</div><div id="rules"></div></div>
+   <div class="explain"><div class="seg" id="chainMode" style="margin-bottom:10px"></div><div class="k">Working memory</div><div class="facts" id="wm"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="chStep">Next step →</button><button class="btn" id="chReset">Reset</button></div><p id="chx" style="margin-top:10px"></p></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Propositional logic</h3><p class="hint">Whole statements are true or false: <code>Rain → WetRoad</code>. No objects or variables.</p></div>
+   <div class="card"><h3>Predicate logic</h3><p class="hint">Objects, relations and quantifiers: <code>∀x Tiger(x) → Mammal(x)</code>, <code>∃x Student(x) ∧ Topper(x)</code>.</p></div>
+   <div class="card"><h3>Semantic network</h3><p class="hint">A graph: nodes are concepts, links are relations. Tiger —is-a→ Cat —is-a→ Mammal —has→ Fur. Properties are <b>inherited</b>.</p></div>
+   <div class="card"><h3>Frames</h3><p class="hint">A record with <b>slots</b> and default values: Frame Tiger { is-a: Cat; colour: orange; stripes: yes }.</p></div>
+   <div class="card"><h3>Non-monotonic reasoning</h3><p class="hint">New facts can withdraw old conclusions. "Birds fly" → Tweety flies… until we learn Tweety is a penguin.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Neural nets">
+ <div class="wrap">
+  <div class="kick">Module III · Introduction to neural networks</div>
+  <h2>Train a perceptron and watch the line learn</h2>
+  <p class="lead">A perceptron computes <code>w₁x₁ + w₂x₂ + b</code> and outputs 1 if it is positive. Each wrong answer nudges the weights: <code>w ← w + η·(target − output)·x</code>. Try AND and OR (they work), then XOR (it never works).</p>
+  <div class="grid2">
+   <div><svg class="plot" id="pPlot" viewBox="0 0 360 360" role="img" aria-label="Perceptron decision boundary"></svg></div>
+   <div class="explain"><div class="seg" id="gate" style="margin-bottom:10px"></div><div class="row"><button class="btn primary" id="ep">Train 1 epoch</button><button class="btn" id="ep10">Train 10 epochs</button><button class="btn sm" id="pReset">Reset weights</button></div>
+    <div class="stat" style="margin-top:12px"><div><b id="pw">–</b>weights w₁, w₂</div><div><b id="pb">–</b>bias</div><div><b id="pacc">–</b>accuracy</div><div><b id="pe">0</b>epochs</div></div><p id="px" style="margin-top:10px"></p></div>
+  </div>
+  <div class="grid2">
+   <pre class="code" style="padding:12px 14px;margin:0"># scikit-learn
+from sklearn.linear_model import Perceptron
+clf = Perceptron(eta0=0.1, max_iter=20)
+clf.fit(X, y)            # X = [[0,0],[0,1],[1,0],[1,1]]
+print(clf.predict([[1, 1]]))</pre>
+   <pre class="code" style="padding:12px 14px;margin:0"># Keras: a multi-layer perceptron solves XOR
+model = keras.Sequential([
+    keras.layers.Dense(4, activation="relu", input_shape=(2,)),
+    keras.layers.Dense(1, activation="sigmoid")])
+model.compile(optimizer="adam", loss="binary_crossentropy")
+model.fit(X, y, epochs=500)</pre>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · ML">
+ <div class="wrap">
+  <div class="kick">Module IV · Machine learning fundamentals</div>
+  <h2>Five ML ideas you can touch</h2>
+  <div class="row" style="margin:16px 0"><div class="seg" id="mlTab"></div></div>
+  <div class="grid2" style="margin-top:6px">
+   <div id="mlStage"></div>
+   <div class="explain" id="mlx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for AIN4CJ205 and BCA6CJ304 (same modules). Datasets are small teaching examples.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash,sleep,reduce}=Lab;
+Lab.init('aiml');
+
+/* ---------- maze search ---------- */
+const C=24,R=14,S=[2,7],G=[21,7];let walls=new Set(),alg=3,running=0;
+const key=(x,y)=>x+','+y;
+const mz=$('#maze');mz.style.gridTemplateColumns=`repeat(${C},1fr)`;
+mz.innerHTML=Array.from({length:C*R},(_,i)=>`<i data-x="${i%C}" data-y="${Math.floor(i/C)}"></i>`).join('');
+const cell=(x,y)=>mz.children[y*C+x];
+function paintBase(){[...mz.children].forEach(c=>{const x=+c.dataset.x,y=+c.dataset.y,k=key(x,y);c.className=k===key(...S)?'s':k===key(...G)?'g':walls.has(k)?'w':''})}
+let drawing=null;
+mz.addEventListener('pointerdown',e=>{const t=e.target.closest('i');if(!t)return;const k=key(+t.dataset.x,+t.dataset.y);if(k===key(...S)||k===key(...G))return;drawing=!walls.has(k);toggle(t);mz.setPointerCapture(e.pointerId)});
+mz.addEventListener('pointermove',e=>{if(drawing===null)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.parentNode===mz)toggle(t)});
+mz.addEventListener('pointerup',()=>drawing=null);
+function toggle(t){const k=key(+t.dataset.x,+t.dataset.y);if(k===key(...S)||k===key(...G))return;if(drawing)walls.add(k);else walls.delete(k);paintBase()}
+const h=(x,y)=>Math.abs(x-G[0])+Math.abs(y-G[1]);
+const nb=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<C&&b<R&&!walls.has(key(a,b)));
+function bfsLen(){const q=[[...S,0]],seen=new Set([key(...S)]);while(q.length){const [x,y,d]=q.shift();if(x===G[0]&&y===G[1])return d;for(const [a,b] of nb(x,y)){const k=key(a,b);if(!seen.has(k)){seen.add(k);q.push([a,b,d+1])}}}return null}
+async function search(){const id=++running;paintBase();const order=[],par={},seen=new Set([key(...S)]);let found=false,stuck=false;
+ if(alg===4){/* hill climbing */let cur=S;order.push(cur);while(!(cur[0]===G[0]&&cur[1]===G[1])){const best=nb(...cur).sort((p,q)=>h(...p)-h(...q))[0];if(!best||h(...best)>=h(...cur)){stuck=true;break}par[key(...best)]=cur;cur=best;order.push(cur)}found=!stuck}
+ else{const fr=[[S[0],S[1],0,null]],vis=new Set(),best={};
+  while(fr.length){let i=fr.length-1;if(alg===0)i=0;if(alg===2)i=fr.reduce((bi,n,j)=>h(n[0],n[1])<h(fr[bi][0],fr[bi][1])?j:bi,0);if(alg===3)i=fr.reduce((bi,n,j)=>(n[2]+h(n[0],n[1]))<(fr[bi][2]+h(fr[bi][0],fr[bi][1]))?j:bi,0);
+   const [x,y,d,pp]=fr.splice(i,1)[0],k=key(x,y);if(vis.has(k))continue;vis.add(k);if(pp)par[k]=pp;order.push([x,y]);if(x===G[0]&&y===G[1]){found=true;break}
+   for(const [a2,b2] of nb(x,y)){const kk=key(a2,b2);if(vis.has(kk))continue;if(alg===3){if(best[kk]!==undefined&&best[kk]<=d+1)continue;best[kk]=d+1}else if(alg!==1){if(best[kk])continue;best[kk]=1}fr.push([a2,b2,d+1,[x,y]])}}}
+ let cnt=0;for(const [x,y] of order){if(id!==running)return;const c=cell(x,y);if(!c.classList.contains('s')&&!c.classList.contains('g'))c.className=alg===4?'p':'v';$('#sx').textContent=++cnt;if(!reduce)await sleep(alg===4?60:12)}
+ $('#sx').textContent=order.length;
+ if(found){const path=[];let k=key(...G);while(k!==key(...S)){const p=par[k];if(!p)break;path.push(p);k=key(...p)}for(const [x,y] of path.reverse()){if(id!==running)return;const c=cell(x,y);if(!c.classList.contains('s'))c.className='p';if(!reduce)await sleep(18)}
+  const best=bfsLen();$('#sp').textContent=path.length;$('#so').textContent=path.length===best?'Yes':'No ('+best+')'}
+ else{$('#sp').textContent=stuck?'stuck':'none';$('#so').textContent=stuck?'local max':'no path'}
+ Lab.done('m1')}
+const ALG=[['BFS','Breadth-first search','Explores all cells 1 step away, then 2 steps, then 3… like ripples in water. Uses a <b>queue</b> (FIFO). Always finds the shortest path when every step costs the same, but explores a lot.'],['DFS','Depth-first search','Goes as deep as possible down one path, then backtracks. Uses a <b>stack</b> (LIFO). Little memory, but the path it finds is often long and winding.'],['Best-first','Greedy best-first search','Always expands the cell that <i>looks</i> closest to the goal by the heuristic h(n) (Manhattan distance). Very fast in open space, but walls can fool it into a longer path.'],['A*','A* search','Expands the cell with the lowest <b>f(n) = g(n) + h(n)</b>: cost so far + estimated cost to go. With an admissible heuristic it finds the <b>shortest</b> path while exploring far less than BFS.'],['Hill climbing','Hill climbing','Moves to the neighbour with the best h(n) and forgets everything else. If no neighbour is better, it stops, even if it has not reached the goal: a <b>local maximum</b>. Put a wall in its way and watch it get stuck.']];
+seg('#alg',ALG.map(a=>a[0]),i=>{alg=i},3);
+$('#algCards').innerHTML=ALG.map((a,i)=>`<button class="card" style="text-align:left;cursor:pointer" data-i="${i}"><h3>${a[1]}</h3><p class="hint">${a[2]}</p></button>`).join('');
+$$('#algCards .card').forEach(b=>b.onclick=()=>{alg=+b.dataset.i;$$('#alg button').forEach((x,k)=>x.setAttribute('aria-pressed',k===alg));window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});search()});
+$('#go').onclick=search;$('#clrPath').onclick=()=>{running++;paintBase()};$('#clrWalls').onclick=()=>{running++;walls.clear();paintBase()};
+function rndMaze(){walls.clear();for(let x=6;x<=17;x+=4){const gap=1+Math.floor(Math.random()*(R-2));for(let y=0;y<R;y++)if(Math.abs(y-gap)>1)walls.add(key(x,y))}paintBase()}
+$('#rndWalls').onclick=()=>{running++;rndMaze()};
+walls=new Set(['11,3','11,4','11,5','11,6','11,7','11,8','11,9','11,10','10,3','12,3']);paintBase();
+
+/* ---------- M2 expert system ---------- */
+const OBS=['has hair','gives milk','eats meat','has pointed teeth','has tawny colour','has black stripes','has dark spots','has feathers','flies','lays eggs'];
+const RULES=[[['has hair'],'is mammal'],[['gives milk'],'is mammal'],[['eats meat'],'is carnivore'],[['has pointed teeth'],'is carnivore'],[['is mammal','is carnivore','has tawny colour','has black stripes'],'is TIGER'],[['is mammal','is carnivore','has tawny colour','has dark spots'],'is CHEETAH'],[['has feathers'],'is bird'],[['is bird','flies'],'is SPARROW']];
+let chosen=new Set(['has hair','eats meat','has tawny colour','has black stripes']),mode=0,wm,fired,log,bstack;
+$('#obs').innerHTML=OBS.map(o=>`<button class="fact toggle" aria-pressed="${chosen.has(o)}">${o}</button>`).join('');
+$$('#obs .fact').forEach(b=>b.onclick=()=>{const o=b.textContent;chosen.has(o)?chosen.delete(o):chosen.add(o);b.setAttribute('aria-pressed',chosen.has(o));chReset()});
+$('#rules').innerHTML=RULES.map((r,i)=>`<div class="rule" data-i="${i}">R${i+1}: IF ${r[0].join(' AND ')} THEN ${r[1]}</div>`).join('');
+function paintWM(newF){$('#wm').innerHTML=[...wm].map(f=>`<span class="fact ${f===newF?'new':''}">${f}</span>`).join('')||'<span class="hint">empty</span>';$$('#rules .rule').forEach((d,i)=>{d.classList.toggle('done',fired.has(i))})}
+function chReset(){wm=new Set(chosen);fired=new Set();bstack=null;$$('#rules .rule').forEach(d=>d.classList.remove('fire'));paintWM();$('#chx').innerHTML=mode===0?'<b>Forward chaining</b> starts from the facts and fires every rule whose IF part is satisfied, adding new facts, until nothing new can be concluded. Press Next step.':'<b>Backward chaining</b> starts from a <b>goal</b> ("is TIGER?") and works backwards: to prove it, prove each condition; to prove a condition, find a rule that concludes it. Press Next step.';$('#chStep').disabled=false}
+function fStep(){const i=RULES.findIndex((r,k)=>!fired.has(k)&&r[0].every(c=>wm.has(c))&&!wm.has(r[1]));$$('#rules .rule').forEach(d=>d.classList.remove('fire'));
+ if(i<0){$('#chx').innerHTML=`No more rules can fire. ${[...wm].find(f=>/[A-Z]{4,}/.test(f))?'<b class="ok">Conclusion: '+[...wm].find(f=>/[A-Z]{4,}/.test(f))+'</b>':'<b class="no">No animal identified</b> with these facts.'}`;$('#chStep').disabled=true;Lab.done('m2');return}
+ fired.add(i);wm.add(RULES[i][1]);$(`#rules .rule[data-i="${i}"]`).classList.add('fire');paintWM(RULES[i][1]);$('#chx').innerHTML=`R${i+1} fires: all its conditions are in working memory, so <b>${RULES[i][1]}</b> is added.`}
+function bStep(){if(!bstack)bstack={goals:[['is TIGER',0]],trace:[]};const g=bstack.goals.pop();$$('#rules .rule').forEach(d=>d.classList.remove('fire'));
+ if(!g){$('#chx').innerHTML='<b class="ok">Goal proved: is TIGER.</b> Every condition traced back to an observed fact.';$('#chStep').disabled=true;Lab.done('m2');return}
+ const [goal]=g;if(wm.has(goal)){$('#chx').innerHTML=`Is "<b>${goal}</b>" known? Yes, it is in working memory. ✓`;paintWM(goal);if(!bstack.goals.length)$('#chx').innerHTML+=' All sub-goals proved.';return}
+ const ri=RULES.findIndex(r=>r[1]===goal&&r[0].every(c=>wm.has(c)||RULES.some(rr=>rr[1]===c&&rr[0].every(cc=>wm.has(cc)))));
+ if(ri<0){$('#chx').innerHTML=`Need "<b>${goal}</b>", but no fact or rule supports it. <b class="no">Goal fails.</b> (Select the right observed facts and reset.)`;$('#chStep').disabled=true;return}
+ $(`#rules .rule[data-i="${ri}"]`).classList.add('fire');wm.add(goal);fired.add(ri);RULES[ri][0].slice().reverse().forEach(c=>bstack.goals.push([c]));paintWM(goal);$('#chx').innerHTML=`To prove "<b>${goal}</b>", use R${ri+1}. New sub-goals: ${RULES[ri][0].map(c=>'<code>'+c+'</code>').join(', ')}.`}
+seg('#chainMode',['Forward chaining','Backward chaining'],i=>{mode=i;chReset()});$('#chStep').onclick=()=>mode===0?fStep():bStep();$('#chReset').onclick=chReset;chReset();
+
+/* ---------- M3 perceptron ---------- */
+const GATES={AND:[0,0,0,1],OR:[0,1,1,1],XOR:[0,1,1,0],NAND:[1,1,1,0]};const X=[[0,0],[0,1],[1,0],[1,1]];let gk='AND',w=[0,0],b=0,eta=.25,epochs=0;
+const out=x=>w[0]*x[0]+w[1]*x[1]+b>0?1:0;
+function pPaint(){const T=GATES[gk],P=v=>40+v*280,Q=v=>320-v*280;let s='';
+ for(let gx=0;gx<=1;gx+=.05)for(let gy=0;gy<=1;gy+=.05){s+=`<rect x="${P(gx)-7}" y="${Q(gy)-7}" width="14" height="14" fill="${out([gx,gy])?'var(--c3)':'var(--c4)'}" opacity=".14"/>`}
+ if(Math.abs(w[1])>1e-9||Math.abs(w[0])>1e-9){const pts=[];[-0.2,1.2].forEach(xx=>{if(Math.abs(w[1])>1e-9)pts.push([xx,-(w[0]*xx+b)/w[1]])});if(Math.abs(w[1])<1e-9){const xx=-b/w[0];pts.push([xx,-.2],[xx,1.2])}s+=`<line x1="${P(pts[0][0])}" y1="${Q(pts[0][1])}" x2="${P(pts[1][0])}" y2="${Q(pts[1][1])}" stroke="var(--accent)" stroke-width="3"/>`}
+ X.forEach((x,i)=>{const ok=out(x)===T[i];s+=`<circle cx="${P(x[0])}" cy="${Q(x[1])}" r="16" fill="${T[i]?'var(--c3)':'var(--c4)'}" stroke="${ok?'var(--panel)':'var(--bad)'}" stroke-width="${ok?2:5}"/><text x="${P(x[0])}" y="${Q(x[1])+5}" text-anchor="middle" style="fill:#fff;font-weight:800">${T[i]}</text><text x="${P(x[0])}" y="${Q(x[1])+34}" text-anchor="middle">(${x})</text>`});
+ $('#pPlot').innerHTML=s+'<text x="190" y="354" text-anchor="middle">x₁</text><text x="10" y="180">x₂</text>';
+ const acc=X.filter((x,i)=>out(x)===T[i]).length;$('#pw').textContent=w.map(v=>v.toFixed(2)).join(', ');$('#pb').textContent=b.toFixed(2);$('#pacc').textContent=acc+'/4';$('#pe').textContent=epochs;
+ $('#px').innerHTML=acc===4?`<b class="ok">Converged!</b> The pink line separates the 1s from the 0s, so ${gk} is <b>linearly separable</b>.`:gk==='XOR'&&epochs>=10?'<b class="no">It will never converge.</b> No single straight line can separate XOR’s 1s from its 0s: XOR is <b>not linearly separable</b>. This is why we need a <b>multi-layer perceptron</b> with a hidden layer (code on the right). Minsky and Papert pointed this out in 1969.':'Points with a red ring are classified wrongly. Keep training.'}
+function epoch(){const T=GATES[gk];X.forEach((x,i)=>{const e=T[i]-out(x);w[0]+=eta*e*x[0];w[1]+=eta*e*x[1];b+=eta*e});epochs++;pPaint();Lab.done('m3')}
+seg('#gate',Object.keys(GATES),i=>{gk=Object.keys(GATES)[i];w=[0,0];b=0;epochs=0;pPaint()});$('#ep').onclick=epoch;$('#ep10').onclick=()=>{for(let k=0;k<10;k++)epoch()};$('#pReset').onclick=()=>{w=[0,0];b=0;epochs=0;pPaint()};pPaint();
+
+/* ---------- M4 ML playground ---------- */
+const W=420,H=320,px=v=>30+v*(W-50),py=v=>H-30-v*(H-50),ix=X=>(X-30)/(W-50),iy=Y=>(H-30-Y)/(H-50);
+let pts=[[.1,.15],[.2,.3],[.35,.32],[.45,.5],[.6,.55],[.7,.72],[.85,.8]];
+function plotSVG(inner,id='mlPlot'){return `<svg class="plot" id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Interactive plot">${[0,.25,.5,.75,1].map(v=>`<line x1="30" x2="${W-20}" y1="${py(v)}" y2="${py(v)}" stroke="var(--line)"/>`).join('')}${inner}</svg>`}
+const toLocal=(svg,e)=>{const r=svg.getBoundingClientRect();return [ix((e.clientX-r.left)/r.width*W),iy((e.clientY-r.top)/r.height*H)]};
+const TABS={
+ 'Linear regression':()=>{const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n,sxy=pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0),sxx=pts.reduce((a,p)=>a+(p[0]-mx)**2,0),m=sxx?sxy/sxx:0,c=my-m*mx,ssr=pts.reduce((a,p)=>a+(p[1]-(m*p[0]+c))**2,0),sst=pts.reduce((a,p)=>a+(p[1]-my)**2,0),r2=sst?1-ssr/sst:0;
+  $('#mlStage').innerHTML=plotSVG(pts.map(p=>`<line x1="${px(p[0])}" y1="${py(p[1])}" x2="${px(p[0])}" y2="${py(m*p[0]+c)}" stroke="var(--bad)" stroke-dasharray="3 3"/>`).join('')+`<line x1="${px(0)}" y1="${py(c)}" x2="${px(1)}" y2="${py(m+c)}" stroke="var(--accent)" stroke-width="3"/>`+pts.map(p=>`<circle cx="${px(p[0])}" cy="${py(p[1])}" r="7" fill="var(--c2)"/>`).join(''))+'<p class="hint">Click to add a point. Click a point to remove it.</p>';
+  $('#mlx').innerHTML=`<div class="k">Supervised learning · regression</div><h3 style="margin-bottom:8px" class="mono">ŷ = ${m.toFixed(2)}x + ${c.toFixed(2)}</h3><div class="stat"><div><b>${r2.toFixed(3)}</b>R²</div><div><b>${(ssr/n).toFixed(4)}</b>mean squared error</div></div><p style="margin-top:10px"><b>Least squares</b> picks the line that makes the sum of squared red dashed distances (residuals) as small as possible. R² = 1 is a perfect fit; 0 means the line explains nothing.</p><pre class="code" style="padding:10px 14px">from sklearn.linear_model import LinearRegression\nmodel = LinearRegression().fit(X, y)\nmodel.coef_, model.intercept_</pre>`;
+  const svg=$('#mlPlot');svg.onclick=e=>{const [x,y]=toLocal(svg,e);const hit=pts.findIndex(p=>Math.hypot(px(p[0])-px(x),py(p[1])-py(y))<10);if(hit>=0&&pts.length>2)pts.splice(hit,1);else if(x>=0&&x<=1&&y>=0&&y<=1)pts.push([x,y]);TABS['Linear regression']();Lab.done('m4')}},
+ 'K-means':()=>{kmRender()},
+ 'Decision tree':()=>{const D=[['High','Yes','Pass'],['High','No','Pass'],['High','Yes','Pass'],['Low','Yes','Pass'],['Low','No','Fail'],['Low','No','Fail'],['High','No','Fail'],['Low','Yes','Fail']];
+  const H=a=>{const n=a.length;if(!n)return 0;const p=a.filter(r=>r[2]==='Pass').length/n;return p===0||p===1?0:-(p*Math.log2(p)+(1-p)*Math.log2(1-p))};
+  const ig=col=>{const vals=[...new Set(D.map(r=>r[col]))];return H(D)-vals.reduce((s,v)=>{const sub=D.filter(r=>r[col]===v);return s+sub.length/D.length*H(sub)},0)};
+  const g0=ig(0),g1=ig(1);
+  $('#mlStage').innerHTML=`<div class="card"><table class="t"><thead><tr><th>Attendance</th><th>Did assignments</th><th>Result</th></tr></thead><tbody>${D.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]==='Pass'?'ok':'no'}">${r[2]}</td></tr>`).join('')}</tbody></table></div><div class="stage dt" style="margin-top:10px">${Lab.svgEl(420,230,`<line x1="210" y1="44" x2="110" y2="110"/><line x1="210" y1="44" x2="310" y2="110"/><line x1="310" y1="134" x2="250" y2="190"/><line x1="310" y1="134" x2="370" y2="190"/><rect x="130" y="16" width="160" height="34" rx="8"/><text x="210" y="38" text-anchor="middle">Attendance?</text><text class="e" x="150" y="80">High</text><text class="e" x="270" y="80">Low</text><g class="leaf"><rect x="50" y="110" width="120" height="30" rx="8"/><text x="110" y="130" text-anchor="middle">3 Pass · 1 Fail</text></g><rect x="240" y="110" width="140" height="30" rx="8"/><text x="310" y="130" text-anchor="middle">Assignments?</text><text class="e" x="262" y="168">Yes</text><text class="e" x="350" y="168">No</text><g class="leaf"><rect x="200" y="190" width="100" height="30" rx="8"/><text x="250" y="210" text-anchor="middle">1 Pass · 1 Fail</text></g><g class="leaf"><rect x="320" y="190" width="100" height="30" rx="8"/><text x="370" y="210" text-anchor="middle">Fail (2)</text></g>`,'Decision tree')}</div>`;
+  $('#mlx').innerHTML=`<div class="k">Supervised learning · classification</div><h3 style="margin-bottom:8px">Which question first? Information gain</h3><p>Entropy of the whole set (4 Pass, 4 Fail) = <b>${H(D).toFixed(3)}</b> bits (maximum uncertainty).</p><table class="t"><tbody><tr><td>Gain(Attendance)</td><td class="n"><b>${g0.toFixed(3)}</b></td></tr><tr><td>Gain(Assignments)</td><td class="n"><b>${g1.toFixed(3)}</b></td></tr></tbody></table><p style="margin-top:10px">Both attributes give the same gain here, so ID3 picks the first (Attendance) as the <b>root</b>. Then it splits again on the remaining attribute where the node is still mixed. Leaves predict the majority class.</p><p class="hint">Entropy H = −p·log₂p − (1−p)·log₂(1−p). Gain = H(parent) − weighted H(children).</p>`;Lab.done('m4')},
+ 'PCA':()=>{const P=[[.15,.2],[.25,.3],[.3,.42],[.42,.45],[.5,.55],[.58,.6],[.66,.72],[.75,.74],[.82,.86],[.4,.32],[.6,.7]],n=P.length,mx=P.reduce((a,p)=>a+p[0],0)/n,my=P.reduce((a,p)=>a+p[1],0)/n,a=P.reduce((s,p)=>s+(p[0]-mx)**2,0)/(n-1),c=P.reduce((s,p)=>s+(p[1]-my)**2,0)/(n-1),bb=P.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/(n-1),tr=a+c,det=a*c-bb*bb,l1=tr/2+Math.sqrt(tr*tr/4-det),l2=tr/2-Math.sqrt(tr*tr/4-det);let v=[bb,l1-a];const nv=Math.hypot(...v);v=[v[0]/nv,v[1]/nv];
+  const proj=P.map(p=>{const t=(p[0]-mx)*v[0]+(p[1]-my)*v[1];return [mx+t*v[0],my+t*v[1]]});
+  $('#mlStage').innerHTML=plotSVG(`<line x1="${px(mx-v[0]*.7)}" y1="${py(my-v[1]*.7)}" x2="${px(mx+v[0]*.7)}" y2="${py(my+v[1]*.7)}" stroke="var(--accent)" stroke-width="3"/>`+P.map((p,i)=>`<line x1="${px(p[0])}" y1="${py(p[1])}" x2="${px(proj[i][0])}" y2="${py(proj[i][1])}" stroke="var(--muted)" stroke-dasharray="3 3"/><circle cx="${px(p[0])}" cy="${py(p[1])}" r="6" fill="var(--c2)"/><circle cx="${px(proj[i][0])}" cy="${py(proj[i][1])}" r="4" fill="var(--accent)"/>`).join(''));
+  $('#mlx').innerHTML=`<div class="k">Unsupervised learning · dimensionality reduction</div><h3 style="margin-bottom:8px">PC1 keeps ${(l1/(l1+l2)*100).toFixed(1)}% of the variance</h3><p>Two features (say, hours studied and marks) are strongly correlated. PCA finds the direction of greatest spread (the pink <b>first principal component</b>) and projects each point onto it. One number per student now carries almost all the information that two did.</p><p class="hint">Eigenvalues of the covariance matrix: λ₁ = ${l1.toFixed(4)}, λ₂ = ${l2.toFixed(4)}. Use it to compress data, remove noise and plot high-dimensional data in 2D.</p>`;Lab.done('m4')},
+ 'Confusion matrix':()=>{cmRender()}
+};
+/* K-means */
+let km={pts:[],k:3,cent:[],asg:[],phase:0,iter:0};
+function kmInit(){km.pts=[];const ctr=[[.25,.7],[.7,.75],[.5,.25]];ctr.forEach(([cx,cy])=>{for(let i=0;i<14;i++)km.pts.push([Math.min(.97,Math.max(.03,cx+(Math.random()-.5)*.3)),Math.min(.97,Math.max(.03,cy+(Math.random()-.5)*.3))])});km.cent=Array.from({length:km.k},()=>[Math.random(),Math.random()]);km.asg=[];km.phase=0;km.iter=0}
+const KC=['var(--c2)','var(--accent)','var(--c3)','var(--c4)','var(--c1)'];
+function kmStep(){if(km.phase===0){km.asg=km.pts.map(p=>{let bi=0;km.cent.forEach((c,i)=>{if(Math.hypot(p[0]-c[0],p[1]-c[1])<Math.hypot(p[0]-km.cent[bi][0],p[1]-km.cent[bi][1]))bi=i});return bi});km.phase=1}else{km.cent=km.cent.map((c,i)=>{const m=km.pts.filter((_,j)=>km.asg[j]===i);return m.length?[m.reduce((a,p)=>a+p[0],0)/m.length,m.reduce((a,p)=>a+p[1],0)/m.length]:c});km.phase=0;km.iter++}kmRender();Lab.done('m4')}
+function kmRender(){if(!km.pts.length)kmInit();const sse=km.asg.length?km.pts.reduce((s,p,j)=>s+Math.hypot(p[0]-km.cent[km.asg[j]][0],p[1]-km.cent[km.asg[j]][1])**2,0):0;
+ $('#mlStage').innerHTML=plotSVG(km.pts.map((p,j)=>`<circle cx="${px(p[0])}" cy="${py(p[1])}" r="6" fill="${km.asg.length?KC[km.asg[j]]:'var(--muted)'}" opacity=".8"/>`).join('')+km.cent.map((c,i)=>`<g transform="translate(${px(c[0])},${py(c[1])})"><path d="M-11 -11L11 11M11 -11L-11 11" stroke="${KC[i]}" stroke-width="5" stroke-linecap="round"/></g>`).join(''))+`<div class="row" style="margin-top:8px"><button class="btn primary" id="kmS">${km.phase===0?'Assign points →':'Move centroids →'}</button><button class="btn sm" id="kmN">New data</button><label class="hint">k = <select id="kmK">${[2,3,4,5].map(v=>`<option ${v===km.k?'selected':''}>${v}</option>`).join('')}</select></label></div>`;
+ $('#mlx').innerHTML=`<div class="k">Unsupervised learning · clustering</div><h3 style="margin-bottom:8px">Iteration ${km.iter}${km.asg.length?' · SSE '+sse.toFixed(3):''}</h3><p>K-means repeats two steps until nothing changes: <b>1. Assign</b> each point to the nearest centroid (✕). <b>2. Update</b> each centroid to the mean of its points. SSE (sum of squared distances) falls every round.</p><p class="hint">No labels are given: the algorithm finds the groups itself. Bad random starting centroids can give a worse result, so it is usually run several times.</p>`;
+ $('#kmS').onclick=kmStep;$('#kmN').onclick=()=>{kmInit();kmRender()};$('#kmK').onchange=e=>{km.k=+e.target.value;kmInit();kmRender()}}
+/* confusion matrix */
+let thr=.5;const SC=[[.95,1],[.9,1],[.85,1],[.8,0],[.72,1],[.66,1],[.6,0],[.55,1],[.45,0],[.4,1],[.35,0],[.3,0],[.22,0],[.15,1],[.1,0],[.05,0]];
+function cmRender(){const tp=SC.filter(s=>s[0]>=thr&&s[1]).length,fp=SC.filter(s=>s[0]>=thr&&!s[1]).length,fn=SC.filter(s=>s[0]<thr&&s[1]).length,tn=SC.filter(s=>s[0]<thr&&!s[1]).length,acc=(tp+tn)/SC.length,pre=tp+fp?tp/(tp+fp):0,rec=tp+fn?tp/(tp+fn):0,f1=pre+rec?2*pre*rec/(pre+rec):0;
+ $('#mlStage').innerHTML=`<div class="card"><p class="hint" style="margin-bottom:8px">16 emails with a spam score from a model. Emails at or above the threshold are flagged as spam.</p><div class="row"><label for="thr" style="font-weight:700">Threshold</label><input type="range" id="thr" min="0" max="1" step=".05" value="${thr}" style="flex:1"><b class="mono">${thr.toFixed(2)}</b></div><div class="row" style="gap:4px;margin:12px 0">${SC.map(s=>`<span title="score ${s[0]}" style="width:22px;height:22px;border-radius:6px;background:${s[1]?'var(--accent)':'var(--c2)'};opacity:${s[0]>=thr?1:.3}"></span>`).join('')}</div><p class="hint">Pink = really spam, blue = really not spam. Faded = predicted not spam.</p><div class="cm" style="margin-top:10px"><span></span><span class="hint">Predicted spam</span><span class="hint">Predicted not spam</span><span class="hint" style="align-self:center">Actually spam</span><div class="tp"><b>${tp}</b>TP</div><div class="fn"><b>${fn}</b>FN</div><span class="hint" style="align-self:center">Actually not</span><div class="fp"><b>${fp}</b>FP</div><div class="tn"><b>${tn}</b>TN</div></div></div>`;
+ $('#mlx').innerHTML=`<div class="k">Model evaluation</div><div class="stat"><div><b>${(acc*100).toFixed(0)}%</b>accuracy</div><div><b>${(pre*100).toFixed(0)}%</b>precision</div><div><b>${(rec*100).toFixed(0)}%</b>recall</div><div><b>${f1.toFixed(2)}</b>F1</div></div><p style="margin-top:10px"><b>Precision</b> = TP / (TP + FP): of the emails flagged, how many really were spam? <b>Recall</b> = TP / (TP + FN): of all spam, how much did we catch? Raise the threshold and precision rises but recall falls: a trade-off.</p><p class="hint">For cancer screening, high recall matters most (never miss a case). For spam filters, high precision matters (never hide a real email).</p>`;
+ $('#thr').oninput=e=>{thr=+e.target.value;cmRender();Lab.done('m4')}}
+const tk=Object.keys(TABS);seg('#mlTab',tk,i=>TABS[tk[i]]());TABS[tk[0]]();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Which search uses a queue?','Breadth-first search (FIFO).'],['A* evaluation function?','f(n) = g(n) + h(n).'],['When is A* optimal?','When the heuristic is admissible (never overestimates).'],['Main weakness of hill climbing?','It can get stuck at a local maximum, plateau or ridge.'],['Forward vs backward chaining?','Forward: facts → conclusions (data-driven). Backward: goal → supporting facts (goal-driven).'],['Why can a single perceptron not learn XOR?','XOR is not linearly separable.'],['Perceptron update rule?','w ← w + η (target − output) x'],['Regression vs classification?','Regression predicts a number; classification predicts a category.'],['What does K-means minimise?','The sum of squared distances from points to their cluster centroid.'],['Precision vs recall?','Precision = TP/(TP+FP); recall = TP/(TP+FN).'],['What does PCA do?','Projects data onto directions of greatest variance to reduce dimensions.'],['Reinforcement learning in one line?','An agent learns by trial and error from rewards and penalties.']]);
+quiz($('#qz'),[
+ ['Which search always finds the shortest path when all steps cost the same, but uses a lot of memory?',['DFS','BFS','Hill climbing','Greedy best-first'],1,'BFS explores level by level.'],
+ ['A* chooses the node with the lowest…',['h(n)','g(n)','g(n) + h(n)','depth'],2,'f(n) = path cost so far + heuristic estimate.'],
+ ['Hill climbing stops before the goal because no neighbour is better. This is a…',['global maximum','local maximum','admissible heuristic','queue overflow'],1,'It has no memory to escape local maxima.'],
+ ['Starting from the goal and working back to known facts is…',['forward chaining','backward chaining','breadth-first search','clustering'],1,'Goal-driven reasoning.'],
+ ['"∀x Tiger(x) → Mammal(x)" is written in…',['propositional logic','predicate logic','a frame','a semantic network'],1,'It uses a variable and a quantifier.'],
+ ['A single-layer perceptron can learn…',['AND but not XOR','XOR but not AND','both','neither'],0,'AND is linearly separable; XOR is not.'],
+ ['Predicting tomorrow’s temperature in °C is a…',['classification task','regression task','clustering task','reinforcement task'],1,'The output is a continuous number.'],
+ ['Grouping customers without any labels is…',['supervised learning','unsupervised learning','reinforcement learning','regression'],1,'No labels → unsupervised (e.g. K-means).'],
+ ['TP = 6, FP = 2. Precision is…',['0.25','0.75','0.6','0.8'],1,'6 / (6 + 2) = 0.75.'],
+ ['ID3 chooses the root attribute with the highest…',['entropy','information gain','error','depth'],1,'Highest information gain = biggest drop in entropy.'],
+ ['PCA is mainly used for…',['dimensionality reduction','classification','search','chaining'],0,'It finds directions of greatest variance.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>
