@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine Learning Algorithms Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.plot{background:var(--panel);border:1px solid var(--line);border-radius:14px;touch-action:manipulation}
+.plot svg{display:block;width:100%;height:auto}
+.plot text{font:700 11px "Red Hat Text",sans-serif;fill:var(--muted)}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;color:var(--ink)}
+.words button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.meter{height:16px;border-radius:8px;background:color-mix(in srgb,var(--good) 30%,var(--line));overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bad);transition:width 300ms cubic-bezier(.23,1,.32,1)}
+.pp td.mis{background:color-mix(in srgb,var(--bad) 18%,transparent);font-weight:800}
+.pp td.chg{background:color-mix(in srgb,var(--good) 16%,transparent)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(220px,100%);flex:none}
+.grid5 button{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--soft);min-height:0;padding:0;transition:background 160ms ease}
+.grid5 button.on{background:var(--ink)}
+.qg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:380px}
+.qg div{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:800 20px "Red Hat Display",sans-serif;color:var(--ink);border:1px solid var(--line);position:relative}
+.qg div small{position:absolute;bottom:3px;font:600 9px "Red Hat Mono",monospace;color:var(--muted)}
+.qg .goal{background:color-mix(in srgb,var(--good) 35%,var(--panel))}.qg .pit{background:color-mix(in srgb,var(--bad) 35%,var(--panel))}.qg .wall{background:var(--line)}
+.qg .agent{outline:3px solid var(--accent);outline-offset:-3px}
+.mp{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.mp .neuron{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;border:3px solid var(--line);background:var(--panel);transition:all 200ms ease}
+.mp .neuron.fire{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--panel));box-shadow:0 0 0 8px color-mix(in srgb,var(--good) 14%,transparent)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 6</div>
+   <div class="kick">Machine Learning Algorithms</div>
+   <h1>Ask the neighbours: K-nearest neighbours live</h1>
+   <p class="lead" style="margin-top:14px">Blue students passed, pink students failed, plotted by attendance and internal marks. <b style="color:#fff">Click anywhere</b> to add a new student. KNN finds the <b style="color:#fff">k</b> closest students and lets them vote.</p>
+   <div class="codes-row"><span>AIN6CJ306 · B.Sc AI S6</span></div>
+   <div class="modlist"><a href="#m1">I · Foundations &amp; Naive Bayes</a><a href="#m2">II · Feature engineering</a><a href="#m3">III · Supervised</a><a href="#m4">IV · Unsupervised</a><a href="#m5">V · Ethics, neural &amp; RL</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature">
+   <div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="row"><label for="kk" class="hint" style="font-weight:700">k =</label><input type="range" id="kk" min="1" max="15" step="2" value="5" style="width:130px"><b class="mono" id="kkO"></b></div><div class="seg" id="metric"></div></div>
+   <div class="plot" id="knn"></div>
+   <p id="knnx" style="margin-top:10px"></p>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Naive Bayes">
+ <div class="wrap">
+  <div class="kick">Module I · Mathematical foundations and Naive Bayes</div>
+  <h2>Build a spam filter with Bayes’ theorem</h2>
+  <p class="lead">The filter learned from 10 college emails (5 spam, 5 not spam). Tick the words that appear in a new email. Naive Bayes multiplies the word probabilities, <b>assuming the words are independent</b> given the class.</p>
+  <div class="grid2">
+   <div class="card"><div class="k">Words in the new email</div><div class="words" id="nbw"></div><div class="scroll" style="margin-top:14px"><table class="t" id="nbt"></table></div></div>
+   <div class="explain" id="nbx"></div>
+  </div>
+  <div class="tip"><b>Foundations you need:</b> vectors and matrices (each row of data is a vector), the dot product (similarity), probability and conditional probability, Bayes’ theorem P(A|B) = P(B|A)·P(A) / P(B), mean, variance and the normal distribution, and derivatives (the slope that gradient descent follows downhill).</div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Features">
+ <div class="wrap">
+  <div class="kick">Module II · Feature engineering and preprocessing</div>
+  <h2>Clean the data before the model sees it</h2>
+  <p class="lead">Real data has gaps, text labels and wildly different scales. Apply the steps and watch the table change. KNN and SVM depend on distances, so unscaled income (in lakhs) would drown out age.</p>
+  <div class="row" style="margin:14px 0;gap:8px" id="ppBtns"></div>
+  <div class="grid2"><div class="card scroll"><table class="t pp" id="pp"></table></div><div class="explain" id="ppx"></div></div>
+  <div class="grid3">
+   <div class="card"><h3>Feature selection</h3><p class="hint">Keep only features that help: remove near-constant or duplicate columns, use correlation or chi-square tests, or let a tree rank importance.</p></div>
+   <div class="card"><h3>Feature extraction</h3><p class="hint">Create new, compact features: PCA, bag-of-words from text, day-of-week from a date, BMI from height and weight.</p></div>
+   <div class="card"><h3>Train / test split</h3><p class="hint">Fit the imputer and scaler on the <b>training set only</b>, then apply them to the test set. Otherwise test information leaks into training.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Supervised">
+ <div class="wrap">
+  <div class="kick">Module III · Regression and classification</div>
+  <h2>SVM: find the widest street</h2>
+  <p class="lead">A support vector machine chooses the line that leaves the <b>widest margin</b> between the two classes. Rotate the line and try to beat the SVM.</p>
+  <div class="grid2">
+   <div class="card"><div class="plot" id="svm" style="border:0"></div><div class="row" style="margin-top:8px"><label for="ang" class="hint" style="font-weight:700">Line angle</label><input type="range" id="ang" min="0" max="179" value="20" style="flex:1"><b class="mono" id="angO"></b></div><div class="row" style="margin-top:8px"><button class="btn primary" id="svmBest">Show the SVM answer</button></div></div>
+   <div class="explain" id="svmx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Ensembles: why many weak models beat one</h3>
+  <p class="hint">Each model is right with probability p. The ensemble takes a majority vote. If the models make <b>independent</b> errors, accuracy climbs fast.</p>
+  <div class="grid2">
+   <div class="card"><div class="row"><label for="enN" class="hint" style="font-weight:700">Models n</label><input type="range" id="enN" min="1" max="25" step="2" value="5" style="flex:1"><b class="mono" id="enNO"></b></div><div class="row" style="margin-top:8px"><label for="enP" class="hint" style="font-weight:700">Each model’s accuracy p</label><input type="range" id="enP" min="0.45" max="0.9" step="0.01" value="0.7" style="flex:1"><b class="mono" id="enPO"></b></div><div class="plot" id="enChart" style="margin-top:10px"></div></div>
+   <div class="explain" id="enx"></div>
+  </div>
+  <div class="scroll" style="margin-top:30px"><table class="t"><thead><tr><th>Algorithm</th><th>Idea</th><th>Watch out for</th></tr></thead><tbody>
+   <tr><td><b>KNN</b></td><td>Vote of the k nearest training points</td><td>Needs scaling; slow on big data</td></tr>
+   <tr><td><b>Decision tree</b></td><td>Splits on the feature with the best information gain / Gini</td><td>Overfits if grown too deep</td></tr>
+   <tr><td><b>SVM</b></td><td>Maximum-margin boundary; kernels for curved boundaries</td><td>Choosing C and the kernel</td></tr>
+   <tr><td><b>Naive Bayes</b></td><td>Bayes’ theorem with independent features</td><td>Independence rarely holds exactly</td></tr>
+   <tr><td><b>Bagging / Random forest</b></td><td>Many trees on bootstrap samples, vote</td><td>Less interpretable</td></tr>
+   <tr><td><b>Boosting (AdaBoost, XGBoost)</b></td><td>Each new model focuses on previous mistakes</td><td>Sensitive to noisy labels</td></tr>
+   <tr><td><b>Linear / logistic regression</b></td><td>Weighted sum of features (logistic adds a sigmoid)</td><td>Assumes a linear relationship</td></tr></tbody></table></div>
+  <div class="tip"><b>Metrics:</b> regression uses MAE, MSE, RMSE and R². Classification uses accuracy, precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2PR/(P+R) and ROC-AUC. Use <b>k-fold cross-validation</b> to get a fair estimate.</div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Unsupervised">
+ <div class="wrap">
+  <div class="kick">Module IV · Clustering, association rules and anomaly detection</div>
+  <h2>Apriori: what do students buy together at the canteen?</h2>
+  <p class="lead">Ten bills from the VCAS canteen. Apriori finds itemsets that appear often (<b>support</b>), then rules A → B with high <b>confidence</b>. It prunes early: if {tea, cake} is rare, any bigger set containing it is rare too.</p>
+  <div class="grid2">
+   <div class="card"><div class="scroll"><table class="t" id="bills"></table></div><div class="row" style="margin-top:10px"><label for="sup" class="hint" style="font-weight:700">Min support</label><input type="range" id="sup" min="0.1" max="0.6" step="0.1" value="0.3" style="flex:1"><b class="mono" id="supO"></b></div><div class="row"><label for="conf" class="hint" style="font-weight:700">Min confidence</label><input type="range" id="conf" min="0.4" max="1" step="0.05" value="0.7" style="flex:1"><b class="mono" id="confO"></b></div></div>
+   <div class="explain" id="apx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Local Outlier Factor (LOF)</h3>
+  <p class="hint">LOF compares how crowded a point’s neighbourhood is with its neighbours’ neighbourhoods (k = 3). LOF ≈ 1 is normal; LOF clearly above 1 is an outlier. Click the plot to add a point.</p>
+  <div class="grid2"><div class="plot" id="lof"></div><div class="explain" id="lofx"></div></div>
+  <div class="grid3">
+   <div class="card"><h3>K-means</h3><p class="hint">Pick k centres, assign each point to the nearest centre, move each centre to its cluster mean, repeat until stable. (Try it in the AI &amp; ML lab.)</p></div>
+   <div class="card"><h3>Divisive hierarchical</h3><p class="hint">Top-down: start with one big cluster and keep splitting the least coherent cluster (often with 2-means) until each point is alone. The splits form a dendrogram.</p></div>
+   <div class="card"><h3>FP-Growth</h3><p class="hint">Finds the same frequent itemsets as Apriori but compresses the bills into an FP-tree and scans the data only twice, with no candidate generation.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m5" data-nav="V · Neural & RL">
+ <div class="wrap">
+  <div class="kick">Module V · Ethics, early neural models and reinforcement learning</div>
+  <h2>Q-learning: teach a robot to find the exit</h2>
+  <p class="lead">The robot starts bottom-left. Reaching the exit gives +10, a pit gives −10 and every step costs −1. It learns Q(state, action) from experience: <code>Q ← Q + α [r + γ·max Q(next) − Q]</code>. Arrows show the best action it has learned so far.</p>
+  <div class="grid2">
+   <div class="card"><div class="qg" id="qg"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="q1">Train 1 episode</button><button class="btn" id="q50">Train 50 episodes</button><button class="btn" id="qRun">Run learned policy</button><button class="btn" id="qReset">Reset</button></div><div class="row" style="margin-top:10px"><label for="eps" class="hint" style="font-weight:700">Exploration ε</label><input type="range" id="eps" min="0" max="1" step="0.05" value="0.2" style="flex:1"><b class="mono" id="epsO"></b></div><div class="row"><label for="gam" class="hint" style="font-weight:700">Discount γ</label><input type="range" id="gam" min="0.1" max="0.99" step="0.01" value="0.9" style="flex:1"><b class="mono" id="gamO"></b></div></div>
+   <div class="explain" id="qx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">McCulloch–Pitts neuron (1943)</h3>
+  <div class="grid2">
+   <div class="card"><div class="mp"><div style="display:grid;gap:8px"><button class="btn" id="x1">x₁ = 0</button><button class="btn" id="x2">x₂ = 0</button><button class="btn" id="x3">Inhibitory = 0</button></div><div class="neuron" id="neu">Σ = 0<br>θ = 2</div><div class="seg" id="theta"></div></div></div>
+   <div class="explain" id="mpx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Hopfield network: memory that repairs itself</h3>
+  <p class="hint">The network stored the letters T, L and X using the <b>Hebbian</b> rule (“cells that fire together wire together”: w<sub>ij</sub> = Σ x<sub>i</sub>x<sub>j</sub>). Damage a pattern by clicking cells, then press Recall.</p>
+  <div class="grid2">
+   <div class="card"><div class="row" style="align-items:flex-start;gap:18px"><div class="grid5" id="hop"></div><div style="display:grid;gap:8px"><div class="seg" id="hopLoad"></div><button class="btn" id="hopNoise">Add 5 random errors</button><button class="btn primary" id="hopGo">Recall</button></div></div></div>
+   <div class="explain" id="hopx"></div>
+  </div>
+  <div class="grid3">
+   <div class="card"><h3>Boltzmann machine</h3><p class="hint">A Hopfield-like network whose units switch on <b>randomly</b>, with probability from the energy and a temperature. Visible and hidden units let it learn probability distributions. The <b>restricted</b> version (RBM) has no links inside a layer.</p></div>
+   <div class="card"><h3>Markov decision process</h3><p class="hint">States S, actions A, transition probabilities P, rewards R and discount γ. The Markov property: the next state depends only on the current state and action.</p></div>
+   <div class="card" style="border-top:5px solid var(--bad)"><h3>Ethics in ML</h3><p class="hint">Biased training data gives biased decisions (loan or hiring models). Ask: is the data representative, can the decision be explained, is personal data protected, and who is accountable when the model is wrong?</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for AIN6CJ306. All datasets are small teaching examples computed live in your browser.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,quiz,flash,sleep,reduce}=Lab;
+Lab.init('mla');
+let sd=11;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
+const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=rnd();return (u-3)/3};
+const svgPt=(svg,e)=>{const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return [(e.clientX-r.left)/r.width*vb.width,(e.clientY-r.top)/r.height*vb.height]};
+
+/* ---------- hero KNN ---------- */
+const W=460,H=330,P=[];for(let i=0;i<22;i++)P.push([.64+gauss()*.55,.64+gauss()*.55,0]);for(let i=0;i<22;i++)P.push([.36+gauss()*.55,.38+gauss()*.55,1]);P.forEach(p=>{p[0]=Math.max(.03,Math.min(.97,p[0]));p[1]=Math.max(.03,Math.min(.97,p[1]))});
+const PX=p=>40+p*(W-60),PY=p=>H-30-p*(H-50);let Qp=[.5,.52],metric=0;
+function knn(){const k=+$('#kk').value;$('#kkO').textContent=k;const d=(a)=>metric?Math.abs(a[0]-Qp[0])+Math.abs(a[1]-Qp[1]):Math.hypot(a[0]-Qp[0],a[1]-Qp[1]);
+ const nb=P.map((p,i)=>[d(p),i]).sort((a,b)=>a[0]-b[0]).slice(0,k),v1=nb.filter(([,i])=>P[i][2]===1).length,v0=k-v1,cls=v1>v0?1:0,col=c=>c?'var(--accent)':'var(--c2)';
+ const rad=nb[nb.length-1][0];
+ $('#knn').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="KNN scatter plot. Click to place a new student.">${[0,.5,1].map(t=>`<line x1="${PX(0)}" x2="${PX(1)}" y1="${PY(t)}" y2="${PY(t)}" stroke="var(--line)"/>`).join('')}<text x="${W/2}" y="${H-6}" text-anchor="middle">attendance →</text><text x="12" y="${H/2}" transform="rotate(-90 12 ${H/2})" text-anchor="middle">internal marks →</text>
+ ${metric?`<rect x="${PX(Qp[0])}" y="${PY(Qp[1])}" width="0" height="0"/><polygon points="${PX(Qp[0]-rad)},${PY(Qp[1])} ${PX(Qp[0])},${PY(Qp[1]+rad)} ${PX(Qp[0]+rad)},${PY(Qp[1])} ${PX(Qp[0])},${PY(Qp[1]-rad)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>`:`<ellipse cx="${PX(Qp[0])}" cy="${PY(Qp[1])}" rx="${rad*(W-60)}" ry="${rad*(H-50)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>`}
+ ${nb.map(([,i])=>`<line x1="${PX(Qp[0])}" y1="${PY(Qp[1])}" x2="${PX(P[i][0])}" y2="${PY(P[i][1])}" stroke="${col(P[i][2])}" stroke-width="2" opacity=".6"/>`).join('')}
+ ${P.map(p=>`<circle cx="${PX(p[0])}" cy="${PY(p[1])}" r="6" fill="${col(p[2])}" opacity=".85"/>`).join('')}<rect x="${PX(Qp[0])-9}" y="${PY(Qp[1])-9}" width="18" height="18" rx="4" fill="${col(cls)}" stroke="var(--ink)" stroke-width="3"/></svg>`;
+ $('#knnx').innerHTML=`<b>${v0}</b> pass vote${v0===1?'':'s'} vs <b>${v1}</b> fail vote${v1===1?'':'s'} → predicted <b class="${cls?'no':'ok'}">${cls?'FAIL':'PASS'}</b>. ${k===1?'With k = 1 one noisy neighbour decides everything (overfitting).':k>=11?'A large k smooths the boundary but can ignore local patterns (underfitting).':'Odd k avoids ties between two classes.'}`;
+ $('#knn svg').addEventListener('click',e=>{const [x,y]=svgPt($('#knn svg'),e);Qp=[Math.max(0,Math.min(1,(x-40)/(W-60))),Math.max(0,Math.min(1,(H-30-y)/(H-50)))];knn();Lab.done('m3')})}
+seg('#metric',['Euclidean','Manhattan'],i=>{metric=i;knn()});$('#kk').oninput=knn;knn();
+
+/* ---------- M1 Naive Bayes ---------- */
+const EM=[['win free money now',1],['free offer click now',1],['claim money offer',1],['win prize click',1],['free money free',1],['project meeting tomorrow',0],['lunch after meeting',0],['project report submit',0],['free lunch in canteen',0],['meeting money for trip',0]];
+const VOC=['free','win','money','offer','click','meeting','project','lunch'];let on=new Set(['free','money']);
+const cnt=(w,c)=>EM.filter(e=>e[1]===c&&e[0].split(' ').includes(w)).length;
+function nb(){$('#nbw').innerHTML=VOC.map(w=>`<button aria-pressed="${on.has(w)}" data-w="${w}">${w}</button>`).join('');$$('#nbw button').forEach(b=>b.onclick=()=>{on.has(b.dataset.w)?on.delete(b.dataset.w):on.add(b.dataset.w);nb();Lab.done('m1')});
+ const pw=(w,c)=>(cnt(w,c)+1)/(5+2);
+ $('#nbt').innerHTML=`<thead><tr><th>Word</th><th>In spam</th><th>P(word | spam)</th><th>In not spam</th><th>P(word | not spam)</th></tr></thead><tbody>${VOC.map(w=>`<tr style="${on.has(w)?'font-weight:800':'opacity:.55'}"><td>${w}</td><td>${cnt(w,1)}/5</td><td>${pw(w,1).toFixed(2)}</td><td>${cnt(w,0)}/5</td><td>${pw(w,0).toFixed(2)}</td></tr>`).join('')}</tbody>`;
+ const ws=[...on];let s=.5,h=.5;ws.forEach(w=>{s*=pw(w,1);h*=pw(w,0)});const ps=s/(s+h);
+ $('#nbx').innerHTML=`<div class="k">P(spam | words)</div><div class="stat"><div><b class="${ps>.5?'no':'ok'}">${(ps*100).toFixed(1)}%</b>${ps>.5?'SPAM':'NOT SPAM'}</div></div><div class="meter" style="margin:12px 0" aria-hidden="true"><i style="width:${ps*100}%"></i></div>
+ <p class="mono" style="font-size:13px;line-height:1.7">spam score = 0.5 ${ws.map(w=>'× '+pw(w,1).toFixed(2)).join(' ')} = ${s.toExponential(2)}<br>not-spam score = 0.5 ${ws.map(w=>'× '+pw(w,0).toFixed(2)).join(' ')} = ${h.toExponential(2)}</p>
+ <p class="hint">Prior P(spam) = 5/10 = 0.5. Each probability uses <b>Laplace smoothing</b>, (count + 1) ÷ (5 + 2), so a word never seen in one class does not force the whole product to zero. The final answer divides each score by the sum of both.</p>`}
+nb();
+
+/* ---------- M2 preprocessing ---------- */
+const RAW=[['Anu',21,3.2,'Kochi','Yes'],['Biju',null,4.1,'Kozhikode','No'],['Cini',24,2.8,'Kochi','Yes'],['Dev',22,48,'Thrissur','No'],['Esha',23,null,'Kozhikode','Yes'],['Fazil',20,3.6,'Thrissur','No']];
+let T,steps;const STEPS=[['impute','1 · Fill missing values (median)'],['outlier','2 · Cap the outlier'],['onehot','3 · One-hot encode City'],['label','4 · Label-encode target'],['scale','5 · Min-max scale numbers'],['reset','Reset']];
+const med=a=>{const s=a.filter(v=>v!==null).sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+function ppReset(){T={cols:['Name','Age','Income (₹ lakh)','City','Bought'],rows:RAW.map(r=>[...r]),chg:new Set()};steps=new Set()}
+function ppDraw(msg){$('#pp').innerHTML=`<thead><tr>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${T.rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${v===null?'mis':T.chg.has(i+','+j)?'chg':''}">${v===null?'NaN':typeof v==='number'?(Number.isInteger(v)?v:v.toFixed(2)):v}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ $('#ppx').innerHTML=msg||'<div class="k">Raw data</div><p>Two values are missing (red), Dev’s income of 48 lakh looks like a typing error, City is text, and the numbers are on different scales. Apply the steps in order.</p>';
+ $$('#ppBtns button').forEach(b=>{const s=b.dataset.s;if(s!=='reset')b.disabled=steps.has(s)})}
+$('#ppBtns').innerHTML=STEPS.map(([s,l])=>`<button class="btn ${s==='reset'?'':'sm'}" data-s="${s}">${l}</button>`).join('');
+const ci=n=>T.cols.indexOf(n);
+const ACT={impute(){const out=[];['Age','Income (₹ lakh)'].forEach(c=>{const j=ci(c),m=med(T.rows.map(r=>r[j]));T.rows.forEach((r,i)=>{if(r[j]===null){r[j]=m;T.chg.add(i+','+j);out.push(`${c} → median ${m}`)}})});return `<div class="k">Imputation</div><p>${out.join('; ')}. The <b>median</b> is used because the income column has an outlier that would distort the mean.</p>`},
+ outlier(){const j=ci('Income (₹ lakh)'),v=T.rows.map(r=>r[j]).filter(x=>x!==null).sort((a,b)=>a-b),q1=v[Math.floor((v.length-1)*.25)],q3=v[Math.ceil((v.length-1)*.75)],cap=q3+1.5*(q3-q1);let m='';T.rows.forEach((r,i)=>{if(r[j]!==null&&r[j]>cap){m=`${r[0]}: ${r[j]} → ${cap.toFixed(2)}`;r[j]=+cap.toFixed(2);T.chg.add(i+','+j)}});return `<div class="k">Outlier handling (IQR rule)</div><p>Q1 = ${q1}, Q3 = ${q3}, so the upper fence is Q3 + 1.5 × IQR = ${cap.toFixed(2)}. ${m||'No values above the fence.'} Capping keeps the row but removes the extreme value.</p>`},
+ onehot(){const j=ci('City'),cities=[...new Set(T.rows.map(r=>r[j]))];T.cols.splice(j,1,...cities.map(c=>'City_'+c));T.rows.forEach((r,i)=>{const c=r[j];r.splice(j,1,...cities.map(x=>x===c?1:0));cities.forEach((_,k)=>T.chg.add(i+','+(j+k)))});const nc=new Set();T.chg.forEach(x=>{const [i,jj]=x.split(',').map(Number);nc.add(i+','+jj)});return `<div class="k">One-hot encoding</div><p>City became ${cities.length} 0/1 columns. We do <b>not</b> code Kochi = 1, Kozhikode = 2, Thrissur = 3, because that would tell the model Thrissur is "three times" Kochi.</p>`},
+ label(){const j=ci('Bought');T.rows.forEach((r,i)=>{r[j]=r[j]==='Yes'?1:0;T.chg.add(i+','+j)});return `<div class="k">Label encoding</div><p>The target Yes / No became 1 / 0. Label encoding is fine for a binary target.</p>`},
+ scale(){if(T.rows.some(r=>r.includes(null)))return `<p class="no"><b>Fill the missing values first.</b> Scaling NaN gives NaN.</p>`;['Age','Income (₹ lakh)'].forEach(c=>{const j=ci(c),v=T.rows.map(r=>r[j]),mn=Math.min(...v),mx=Math.max(...v);T.rows.forEach((r,i)=>{r[j]=(r[j]-mn)/(mx-mn);T.chg.add(i+','+j)})});return `<div class="k">Min-max scaling</div><p>x′ = (x − min) ÷ (max − min), so Age and Income now both run from 0 to 1 and count equally in distance calculations. <b>Standardisation</b> (z = (x − mean) ÷ std) is the other common choice.</p>`}};
+$$('#ppBtns button').forEach(b=>b.onclick=()=>{const s=b.dataset.s;if(s==='reset'){ppReset();ppDraw();return}T.chg=new Set();const msg=ACT[s]();if(!msg.includes('class="no"'))steps.add(s);ppDraw(msg);Lab.done('m2')});
+ppReset();ppDraw();
+
+/* ---------- M3 SVM ---------- */
+const SV=[[.15,.62,1],[.22,.8,1],[.3,.7,1],[.12,.9,1],[.36,.88,1],[.26,.55,1],[.55,.2,0],[.68,.32,0],[.8,.18,0],[.62,.45,0],[.88,.4,0],[.74,.08,0]];
+const SW=440,SH=320,sx=v=>30+v*(SW-60),sy=v=>SH-20-v*(SH-40);
+function margin(deg){const t=deg*Math.PI/180,n=[Math.cos(t),Math.sin(t)],pr=p=>p[0]*n[0]+p[1]*n[1],A=SV.filter(p=>p[2]).map(pr),B=SV.filter(p=>!p[2]).map(pr);
+ const g1=Math.min(...A)-Math.max(...B),g2=Math.min(...B)-Math.max(...A);if(g1>=g2)return {m:g1/2,off:(Math.min(...A)+Math.max(...B))/2,n,sv:[...SV.filter(p=>p[2]&&pr(p)===Math.min(...A)),...SV.filter(p=>!p[2]&&pr(p)===Math.max(...B))]};return {m:g2/2,off:(Math.min(...B)+Math.max(...A))/2,n,sv:[...SV.filter(p=>!p[2]&&pr(p)===Math.min(...B)),...SV.filter(p=>p[2]&&pr(p)===Math.max(...A))]}}
+let best=0,bm=-1;for(let d=0;d<180;d+=.5){const r=margin(d);if(r.m>bm){bm=r.m;best=d}}
+function svm(){const d=+$('#ang').value;$('#angO').textContent=d+'°';const r=margin(d);const line=(off)=>{const [a,b]=r.n,pts=[];if(Math.abs(b)>1e-6){pts.push([-.2,(off-a*-.2)/b],[1.2,(off-a*1.2)/b])}else pts.push([off/a,-.2],[off/a,1.2]);return `x1="${sx(pts[0][0])}" y1="${sy(pts[0][1])}" x2="${sx(pts[1][0])}" y2="${sy(pts[1][1])}"`};
+ const ok=r.m>0;$('#svm').innerHTML=`<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="SVM margin"><defs><clipPath id="svc"><rect x="0" y="0" width="${SW}" height="${SH}"/></clipPath></defs><g clip-path="url(#svc)">${ok?`<line ${line(r.off-r.m)} stroke="var(--muted)" stroke-dasharray="6 5"/><line ${line(r.off+r.m)} stroke="var(--muted)" stroke-dasharray="6 5"/>`:''}<line ${line(r.off)} stroke="${ok?'var(--ink)':'var(--bad)'}" stroke-width="3"/></g>${SV.map(p=>`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="8" fill="${p[2]?'var(--c2)':'var(--accent)'}"/>`).join('')}${ok?r.sv.map(p=>`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="14" fill="none" stroke="var(--good)" stroke-width="3"/>`).join(''):''}</svg>`;
+ $('#svmx').innerHTML=ok?`<div class="k">Margin width</div><div class="stat"><div><b>${(2*r.m*100).toFixed(1)}</b>your street</div><div><b>${(2*bm*100).toFixed(1)}</b>best possible (SVM)</div></div><p style="margin-top:10px">${Math.abs(r.m-bm)<.002?'<b class="ok">You found the maximum-margin line.</b> ':''}The green-ringed points touching the dashed edges are the <b>support vectors</b>. Only they decide the boundary; moving any other point changes nothing.</p><p class="hint">If the classes overlap, a <b>soft margin</b> (parameter C) allows a few mistakes. If the boundary is curved, a <b>kernel</b> (polynomial, RBF) maps the data to a space where a straight line works.</p>`:`<div class="k">Not separable at this angle</div><p class="no">The line cuts through a class. Keep rotating.</p>`}
+$('#ang').oninput=()=>{svm();Lab.done('m3')};$('#svmBest').onclick=()=>{$('#ang').value=Math.round(best);svm();Lab.done('m3')};svm();
+/* ensemble */
+const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};const maj=(n,p)=>{let s=0;for(let k=Math.floor(n/2)+1;k<=n;k++)s+=C(n,k)*p**k*(1-p)**(n-k);return s};
+function ens(){const n=+$('#enN').value,p=+$('#enP').value;$('#enNO').textContent=n;$('#enPO').textContent=p.toFixed(2);const a=maj(n,p);const EW=440,EH=200,xs=[];for(let k=1;k<=25;k+=2)xs.push(k);const X=k=>34+(k-1)/24*(EW-50),Y=v=>EH-24-v*(EH-40);
+ $('#enChart').innerHTML=`<svg viewBox="0 0 ${EW} ${EH}" role="img" aria-label="Ensemble accuracy vs number of models">${[0,.5,1].map(v=>`<line x1="34" x2="${EW-16}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="30" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('')}<polyline fill="none" stroke="var(--c3)" stroke-width="3" points="${xs.map(k=>X(k)+','+Y(maj(k,p))).join(' ')}"/><circle cx="${X(n)}" cy="${Y(a)}" r="7" fill="var(--accent)"/><text x="${EW/2}" y="${EH-4}" text-anchor="middle">number of models →</text></svg>`;
+ $('#enx').innerHTML=`<div class="k">Majority vote of ${n} model${n>1?'s':''}</div><div class="stat"><div><b>${(p*100).toFixed(0)}%</b>one model</div><div><b class="${a>p?'ok':a<p?'no':''}">${(a*100).toFixed(1)}%</b>ensemble</div></div><p style="margin-top:10px">${p<.5?'When each model is <b>worse than a coin toss</b>, voting makes things worse. Ensembles need models better than random.':p===.5?'At exactly 50% voting cannot help.':'Accuracy = Σ C(n,k) p<sup>k</sup>(1−p)<sup>n−k</sup> over every majority k. This assumes the models make <b>independent</b> mistakes, which is why bagging trains each tree on a different bootstrap sample and random forests also pick random features.'}</p>`;Lab.done('m3')}
+$('#enN').oninput=ens;$('#enP').oninput=ens;ens();
+
+/* ---------- M4 Apriori ---------- */
+const BILLS=[['tea','samosa'],['tea','samosa','biscuit'],['coffee','puffs'],['tea','biscuit'],['tea','samosa','puffs'],['coffee','samosa'],['tea','samosa','biscuit'],['juice','puffs'],['tea','puffs'],['tea','samosa','juice']];
+$('#bills').innerHTML=`<thead><tr><th>Bill</th><th>Items</th></tr></thead><tbody>${BILLS.map((b,i)=>`<tr><td>${i+1}</td><td>${b.join(', ')}</td></tr>`).join('')}</tbody>`;
+const sup=s=>BILLS.filter(b=>s.every(x=>b.includes(x))).length/BILLS.length;
+function apriori(){const ms=+$('#sup').value,mc=+$('#conf').value;$('#supO').textContent=(ms*100).toFixed(0)+'%';$('#confO').textContent=(mc*100).toFixed(0)+'%';
+ const items=[...new Set(BILLS.flat())].sort();let L=items.map(i=>[i]).filter(s=>sup(s)>=ms-1e-9);const levels=[{c:items.length,L}];const all=[...L];
+ while(L.length){const cand=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.slice(0,-1).join()===b.slice(0,-1).join()){const c=[...a,b[b.length-1]].sort();const subsOk=c.every((_,k)=>{const sub=c.filter((__,m)=>m!==k);return L.some(l=>l.join()===sub.join())});if(subsOk)cand.push(c)}}
+  const nL=cand.filter(s=>sup(s)>=ms-1e-9);if(!cand.length)break;levels.push({c:cand.length,L:nL});all.push(...nL);L=nL}
+ const rules=[];all.filter(s=>s.length>1).forEach(s=>{const n=s.length;for(let mask=1;mask<(1<<n)-1;mask++){const A=s.filter((_,i)=>mask&(1<<i)),B=s.filter((_,i)=>!(mask&(1<<i)));const conf=sup(s)/sup(A),lift=conf/sup(B);if(conf>=mc-1e-9)rules.push([A,B,sup(s),conf,lift])}});rules.sort((a,b)=>b[3]-a[3]||b[4]-a[4]);
+ $('#apx').innerHTML=`<div class="k">Level-by-level search</div>${levels.map((l,i)=>`<p style="margin:4px 0"><b>Size ${i+1}:</b> ${l.c} candidate${l.c===1?'':'s'} → ${l.L.length} frequent ${l.L.length?'<span class="mono" style="font-size:13px">'+l.L.map(s=>'{'+s.join(', ')+'} '+(sup(s)*100).toFixed(0)+'%').join(' · ')+'</span>':''}</p>`).join('')}
+ <div class="k" style="margin-top:14px">Rules with confidence ≥ ${(mc*100).toFixed(0)}%</div>${rules.length?`<div class="scroll"><table class="t"><thead><tr><th>Rule</th><th>Support</th><th>Confidence</th><th>Lift</th></tr></thead><tbody>${rules.slice(0,8).map(r=>`<tr><td><b>{${r[0].join(', ')}} → {${r[1].join(', ')}}</b></td><td>${(r[2]*100).toFixed(0)}%</td><td>${(r[3]*100).toFixed(0)}%</td><td class="${r[4]>1?'ok':'no'}">${r[4].toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No rules pass. Lower the thresholds.</p>'}
+ <p class="hint">Confidence(A → B) = support(A ∪ B) ÷ support(A). <b>Lift</b> above 1 means buying A really raises the chance of buying B; lift near 1 means the items are independent.</p>`;Lab.done('m4')}
+$('#sup').oninput=apriori;$('#conf').oninput=apriori;apriori();
+/* LOF */
+let LP=[[.2,.25],[.25,.3],[.22,.35],[.3,.27],[.27,.22],[.18,.3],[.65,.7],[.75,.62],[.6,.55],[.8,.78],[.7,.85],[.55,.75],[.9,.15]];const LW=440,LH=300,lx=v=>30+v*(LW-50),ly=v=>LH-20-v*(LH-40);
+function lofCalc(k=3){const n=LP.length,D=LP.map(a=>LP.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])));const nb=LP.map((_,i)=>D[i].map((d,j)=>[d,j]).filter(([,j])=>j!==i).sort((a,b)=>a[0]-b[0]).slice(0,k));const kd=nb.map(x=>x[k-1][0]);const lrd=nb.map((x,i)=>1/(x.reduce((s,[d,j])=>s+Math.max(kd[j],d),0)/k));return nb.map((x,i)=>x.reduce((s,[,j])=>s+lrd[j],0)/k/lrd[i])}
+function lof(){const L=lofCalc();$('#lof').innerHTML=`<svg viewBox="0 0 ${LW} ${LH}" role="img" aria-label="LOF scatter, click to add points">${LP.map((p,i)=>`<circle cx="${lx(p[0])}" cy="${ly(p[1])}" r="${5+Math.min(28,(L[i]-1)*10)}" fill="${L[i]>1.5?'color-mix(in srgb,var(--bad) 30%,transparent)':'color-mix(in srgb,var(--c2) 18%,transparent)'}" stroke="${L[i]>1.5?'var(--bad)':'var(--c2)'}"/><circle cx="${lx(p[0])}" cy="${ly(p[1])}" r="4" fill="var(--ink)"/>${L[i]>1.5?`<text x="${lx(p[0])}" y="${ly(p[1])-12-Math.min(28,(L[i]-1)*10)}" text-anchor="middle" style="fill:var(--bad)">LOF ${L[i].toFixed(1)}</text>`:''}`).join('')}</svg>`;
+ const out=L.filter(v=>v>1.5).length;$('#lofx').innerHTML=`<div class="k">Result (threshold LOF &gt; 1.5)</div><div class="stat"><div><b>${LP.length}</b>points</div><div><b class="no">${out}</b>outliers</div></div><p style="margin-top:10px">The bottom-left cluster is <b>dense</b> and the top-right cluster is <b>sparse</b>, yet points in both get LOF ≈ 1, because LOF compares each point only with its own neighbours. A single global distance threshold would wrongly flag the whole sparse cluster.</p><p class="hint">Steps: k-distance → reachability distance → local reachability density (lrd) → LOF = average lrd of neighbours ÷ own lrd.</p><button class="btn sm" id="lofR">Reset points</button>`;
+ $('#lofR').onclick=()=>{LP=LP.slice(0,13);lof()};$('#lof svg').addEventListener('click',e=>{const [x,y]=svgPt($('#lof svg'),e);LP.push([(x-30)/(LW-50),(LH-20-y)/(LH-40)]);lof();Lab.done('m4')})}
+lof();
+
+/* ---------- M5 Q-learning ---------- */
+const G=5,GOAL=4,PITS=[7,12],WALLS=[16],START=20,ACTS=[[-1,0,'↑'],[1,0,'↓'],[0,-1,'←'],[0,1,'→']];let Q,eps,gam,eps_n=0,agentAt=START;
+const qReset=()=>{Q=Array.from({length:25},()=>[0,0,0,0]);eps_n=0;agentAt=START};
+const move=(s,a)=>{const r=Math.floor(s/G)+ACTS[a][0],c=s%G+ACTS[a][1];if(r<0||r>=G||c<0||c>=G||WALLS.includes(r*G+c))return s;return r*G+c};
+const rew=s=>s===GOAL?10:PITS.includes(s)?-10:-1,term=s=>s===GOAL||PITS.includes(s);
+const greedy=s=>{const m=Math.max(...Q[s]);const b=Q[s].map((v,i)=>[v,i]).filter(([v])=>v===m);return b[Math.floor(Math.random()*b.length)][1]};
+function episode(){let s=START,steps=0;while(!term(s)&&steps<100){const a=Math.random()<+$('#eps').value?Math.floor(Math.random()*4):greedy(s);const s2=move(s,a),r=rew(s2);const target=r+(term(s2)?0:+$('#gam').value*Math.max(...Q[s2]));Q[s][a]+=.5*(target-Q[s][a]);s=s2;steps++}eps_n++;return [s,steps]}
+function qDraw(msg){$('#epsO').textContent=(+$('#eps').value).toFixed(2);$('#gamO').textContent=(+$('#gam').value).toFixed(2);const mx=Math.max(1,...Q.map(q=>Math.abs(Math.max(...q))));
+ $('#qg').innerHTML=Array.from({length:25},(_,s)=>{const cls=s===GOAL?'goal':PITS.includes(s)?'pit':WALLS.includes(s)?'wall':'';const v=Math.max(...Q[s]);const tried=Q[s].some(x=>x!==0);const bg=!cls&&tried?`style="background:color-mix(in srgb,${v>=0?'var(--good)':'var(--bad)'} ${Math.min(45,Math.abs(v)/mx*45)}%,var(--panel))"`:'';return `<div class="${cls} ${s===agentAt?'agent':''}" ${bg}>${s===GOAL?'EXIT':PITS.includes(s)?'PIT':WALLS.includes(s)?'':s===START&&!tried?'S':tried&&!cls?ACTS[greedy(s)][2]:''}${!cls&&tried?`<small>${v.toFixed(1)}</small>`:''}</div>`}).join('');
+ $('#qx').innerHTML=msg||`<div class="k">Episodes trained: ${eps_n}</div><p>${eps_n===0?'All Q-values start at 0, so the robot knows nothing. Train a few episodes.':eps_n<20?'Early on the arrows are messy: the robot has not explored enough.':'The arrows now form a path around the pits. Each number is the best expected total reward from that cell.'}</p><p class="hint"><b>ε</b> is how often the robot explores randomly instead of using what it knows (the exploration–exploitation trade-off). <b>γ</b> close to 1 makes it value future rewards; close to 0 makes it short-sighted.</p>`}
+$('#q1').onclick=()=>{const [s,n]=episode();qDraw(`<div class="k">Episode ${eps_n}</div><p>Ended in <b>${s===GOAL?'the exit (+10)':PITS.includes(s)?'a pit (−10)':'timeout'}</b> after ${n} steps. Each step updated one Q-value.</p><p class="hint">Train more and watch the arrows settle.</p>`);Lab.done('m5')};
+$('#q50').onclick=()=>{for(let i=0;i<50;i++)episode();qDraw();Lab.done('m5')};
+$('#qReset').onclick=()=>{qReset();qDraw()};$('#eps').oninput=()=>qDraw();$('#gam').oninput=()=>qDraw();
+$('#qRun').onclick=async()=>{let s=START,path=[s],n=0;$$('#q1,#q50,#qRun').forEach(b=>b.disabled=true);while(!term(s)&&n<20){s=move(s,greedy(s));path.push(s);n++;agentAt=s;qDraw();await sleep(reduce?0:260)}agentAt=START;$$('#q1,#q50,#qRun').forEach(b=>b.disabled=false);qDraw(`<div class="k">Greedy run (ε = 0)</div><p>${s===GOAL?`<b class="ok">Reached the exit in ${n} steps.</b> The robot learned a policy, not a map.`:s!==START&&PITS.includes(s)?'<b class="no">Fell into a pit.</b> Train more episodes.':'<b class="no">Did not reach the exit in 20 steps.</b> Train more episodes.'}</p>`)};
+qReset();qDraw();
+
+/* McCulloch-Pitts */
+let X=[0,0,0],TH=2;const mp=()=>{['x1','x2','x3'].forEach((id,i)=>$('#'+id).textContent=(i<2?'x'+'₁₂'[i]:'Inhibitory')+' = '+X[i]);const s=X[0]+X[1],fire=!X[2]&&s>=TH;$('#neu').innerHTML=`Σ = ${s}<br>θ = ${TH}<br>${fire?'FIRES (1)':'output 0'}`;$('#neu').classList.toggle('fire',fire);
+ $('#mpx').innerHTML=`<div class="k">Rule</div><p>Output = 1 if x₁ + x₂ ≥ θ <b>and</b> the inhibitory input is 0. All weights are fixed at 1; nothing is learned.</p><p>With θ = ${TH} this neuron is an <b>${TH===2?'AND':'OR'}</b> gate. An active inhibitory input blocks firing completely (absolute inhibition).</p><p class="hint">The perceptron (1958) added <b>learnable weights</b>; Hebb’s rule (1949) proposed how such weights strengthen.</p>`;Lab.done('m5')};
+['x1','x2','x3'].forEach((id,i)=>$('#'+id).onclick=()=>{X[i]^=1;mp()});seg('#theta',['θ = 2 (AND)','θ = 1 (OR)'],i=>{TH=i?1:2;mp()});
+
+/* Hopfield */
+const PAT={T:'11111 00100 00100 00100 00100',L:'10000 10000 10000 10000 11111',X:'10001 01010 00100 01010 10001'};const vec=s=>s.replace(/ /g,'').split('').map(c=>c==='1'?1:-1);
+const PV=Object.fromEntries(Object.entries(PAT).map(([k,v])=>[k,vec(v)]));const Wt=Array.from({length:25},(_,i)=>Array.from({length:25},(_,j)=>i===j?0:Object.values(PV).reduce((s,p)=>s+p[i]*p[j],0)));
+let S=[...PV.T],busy=false;const hDraw=()=>{$('#hop').innerHTML=S.map((v,i)=>`<button class="${v>0?'on':''}" data-i="${i}" aria-label="cell ${i+1} ${v>0?'on':'off'}"></button>`).join('');$$('#hop button').forEach(b=>b.onclick=()=>{if(busy)return;S[+b.dataset.i]*=-1;hDraw();hx()})};
+const hx=(m)=>{const sim=Object.entries(PV).map(([k,p])=>[k,p.filter((v,i)=>v===S[i]).length]);$('#hopx').innerHTML=(m||'')+`<div class="k">Match with stored letters</div><p>${sim.map(([k,n])=>`<b>${k}</b> ${n}/25`).join(' · ')}</p><p class="hint">Each recall step updates one neuron: s<sub>i</sub> = sign(Σ w<sub>ij</sub>s<sub>j</sub>). Every update lowers the network’s <b>energy</b>, so the state slides into the nearest stored memory, like a ball rolling into a valley. Capacity is only about 0.14 × neurons patterns.</p>`};
+seg('#hopLoad',['T','L','X'],i=>{if(busy)return;S=[...PV['TLX'[i]]];hDraw();hx()});
+$('#hopNoise').onclick=()=>{if(busy)return;const idx=new Set();while(idx.size<5)idx.add(Math.floor(Math.random()*25));idx.forEach(i=>S[i]*=-1);hDraw();hx()};
+$('#hopGo').onclick=async()=>{if(busy)return;busy=true;let changed=0;for(let sweep=0;sweep<4;sweep++){let any=false;const order=[...Array(25).keys()].sort(()=>Math.random()-.5);for(const i of order){const h=Wt[i].reduce((s,w,j)=>s+w*S[j],0),ns=h>0?1:h<0?-1:S[i];if(ns!==S[i]){S[i]=ns;any=true;changed++;hDraw();await sleep(reduce?0:90)}}if(!any)break}busy=false;hDraw();const hit=Object.entries(PV).find(([k,p])=>p.every((v,i)=>v===S[i]));hx(`<div class="k">Recall finished</div><p>${changed} cell${changed===1?'':'s'} flipped. ${hit?`<b class="ok">Recovered the letter ${hit[0]}.</b>`:'<b class="no">Settled in a spurious state</b> (a mix of memories). Too much damage pushes the state into the wrong valley.'}</p>`);Lab.done('m5')};
+hDraw();hx();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['Bayes’ theorem?','P(A|B) = P(B|A)·P(A) / P(B)'],['Why "naive" Bayes?','It assumes features are independent given the class.'],['Laplace smoothing?','Add 1 to every count so unseen words do not give zero probability.'],['Why scale features for KNN?','Distances would be dominated by the feature with the largest range.'],['One-hot vs label encoding?','One-hot for unordered categories; label encoding implies an order.'],['Support vectors?','The training points closest to the SVM boundary; they define the margin.'],['Bagging vs boosting?','Bagging: parallel models on bootstrap samples. Boosting: sequential models fixing earlier errors.'],['Confidence of A → B?','support(A ∪ B) ÷ support(A)'],['LOF > 1 means?','The point is in a sparser region than its neighbours: a likely outlier.'],['Q-learning update?','Q ← Q + α[r + γ max Q(s′) − Q]'],['Hebbian rule?','Strengthen the weight between neurons that are active together.'],['McCulloch–Pitts neuron?','Binary threshold unit with fixed weights and absolute inhibition.']]);
+quiz($('#qz'),[
+ ['KNN with k = 1 is most likely to…',['underfit','overfit to noisy points','ignore the training data','need no distance measure'],1,'One neighbour decides everything.'],
+ ['Laplace smoothing in Naive Bayes prevents…',['overfitting trees','zero probabilities for unseen words','scaling problems','class imbalance'],1,'Add-one smoothing.'],
+ ['Encoding City as Kochi = 1, Kozhikode = 2, Thrissur = 3 is a problem because…',['it uses too many columns','it implies an order and distance','it removes rows','it cannot be scaled'],1,'Use one-hot encoding for nominal data.'],
+ ['Min-max scaling maps a feature to…',['mean 0, std 1','the range 0 to 1','integers','logarithms'],1,'x′ = (x − min)/(max − min).'],
+ ['Which points determine an SVM boundary?',['all points','the support vectors','the outliers only','the cluster centres'],1,'Only the points on the margin matter.'],
+ ['Random forest is an example of…',['boosting','bagging','clustering','association rules'],1,'Bagged decision trees with random feature choice.'],
+ ['Support of {tea, samosa} is 50% and support of {tea} is 70%. Confidence of tea → samosa is about…',['35%','50%','71%','140%'],2,'0.5 ÷ 0.7 ≈ 0.71.'],
+ ['A rule with lift = 1 means…',['strong positive association','A and B are independent','B never follows A','support is 100%'],1,'Lift 1 = no association.'],
+ ['In Q-learning, γ (gamma) controls…',['how often to explore','how much future rewards count','the learning rate','the number of states'],1,'Discount factor.'],
+ ['A Hopfield network is best described as…',['a supervised classifier','an associative memory that recalls stored patterns','a decision tree','a clustering method'],1,'It completes damaged patterns.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>
