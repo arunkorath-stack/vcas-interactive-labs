@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.ops{display:flex;flex-wrap:wrap;gap:6px}
+.ops button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font:600 15px "Red Hat Mono",monospace}
+.ops button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.big{font:900 clamp(30px,4vw,44px) "Red Hat Mono",monospace;color:var(--accent);overflow-wrap:anywhere}
+.chars{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0}
+.ch{width:46px;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 0;transition:background-color 200ms ease,transform 200ms var(--ease-out)}
+.ch b{display:block;font:800 22px "Red Hat Mono",monospace}
+.ch small{display:block;font:500 11px "Red Hat Mono",monospace;color:var(--muted)}
+.ch.sel{background:color-mix(in srgb,var(--accent) 18%,var(--panel));border-color:var(--accent);transform:translateY(-4px)}
+.sl{display:flex;gap:6px;align-items:center;font:700 22px "Red Hat Mono",monospace;flex-wrap:wrap}
+.sl input{width:70px;text-align:center;font:600 18px "Red Hat Mono",monospace}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;min-height:58px;align-items:center}
+.bx{min-width:52px;text-align:center;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c2) 14%,var(--panel));border:1px solid var(--c2);font:700 17px "Red Hat Mono",monospace;animation:pop 300ms var(--ease-out) both}
+.bx small{display:block;font:500 11px "Red Hat Mono",monospace;color:var(--muted)}
+.arr{display:inline-grid;gap:4px;padding:8px;border-radius:12px;border:2px solid var(--c1)}
+.arr div{display:flex;gap:4px}
+.arr span{min-width:54px;text-align:center;padding:8px 6px;border-radius:8px;background:color-mix(in srgb,var(--c1) 14%,var(--panel));font:700 16px "Red Hat Mono",monospace;animation:pop 250ms var(--ease-out) both}
+.df{font:500 14px "Red Hat Mono",monospace}
+.df th{background:var(--soft)}
+.df td:first-child,.df th:first-child{color:var(--muted)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
+.chart text{font:600 12px "Red Hat Text",sans-serif;fill:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4</div>
+   <div class="kick">Python Programming</div>
+   <h1>Watch Python think, one line at a time</h1>
+   <p class="lead" style="margin-top:14px">Press <b style="color:#fff">Next</b> and see which line runs, how each variable changes and what gets printed. That is exactly what the Python interpreter does.</p>
+   <div class="codes-row"><span>BCA4CJ206 · BCA S4</span><span>Textbook: Jeeva Jose, Taming Python by Programming</span></div>
+   <div class="modlist"><a href="#m1">I · Basics &amp; control flow</a><a href="#m2">II · Functions</a><a href="#m3">III · Strings, lists, dicts</a><a href="#m4">IV · NumPy, Pandas, Matplotlib</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature" id="heroTrace"></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Basics">
+ <div class="wrap">
+  <div class="kick">Module I · Tokens, operators, type conversion, control flow</div>
+  <h2>Operators and types: predict, then check</h2>
+  <p class="lead">Click an expression. <b>Before</b> you look at the answer, say it out loud. These are the ones students get wrong in exams.</p>
+  <div class="grid2">
+   <div><div class="ops" id="ops"></div></div>
+   <div class="explain" id="opx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">if / elif / else: the grade machine</h3>
+  <p class="hint">Move the slider and watch which branch runs.</p>
+  <div class="grid2">
+   <div><div class="code" id="gradeCode"></div><div class="row" style="margin-top:12px"><label for="markIn" style="font-weight:700">marks =</label><input type="range" id="markIn" min="0" max="100" value="72" style="flex:1"><b id="markV" class="mono" style="font-size:22px">72</b></div></div>
+   <div class="explain"><div class="k">Output</div><div class="big" id="gradeOut"></div><p class="hint" style="margin-top:8px">Python checks conditions <b>top to bottom</b> and runs only the <b>first</b> true branch. Indentation (4 spaces) marks the block.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Functions">
+ <div class="wrap">
+  <div class="kick">Module II · Functions, scope, recursion</div>
+  <h2>Recursion: watch the call stack grow and shrink</h2>
+  <p class="lead">Every call to <code>fact</code> gets its own box on the <b>call stack</b> with its own <code>n</code>. The answers come back in reverse order.</p>
+  <div id="recTrace" style="margin-top:20px"></div>
+  <div class="grid3">
+   <div class="card"><h3>Positional &amp; keyword</h3><pre class="code" style="padding:10px 14px">def fee(name, amount):\n    ...\nfee("Anu", 500)\nfee(amount=500, name="Anu")</pre><p class="hint">Keyword arguments can be in any order.</p></div>
+   <div class="card"><h3>Default &amp; variable-length</h3><pre class="code" style="padding:10px 14px">def total(*nums, tax=0):\n    return sum(nums)+tax\ntotal(10, 20, 30)   # 60\ntotal(10, tax=5)    # 15</pre><p class="hint"><code>*nums</code> collects extra values into a tuple.</p></div>
+   <div class="card"><h3>Lambda &amp; multiple return</h3><pre class="code" style="padding:10px 14px">sq = lambda x: x * x\nsq(7)               # 49\ndef stats(a):\n    return min(a), max(a)\nlo, hi = stats([4,9,1])</pre><p class="hint">Returning a tuple lets one function give back several values.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · Strings & lists">
+ <div class="wrap">
+  <div class="kick">Module III · Strings, lists, dictionaries</div>
+  <h2>The slicing machine</h2>
+  <p class="lead">Type any values for <code>start</code>, <code>stop</code> and <code>step</code> (leave one empty to use the default). The highlighted characters are what Python returns.</p>
+  <div class="card" style="margin-top:20px">
+   <div class="row"><label for="sIn" style="font-weight:700">s =</label><input id="sIn" value="VEDAVYASA" maxlength="16" style="font-family:'Red Hat Mono',monospace;width:220px"></div>
+   <div class="chars" id="chars"></div>
+   <div class="sl">s[<input id="a" aria-label="start" placeholder="start">:<input id="b" aria-label="stop" placeholder="stop">:<input id="c" aria-label="step" placeholder="step">]&nbsp;→&nbsp;<span class="big" id="sliceOut" style="font-size:30px"></span></div>
+   <div class="ops" style="margin-top:12px" id="slPre"></div>
+   <p class="hint" style="margin-top:10px">Positive indexes count from 0 at the left; negative from −1 at the right. <code>stop</code> is <b>not</b> included.</p>
+  </div>
+  <h3 style="margin:40px 0 6px">List methods, live</h3>
+  <div class="grid2">
+   <div class="card"><div class="k">marks</div><div class="boxes" id="lst"></div><div class="ops" style="margin-top:12px" id="lops"></div></div>
+   <div class="explain" id="lx"></div>
+  </div>
+  <h3 style="margin:40px 0 6px">Dictionary: counting words</h3>
+  <div id="dictTrace"></div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · NumPy & Pandas">
+ <div class="wrap">
+  <div class="kick">Module IV · Scientific computing</div>
+  <h2>NumPy arrays: one operation, every element</h2>
+  <p class="lead">With a list you need a loop. With a NumPy array one line works on the whole array at once (vectorisation), using fast C code underneath.</p>
+  <div class="grid2">
+   <div class="card"><div class="ops" id="npOps"></div><pre class="code" id="npCode" style="padding:10px 14px;margin:12px 0"></pre><div id="npOut"></div></div>
+   <div class="explain" id="npx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Pandas DataFrame</h3>
+  <div class="grid2">
+   <div class="card"><div class="ops" id="pdOps"></div><pre class="code" id="pdCode" style="padding:10px 14px;margin:12px 0"></pre><div class="scroll" id="pdOut"></div></div>
+   <div class="explain" id="pdx"></div>
+  </div>
+  <h3 style="margin:44px 0 6px">Matplotlib</h3>
+  <div class="grid2">
+   <div class="card"><div class="ops" id="mpOps"></div><pre class="code" id="mpCode" style="padding:10px 14px;margin:12px 0"></pre></div>
+   <div class="chart" id="mpOut"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz: predict the output</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA4CJ206. Outputs shown are those of Python 3.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,$$,esc,seg,tracer,quiz,flash}=Lab;
+Lab.init('python');
+
+/* hero tracer */
+tracer($('#heroTrace'),{code:['marks = [78, 85, 69]','total = 0','for m in marks:','    total = total + m','avg = total / len(marks)','print("Average:", round(avg, 2))'],steps:[
+ {l:0,v:{marks:'[78, 85, 69]'},note:'A <b>list</b> is created and the name <code>marks</code> points to it.'},
+ {l:1,v:{marks:'[78, 85, 69]',total:'0'},note:'An accumulator starts at 0.'},
+ {l:2,v:{marks:'[78, 85, 69]',total:'0',m:'78'},note:'The <code>for</code> loop takes the first item: m = 78.'},
+ {l:3,v:{marks:'[78, 85, 69]',total:'78',m:'78'},note:'total = 0 + 78.'},
+ {l:2,v:{marks:'[78, 85, 69]',total:'78',m:'85'},note:'Next item: m = 85.'},
+ {l:3,v:{marks:'[78, 85, 69]',total:'163',m:'85'},note:'total = 78 + 85.'},
+ {l:2,v:{marks:'[78, 85, 69]',total:'163',m:'69'},note:'Last item: m = 69.'},
+ {l:3,v:{marks:'[78, 85, 69]',total:'232',m:'69'},note:'total = 163 + 69.'},
+ {l:2,v:{marks:'[78, 85, 69]',total:'232',m:'69'},note:'No items left, so the loop ends. (m keeps its last value.)'},
+ {l:4,v:{marks:'[78, 85, 69]',total:'232',m:'69',avg:'77.33333333333333'},note:'<code>/</code> always gives a <b>float</b> in Python 3.'},
+ {l:5,v:{marks:'[78, 85, 69]',total:'232',m:'69',avg:'77.33333333333333'},out:'Average: 77.33\n',note:'<code>print</code> separates its arguments with a space. Done!'}]});
+
+/* M1 operators */
+const OPS=[['7 / 2','3.5','float','<code>/</code> is true division: always a float.'],['7 // 2','3','int','<code>//</code> is floor division: rounds <b>down</b>.'],['-7 // 2','-4','int','Floor division rounds toward minus infinity, so −3.5 becomes <b>−4</b>, not −3. A favourite exam trap.'],['7 % 2','1','int','<code>%</code> is the remainder (modulus). Use it to test even/odd.'],['2 ** 10','1024','int','<code>**</code> is power.'],['"ab" * 3',"'ababab'",'str','Multiplying a string repeats it.'],['"5" + "3"',"'53'",'str','<code>+</code> on strings joins (concatenates) them.'],['int("5") + 3','8','int','<b>Type conversion</b>: int() turns the text "5" into the number 5.'],['"5" + 3','TypeError','error','Python will not mix str and int automatically. Convert first.'],['10 == 10.0','True','bool','Values are compared, not types.'],['not 0','True','bool','0, "", [] and None are all <b>falsy</b>.'],['3 > 2 > 1','True','bool','Chained comparison: means 3 > 2 and 2 > 1.']];
+const opEl=$('#ops');opEl.innerHTML=OPS.map((o,i)=>`<button aria-pressed="false" data-i="${i}">${esc(o[0])}</button>`).join('');
+const pickOp=i=>{$$('#ops button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const o=OPS[i];$('#opx').innerHTML=`<div class="k">&gt;&gt;&gt; ${esc(o[0])}</div><div class="big ${o[2]==='error'?'no':''}">${esc(o[1])}</div><p style="margin-top:8px"><span class="pill">type: ${o[2]}</span></p><p>${o[3]}</p>`;Lab.done('m1')};
+$$('#ops button').forEach(b=>b.onclick=()=>pickOp(+b.dataset.i));$('#opx').innerHTML='<div class="k">Pick an expression</div><p>Guess first, then click to check.</p>';
+const GC=['marks = '+'{m}','if marks >= 90:','    grade = "A+"','elif marks >= 75:','    grade = "A"','elif marks >= 60:','    grade = "B"','elif marks >= 40:','    grade = "C"','else:','    grade = "Fail"','print(grade)'];
+function grade(){const m=+$('#markIn').value;$('#markV').textContent=m;const g=m>=90?['A+',2]:m>=75?['A',4]:m>=60?['B',6]:m>=40?['C',8]:['Fail',10];
+ $('#gradeCode').innerHTML=GC.map((l,i)=>`<div class="${i===g[1]?'on':''}"><span class="ln">${i+1}</span>${esc(l.replace('{m}',m))}</div>`).join('');$('#gradeOut').textContent=g[0]}
+$('#markIn').oninput=grade;grade();
+
+/* M2 recursion */
+tracer($('#recTrace'),{code:['def fact(n):','    if n == 1:','        return 1','    return n * fact(n - 1)','','print(fact(4))'],steps:[
+ {l:5,stack:['fact(4)'],v:{n:'4'},note:'<code>print</code> needs fact(4), so fact is called with n = 4. A new frame goes on the stack.'},
+ {l:1,stack:['fact(4)'],v:{n:'4'},note:'Is n == 1? No.'},
+ {l:3,stack:['fact(4)','fact(3)'],v:{n:'3'},note:'To finish 4 * fact(3), Python must first call fact(3). The fact(4) frame <b>waits</b>.'},
+ {l:3,stack:['fact(4)','fact(3)','fact(2)'],v:{n:'2'},note:'Again: 3 * fact(2) has to wait for fact(2).'},
+ {l:1,stack:['fact(4)','fact(3)','fact(2)','fact(1)'],v:{n:'1'},note:'fact(1) is called. Now n == 1 is <b>True</b>: the <b>base case</b>.'},
+ {l:2,stack:['fact(4)','fact(3)','fact(2)'],v:{n:'2','fact(1)':'1'},note:'fact(1) returns 1 and its frame is removed (popped).'},
+ {l:3,stack:['fact(4)','fact(3)'],v:{n:'3','fact(2)':'2 × 1 = 2'},note:'fact(2) can now finish: returns 2.'},
+ {l:3,stack:['fact(4)'],v:{n:'4','fact(3)':'3 × 2 = 6'},note:'fact(3) returns 6.'},
+ {l:3,stack:[],v:{'fact(4)':'4 × 6 = 24'},note:'fact(4) returns 24. The stack is empty again.'},
+ {l:5,stack:[],v:{'fact(4)':'24'},out:'24\n',note:'Without a base case the stack would grow until Python raises <b>RecursionError</b>.'}]});
+
+/* M3 slicing */
+function pySlice(len,a,b,c){c=c===''?1:+c;if(c===0)throw new Error('ValueError: slice step cannot be zero');
+ const norm=(x,def,lo,hi)=>x===''?def:(+x<0?Math.max(lo,+x+len):Math.min(+x,hi));
+ let st,sp;if(c>0){st=norm(a,0,0,len);sp=norm(b,len,0,len)}else{st=norm(a,len-1,-1,len-1);sp=norm(b,-1,-1,len-1)}
+ const out=[];if(c>0)for(let i=st;i<sp;i+=c)out.push(i);else for(let i=st;i>sp;i+=c)out.push(i);return out}
+function slice(){const s=$('#sIn').value||'',a=$('#a').value.trim(),b=$('#b').value.trim(),c=$('#c').value.trim();let idx=[],err='';
+ const bad=[a,b,c].some(x=>x!==''&&!/^-?\d+$/.test(x));
+ try{if(bad)throw new Error('TypeError: slice indices must be integers');idx=pySlice(s.length,a,b,c)}catch(e){err=e.message}
+ $('#chars').innerHTML=[...s].map((ch,i)=>`<div class="ch ${idx.includes(i)?'sel':''}"><small>${i}</small><b>${esc(ch)}</b><small>${i-s.length}</small></div>`).join('');
+ $('#sliceOut').innerHTML=err?`<span class="no" style="font-size:18px">${esc(err)}</span>`:`'${esc(idx.map(i=>s[i]).join(''))}'`;if(a||b||c)Lab.done('m3')}
+['sIn','a','b','c'].forEach(id=>$('#'+id).oninput=slice);
+const SP=[['s[0:3]','0','3',''],['s[3:]','3','',''],['s[-4:]','-4','',''],['s[::2]','','','2'],['s[::-1]','','','-1'],['s[1:-1]','1','-1',''],['s[-1:-5:-1]','-1','-5','-1']];
+$('#slPre').innerHTML=SP.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$$('#slPre button').forEach(b=>b.onclick=()=>{const p=SP[+b.dataset.i];$('#a').value=p[1];$('#b').value=p[2];$('#c').value=p[3];slice()});
+$('#a').value='0';$('#b').value='3';slice();
+
+/* M3 list methods */
+let L=[78,85,69];
+const LO=[['append(90)',()=>L.push(90),'Adds one item at the <b>end</b>. Returns None.'],['insert(0, 50)',()=>L.splice(0,0,50),'Inserts at a position; later items shift right.'],['pop()',()=>{if(!L.length)throw 'IndexError: pop from empty list';return L.pop()},'Removes and <b>returns</b> the last item.'],['remove(85)',()=>{const k=L.indexOf(85);if(k<0)throw 'ValueError: list.remove(x): x not in list';L.splice(k,1)},'Removes the <b>first</b> matching value (by value, not index).'],['sort()',()=>L.sort((x,y)=>x-y),'Sorts <b>in place</b>. Use sorted(L) to get a new list instead.'],['reverse()',()=>L.reverse(),'Reverses in place.'],['[1] = 99',()=>{if(L.length<2)throw 'IndexError: list assignment index out of range';L[1]=99},'Lists are <b>mutable</b>: you can change an item. Strings and tuples are not.'],['reset',()=>{L=[78,85,69]},'Back to the start.']];
+function paintL(){$('#lst').innerHTML=L.length?L.map((x,i)=>`<span class="bx"><small>[${i}]</small>${x}</span>`).join(''):'<span class="hint">[] (empty list)</span>'}
+$('#lops').innerHTML=LO.map((o,i)=>`<button data-i="${i}">${o[0]==='reset'?'↺ reset':(o[0][0]==='['?'marks':'marks.')+o[0]}</button>`).join('');
+$$('#lops button').forEach(b=>b.onclick=()=>{const o=LO[+b.dataset.i];let r,err='';try{r=o[1]()}catch(e){err=e}paintL();$('#lx').innerHTML=`<div class="k">&gt;&gt;&gt; ${o[0]==='reset'?'marks = [78, 85, 69]':(o[0][0]==='['?'marks':'marks.')+esc(o[0])}</div>${err?`<p class="no"><b>${esc(err)}</b></p>`:''}${r!==undefined&&!err&&o[0]==='pop()'?`<div class="big">${r}</div>`:''}<p>${o[2]}</p><p class="hint">len(marks) = ${L.length}</p>`});
+paintL();$('#lx').innerHTML='<div class="k">Try a method</div><p>Each button calls a real list method. Watch the indexes shift.</p>';
+
+/* M3 dict trace */
+const W='to be or not to be'.split(' ');const steps=[{l:0,v:{text:"'to be or not to be'"}},{l:1,v:{text:"'to be or not to be'",freq:'{}'},note:'An empty dictionary.'}];const f={};
+W.forEach(w=>{steps.push({l:2,v:{w:`'${w}'`,freq:fmt(f)},note:`Next word: '${w}'. <code>freq.get('${w}', 0)</code> returns ${f[w]||0}${f[w]?'':' (the default, because the key is not there yet)'}.`});f[w]=(f[w]||0)+1;steps.push({l:3,v:{w:`'${w}'`,freq:fmt(f)},note:`freq['${w}'] is now ${f[w]}.`})});
+function fmt(o){return '{'+Object.entries(o).map(([k,v])=>`'${k}': ${v}`).join(', ')+'}'}
+steps.push({l:4,v:{freq:fmt(f)},out:fmt(f)+'\n',note:'Dictionaries keep insertion order (Python 3.7+). Keys must be unique and immutable.'});
+tracer($('#dictTrace'),{code:['text = "to be or not to be"','freq = {}','for w in text.split():','    freq[w] = freq.get(w, 0) + 1','print(freq)'],steps});
+
+/* M4 NumPy */
+const A=[[1,2,3],[4,5,6]];
+const NP=[['a + 10',()=>A.map(r=>r.map(x=>x+10)),'The scalar 10 is <b>broadcast</b> to every element.'],['a * 2',()=>A.map(r=>r.map(x=>x*2)),'Element-wise multiplication, no loop.'],['a + [10, 20, 30]',()=>A.map(r=>r.map((x,j)=>x+[10,20,30][j])),'The 1-D array is broadcast across each <b>row</b> because its length matches the number of columns.'],['a.sum(axis=0)',()=>[A[0].map((x,j)=>x+A[1][j])],'axis=0 adds <b>down</b> the columns → shape (3,).'],['a.sum(axis=1)',()=>[A.map(r=>r.reduce((s,x)=>s+x,0))],'axis=1 adds <b>across</b> each row → shape (2,).'],['a.T',()=>A[0].map((_,j)=>A.map(r=>r[j])),'Transpose swaps rows and columns: shape (2,3) → (3,2).'],['a.reshape(3, 2)',()=>[[1,2],[3,4],[5,6]],'Same 6 numbers, new shape. The total size must stay the same.'],['a[a > 3]',()=>[[4,5,6]],'<b>Boolean indexing</b>: keep only elements where the condition is True.'],['a.mean()',()=>[[3.5]],'Mean of all six numbers.']];
+const arrHTML=m=>`<div class="arr">${m.map(r=>`<div>${r.map((x,i)=>`<span style="animation-delay:${i*40}ms">${x}</span>`).join('')}</div>`).join('')}</div><p class="hint" style="margin-top:6px">shape ${m.length===1?'('+m[0].length+',)':'('+m.length+', '+m[0].length+')'}</p>`;
+seg('#npOps',NP.map(n=>n[0]),i=>{const n=NP[i];$('#npCode').textContent=`import numpy as np\na = np.array([[1, 2, 3],\n              [4, 5, 6]])\n${n[0]}`;$('#npOut').innerHTML=n[0]==='a.mean()'?'<div class="big">3.5</div><p class="hint">A single number (a NumPy float), not an array.</p>':arrHTML(n[1]());$('#npx').innerHTML=`<div class="k">a = ${arrHTML(A)}</div><p style="margin-top:10px">${n[2]}</p><div class="tip"><b>Why it matters:</b> NumPy arrays hold one data type in one block of memory, so they are much faster and smaller than Python lists for numbers.</div>`;Lab.done('m4')});
+$('#npOps button').click();
+
+/* M4 Pandas */
+const DF=[{name:'Anjana',dept:'BCA',marks:78,att:92},{name:'Fathima',dept:'AI',marks:91,att:96},{name:'Rahul',dept:'BCA',marks:55,att:71},{name:'Nihal',dept:'CYS',marks:81,att:88},{name:'Sneha',dept:'AI',marks:66,att:84},{name:'Arjun',dept:'BCA',marks:90,att:95}];
+const dfHTML=(rows,cols,idx)=>`<table class="t df"><thead><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${idx?idx[i]:i}</td>${cols.map(c=>`<td>${r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const PD=[['df.head(3)',()=>dfHTML(DF.slice(0,3),['name','dept','marks','att']),'The first rows. The left column is the <b>index</b>.'],['df[df.marks > 75]',()=>{const r=DF.map((x,i)=>[x,i]).filter(([x])=>x.marks>75);return dfHTML(r.map(z=>z[0]),['name','dept','marks','att'],r.map(z=>z[1]))},'Filtering with a condition. Notice the original index numbers are kept.'],["df.sort_values('marks', ascending=False)",()=>{const r=DF.map((x,i)=>[x,i]).sort((a,b)=>b[0].marks-a[0].marks);return dfHTML(r.map(z=>z[0]),['name','dept','marks','att'],r.map(z=>z[1]))},'Sorted by a column, highest first.'],["df.groupby('dept')['marks'].mean()",()=>{const g={};DF.forEach(x=>{(g[x.dept]=g[x.dept]||[]).push(x.marks)});const k=Object.keys(g).sort();return dfHTML(k.map(d=>({marks:(g[d].reduce((a,b)=>a+b,0)/g[d].length).toFixed(2)})),['marks'],k)},'<b>Split</b> into groups, <b>apply</b> mean, <b>combine</b> the results. The group names become the index.'],["df['marks'].describe()",()=>{const m=DF.map(x=>x.marks).sort((a,b)=>a-b),n=m.length,mean=m.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(m.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)),q=p=>{const h=(n-1)*p,lo=Math.floor(h);return m[lo]+(h-lo)*((m[lo+1]??m[lo])-m[lo])};return dfHTML([[n],[mean.toFixed(2)],[sd.toFixed(2)],[m[0]],[q(.25).toFixed(2)],[q(.5).toFixed(2)],[q(.75).toFixed(2)],[m[n-1]]].map(v=>({marks:v[0]})),['marks'],['count','mean','std','min','25%','50%','75%','max'])},'Summary statistics in one line. std uses n − 1 (sample standard deviation).'],["df['grade'] = ...",()=>dfHTML(DF.map(x=>({...x,grade:x.marks>=75?'A':x.marks>=60?'B':'C'})),['name','marks','grade']),'Adding a new column computed from another one.']];
+seg('#pdOps',PD.map(p=>p[0].split('(')[0].replace("df['marks'].",'').replace("df.groupby",'groupby').replace("df['grade'] = ...",'new column')),i=>{const p=PD[i];$('#pdCode').textContent=`import pandas as pd\ndf = pd.read_csv("students.csv")\n${p[0]}`;$('#pdOut').innerHTML=p[1]();$('#pdx').innerHTML=`<div class="k">What it does</div><p>${p[2]}</p><div class="tip"><b>Remember:</b> a <b>Series</b> is one column (1-D); a <b>DataFrame</b> is a table of Series sharing one index.</div>`});
+$('#pdOps button').click();
+
+/* M4 Matplotlib */
+function chart(kind){const W=520,H=300,p=40,names=DF.map(d=>d.name),mk=DF.map(d=>d.marks),at=DF.map(d=>d.att);let s='';
+ const y=v=>H-p-(v/100)*(H-2*p),x=i=>p+20+i*((W-2*p-40)/(DF.length-1));
+ for(let g=0;g<=100;g+=25)s+=`<line x1="${p}" x2="${W-10}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${p-6}" y="${y(g)+4}" text-anchor="end">${g}</text>`;
+ if(kind==='bar')DF.forEach((d,i)=>{s+=`<rect x="${x(i)-18}" y="${y(d.marks)}" width="36" height="${H-p-y(d.marks)}" rx="4" fill="var(--c2)"><animate attributeName="height" from="0" to="${H-p-y(d.marks)}" dur=".5s"/><animate attributeName="y" from="${H-p}" to="${y(d.marks)}" dur=".5s"/></rect><text x="${x(i)}" y="${H-p+16}" text-anchor="middle">${d.name}</text>`});
+ if(kind==='line'){s+=`<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${mk.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`+mk.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--accent)"/><text x="${x(i)}" y="${H-p+16}" text-anchor="middle">${names[i]}</text>`).join('')}
+ if(kind==='scatter'){const xs=v=>p+((v-60)/40)*(W-2*p);s=s.replace(/<text x="\d+" y="[\d.]+" text-anchor="end">\d+<\/text>/g,m=>m);DF.forEach((d,i)=>{s+=`<circle cx="${xs(d.att)}" cy="${y(d.marks)}" r="7" fill="var(--c3)" opacity=".85"/><text x="${xs(d.att)+(d.name==='Arjun'?-9:9)}" y="${y(d.marks)+(d.name==='Arjun'?20:-8)}" text-anchor="${d.name==='Arjun'?'end':'start'}">${d.name}</text>`});[60,70,80,90,100].forEach(v=>s+=`<text x="${xs(v)}" y="${H-p+16}" text-anchor="middle">${v}</text>`);s+=`<text x="${W/2}" y="${H-6}" text-anchor="middle">attendance %</text>`}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${kind} chart of marks">${s}<text x="12" y="${H/2}" transform="rotate(-90 12 ${H/2})" text-anchor="middle">marks</text></svg>`}
+const MP=[['Bar','bar',"plt.bar(df['name'], df['marks'])\nplt.ylabel('marks')\nplt.show()"],['Line','line',"plt.plot(df['name'], df['marks'], marker='o')\nplt.ylabel('marks')\nplt.show()"],['Scatter','scatter',"plt.scatter(df['att'], df['marks'])\nplt.xlabel('attendance %')\nplt.ylabel('marks')\nplt.show()"]];
+seg('#mpOps',MP.map(m=>m[0]),i=>{$('#mpCode').textContent='import matplotlib.pyplot as plt\n'+MP[i][2];$('#mpOut').innerHTML=chart(MP[i][1])});$('#mpOps button').click();
+
+/* practice */
+flash($('#flash'),[['Result of 7 // 2 and 7 / 2?','3 and 3.5'],['What does s[::-1] do?','Reverses the string.'],['Is the stop index included in a slice?','No: s[0:3] gives indexes 0, 1, 2.'],['Difference between list and tuple?','A list is mutable [ ]; a tuple is immutable ( ).'],['What does dict.get(k, 0) do?','Returns the value for k, or 0 if k is missing (no KeyError).'],['What is a lambda?','A small anonymous one-expression function, e.g. lambda x: x*x.'],['What makes recursion stop?','A base case that returns without calling itself.'],['What is broadcasting in NumPy?','Applying an operation between arrays of different shapes by stretching the smaller one.'],['Series vs DataFrame?','Series = one labelled column; DataFrame = a table of Series.'],['What does the global keyword do?','Lets a function assign to a variable defined outside it.']]);
+quiz($('#qz'),[
+ ['print(17 // 5, 17 % 5)',['3 2','3.4 2','3 3','4 2'],0,'Floor division gives 3; the remainder is 2.'],
+ ['print(type(10 / 2))',["<class 'int'>","<class 'float'>","<class 'str'>",'5'],1,'/ always returns a float, even 5.0.'],
+ ['s = "PYTHON"; print(s[1:4])',['PYT','YTH','YTHO','PYTH'],1,'Indexes 1, 2, 3 → Y, T, H. Stop is excluded.'],
+ ['s = "PYTHON"; print(s[-2:])',['ON','NO','HON','N'],0,'From index −2 (O) to the end.'],
+ ['L = [3, 1, 2]; x = L.sort(); print(x)',['[1, 2, 3]','None','[3, 1, 2]','Error'],1,'sort() works in place and returns None.'],
+ ['d = {"a": 1}; print(d.get("b", 0))',['KeyError','None','0','1'],2,'get returns the default when the key is missing.'],
+ ['def f(n): return 1 if n == 0 else n * f(n-1)  →  what is f(3)?',['3','6','9','1'],1,'3 × 2 × 1 × 1 = 6.'],
+ ['print("5" * 2)',['10','55','"5""5"','Error'],1,'String repetition gives 55.'],
+ ['import numpy as np; a = np.array([1,2,3]); print(a * 2)',['[1, 2, 3, 1, 2, 3]','[2 4 6]','12','Error'],1,'NumPy multiplies element-wise. (A list would repeat instead.)'],
+ ["df.groupby('dept')['marks'].mean() returns…",['one number','the average marks for each department','the whole table sorted','a list of departments'],1,'Split by dept, average each group.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>

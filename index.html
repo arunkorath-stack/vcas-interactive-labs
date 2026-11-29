@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.sem{margin-top:34px}
+.sem h2{font-size:28px;margin-bottom:12px}
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.lab{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--ink);border-top:6px solid var(--c);transition:transform 200ms var(--ease-out),box-shadow 200ms ease}
+@media(hover:hover) and (pointer:fine){a.lab:hover{transform:translateY(-3px);box-shadow:0 18px 36px -24px rgba(11,31,75,.5)}}
+.lab b{font:900 21px "Red Hat Display",sans-serif;line-height:1.15}
+.lab p{font-size:15px;color:var(--muted);margin:0}
+.lab .codes{display:flex;flex-wrap:wrap;gap:4px}
+.lab .codes span{font:500 12px "Red Hat Mono",monospace;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.lab.soon{opacity:.55}
+.lab .go{margin-top:auto;font-weight:800;color:var(--accent);font-size:15px}
+.hero h1{max-width:18ch}
+</style>
+</head>
+<body>
+<header class="hero band">
+ <div class="wrap">
+  <div class="kick">Vedavyasa College of Arts and Science</div>
+  <h1>Interactive labs for every subject you study</h1>
+  <p class="lead" style="margin-top:14px">Run real SQL, watch code execute line by line, schedule CPU processes, train a neural network. Each lab follows the University of Calicut FYUGP 2024 syllabus, module by module, with a quiz at the end.</p>
+  <div class="codes-row"><span>BCA Honours</span><span>B.Sc Artificial Intelligence</span><span>B.Sc Cyber Security</span></div>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap">
+  <div class="filters"><div class="seg" id="prog"></div></div>
+  <p class="hint" id="count"></p>
+  <div id="list"></div>
+ </div>
+</main>
+<footer><div class="wrap">© Vedavyasa College of Arts and Science, Karad Paramba, Malappuram · Affiliated to the University of Calicut · Labs run in the browser; nothing is uploaded.</div></footer>
+<script src="assets/lab.js"></script>
+<script>
+{
+const {$,esc}=Lab;
+/* slug, title, blurb, semester, [ [programme, code], ... ], colour, built */
+const LABS=[
+ ['c-programming','Programming in C','Watch memory, pointers and the call stack as C code runs.',2,[['BCA','BCA2CJ101']],'c2',0],
+ ['computational-logic','Computational Logic','Truth tables, sets, relations, graphs, Prim and Kruskal.',2,[['AI','AIN2CJ101']],'c1',0],
+ ['dbms','Database Management System','A real SQL console, ER to tables, normalisation and transactions.',4,[['BCA','BCA4CJ205'],['AI','AIN4CJ204']],'c2',1],
+ ['python','Python Programming','Line-by-line tracer, slicing machine, NumPy, Pandas, Matplotlib.',4,[['BCA','BCA4CJ206']],'c3',1],
+ ['software-engineering','Software Engineering','SDLC models, requirements, UML and testing games.',4,[['BCA','BCA4CJ207']],'c4',0],
+ ['automation-robotics','Automation and Robotics','PLC ladder logic, control loops, robot arms and sensors.',4,[['BCA','BCA4CJ208'],['AI · S6','AIN6CJ304']],'c1',0],
+ ['java-oop','OOP in Java','Objects, inheritance, exceptions, threads and events.',4,[['AI','AIN4CJ203']],'c4',0],
+ ['ai-ml','AI and ML Foundations','Search mazes, expert systems, perceptrons and ML basics.',4,[['AI','AIN4CJ205'],['BCA · S6','BCA6CJ304']],'c1',0],
+ ['operating-systems','Operating Systems','CPU scheduling, deadlock, paging and a Linux shell.',6,[['BCA','BCA6CJ305']],'c2',0],
+ ['storage-area-network','Storage Area Network','DAS, NAS, SAN, Fibre Channel, replication and backup.',6,[['BCA','BCA6EJ303(2)']],'c3',0],
+ ['iot','Internet of Things','Sensors, protocols, architecture and live IoT data.',6,[['BCA','BCA6EJ304(2)']],'c4',0],
+ ['data-science','Fundamentals of Data Science','Pivot tables, regression, forecasting and what-if.',6,[['AI','AIN6CJ305']],'c3',0],
+ ['ml-algorithms','Machine Learning Algorithms','KNN, Naive Bayes, Apriori, clustering and Q-learning.',6,[['AI','AIN6CJ306']],'c1',0]
+];
+const EXT=[['https://arunkorath-stack.github.io/how-the-web-works/','How the Web Works','HTTP, OSI and TCP/IP with a live packet capture.',3,[['BCA','BCA3CJ202 Computer Networks']],'c2']];
+let prog='All';
+Lab.seg('#prog',['All','BCA','AI','Cyber Security'],i=>{prog=['All','BCA','AI','CYS'][i];draw()});
+function draw(){
+ const show=l=>prog==='All'||l[4].some(p=>p[0].startsWith(prog));
+ const items=[...LABS.map(l=>({href:l[6]?l[0]+'/':null,t:l[1],d:l[2],s:l[3],c:l[4],col:l[5]})),...EXT.map(e=>({href:e[0],t:e[1],d:e[2],s:e[3],c:e[4],col:e[5],ext:1}))].filter(l=>show([0,0,0,0,l.c]));
+ const sems=[...new Set(items.map(i=>i.s))].sort((a,b)=>a-b);
+ $('#list').innerHTML=items.length?sems.map(s=>`<div class="sem"><h2>Semester ${s}</h2><div class="labs">${items.filter(i=>i.s===s).map(l=>`<${l.href?'a href="'+l.href+'"':'div'} class="lab${l.href?'':' soon'}" style="--c:var(--${l.col})"><div class="codes">${l.c.map(p=>`<span>${esc(p[0])} · ${esc(p[1])}</span>`).join('')}</div><b>${esc(l.t)}</b><p>${esc(l.d)}</p><span class="go">${l.href?(l.ext?'Open lab ↗':'Open lab →'):'Coming soon'}</span></${l.href?'a':'div'}>`).join('')}</div></div>`).join(''):'<p class="empty">Cyber Security labs are being added.</p>';
+ $('#count').textContent=`${items.filter(i=>i.href).length} labs ready`}
+draw();
+}
+</script>
+</body>
+</html>

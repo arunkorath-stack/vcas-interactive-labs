@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.sql{display:grid;gap:10px}
+.sql textarea{width:100%;min-height:96px;background:var(--term);color:#e6ecff;border-color:#223160;line-height:1.5}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:13px;font-weight:700}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.res{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:300px;background:var(--panel)}
+.res table{border-collapse:collapse;width:100%;font:500 14px "Red Hat Mono",monospace}
+.res th{position:sticky;top:0;background:var(--soft);text-align:left;padding:7px 10px;font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.res td{padding:6px 10px;border-top:1px solid var(--line);white-space:nowrap}
+.res tr{animation:fadeIn 300ms ease both}
+.msg{font-size:14px;font-weight:700;padding:8px 12px;border-radius:10px;background:var(--soft)}
+.msg.err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.levels{display:grid;gap:8px}
+.lv{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-left:6px solid var(--c);background:var(--panel);font-weight:700;transition:background-color 180ms ease,transform 160ms var(--ease-out)}
+.lv:active{transform:scale(.98)}
+.lv[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.lv small{display:block;font-weight:500;color:var(--muted)}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;font:500 13px "Red Hat Mono",monospace}
+.file b{font-family:"Red Hat Text",sans-serif;display:block;margin-bottom:4px}
+.hot{background:color-mix(in srgb,var(--bad) 20%,transparent);border-radius:4px;padding:0 3px}
+.good{background:color-mix(in srgb,var(--good) 20%,transparent);border-radius:4px;padding:0 3px}
+.er text{font:700 14px "Red Hat Text",sans-serif;fill:var(--ink)}
+.er .ent{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.er .rel{fill:var(--panel);stroke:var(--accent);stroke-width:2.5}
+.er .att{fill:var(--panel);stroke:var(--c3);stroke-width:2}
+.er .key{text-decoration:underline}
+.er .ln{stroke:var(--muted);stroke-width:2}
+.er g{cursor:pointer}.er g:hover .ent,.er g:hover .rel,.er g:hover .att{filter:drop-shadow(0 0 6px var(--accent))}
+.nf table{font-size:14px}
+.nf .pk{text-decoration:underline;font-weight:800}
+.nf .tbl{margin-bottom:12px}
+.nf .tname{font:800 14px "Red Hat Display",sans-serif;margin:8px 0 4px}
+.sched td,.sched th{font-family:"Red Hat Mono",monospace;font-size:14px}
+.sched tr.on td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lock{color:var(--c4);font-weight:700}
+.acid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.acid div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:5px solid var(--c)}
+.acid b{display:block;font:900 28px "Red Hat Display",sans-serif;color:var(--c)}
+@media(max-width:700px){.acid{grid-template-columns:repeat(2,minmax(0,1fr))}.files{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap hero-grid">
+  <div>
+   <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4</div>
+   <div class="kick">Database Management System</div>
+   <h1>Run real SQL on a real database, right in your browser</h1>
+   <p class="lead" style="margin-top:14px">The console on the right is a genuine SQLite database with a sample college: students, courses and marks. Pick a query or type your own and press <b style="color:#fff">Run</b>.</p>
+   <div class="codes-row"><span>BCA4CJ205 · BCA S4</span><span>AIN4CJ204 · B.Sc AI S4</span><span>Textbook: Silberschatz, Korth &amp; Sudarshan</span></div>
+   <div class="modlist"><a href="#m1">I · Concepts</a><a href="#m2">II · Design &amp; normalisation</a><a href="#m3">III · SQL &amp; NoSQL</a><a href="#m4">IV · Transactions</a><a href="#practice">Practice</a></div>
+  </div>
+  <div class="feature"><div class="sql" id="heroSql"></div></div>
+ </div>
+</header>
+
+<section class="band" id="m1" data-nav="I · Concepts">
+ <div class="wrap">
+  <div class="kick">Module I · Database system concepts</div>
+  <h2>Why not just keep files?</h2>
+  <p class="lead">Before databases, every office kept its own file. Press the button and watch what happens when Rahul changes his phone number.</p>
+  <div class="grid2">
+   <div>
+    <h3 style="margin-bottom:8px">File system</h3>
+    <div class="files" id="fsFiles"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="fsGo">Rahul tells the office his new number</button><button class="btn" id="fsReset">Reset</button></div>
+    <p id="fsMsg" style="margin-top:10px"></p>
+   </div>
+   <div>
+    <h3 style="margin-bottom:8px">Database (DBMS)</h3>
+    <div class="files" id="dbFiles"></div>
+    <p class="hint" style="margin-top:10px">One table, stored once. The office and the library are just two <b>views</b> of it.</p>
+   </div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> the problems you just saw are <b>data redundancy</b> (the same data stored twice) and <b>data inconsistency</b> (the copies disagree). Other file-system problems: difficult access, isolation, integrity, atomicity, concurrent access and security.</div>
+
+  <h3 style="margin:40px 0 6px">Three-schema architecture</h3>
+  <p class="hint">Click a level to see who uses it and what they see.</p>
+  <div class="grid2">
+   <div class="levels" id="levels"></div>
+   <div class="explain" id="levelx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m2" data-nav="II · Design">
+ <div class="wrap">
+  <div class="kick">Module II · Database design</div>
+  <h2>From an ER diagram to tables</h2>
+  <p class="lead">Click any shape in the ER diagram to learn what it means. Then convert it into relational tables.</p>
+  <div class="grid2">
+   <div class="stage er" id="er"></div>
+   <div class="explain" id="erx"></div>
+  </div>
+
+  <h3 style="margin:44px 0 6px">Normalisation, one step at a time</h3>
+  <p class="hint">Start from one messy table and remove each kind of bad dependency.</p>
+  <div class="grid2">
+   <div class="card nf" id="nfTables"></div>
+   <div class="explain">
+    <div class="k" id="nfStep"></div><h3 id="nfTitle" style="margin-bottom:8px"></h3><p id="nfText"></p>
+    <div class="row"><button class="btn" id="nfBack">← Back</button><button class="btn primary" id="nfPlay">▶ Play</button><button class="btn" id="nfNext">Next →</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m3" data-nav="III · SQL">
+ <div class="wrap">
+  <div class="kick">Module III · Query languages</div>
+  <h2>SQL, from SELECT to triggers</h2>
+  <p class="lead">Each lesson loads a query into the console. Run it, then change it and run again. You can't break anything: <b>Reset database</b> restores the sample data.</p>
+  <div class="row" style="margin:18px 0 10px"><div class="seg" id="sqlCats"></div></div>
+  <div class="grid2" style="margin-top:6px">
+   <div class="sql" id="mainSql"></div>
+   <div class="explain" id="sqlx"></div>
+  </div>
+
+  <h3 style="margin:44px 0 6px">NoSQL: the same student, three ways</h3>
+  <div class="row" style="margin:10px 0"><div class="seg" id="nosql"></div></div>
+  <div class="grid2" style="margin-top:6px">
+   <pre class="code" id="nosqlCode" style="margin:0;padding:14px"></pre>
+   <div class="explain" id="nosqlx"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m4" data-nav="IV · Transactions">
+ <div class="wrap">
+  <div class="kick">Module IV · Transaction processing and concurrency control</div>
+  <h2>Two transactions, one bank account</h2>
+  <p class="lead">Account A has ₹1000 and B has ₹500. T1 transfers ₹100 from A to B. T2 adds 10% interest to A. Pick a schedule and step through it.</p>
+  <div class="row" style="margin:18px 0 10px"><div class="seg" id="schedPick"></div></div>
+  <div class="grid2" style="margin-top:6px">
+   <div class="card"><div class="scroll"><table class="t sched" id="sched"></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="tsBack">← Back</button><button class="btn primary" id="tsPlay">▶ Play</button><button class="btn" id="tsNext">Next →</button></div></div>
+   <div class="explain" id="schedx"></div>
+  </div>
+  <div class="acid">
+   <div style="--c:var(--c1)"><b>A</b><strong>Atomicity</strong><p class="hint">All or nothing. A crash after "A − 100" is rolled back, so the ₹100 never vanishes.</p></div>
+   <div style="--c:var(--c2)"><b>C</b><strong>Consistency</strong><p class="hint">Rules stay true: A + B is the same before and after a transfer.</p></div>
+   <div style="--c:var(--c3)"><b>I</b><strong>Isolation</strong><p class="hint">Running together must give the same result as running one after another (serializable).</p></div>
+   <div style="--c:var(--c4)"><b>D</b><strong>Durability</strong><p class="hint">Once COMMIT succeeds, the change survives a power cut (it is in the log on disk).</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <div class="kick">Practice</div>
+  <h2>Flashcards and quiz</h2>
+  <div id="flash" class="flash"></div>
+  <h3 style="margin-top:36px">Quiz</h3>
+  <div class="quiz" id="qz"></div>
+  <div class="score"><span id="qs">Score: 0</span><button class="btn" id="qr">Start again</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">© Vedavyasa College of Arts and Science · VCAS Interactive Labs · Aligned to the University of Calicut FYUGP 2024 syllabus for BCA4CJ205 and AIN4CJ204. The SQL console uses SQLite (sql.js, MIT licence) running entirely in your browser; sample data is fictional.</div></footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/vendor/sql-wasm.js"></script>
+<script>
+{
+const {$,$$,esc,seg,stepper,quiz,flash}=Lab;
+Lab.init('dbms');
+
+/* ---------- SQL engine ---------- */
+const SEED=`CREATE TABLE student(id INTEGER PRIMARY KEY, name TEXT NOT NULL, dept TEXT, sem INTEGER, city TEXT);
+CREATE TABLE course(code TEXT PRIMARY KEY, title TEXT, credits INTEGER, dept TEXT);
+CREATE TABLE enrol(sid INTEGER REFERENCES student(id), code TEXT REFERENCES course(code), marks INTEGER, PRIMARY KEY(sid,code));
+INSERT INTO student VALUES (1,'Anjana','BCA',4,'Kondotty'),(2,'Fathima','AI',4,'Malappuram'),(3,'Rahul','BCA',4,'Ramanattukara'),(4,'Nihal','CYS',4,'Feroke'),(5,'Sneha','AI',4,'Kozhikode'),(6,'Arjun','BCA',2,'Kondotty'),(7,'Aysha','CYS',2,'Malappuram'),(8,'Vishnu','AI',2,'Feroke');
+INSERT INTO course VALUES ('DBMS','Database Management System',4,'BCA'),('PY','Python Programming',4,'BCA'),('SE','Software Engineering',4,'BCA'),('AIML','Foundations of AI and ML',4,'AI'),('JAVA','OOP in Java',4,'AI');
+INSERT INTO enrol VALUES (1,'DBMS',78),(1,'PY',85),(1,'SE',69),(2,'DBMS',91),(2,'AIML',88),(2,'JAVA',74),(3,'DBMS',55),(3,'PY',62),(3,'SE',48),(4,'DBMS',81),(4,'PY',73),(5,'DBMS',66),(5,'AIML',95),(5,'JAVA',82),(6,'PY',90),(7,'DBMS',58);`;
+let SQL=null;const ready=initSqlJs({locateFile:f=>'../assets/vendor/'+f}).then(s=>{SQL=s;return s}).catch(()=>null);
+function makeConsole(root,presets,{onRun,height}={}){
+ let db=null;
+ root.innerHTML=`<div class="presets"></div><textarea spellcheck="false" aria-label="SQL query" style="${height?'min-height:'+height+'px':''}"></textarea><div class="row"><button class="btn primary" data-run>▶ Run</button><button class="btn sm" data-reset>Reset database</button><span class="hint" data-st>Loading SQLite…</span></div><div data-out></div>`;
+ const ta=$('textarea',root),out=$('[data-out]',root),st=$('[data-st]',root);
+ const fresh=()=>{db=new SQL.Database();db.run(SEED)};
+ ready.then(s=>{if(!s){st.textContent='Could not load the SQL engine. Check your internet connection and reload.';return}fresh();st.textContent='SQLite ready · tables: student, course, enrol';});
+ const run=()=>{if(!db)return;const q=ta.value.trim();if(!q)return;const t0=performance.now();
+  try{const before=db.getRowsModified?null:null;const res=db.exec(q);const ms=(performance.now()-t0).toFixed(1);
+   if(!res.length){out.innerHTML=`<div class="msg">✓ Done. Rows changed: ${db.getRowsModified()} · ${ms} ms</div>`}
+   else{const r=res[res.length-1];out.innerHTML=`<div class="res"><table><thead><tr>${r.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.values.map((v,i)=>`<tr style="animation-delay:${Math.min(i,12)*30}ms">${v.map(x=>`<td>${x===null?'<i class="hint">NULL</i>':esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="hint" style="margin-top:6px">${r.values.length} row${r.values.length===1?'':'s'} · ${ms} ms</p>`}
+   if(onRun)onRun(q)}catch(e){out.innerHTML=`<div class="msg err">Error: ${esc(e.message)}</div>`}};
+ $('[data-run]',root).onclick=run;ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+ $('[data-reset]',root).onclick=()=>{if(SQL){fresh();out.innerHTML='<div class="msg">Sample data restored.</div>'}};
+ const pb=$('.presets',root);
+ const setPresets=list=>{pb.innerHTML=list.map((p,i)=>`<button aria-pressed="false" data-i="${i}">${esc(p[0])}</button>`).join('');$$('button',pb).forEach(b=>b.onclick=()=>{$$('button',pb).forEach(x=>x.setAttribute('aria-pressed',x===b));ta.value=list[+b.dataset.i][1];if(list[+b.dataset.i][2]&&root._pick)root._pick(list[+b.dataset.i]);ready.then(run)})};
+ setPresets(presets||[]);
+ return{set:(q)=>{ta.value=q},run:()=>ready.then(run),setPresets,root}
+}
+const hero=makeConsole($('#heroSql'),[['All students','SELECT * FROM student;'],['Top marks','SELECT s.name, c.title, e.marks\nFROM enrol e JOIN student s ON s.id = e.sid\nJOIN course c ON c.code = e.code\nORDER BY e.marks DESC LIMIT 5;'],['Average per course','SELECT code, ROUND(AVG(marks),1) AS average, COUNT(*) AS students\nFROM enrol GROUP BY code;']]);
+hero.set('SELECT name, dept, city FROM student WHERE dept = \'BCA\';');hero.run();
+
+/* ---------- M1 files vs DBMS ---------- */
+let fsDone=false;
+function paintFiles(){
+ $('#fsFiles').innerHTML=`<div class="file"><b>Office file</b>Rahul · BCA · <span class="${fsDone?'good':''}">${fsDone?'98470 22222':'98470 11111'}</span></div><div class="file"><b>Library file</b>Rahul · BCA · <span class="${fsDone?'hot':''}">98470 11111</span></div>`;
+ $('#dbFiles').innerHTML=`<div class="file" style="grid-column:1/-1"><b>student table (stored once)</b>3 · Rahul · BCA · <span class="${fsDone?'good':''}">${fsDone?'98470 22222':'98470 11111'}</span></div><div class="file"><b>Office view</b>Rahul · <span class="${fsDone?'good':''}">${fsDone?'98470 22222':'98470 11111'}</span></div><div class="file"><b>Library view</b>Rahul · <span class="${fsDone?'good':''}">${fsDone?'98470 22222':'98470 11111'}</span></div>`;
+ $('#fsMsg').innerHTML=fsDone?'<b class="no">Inconsistent!</b> The office updated its file, but the library still has the old number. The library will call the wrong person. In the DBMS, both views changed together because the number is stored <b>once</b>.':'Both files store Rahul’s number separately: that is <b>redundancy</b>.'}
+$('#fsGo').onclick=()=>{fsDone=true;paintFiles();Lab.done('m1')};$('#fsReset').onclick=()=>{fsDone=false;paintFiles()};paintFiles();
+const LV=[['External level','View level · what each user sees','c1','Different users see different <b>views</b>. The library sees name and phone; the exam cell sees name and marks. Views hide data a user does not need, which also improves security.','Example: <code>CREATE VIEW library_view AS SELECT name, phone FROM student;</code>'],['Conceptual level','Logical level · the whole database design','c2','Describes <b>what</b> data is stored and how it is related: all tables, columns, keys and constraints. The database administrator designs this. It hides how the data is physically stored.','Example: student(id, name, dept, sem, city) with id as primary key.'],['Internal level','Physical level · how it is stored on disk','c3','Describes <b>how</b> data is stored: files, pages, indexes, B+ trees, compression. Changing this (for example adding an index) must not change the tables users see.','Example: an index on student.name so searches by name are fast.']];
+$('#levels').innerHTML=LV.map((l,i)=>`<button class="lv" style="--c:var(--${l[2]})" aria-pressed="${i===0}" data-i="${i}"><span>${l[0]}<small>${l[1]}</small></span></button>`).join('');
+const pickLv=i=>{$$('#levels .lv').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const l=LV[i];$('#levelx').innerHTML=`<div class="k">${l[1]}</div><h3 style="margin-bottom:8px">${l[0]}</h3><p>${l[3]}</p><p class="hint">${l[4]}</p><div class="tip"><b>Data independence:</b> <b>logical</b> independence = change the conceptual schema without changing views; <b>physical</b> independence = change storage without changing the conceptual schema.</div>`};
+$$('#levels .lv').forEach(b=>b.onclick=()=>pickLv(+b.dataset.i));pickLv(0);
+
+/* ---------- M2 ER diagram ---------- */
+const ERP={
+ student:['Entity: STUDENT','A real-world object we store data about. Drawn as a <b>rectangle</b>. Each row of the student table is one entity instance.'],
+ course:['Entity: COURSE','Another entity set. Every course has a code, title and credits.'],
+ dept:['Entity: DEPARTMENT','A department such as BCA, AI or CYS.'],
+ enrols:['Relationship: ENROLS (M:N)','Drawn as a <b>diamond</b>. One student enrols in many courses and one course has many students: a <b>many-to-many</b> relationship. Its attribute <b>marks</b> belongs to the relationship, not to either entity. In tables, M:N becomes its own table: enrol(sid, code, marks).'],
+ belongs:['Relationship: BELONGS TO (N:1)','Many students belong to one department. Every student must belong to a department: <b>total participation</b> (double line). In tables, put the department’s key into student as a <b>foreign key</b>.'],
+ id:['Key attribute: id','Underlined in an oval: it uniquely identifies each student. Becomes the <b>primary key</b>.'],
+ name:['Attribute: name','A simple attribute drawn as an oval.'],
+ marks:['Attribute of a relationship: marks','Marks exist only because a particular student took a particular course.'],
+ code:['Key attribute: code','Uniquely identifies a course.'],
+ phone:['Multivalued attribute: phone','Double oval: a student may have several phone numbers. In tables it becomes a separate table student_phone(id, phone).']
+};
+$('#er').innerHTML=Lab.svgEl(640,380,`
+<line class="ln" x1="130" y1="190" x2="270" y2="190"/><line class="ln" x1="370" y1="190" x2="510" y2="190"/>
+<line class="ln" x1="90" y1="210" x2="90" y2="270"/><line class="ln" x1="94" y1="210" x2="94" y2="270"/>
+<line class="ln" x1="92" y1="300" x2="92" y2="320"/>
+<line class="ln" x1="60" y1="170" x2="50" y2="110"/><line class="ln" x1="110" y1="170" x2="140" y2="110"/><line class="ln" x1="80" y1="170" x2="90" y2="60"/>
+<line class="ln" x1="320" y1="160" x2="320" y2="110"/><line class="ln" x1="560" y1="170" x2="570" y2="110"/>
+<g data-k="id"><ellipse class="att" cx="50" cy="96" rx="34" ry="18"/><text x="50" y="101" text-anchor="middle" class="key">id</text></g>
+<g data-k="name"><ellipse class="att" cx="145" cy="96" rx="42" ry="18"/><text x="145" y="101" text-anchor="middle">name</text></g>
+<g data-k="phone"><ellipse class="att" cx="90" cy="46" rx="44" ry="20"/><ellipse class="att" cx="90" cy="46" rx="38" ry="15"/><text x="90" y="51" text-anchor="middle">phone</text></g>
+<g data-k="student"><rect class="ent" x="40" y="170" width="100" height="40" rx="4"/><text x="90" y="195" text-anchor="middle">STUDENT</text></g>
+<g data-k="enrols"><polygon class="rel" points="320,155 380,190 320,225 260,190"/><text x="320" y="195" text-anchor="middle">ENROLS</text></g>
+<g data-k="marks"><ellipse class="att" cx="320" cy="96" rx="42" ry="18"/><text x="320" y="101" text-anchor="middle">marks</text></g>
+<g data-k="course"><rect class="ent" x="510" y="170" width="100" height="40" rx="4"/><text x="560" y="195" text-anchor="middle">COURSE</text></g>
+<g data-k="code"><ellipse class="att" cx="570" cy="96" rx="36" ry="18"/><text x="570" y="101" text-anchor="middle" class="key">code</text></g>
+<g data-k="belongs"><polygon class="rel" points="92,265 152,285 92,305 32,285"/><text x="92" y="290" text-anchor="middle" style="font-size:12px">BELONGS</text></g>
+<g data-k="dept"><rect class="ent" x="42" y="320" width="100" height="40" rx="4"/><text x="92" y="345" text-anchor="middle">DEPT</text></g>
+<text x="200" y="182" style="font-size:13px;fill:var(--accent)">M</text><text x="430" y="182" style="font-size:13px;fill:var(--accent)">N</text>
+<text x="102" y="252" style="font-size:13px;fill:var(--accent)">N</text><text x="102" y="317" style="font-size:13px;fill:var(--accent)">1</text>
+<text x="400" y="330" style="font-size:13px;font-weight:500;fill:var(--muted)">Click any shape</text>`,'ER diagram of students, courses and departments');
+const pickEr=k=>{const p=ERP[k];$('#erx').innerHTML=`<div class="k">ER diagram</div><h3 style="margin-bottom:8px">${p[0]}</h3><p>${p[1]}</p><button class="btn primary" id="toRel">Convert the whole diagram to tables</button>`;$('#toRel').onclick=showRel;Lab.done('m2')};
+function showRel(){$('#erx').innerHTML=`<div class="k">ER → relational mapping</div><h3 style="margin-bottom:8px">Five tables</h3><pre class="code" style="padding:12px 14px;white-space:pre-wrap">dept(<u>dept_id</u>, dept_name)\nstudent(<u>id</u>, name, sem, city, dept_id → dept)\nstudent_phone(<u>id, phone</u>)      -- multivalued attribute\ncourse(<u>code</u>, title, credits)\nenrol(<u>sid, code</u>, marks)        -- M:N relationship</pre><ul style="font-size:15px;margin:10px 0 0;padding-left:20px"><li>Each <b>strong entity</b> → a table, key → primary key</li><li><b>1:N</b> → put the "1" side’s key into the "N" side as a foreign key</li><li><b>M:N</b> → a new table with both keys + the relationship’s attributes</li><li><b>Multivalued attribute</b> → a separate table</li></ul>`}
+$$('#er g[data-k]').forEach(g=>g.addEventListener('click',()=>pickEr(g.dataset.k)));
+$('#erx').innerHTML='<div class="k">ER diagram</div><h3 style="margin-bottom:8px">Click a shape</h3><p>Rectangles are <b>entities</b>, diamonds are <b>relationships</b>, ovals are <b>attributes</b>. Underlined = key. Double oval = multivalued. Double line = total participation.</p>';
+
+/* ---------- M2 normalisation ---------- */
+const T=(name,cols,rows,pk=[])=>`<div class="tbl"><div class="tname">${name}</div><div class="scroll"><table class="t"><thead><tr>${cols.map(c=>`<th class="${pk.includes(c)?'pk':''}">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+const NF=[
+ ['Unnormalised (UNF)','A messy table','One cell holds many courses. You cannot search for "everyone in PY" easily, and you cannot store marks per course. The value is not <b>atomic</b>.',T('result',['id','name','dept','hod','courses'],[['1','Anjana','BCA','Dr. Rasheed','DBMS, PY, SE'],['3','Rahul','BCA','Dr. Rasheed','DBMS, PY'],['2','Fathima','AI','Dr. Meera','DBMS, AIML']])],
+ ['First Normal Form (1NF)','Make every value atomic','One value per cell and a primary key. The key is now (<u>id, code</u>). But look: Anjana’s name and "Dr. Rasheed" are repeated in many rows: <b>redundancy</b> remains.',T('result',['id','name','dept','hod','code','title','marks'],[['1','Anjana','BCA','Dr. Rasheed','DBMS','Database Mgmt','78'],['1','Anjana','BCA','Dr. Rasheed','PY','Python','85'],['3','Rahul','BCA','Dr. Rasheed','DBMS','Database Mgmt','55'],['2','Fathima','AI','Dr. Meera','AIML','AI and ML','88']],['id','code'])],
+ ['Second Normal Form (2NF)','Remove partial dependencies','In 1NF, <b>name</b> depends only on <b>id</b> and <b>title</b> only on <b>code</b>: each depends on <i>part</i> of the key (id, code). That is a <b>partial dependency</b>. Split them out. Only <b>marks</b> needs the whole key.',T('student',['id','name','dept','hod'],[['1','Anjana','BCA','Dr. Rasheed'],['3','Rahul','BCA','Dr. Rasheed'],['2','Fathima','AI','Dr. Meera']],['id'])+T('course',['code','title'],[['DBMS','Database Mgmt'],['PY','Python'],['AIML','AI and ML']],['code'])+T('enrol',['id','code','marks'],[['1','DBMS','78'],['1','PY','85'],['3','DBMS','55'],['2','AIML','88']],['id','code'])],
+ ['Third Normal Form (3NF)','Remove transitive dependencies','In student: id → dept and dept → hod, so id → hod only <i>through</i> dept. That is a <b>transitive dependency</b>: if the HOD changes, many rows must change. Move it to its own table.',T('student',['id','name','dept'],[['1','Anjana','BCA'],['3','Rahul','BCA'],['2','Fathima','AI']],['id'])+T('dept',['dept','hod'],[['BCA','Dr. Rasheed'],['AI','Dr. Meera']],['dept'])+T('course',['code','title'],[['DBMS','Database Mgmt'],['PY','Python'],['AIML','AI and ML']],['code'])+T('enrol',['id','code','marks'],[['1','DBMS','78'],['1','PY','85'],['3','DBMS','55'],['2','AIML','88']],['id','code'])],
+ ['BCNF and beyond','Every determinant is a candidate key','Our 3NF tables are already in <b>BCNF</b>: in every functional dependency X → Y, X is a key. BCNF is stricter than 3NF in rare cases with overlapping candidate keys. <b>4NF</b> removes multivalued dependencies; <b>5NF</b> removes join dependencies.','<div class="tip" style="margin-top:0"><b>Exam formula:</b><br>1NF: atomic values<br>2NF: 1NF + no partial dependency<br>3NF: 2NF + no transitive dependency<br>BCNF: every determinant is a candidate key</div>']
+];
+stepper({n:NF.length,back:$('#nfBack'),next:$('#nfNext'),play:$('#nfPlay'),delay:3500,onEnd:()=>Lab.done('m2'),render:i=>{const s=NF[i];$('#nfStep').textContent=`Step ${i+1} of ${NF.length} · ${s[1]}`;$('#nfTitle').textContent=s[0];$('#nfText').innerHTML=s[2];$('#nfTables').innerHTML=s[3]}});
+
+/* ---------- M3 SQL lessons ---------- */
+const CATS={
+ 'Select':[['SELECT with WHERE','SELECT name, city FROM student\nWHERE dept = \'AI\' AND sem = 4;','<b>SELECT</b> picks columns, <b>WHERE</b> picks rows. Text values go in single quotes.'],['ORDER BY','SELECT * FROM enrol ORDER BY marks DESC;','<b>ORDER BY</b> sorts; DESC = highest first.'],['LIKE pattern','SELECT name FROM student WHERE name LIKE \'A%\';','<b>%</b> means "any characters". Names starting with A.'],['BETWEEN / IN','SELECT * FROM enrol\nWHERE marks BETWEEN 60 AND 80\n  AND code IN (\'DBMS\',\'PY\');','Range and list filters.']],
+ 'Joins':[['INNER JOIN','SELECT s.name, e.code, e.marks\nFROM student s\nJOIN enrol e ON s.id = e.sid;','Matches rows from two tables where the ON condition is true. Students with no enrolment do not appear.'],['3-table JOIN','SELECT s.name, c.title, e.marks\nFROM enrol e\nJOIN student s ON s.id = e.sid\nJOIN course c ON c.code = e.code;','Join through the M:N table to get names and titles together.'],['LEFT JOIN','SELECT s.name, e.code\nFROM student s\nLEFT JOIN enrol e ON s.id = e.sid\nWHERE e.code IS NULL;','<b>LEFT JOIN</b> keeps every student, filling NULL where there is no match. Here: students not enrolled in anything.']],
+ 'Aggregates':[['COUNT / AVG','SELECT COUNT(*) AS students, ROUND(AVG(marks),1) AS average\nFROM enrol WHERE code = \'DBMS\';','Aggregate functions turn many rows into one value.'],['GROUP BY','SELECT s.dept, ROUND(AVG(e.marks),1) AS avg_marks\nFROM student s JOIN enrol e ON s.id = e.sid\nGROUP BY s.dept;','<b>GROUP BY</b> makes one group per department, then averages each.'],['HAVING','SELECT code, AVG(marks) AS avg_marks\nFROM enrol GROUP BY code\nHAVING AVG(marks) > 75;','<b>WHERE</b> filters rows <i>before</i> grouping; <b>HAVING</b> filters groups <i>after</i>.']],
+ 'Nested':[['Subquery','SELECT name FROM student\nWHERE id IN (SELECT sid FROM enrol WHERE marks > 85);','The inner query runs first and returns a list of ids.'],['Above average','SELECT sid, code, marks FROM enrol\nWHERE marks > (SELECT AVG(marks) FROM enrol);','A scalar subquery returns one value to compare against.'],['EXISTS','SELECT name FROM student s\nWHERE NOT EXISTS (SELECT 1 FROM enrol e WHERE e.sid = s.id);','<b>EXISTS</b> is true if the subquery returns any row.']],
+ 'DDL & DML':[['CREATE TABLE','CREATE TABLE fee(id INTEGER PRIMARY KEY, sid INTEGER REFERENCES student(id), paid INTEGER CHECK(paid >= 0));\nSELECT name FROM sqlite_master WHERE type=\'table\';','<b>DDL</b> (Data Definition Language) creates structure. CHECK is a constraint.'],['INSERT','INSERT INTO student VALUES (9,\'Meera\',\'CYS\',4,\'Kozhikode\');\nSELECT * FROM student;','<b>DML</b> (Data Manipulation Language) changes data.'],['UPDATE','UPDATE enrol SET marks = marks + 5 WHERE code = \'SE\';\nSELECT * FROM enrol WHERE code = \'SE\';','Grace marks for everyone in SE. Without WHERE, every row would change!'],['DELETE + constraint','INSERT INTO student VALUES (1,\'Copy\',\'BCA\',4,\'X\');','Try it: the PRIMARY KEY stops a duplicate id. The error is the DBMS protecting integrity.']],
+ 'Views & triggers':[['CREATE VIEW','CREATE VIEW toppers AS\n SELECT s.name, e.code, e.marks FROM student s JOIN enrol e ON s.id=e.sid WHERE e.marks >= 85;\nSELECT * FROM toppers;','A <b>view</b> is a saved query that behaves like a table (the external level!).'],['TRIGGER','CREATE TABLE audit(msg TEXT, at TEXT);\nCREATE TRIGGER mark_change AFTER UPDATE ON enrol\nBEGIN INSERT INTO audit VALUES (\'marks changed for \'||NEW.sid||\' in \'||NEW.code, datetime(\'now\')); END;\nUPDATE enrol SET marks = 60 WHERE sid = 3 AND code = \'SE\';\nSELECT * FROM audit;','A <b>trigger</b> runs automatically when an event (here UPDATE) happens: useful for audit logs.']]
+};
+const main=makeConsole($('#mainSql'),[],{height:150,onRun:()=>Lab.done('m3')});
+main.root._pick=p=>{$('#sqlx').innerHTML=`<div class="k">What this query does</div><h3 style="margin-bottom:8px">${esc(p[0])}</h3><p>${p[2]}</p><div class="tip"><b>Try:</b> change one value in the query and run it again. Press Ctrl+Enter to run.</div>`};
+const catKeys=Object.keys(CATS);
+seg('#sqlCats',catKeys,i=>{main.setPresets(CATS[catKeys[i]]);$('#mainSql .presets button').click()});
+main.setPresets(CATS.Select);ready.then(()=>$('#mainSql .presets button').click());
+const NOS=[['Relational (SQL)','student(id, name, dept)\n  3 | Rahul | BCA\nenrol(sid, code, marks)\n  3 | DBMS | 55\n  3 | PY   | 62','Fixed <b>schema</b>: every row has the same columns. Related data lives in separate tables joined by keys. Best for structured data that must stay consistent (banks, exams).'],['Document (MongoDB)','{\n  "_id": 3,\n  "name": "Rahul",\n  "dept": "BCA",\n  "phones": ["98470 11111"],\n  "courses": [\n    { "code": "DBMS", "marks": 55 },\n    { "code": "PY",   "marks": 62 }\n  ]\n}\n\ndb.students.find({ "courses.code": "PY" })','One <b>document</b> holds the whole student, including a list. No fixed schema: another document may have different fields. Good for semi-structured data such as app profiles and product catalogues.'],['Key-value (Redis)','SET student:3:name "Rahul"\nSET student:3:dept "BCA"\nGET student:3:name\n> "Rahul"\nINCR page:views\n> 1042','The simplest model: a <b>key</b> and its <b>value</b>, kept in memory. Extremely fast. Used for caching, sessions, counters and leaderboards.']];
+seg('#nosql',NOS.map(n=>n[0]),i=>{$('#nosqlCode').textContent=NOS[i][1];$('#nosqlx').innerHTML=`<div class="k">NoSQL</div><h3 style="margin-bottom:8px">${NOS[i][0]}</h3><p>${NOS[i][2]}</p>`});
+$('#nosqlCode').textContent=NOS[0][1];$('#nosqlx').innerHTML=`<div class="k">NoSQL</div><h3 style="margin-bottom:8px">${NOS[0][0]}</h3><p>${NOS[0][2]}</p>`;
+
+/* ---------- M4 schedules ---------- */
+const SC={
+ 'Serial (T1 then T2)':{rows:[['read(A) = 1000','',1000,500],['A = A − 100 → write(A)','',900,500],['read(B), B = B + 100, write(B)','',900,600],['COMMIT','',900,600],['','read(A) = 900',900,600],['','A = A × 1.1 → write(A)',990,600],['','COMMIT',990,600]],end:'Final A = 990, B = 600. Total grew only by the interest on ₹900. This is a correct result because it equals a serial order.',ok:true},
+ 'Interleaved (lost update)':{rows:[['read(A) = 1000','',1000,500],['','read(A) = 1000',1000,500],['A = A − 100 → write(A)','',900,500],['','A = 1000 × 1.1 → write(A)',1100,500],['read(B), B + 100, write(B)','',1100,600],['COMMIT','COMMIT',1100,600]],end:'Final A = 1100, B = 600. T2 read A <i>before</i> T1 wrote it, then overwrote T1’s write: the ₹100 withdrawal is <b>lost</b>. No serial order gives 1100, so this schedule is <b>not serializable</b>. The precedence graph has a cycle: T1 → T2 (T1 read A before T2 wrote it) and T2 → T1 (T2 read A before T1 wrote it).',ok:false},
+ 'Two-phase locking (2PL)':{rows:[['<span class="lock">X-lock(A)</span> read(A) = 1000','',1000,500],['','request X-lock(A) … <span class="lock">WAIT</span>',1000,500],['A − 100 → write(A); <span class="lock">X-lock(B)</span>','… waiting',900,500],['read(B), B + 100, write(B)','… waiting',900,600],['<span class="lock">unlock(A), unlock(B)</span> COMMIT','',900,600],['','<span class="lock">X-lock(A)</span> read(A) = 900',900,600],['','A × 1.1 → write(A); unlock; COMMIT',990,600]],end:'Final A = 990, B = 600: the same as the serial schedule. With <b>2PL</b>, a transaction first <b>grows</b> (only acquires locks), then <b>shrinks</b> (only releases). This guarantees conflict-serializability. The cost is waiting, and possibly deadlock.',ok:true},
+ 'Crash → rollback':{rows:[['read(A) = 1000','',1000,500],['A − 100 → write(A)','',900,500],['<span class="no">⚡ POWER FAILURE</span>','',900,500],['Recovery: undo using the log','',1000,500]],end:'The system crashed after A was reduced but before B was increased. On restart, the <b>log</b> shows T1 never committed, so its write is <b>undone</b>: A is back to 1000. That is <b>atomicity</b>: all or nothing.',ok:true}
+};
+const scKeys=Object.keys(SC);let scI=0,tsr;
+function buildSched(){const s=SC[scKeys[scI]];tsr=stepper({n:s.rows.length,back:$('#tsBack'),next:$('#tsNext'),play:$('#tsPlay'),delay:1500,onEnd:()=>Lab.done('m4'),render:k=>{
+ $('#sched').innerHTML=`<thead><tr><th>T1 (transfer)</th><th>T2 (interest)</th><th class="n">A</th><th class="n">B</th></tr></thead><tbody>${s.rows.slice(0,k+1).map((r,j)=>`<tr class="${j===k?'on':''}"><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')}</tbody>`;
+ $('#schedx').innerHTML=k===s.rows.length-1?`<div class="k">${scKeys[scI]}</div><h3 style="margin-bottom:8px" class="${s.ok?'ok':'no'}">${s.ok?'✓ Correct result':'✕ Wrong result'}</h3><p>${s.end}</p>`:`<div class="k">${scKeys[scI]}</div><h3 style="margin-bottom:8px">Step ${k+1} of ${s.rows.length}</h3><p>Keep stepping. Watch the values of A and B.</p>`}})}
+seg('#schedPick',scKeys,i=>{scI=i;if(tsr)tsr.stop();buildSched()});buildSched();
+
+/* ---------- practice ---------- */
+flash($('#flash'),[['What is data redundancy?','The same data stored in more than one place.'],['Name the three levels of the three-schema architecture.','External (view), conceptual (logical), internal (physical).'],['How is an M:N relationship mapped to tables?','As a new table holding both primary keys plus the relationship’s attributes.'],['What does 2NF remove?','Partial dependencies: non-key attributes depending on part of a composite key.'],['What does 3NF remove?','Transitive dependencies: non-key → non-key.'],['WHERE vs HAVING?','WHERE filters rows before grouping; HAVING filters groups after GROUP BY.'],['What is a view?','A virtual table defined by a stored query.'],['What is a trigger?','Code that runs automatically when an INSERT, UPDATE or DELETE happens.'],['State the ACID properties.','Atomicity, Consistency, Isolation, Durability.'],['What does two-phase locking guarantee?','Conflict-serializable schedules (growing phase, then shrinking phase).'],['Name a document NoSQL database.','MongoDB.']]);
+quiz($('#qz'),[
+ ['Storing a student’s phone number in both the office file and the library file is an example of…',['data independence','data redundancy','normalisation','a trigger'],1,'Redundancy = the same data stored twice. It leads to inconsistency.'],
+ ['Which level of the three-schema architecture describes indexes and file storage?',['External','Conceptual','Internal','View'],2,'The internal (physical) level describes how data is stored.'],
+ ['A many-to-many relationship between STUDENT and COURSE becomes…',['a foreign key in STUDENT','a foreign key in COURSE','a separate table with both keys','a view'],2,'M:N needs its own table, e.g. enrol(sid, code, marks).'],
+ ['In R(id, code, name, marks) with key (id, code), name depends only on id. This violates…',['1NF','2NF','3NF','BCNF only'],1,'A non-key attribute depending on part of a composite key is a partial dependency → violates 2NF.'],
+ ['student(id, dept, hod) where dept → hod. This is a…',['partial dependency','transitive dependency','multivalued dependency','join dependency'],1,'id → dept → hod is transitive; 3NF removes it.'],
+ ['Which clause filters groups after GROUP BY?',['WHERE','ORDER BY','HAVING','LIKE'],2,'HAVING works on groups; WHERE works on rows.'],
+ ['Which SQL statement is DDL?',['SELECT','UPDATE','CREATE TABLE','DELETE'],2,'DDL defines structure: CREATE, ALTER, DROP.'],
+ ['Two transactions both read A = 1000 and each writes its own new value. One change disappears. This is a…',['dirty read','lost update','deadlock','phantom'],1,'The second write overwrites the first: lost update.'],
+ ['In two-phase locking, a transaction may not…',['acquire a lock after it has released one','read a locked item it holds','commit','write data'],0,'Growing phase first, then shrinking phase: no new locks after the first unlock.'],
+ ['After a crash, an uncommitted transaction is undone using the log. Which property is this?',['Atomicity','Consistency','Isolation','Durability'],0,'All or nothing = atomicity.'],
+ ['MongoDB stores data as…',['rows and columns','documents (JSON-like)','key-value pairs only','graphs only'],1,'MongoDB is a document database.']
+],{scoreEl:$('#qs'),resetEl:$('#qr'),doneId:'practice'});
+}
+</script>
+</body>
+</html>
