@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link State Routing and Dijkstra · Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+:root{--oA:light-dark(#6a4bd6,#a690ff);--oB:light-dark(#2f63e0,#7ea2ff);--oC:light-dark(#0a8f80,#34d1bb);--oD:light-dark(#b07000,#f2b440);--oE:light-dark(#c2410c,#fb8a4a)}
+.stage2{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.stage2 svg{display:block;width:100%;height:auto}
+.stage2 text{font-family:"Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.lbl{font-weight:800;font-size:14px;color:var(--muted)}
+.ctl{margin-bottom:10px}
+.ctl .seg button{min-width:40px}
+.cnt{font:800 17px "Red Hat Display",system-ui,sans-serif;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.cnt span{display:inline-block;margin-right:16px}
+/* graph pieces */
+.ed{stroke:var(--muted);stroke-width:3;fill:none;stroke-linecap:round}
+.ed.down{stroke:var(--bad);stroke-dasharray:8 7}
+.ed.tree{stroke:var(--good);stroke-width:8}
+.ed.rx{stroke:var(--accent);stroke-width:6}
+.ed.rx.same{stroke-dasharray:10 7}
+.ed.sel{stroke:var(--c2);stroke-width:7}
+.ehit{stroke:transparent;stroke-width:26;fill:none;cursor:pointer}
+.cost circle{fill:var(--panel);stroke:var(--line);stroke-width:2}
+.cost text{font-weight:800;font-size:17px}
+.cost.down circle{stroke:var(--bad)}
+.cost.down text{fill:var(--bad)}
+.nd circle{stroke-width:3.5}
+.nd text{font:900 26px "Red Hat Display",system-ui,sans-serif}
+.nd.inf circle{fill:var(--panel);stroke:var(--muted)}
+.nd.tent circle{fill:color-mix(in srgb,var(--c4) 22%,var(--panel));stroke:var(--c4)}
+.nd.perm circle{fill:color-mix(in srgb,var(--good) 22%,var(--panel));stroke:var(--good);stroke-width:5}
+.nd.cur circle{stroke:var(--accent);stroke-width:7}
+.nd{cursor:pointer}
+.tag rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.tag text{font-weight:800;font-size:16px}
+.tag.perm rect{stroke:var(--good);stroke-width:2.5}
+.tag.perm text{fill:var(--good)}
+.tag.chg rect{stroke:var(--accent);stroke-width:3}
+/* flood */
+.rt rect.box{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.rt.sel rect.box{stroke:var(--accent);stroke-width:5}
+.rt text.nm{font:900 21px "Red Hat Display",system-ui,sans-serif}
+.rt{cursor:pointer;transform-box:fill-box;transform-origin:center}
+.chip rect{stroke-width:1.5}
+.chip text{font-weight:800;font-size:12.5px}
+.chip.empty rect{fill:transparent;stroke:var(--line);stroke-dasharray:3 2}
+.chip.empty text{fill:var(--muted)}
+.chip.full text{fill:#fff}
+.chip.stale rect{opacity:.45}
+.pk text{font-weight:900;font-size:14px;fill:#fff}
+.pk.drop circle{fill:var(--muted)!important}
+.dropx{font:900 16px "Red Hat Text",sans-serif;fill:var(--bad)}
+.flash{animation:fl 650ms var(--ease-out)}
+@keyframes fl{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
+.fl-grid,.dk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.fl-grid,.dk-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.stage2{overflow-x:auto}.stage2 svg{min-width:600px}.swipe{display:block!important}.ctl .seg button{min-width:34px;padding:0 9px}}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.side h3{font-size:19px;margin-bottom:8px}
+table.mx{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.mx th,table.mx td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+table.mx th{background:var(--soft);font-weight:800}
+table.mx td.miss{color:var(--muted);font-style:italic;text-align:left}
+table.mx tr.old td{color:var(--muted)}
+.uptodate{font-weight:800;margin:10px 0 6px}
+.log{font-size:14px;color:var(--muted);margin:6px 0 0;padding-left:18px;max-height:200px;overflow:auto}
+.log li{margin:2px 0}
+.log b.ok{color:var(--good)}.log b.no{color:var(--bad)}
+/* dijkstra */
+.explain2{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:14px;padding:12px 16px;min-height:96px}
+.explain2 .k{margin-bottom:2px}
+.explain2 p{margin:0}
+table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:12px;font-size:15px}
+table.st th,table.st td{border:1px solid var(--line);padding:6px 6px;text-align:center}
+table.st th{background:var(--band);color:#fff;font-weight:800}
+table.st td.add{font-weight:900}
+table.st td.chg{color:var(--accent);font-weight:900}
+table.st td.pick{outline:3px solid var(--accent);outline-offset:-4px;border-radius:50%;font-weight:900}
+table.st td.dash{color:var(--muted)}
+table.ft{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+table.ft th,table.ft td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+table.ft th{background:var(--soft)}
+.ftwrap{margin-top:14px}
+.ftwrap.wait{opacity:.45}
+.editor{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);min-height:58px}
+.editor b{font-size:16px}
+.editor .num{font:900 22px "Red Hat Display",sans-serif;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.swipe{display:none;font-size:13px;color:var(--muted);margin:4px 0 0}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend2 i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px;border:3px solid}
+.mnote{font-size:14px;color:var(--muted);margin-top:6px}
+.pred{font-weight:800;margin-top:8px;min-height:24px}
+table.nh{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.nh th,table.nh td{border:1px solid var(--line);padding:7px 8px;text-align:center}
+table.nh th{background:var(--soft)}
+table.nh td.self{color:var(--muted)}
+table.nh tr.on td,table.nh tr.on th{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, sized for 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.band.vshow{display:block;position:fixed;inset:0;padding:22px 48px;background:var(--bg)}
+body.video .vshow > .wrap{max-width:none}
+body.video .vhead{display:flex}
+body.video .fl-grid{grid-template-columns:1.25fr 1fr;gap:30px}
+body.video .dk-grid{grid-template-columns:1.12fr 1fr;gap:30px}
+body.video .seg button{font-size:21px;min-height:48px;padding:0 18px}
+body.video .btn{font-size:20px;min-height:50px;padding:0 20px}
+body.video .lbl{font-size:19px}
+body.video .cnt{font-size:23px}
+body.video .side{padding:18px 22px}
+body.video .side h3{font-size:25px}
+body.video table.mx{font-size:20px}
+body.video table.mx th,body.video table.mx td{padding:6px 9px}
+body.video .uptodate{font-size:22px}
+body.video .log{font-size:18px;max-height:250px}
+body.video .explain2{font-size:21px;min-height:150px;line-height:1.45}
+body.video .explain2 .k{font-size:18px}
+body.video table.st{font-size:21px}
+body.video table.st th,body.video table.st td{padding:6px 6px}
+body.video table.ft{font-size:20px}
+body.video table.ft th,body.video table.ft td{padding:5px 10px}
+body.video .legend2{font-size:18px}
+body.video .editor{font-size:19px}
+body.video .editor b{font-size:20px}
+body.video .hint{font-size:18px}
+body.video .stage2 svg{max-height:690px}
+body.video table.nh{font-size:22px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 16</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Flood the map, then let Dijkstra find the shortest paths</h1>
+  <p class="lead" style="margin-top:14px">In link state routing every router tells every other router about its own links. Watch the link state packets flood the network until every router holds the same map. Then step through Dijkstra's algorithm on that map, one decision at a time, and read off the router's forwarding table. This is Module III, Chapter 16: Link State Routing and Dijkstra's Algorithm.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module III · Chapter 16</span></div>
+ </div>
+</header>
+
+<!-- ================= TOOL 1: FLOODING ================= -->
+<section class="band" id="flood" data-nav="Flood the LSPs">
+ <div class="wrap">
+  <div class="vhead"><h2>Flooding link state packets (LSPs)</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">1. Flood the link state packets</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose who floods, press <b>Create LSP</b>, then <b>Next hop</b> to move the packets one link at a time. A router keeps an LSP only if it is newer (higher sequence number) than the copy it holds, and passes it on through every link except the one it came in on. Older or duplicate copies are dropped. Click a link to make it fail (or come back): the routers at its ends create new LSPs. Click a router to see its link state database (LSDB).</p>
+  <div class="fl-grid">
+   <div>
+    <div class="row ctl"><span class="lbl">Who floods:</span><div class="seg" id="forig"></div></div>
+    <div class="row ctl">
+     <button class="btn primary" id="fcreate">Create LSP</button>
+     <button class="btn" id="fhop">Next hop ▸</button>
+     <button class="btn" id="fplay">Play all hops</button>
+     <button class="btn" id="freset">Reset</button>
+    </div>
+    <p class="cnt" id="fcnt" aria-live="polite"></p>
+    <p class="swipe not-video">Swipe the map sideways to see all of it.</p><div class="stage2" id="fstage"><svg id="fsv" viewBox="0 0 840 500" role="img" aria-label="Five routers A to E with their links and costs. Each router box shows which LSPs it holds."></svg></div>
+    <div class="legend2"><span>Chips in each router = LSPs it holds (A to E). Dashed chip = not received yet. Faded chip = an old copy.</span></div>
+   </div>
+   <div class="side" id="fside">
+    <h3 id="fdbh">LSDB of router A</h3>
+    <div class="row ctl"><span class="lbl">View router:</span><div class="seg" id="fview"></div></div>
+    <div class="scroll"><table class="mx" id="fmx"></table></div>
+    <p class="uptodate" id="fsame"></p>
+    <div class="k" style="margin-top:8px">Last hop</div>
+    <ul class="log" id="flog"></ul>
+    <div class="row" style="margin-top:12px"><button class="btn" id="fdijk">Run Dijkstra at this router ▸</button></div>
+    <p class="mnote" id="fdnote"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= TOOL 2: DIJKSTRA ================= -->
+<section class="band alt" id="dijk" data-nav="Dijkstra stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Dijkstra's algorithm, step by step</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">2. Dijkstra stepper</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a map and a source router, then press <b>Next step</b>. Each round has two parts: <b>select</b> (the tentative node with the smallest cost becomes permanent) and <b>update</b> (its neighbours get cheaper costs if the new path is shorter). Click any link to change its cost or make it fail; the stepper starts again on the new map. Turn on <b>Predict</b> to choose the next permanent node yourself.</p>
+  <div class="dk-grid">
+   <div>
+    <div class="row ctl"><span class="lbl">Map:</span><div class="seg" id="dpre"></div></div>
+    <div class="row ctl"><span class="lbl">Source (root):</span><div class="seg" id="dsrc"></div></div>
+    <p class="swipe not-video">Swipe the map sideways to see all of it.</p><div class="stage2" id="dstage"><svg id="dsv" viewBox="0 0 840 500" role="img" aria-label="Weighted graph for Dijkstra's algorithm"></svg></div>
+    <div class="legend2">
+     <span><i style="border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,var(--panel))"></i>Permanent ✔ (cost is final)</span>
+     <span><i style="border-color:var(--c4);background:color-mix(in srgb,var(--c4) 22%,var(--panel))"></i>Tentative (may still improve)</span>
+     <span><i style="border-color:var(--muted)"></i>Not reached yet (∞)</span>
+     <span><i style="border-color:var(--accent)"></i>Chosen this step</span>
+    </div>
+    <div class="editor" id="deditor"></div>
+   </div>
+   <div>
+    <div class="row ctl">
+     <button class="btn" id="dback">◂ Back</button>
+     <button class="btn primary" id="dnext">Next step ▸</button>
+     <button class="btn" id="dend">Run to end</button>
+     <button class="btn" id="dreset">Start again</button>
+     <label class="row not-video" style="gap:6px;font-weight:700;font-size:15px"><input type="checkbox" id="dpred" style="min-height:0;width:18px;height:18px"> Predict</label>
+    </div>
+    <div class="explain2" aria-live="polite"><div class="k" id="dstep"></div><p id="dtext"></p><p class="pred" id="dpmsg"></p></div>
+    <div class="scroll"><table class="st" id="dtab"></table></div>
+    <p class="hint" style="margin-top:4px">Each cell is cost, previous node. A dash means the node is already permanent. The ringed cell is the one chosen next.</p>
+    <div class="ftwrap wait" id="dftw">
+     <div class="k" id="dfth">Forwarding table of A (appears when every node is permanent)</div>
+     <div class="scroll"><table class="ft" id="dft"></table></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= TOOL 3: EVERY ROUTER ================= -->
+<section class="band" id="tables" data-nav="Every router's table">
+ <div class="wrap">
+  <div class="vhead"><h2>Same map, different trees: every router's own table</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">3. Same map, different trees</h2>
+  <p class="hint not-video" style="margin-bottom:14px">All routers hold the same LSDB, but each one runs Dijkstra with itself as the root, so each gets its own shortest-path tree and its own forwarding table. This uses the map in the Dijkstra stepper above, including any costs you changed or links you failed. Click a row to see that router's tree.</p>
+  <div class="dk-grid">
+   <div>
+    <p class="swipe not-video">Swipe the map sideways to see all of it.</p><div class="stage2"><svg id="tsv" viewBox="0 0 840 500" role="img" aria-label="Shortest-path tree of the chosen router"></svg></div>
+   </div>
+   <div class="side">
+    <h3>Next hop (and total cost) from each router</h3>
+    <div class="scroll"><table class="nh" id="tnh"></table></div>
+    <p class="hint" style="margin-top:8px">Read across a row: that row is the forwarding table of one router. The next hop is the first router on the least-cost path.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="explain" data-nav="Key ideas" data-nocheck>
+ <div class="wrap">
+  <h2>What the lab shows</h2>
+  <div class="grid3">
+   <div class="card"><h3>Four steps</h3><p>Know your neighbours (hello messages, link costs), build your LSP, flood it to every router, then run Dijkstra on the full map and build the routing table.</p></div>
+   <div class="card"><h3>The LSP</h3><p>Node identity, the list of links with their costs, a sequence number (to tell a new LSP from an old copy) and an age (old LSPs expire).</p></div>
+   <div class="card"><h3>Flooding</h3><p>Keep an LSP only if it is newer than your copy, and send it on through every link except the one it came in on. Duplicates are dropped, so flooding stops by itself.</p></div>
+   <div class="card"><h3>Dijkstra</h3><p>Root cost 0, neighbours get the link cost, others ∞. Repeatedly make the cheapest tentative node permanent and update its neighbours with D[Y] = min(D[Y], D[X] + c(X, Y)).</p></div>
+   <div class="card"><h3>The table</h3><p>Follow the previous nodes back from each destination to get the path. The next hop is the first router after the root on that path.</p></div>
+   <div class="card"><h3>Link change</h3><p>The routers at the ends flood new LSPs with higher sequence numbers. Every router updates its LSDB and runs Dijkstra again. No count-to-infinity, because each has the full map.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> always draw the step table (step, node added, then cost and previous node for every other node), number the steps and circle the node added in each step. Then write the routing table with destination, cost, path and next hop.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score" id="qscore"><span id="qs"></span><button class="btn sm" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+/* ===== ENGINE (pure functions, also tested from Node) ===== */
+const INF=Infinity;
+function graphOf(names,edges){const adj={};names.forEach(n=>adj[n]=[]);
+ edges.forEach(e=>{if(e.down)return;adj[e.a].push([e.b,e.c]);adj[e.b].push([e.a,e.c])});
+ names.forEach(n=>adj[n].sort((p,q)=>p[0]<q[0]?-1:1));return adj}
+function fmt(d){return d===INF?'∞':String(d)}
+/* Dijkstra exactly as in the pseudocode: Tree={root}; D[root]=0; D[N]=c(root,N) or ∞;
+   repeat: X = cheapest node not in Tree (ties: first alphabetically); add X; for each neighbour Y not in Tree:
+   D[Y]=min(D[Y], D[X]+c(X,Y)) (strictly smaller replaces; equal keeps the first path found). */
+function dijkstraStates(names,edges,src){
+ const adj=graphOf(names,edges),D={},P={},T=new Set([src]),others=names.filter(n=>n!==src);
+ names.forEach(n=>{D[n]=INF;P[n]=null});D[src]=0;
+ const relax0=[];adj[src].forEach(([y,c])=>{D[y]=c;P[y]=src;relax0.push({y,old:INF,nw:c,via:src,c,dx:0,changed:true})});
+ const snap=(chg)=>others.map(n=>T.has(n)?{t:'-'}:{t:D[n]===INF?'∞':D[n]+','+P[n],chg:!!(chg&&chg.has(n))});
+ const rows=[{step:0,added:src,cells:snap(new Set(relax0.map(r=>r.y)))}];
+ const S=[];const cp=()=>({D:{...D},P:{...P},T:new Set(T)});
+ S.push({ph:'init',cur:src,relax:relax0,rows:rows.slice(),...cp()});
+ let k=0;
+ while(true){
+  const cand=names.filter(n=>!T.has(n));if(!cand.length)break;
+  const min=Math.min(...cand.map(n=>D[n]));
+  if(min===INF){S.push({ph:'done',unreach:cand,rows:rows.slice(),...cp()});return S}
+  const ties=cand.filter(n=>D[n]===min).sort(),x=ties[0];k++;
+  S.push({ph:'select',cur:x,k,cand:cand.map(n=>[n,D[n]]),ties,pickRow:rows.length-1,pickCol:others.indexOf(x),rows:rows.slice(),...cp(),T:new Set([...T,x])});
+  T.add(x);const rl=[],chg=new Set();
+  adj[x].forEach(([y,c])=>{if(T.has(y))return;const old=D[y],nw=D[x]+c;
+   if(nw<old){D[y]=nw;P[y]=x;chg.add(y);rl.push({y,old,nw,via:x,c,dx:D[x],changed:true})}
+   else rl.push({y,old,nw,via:x,c,dx:D[x],changed:false,equal:nw===old,keep:P[y]})});
+  rows.push({step:k,added:x,cells:snap(chg)});
+  S.push({ph:'update',cur:x,k,relax:rl,rows:rows.slice(),...cp()});
+ }
+ S.push({ph:'done',unreach:[],rows:rows.slice(),...cp()});return S}
+function pathTo(P,src,n){const p=[n];let g=0;while(p[0]!==src&&P[p[0]]&&g++<50)p.unshift(P[p[0]]);return p[0]===src?p:null}
+function fwdTable(st,src,names){return names.filter(n=>n!==src).map(n=>{const p=st.D[n]===INF?null:pathTo(st.P,src,n);
+ return {dest:n,cost:st.D[n],path:p,next:p?p[1]:null}})}
+/* flooding: synchronous hops. pkt={lsp,from,to}; a router keeps an LSP if it has none from that origin or a lower seq */
+function floodProcess(db,pk,adj){const r=pk.to,o=pk.lsp.o,cur=db[r][o];
+ if(!cur||pk.lsp.seq>cur.seq){db[r][o]=pk.lsp;const fw=adj[r].filter(([m])=>m!==pk.from).map(([m])=>({lsp:pk.lsp,from:r,to:m}));return{kept:true,fw}}
+ return{kept:false,fw:[]}}
+/* ===== END ENGINE ===== */
+
+const $=s=>document.querySelector(s);const NS='http://www.w3.org/2000/svg';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const FAST=Lab.reduce;
+const PRESETS={
+ ch:{name:'Chapter example',pos:{A:[165,250],B:[350,95],C:[350,405],D:[560,250],E:[760,405]},tags:{A:'L',B:'T',C:'B',D:'T',E:'B'},
+  edges:[['A','B',2],['A','C',5],['B','C',1],['B','D',4],['C','D',1],['C','E',6],['D','E',2]],src:'A'},
+ warm:{name:'Warm-up X, Y, Z',pos:{X:[170,380],Y:[420,120],Z:[670,380]},tags:{X:'B',Y:'T',Z:'B'},edges:[['X','Y',1],['Y','Z',1],['X','Z',5]],src:'X'},
+ six:{name:'Six routers',pos:{A:[165,300],B:[320,170],C:[560,170],D:[320,430],E:[560,430],F:[740,300]},tags:{A:'L',B:'T',C:'R',D:'B',E:'B',F:'B2'},
+  edges:[['A','B',2],['A','D',1],['A','C',5,[260,-110]],['B','D',2],['B','C',3],['C','D',3],['D','E',1],['C','E',1],['C','F',5],['E','F',2]],src:'A'}
+};
+const PKEYS=['ch','warm','six'];
+const esc=Lab.esc;
+function midQ(a,b,ctl){return ctl?[.25*a[0]+.5*ctl[0]+.25*b[0],.25*a[1]+.5*ctl[1]+.25*b[1]]:[(a[0]+b[0])/2,(a[1]+b[1])/2]}
+function pathD(a,b,ctl){return ctl?`M${a[0]} ${a[1]}Q${ctl[0]} ${ctl[1]} ${b[0]} ${b[1]}`:`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}
+const ekey=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+
+/* ============ TOOL 1: FLOOD ============ */
+const FR=['A','B','C','D','E'];
+const F={pos:PRESETS.ch.pos,edges:PRESETS.ch.edges.map(([a,b,c])=>({a,b,c,down:false})),seq:{},db:{},pend:[],hop:0,sent:0,kept:0,drop:0,orig:'B',view:'A',busy:false,log:[],marks:[]};
+function fReset(){F.edges.forEach(e=>e.down=false);FR.forEach(r=>{F.seq[r]=0;F.db[r]={}});F.pend=[];F.hop=0;F.sent=F.kept=F.drop=0;F.log=['Nothing flooded yet. Choose who floods and press Create LSP.'];F.marks=[];fRender()}
+function fAdj(){return graphOf(FR,F.edges)}
+function lspOf(r){return{o:r,seq:F.seq[r],links:fAdj()[r].map(([m,c])=>[m,c])}}
+function fCreate(list){const adj=fAdj();const lines=[];
+ list.forEach(r=>{F.seq[r]++;const l=lspOf(r);F.db[r][r]=l;
+  adj[r].forEach(([m])=>{F.pend.push({lsp:l,from:r,to:m});F.sent++});
+  lines.push(`Router ${r} made a new LSP (seq ${l.seq}): ${l.links.map(([m,c])=>m+' '+c).join(', ')||'no links'}. It sends it to ${adj[r].map(([m])=>m).join(', ')||'nobody'}.`)});
+ F.log=lines;F.marks=[];fRender()}
+async function fHop(){if(F.busy||!F.pend.length)return false;F.busy=true;fButtons();
+ const pk=F.pend;F.pend=[];F.hop++;
+ await fAnimate(pk);
+ const adj=fAdj(),nx=[],lines=[];let k=0,d=0;F.marks=[];
+ pk.forEach(p=>{const r=floodProcess(F.db,p,adj);
+  if(r.kept){k++;r.fw.forEach(f=>nx.push(f));lines.push(`<b class="ok">kept</b> ${p.to} got ${p.lsp.o}'s LSP (seq ${p.lsp.seq}) from ${p.from}: new${r.fw.length?', passed on to '+r.fw.map(f=>f.to).join(', '):', no other links to pass it on'}`)}
+  else{d++;F.marks.push(p.to);lines.push(`<b class="no">dropped</b> ${p.to} got ${p.lsp.o}'s LSP (seq ${p.lsp.seq}) from ${p.from}: already has it`)}});
+ F.kept+=k;F.drop+=d;F.sent+=nx.length;F.pend=nx;
+ F.log=[`Hop ${F.hop}: ${pk.length} packet${pk.length>1?'s':''} arrived, ${k} new (kept), ${d} duplicate${d===1?'':'s'} dropped.`].concat(lines.length>7?lines.slice(0,6).concat([`… and ${lines.length-6} more`]):lines);
+ if(!nx.length)F.log.push('No packets left in flight: flooding has finished.');
+ F.busy=false;fRender();
+ pk.forEach(p=>{if(F.marks.includes(p.to))return;const g=document.getElementById('rt'+p.to);if(g){g.classList.remove('flash');void g.getBBox();g.classList.add('flash')}});
+ return true}
+function fAnimate(pk){const sv=$('#fsv');const D=FAST?200:1100;
+ const dots=pk.map(p=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','pk');
+  g.innerHTML=`<circle r="15" style="fill:var(--o${p.lsp.o});stroke:#fff;stroke-width:2"/><text text-anchor="middle" dominant-baseline="central">${p.lsp.o}</text>`;sv.appendChild(g);return g});
+ return new Promise(res=>{const t0=performance.now();
+  const f=t=>{const k=Math.min(1,(t-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+   pk.forEach((p,i)=>{const A=F.pos[p.from],B=F.pos[p.to];const x=A[0]+(B[0]-A[0])*e,y=A[1]+(B[1]-A[1])*e;dots[i].setAttribute('transform',`translate(${x},${y})`)});
+   if(k<1)requestAnimationFrame(f);else{dots.forEach(d=>d.remove());res()}};requestAnimationFrame(f)})}
+function fUpToDate(r){return FR.every(o=>F.seq[o]===0?!F.db[r][o]:(F.db[r][o]&&F.db[r][o].seq===F.seq[o]))}
+function fRender(){
+ let s='';const adj=fAdj();
+ F.edges.forEach(e=>{const A=F.pos[e.a],B=F.pos[e.b];const m=midQ(A,B);
+  s+=`<line class="ed${e.down?' down':''}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`;
+  s+=`<g class="cost${e.down?' down':''}"><circle cx="${m[0]}" cy="${m[1]}" r="16"/><text x="${m[0]}" y="${m[1]+1}" text-anchor="middle" dominant-baseline="central">${e.down?'✕':e.c}</text></g>`;
+  s+=`<line class="ehit" data-fe="${ekey(e.a,e.b)}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"><title>Link ${e.a}–${e.b}: click to ${e.down?'bring it back up':'make it fail'}</title></line>`});
+ FR.forEach(r=>{const [x,y]=F.pos[r];const sel=r===F.view;
+  s+=`<g class="rt${sel?' sel':''}" id="rt${r}" data-fr="${r}"><rect class="box" x="${x-62}" y="${y-42}" width="124" height="84" rx="12"/><text class="nm" x="${x}" y="${y-18}" text-anchor="middle" dominant-baseline="central">Router ${r}</text>`;
+  FR.forEach((o,i)=>{const l=F.db[r][o];const cx=x-52+i*21,cy=y+6;const cls=!l?'empty':(l.seq<F.seq[o]?'full stale':'full');
+   s+=`<g class="chip ${cls}"><rect x="${cx}" y="${cy}" width="19" height="22" rx="4" style="${l?'fill:var(--o'+o+');stroke:var(--o'+o+')':''}"/><text x="${cx+9.5}" y="${cy+11.5}" text-anchor="middle" dominant-baseline="central">${o}</text></g>`});
+  if(F.marks.includes(r))s+=`<text class="dropx" x="${x}" y="${y-54}" text-anchor="middle">✕ dropped</text>`;
+  s+=`<title>Router ${r}: click to view its LSDB</title></g>`});
+ $('#fsv').innerHTML=s;
+ const nUp=FR.filter(fUpToDate).length,made=FR.filter(o=>F.seq[o]>0).length;
+ $('#fcnt').innerHTML=`<span>Hop ${F.hop}</span><span>Sent ${F.sent}</span><span class="ok">Kept ${F.kept}</span><span class="no">Dropped ${F.drop}</span><span>In flight ${F.pend.length}</span>`;
+ // side
+ const v=F.view;$('#fdbh').textContent=`LSDB of router ${v}`;
+ let t='<tr><th>LSP from</th><th>Seq</th>'+FR.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+ FR.forEach(o=>{const l=F.db[v][o];
+  if(!l){t+=`<tr><th>${o}</th><td class="miss" colspan="${FR.length+1}">not received yet</td></tr>`;return}
+  const old=l.seq<F.seq[o];const lk=Object.fromEntries(l.links);
+  t+=`<tr class="${old?'old':''}"><th>${o}</th><td>${l.seq}${old?' (old)':''}</td>`+FR.map(c=>`<td>${c===o?'0':(c in lk?lk[c]:'–')}</td>`).join('')+'</tr>'});
+ $('#fmx').innerHTML=t;
+ $('#fsame').innerHTML=made===0?'No LSPs created yet.':(nUp===5&&made===5?'<span class="ok">✔ All 5 routers hold the same, complete LSDB.</span>':
+  `<span>${nUp===5?'All 5 routers are up to date with the '+made+' LSP'+(made>1?'s':'')+' created so far.':nUp+' of 5 routers are up to date so far.'}</span>`);
+ $('#flog').innerHTML=F.log.map(l=>`<li>${l}</li>`).join('');
+ Lab.$$('#fview button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===v));
+ fButtons()}
+function fButtons(){$('#fhop').disabled=F.busy||!F.pend.length;$('#fplay').disabled=F.busy||!F.pend.length;$('#fcreate').disabled=F.busy;$('#freset').disabled=F.busy;$('#fdijk').disabled=F.busy}
+async function fPlay(){while(F.pend.length){await fHop();await sleep(FAST?100:500)}}
+function fToggle(k){if(F.busy)return;const e=F.edges.find(x=>ekey(x.a,x.b)===k);e.down=!e.down;fCreate([e.a,e.b]);
+ F.log.unshift(`Link ${e.a}–${e.b} is ${e.down?'down: no hello messages for a set time':'back up'}. ${e.a} and ${e.b} create new LSPs with higher sequence numbers.`);fRender()}
+const ORIG=['A','B','C','D','E','All'];
+Lab.seg('#forig',['A','B','C','D','E','All routers'],i=>{F.orig=ORIG[i]},1);
+Lab.seg('#fview',FR,i=>{F.view=FR[i];fRender()},0);
+$('#fcreate').onclick=()=>{fCreate(F.orig==='All'?FR:[F.orig]);Lab.done('flood')};
+$('#fhop').onclick=()=>fHop();
+$('#fplay').onclick=()=>fPlay();
+$('#freset').onclick=()=>fReset();
+$('#fsv').addEventListener('click',ev=>{const e=ev.target.closest('[data-fe]'),r=ev.target.closest('[data-fr]');
+ if(e)fToggle(e.dataset.fe);else if(r){F.view=r.dataset.fr;fRender()}});
+$('#fdijk').onclick=()=>{const v=F.view;
+ if(!fUpToDate(v)||FR.some(o=>!F.db[v][o])){$('#fdnote').textContent=`Router ${v}'s LSDB is not complete and up to date yet. Flood all LSPs first (choose All routers, Create LSP, Play all hops).`;return}
+ $('#fdnote').textContent='';dkLoad('ch',v,F.edges.filter(e=>e.down).map(e=>ekey(e.a,e.b)));
+ if(!document.body.classList.contains('video'))document.getElementById('dijk').scrollIntoView({behavior:Lab.reduce?'auto':'smooth'})};
+fReset();
+
+/* ============ TOOL 2: DIJKSTRA ============ */
+const K={pre:'ch',names:[],pos:{},edges:[],src:'A',S:[],i:0,sel:null,pred:false,changed:''};
+function dkLoad(pre,src,downKeys){const P=PRESETS[pre];K.pre=pre;K.pos=P.pos;K.names=Object.keys(P.pos).sort();
+ K.edges=P.edges.map(([a,b,c,ctl])=>({a,b,c,ctl,down:!!(downKeys&&downKeys.includes(ekey(a,b)))}));
+ K.src=src||P.src;K.sel=null;K.changed=downKeys&&downKeys.length?'Map from the flooding tool: link '+downKeys.map(k=>k.replace('-','–')).join(', ')+' is down.':'';
+ Lab.$$('#dpre button').forEach((b,i)=>b.setAttribute('aria-pressed',PKEYS[i]===pre));
+ Lab.seg('#dsrc',K.names,i=>{K.src=K.names[i];dkRun()},K.names.indexOf(K.src));dkRun()}
+function dkRun(){K.S=dijkstraStates(K.names,K.edges,K.src);K.i=0;$('#dpmsg').textContent='';dkRender();tRender()}
+function dkGo(i){K.i=Math.max(0,Math.min(K.S.length-1,i));$('#dpmsg').textContent='';dkRender();if(K.i===K.S.length-1)Lab.done('dijk')}
+function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function dkText(st){const s=K.src;
+ if(st.ph==='init'){const nb=st.relax.map(r=>`${r.y} = ${r.c}`);const inf=K.names.filter(n=>n!==s&&st.D[n]===INF);
+  return `Start: the root ${s} is in the tree with cost 0. Its neighbours get the link cost: ${nb.length?list(nb):'none (no working links)'}, previous node ${s}.${inf.length?' '+list(inf)+(inf.length>1?' are':' is')+' ∞ (not reached yet).':''}`}
+ if(st.ph==='select'){const c=st.cand.map(([n,d])=>`${n} ${fmt(d)}`);let t=`Tentative costs: ${list(c)}. The smallest is ${st.cur} = ${st.D[st.cur]}, so ${st.cur} becomes permanent (previous node ${st.P[st.cur]}). Any other route to ${st.cur} would pass through a node that already costs at least ${st.D[st.cur]}, so it cannot be cheaper.`;
+  if(st.ties.length>1)t+=` Tie: ${list(st.ties)} all cost ${st.D[st.cur]}. Either may be chosen; this lab takes the first in alphabetical order.`;return t}
+ if(st.ph==='update'){if(!st.relax.length)return `Update: every neighbour of ${st.cur} is already permanent, so nothing changes.`;
+  return `Update the neighbours of ${st.cur} that are not permanent: `+st.relax.map(r=>`${r.y}: min(${fmt(r.old)}, ${r.dx} + ${r.c}) = ${fmt(Math.min(r.old,r.nw))} ${r.changed?'→ improved, previous node '+st.cur:(r.equal?'→ equal, so no change (keeps the path via '+r.keep+')':'→ no change')}`).join('; ')+'.'}
+ if(st.ph==='done'){let t=`Every reachable node is permanent. The green links form the shortest-path tree of ${s}. Its forwarding table is below.`;
+  if(st.unreach.length)t=`The remaining node${st.unreach.length>1?'s':''} ${list(st.unreach)} cost ∞: no working link reaches ${st.unreach.length>1?'them':'it'}. The algorithm stops. `+t;return t}}
+function tagC(n,W,H){const [x,y]=K.pos[n],tp=(PRESETS[K.pre].tags||{})[n]||'B',g=31+7;
+ if(tp[0]==='L')return[x-g-W/2,y];if(tp[0]==='R')return[x+g+W/2,y];if(tp[0]==='T')return[x,y-g-H/2];return[x,y+g+H/2+(tp==='B2'?8:0)]}
+function dkRender(){const st=K.S[K.i],s=K.src;let o='';
+ const tree=new Set();K.names.forEach(n=>{if(st.T.has(n)&&st.P[n])tree.add(ekey(n,st.P[n]))});
+ const rx={};if(st.ph==='update'||st.ph==='init')(st.relax||[]).forEach(r=>rx[ekey(r.via,r.y)]=r.changed?'rx':'rx same');
+ if(st.ph==='init')Object.keys(rx).forEach(k=>rx[k]='rx');
+  K.edges.forEach(e=>{const A=K.pos[e.a],B=K.pos[e.b],k=ekey(e.a,e.b),m=midQ(A,B,e.ctl);
+  const cls=e.down?'down':(K.sel===k?'sel':(rx[k]?rx[k]:(tree.has(k)?'tree':'')));
+  o+=`<path class="ed ${cls}" d="${pathD(A,B,e.ctl)}"/>`;
+  o+=`<g class="cost${e.down?' down':''}"><circle cx="${m[0]}" cy="${m[1]}" r="17"/><text x="${m[0]}" y="${m[1]+1}" text-anchor="middle" dominant-baseline="central">${e.c}</text></g>`;
+  o+=`<path class="ehit" data-de="${k}" d="${pathD(A,B,e.ctl)}"><title>Link ${e.a}–${e.b}, cost ${e.c}${e.down?' (failed)':''}: click to edit</title></path>`});
+ const chg=new Set((st.ph==='update'||st.ph==='init')?(st.relax||[]).filter(r=>r.changed).map(r=>r.y):[]);
+ K.names.forEach(n=>{const [x,y]=K.pos[n];const perm=st.T.has(n),cur=n===st.cur&&st.ph!=='done';
+  const cls=(perm?'perm':(st.D[n]===INF?'inf':'tent'))+(cur?' cur':'');
+  o+=`<g class="nd ${cls}" data-dn="${n}"><circle cx="${x}" cy="${y}" r="31"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central">${n}</text><title>${n}: ${perm?'permanent':'tentative'}, cost ${fmt(st.D[n])}</title></g>`;
+  const W=112,H=34,[tcx,tcy]=tagC(n,W,H),tx=tcx-W/2,ty=tcy-H/2;
+  const lab=n===s?'0 (root)':(st.D[n]===INF?'∞':`${st.D[n]} via ${st.P[n]}`);
+  o+=`<g class="tag${perm?' perm':''}${chg.has(n)?' chg':''}"><rect x="${tx}" y="${ty}" width="${W}" height="${H}" rx="9"/><text x="${tx+W/2}" y="${ty+H/2+1}" text-anchor="middle" dominant-baseline="central">${perm?'✔ ':''}${lab}</text></g>`});
+ $('#dsv').innerHTML=o;
+ // header + text
+ const N=K.S.length;const lab={init:'Start',select:`Round ${st.k}: select`,update:`Round ${st.k}: update`,done:'Finished'}[st.ph];
+ $('#dstep').textContent=`Step ${K.i+1} of ${N} · ${lab}`;$('#dtext').innerHTML=esc(dkText(st));
+ // step table
+ const others=K.names.filter(n=>n!==s);
+ let t='<tr><th>Step</th><th>Added</th>'+others.map(n=>`<th>${n}</th>`).join('')+'</tr>';
+ st.rows.forEach((r,ri)=>{if(ri>0&&r.cells.every(c=>c.t==='-')){t+=`<tr><td>${r.step}</td><td class="add">${r.added}</td><td colspan="${others.length}" style="text-align:left">all nodes in the tree</td></tr>`;return}
+  t+=`<tr><td>${r.step}</td><td class="add">${r.added}</td>`+r.cells.map((c,ci)=>{
+  const pick=st.ph==='select'&&ri===st.pickRow&&ci===st.pickCol;const last=ri===st.rows.length-1&&(st.ph==='update'||st.ph==='init');
+  return `<td class="${c.t==='-'?'dash':''}${c.chg&&last?' chg':''}${pick?' pick':''}">${c.t}</td>`}).join('')+'</tr>'});
+  $('#dtab').innerHTML=t;
+ // forwarding table
+ const done=st.ph==='done';$('#dftw').classList.toggle('wait',!done);
+ $('#dfth').textContent=done?`Forwarding table of ${s}`:`Forwarding table of ${s} (appears when every node is permanent)`;
+ const ft=fwdTable(st,s,K.names);
+ $('#dft').innerHTML='<tr><th>Destination</th><th>Cost</th><th>Path</th><th>Next hop</th></tr>'+ft.map(r=>done?`<tr><td>${r.dest}</td><td>${fmt(r.cost)}</td><td>${r.path?r.path.join('–'):'none'}</td><td><b>${r.next||'unreachable'}</b></td></tr>`:`<tr><td>${r.dest}</td><td>?</td><td>?</td><td>?</td></tr>`).join('');
+ $('#dback').disabled=K.i===0;$('#dnext').disabled=K.i===N-1;$('#dend').disabled=K.i===N-1;
+ Lab.$$('#dsrc button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===s));
+ dkEditor()}
+function dkEditor(){const ed=$('#deditor');
+ if(!K.sel){ed.innerHTML=`<span class="hint">${K.changed?esc(K.changed)+' ':''}Click a link on the map to change its cost or make it fail.</span>`;return}
+ const e=K.edges.find(x=>ekey(x.a,x.b)===K.sel);
+ ed.innerHTML=`<b>Link ${e.a}–${e.b}</b><span class="lbl">cost</span><button class="btn sm" id="cminus" aria-label="Lower the cost">−</button><span class="num" id="cval">${e.c}</span><button class="btn sm" id="cplus" aria-label="Raise the cost">+</button><button class="btn sm" id="cfail">${e.down?'Bring link back up':'Make link fail'}</button><button class="btn sm" id="cdone">Done</button>`;
+ $('#cminus').onclick=()=>dkCost(e,e.c-1);$('#cplus').onclick=()=>dkCost(e,e.c+1);
+ $('#cfail').onclick=()=>{e.down=!e.down;K.changed=`Link ${e.a}–${e.b} ${e.down?'failed':'is back up'}: the routers flood new LSPs and every router runs Dijkstra again.`;dkRun()};
+ $('#cdone').onclick=()=>{K.sel=null;dkRender()}}
+function dkCost(e,c){c=Math.max(1,Math.min(99,c));if(c===e.c)return;e.c=c;K.changed=`Cost of ${e.a}–${e.b} changed to ${c}: Dijkstra starts again on the new map.`;dkRun()}
+Lab.seg('#dpre',PKEYS.map(k=>PRESETS[k].name),i=>dkLoad(PKEYS[i]),0);
+$('#dnext').onclick=()=>{if(K.pred&&K.S[K.i+1]&&K.S[K.i+1].ph==='select'){$('#dpmsg').innerHTML='Predict mode: click the node you think becomes permanent next.';return}dkGo(K.i+1)};
+$('#dback').onclick=()=>dkGo(K.i-1);
+$('#dend').onclick=()=>dkGo(K.S.length-1);
+$('#dreset').onclick=()=>dkGo(0);
+$('#dpred').onchange=e=>{K.pred=e.target.checked;$('#dpmsg').textContent=K.pred?'Predict mode is on: when it is time to select, click the node you choose.':''};
+$('#dsv').addEventListener('click',ev=>{const e=ev.target.closest('[data-de]'),n=ev.target.closest('[data-dn]');
+ if(e){K.sel=K.sel===e.dataset.de?null:e.dataset.de;dkRender();return}
+ if(n&&K.pred){const nx=K.S[K.i+1];if(!nx||nx.ph!=='select'){$('#dpmsg').textContent='Press Next step until it is time to select a node.';return}
+  const pick=n.dataset.dn;
+  if(pick===nx.cur){dkGo(K.i+1);$('#dpmsg').innerHTML=`<span class="ok">Correct: ${pick} has the smallest tentative cost.</span>`}
+  else if(K.S[K.i].T.has(pick))$('#dpmsg').innerHTML=`<span class="no">${pick} is already permanent. Choose among the tentative nodes.</span>`;
+  else $('#dpmsg').innerHTML=`<span class="no">Not quite: ${pick} costs ${fmt(K.S[K.i].D[pick])}, but ${nx.cur} costs ${fmt(nx.D[nx.cur])}.</span>`}});
+
+/* ============ TOOL 3: EVERY ROUTER ============ */
+let TV=null;
+function tRender(){const names=K.names;if(!TV||!names.includes(TV))TV=K.src;
+ const res={};names.forEach(r=>{const S=dijkstraStates(names,K.edges,r);res[r]=S[S.length-1]});
+ let t='<tr><th>Router</th>'+names.map(n=>`<th>to ${n}</th>`).join('')+'</tr>';
+ names.forEach(r=>{const ft=Object.fromEntries(fwdTable(res[r],r,names).map(x=>[x.dest,x]));
+  t+=`<tr class="${r===TV?'on':''}" data-tr="${r}" style="cursor:pointer"><th>${r}</th>`+names.map(n=>n===r?'<td class="self">–</td>':`<td>${ft[n].next?ft[n].next+' ('+ft[n].cost+')':'none'}</td>`).join('')+'</tr>'});
+ $('#tnh').innerHTML=t;
+ const st=res[TV];let o='';const tree=new Set();names.forEach(n=>{if(st.P[n]&&st.D[n]!==INF)tree.add(ekey(n,st.P[n]))});
+ K.edges.forEach(e=>{const A=K.pos[e.a],B=K.pos[e.b],k=ekey(e.a,e.b),m=midQ(A,B,e.ctl);
+  o+=`<path class="ed ${e.down?'down':(tree.has(k)?'tree':'')}" d="${pathD(A,B,e.ctl)}" ${!e.down&&!tree.has(k)?'style="opacity:.35"':''}/>`;
+  o+=`<g class="cost${e.down?' down':''}"><circle cx="${m[0]}" cy="${m[1]}" r="17"/><text x="${m[0]}" y="${m[1]+1}" text-anchor="middle" dominant-baseline="central">${e.c}</text></g>`});
+ names.forEach(n=>{const [x,y]=K.pos[n];o+=`<g class="nd ${n===TV?'perm cur':(st.D[n]===INF?'inf':'perm')}"><circle cx="${x}" cy="${y}" r="31"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central">${n}</text></g>`;
+  const [lx,ly]=tagC(n,70,24);o+=`<text x="${lx}" y="${ly+1}" text-anchor="middle" dominant-baseline="central" style="font-weight:800;font-size:18px;fill:var(--muted)">${n===TV?'root':'cost '+fmt(st.D[n])}</text>`});
+ o+=`<text x="16" y="30" style="font:900 22px 'Red Hat Display',sans-serif">Shortest-path tree of ${TV}</text>`;
+ $('#tsv').innerHTML=o}
+$('#tnh').addEventListener('click',e=>{const r=e.target.closest('[data-tr]');if(r){TV=r.dataset.tr;tRender();Lab.done('tables')}});
+dkLoad('ch');
+
+/* ============ PRACTICE ============ */
+Lab.quiz($('#quiz'),[
+ ['Which of these is carried in a link state packet (LSP)?',['The router’s whole routing table','Node identity, its links and costs, a sequence number and an age','Only the IP address of the router','The distance vectors of all neighbours'],1,'An LSP describes only the creating router’s own links, with a sequence number and an age.'],
+ ['Why does every LSP carry a sequence number?',['To count the hops it has travelled','To tell a new LSP from an old copy','To encrypt the LSP','To give the cost of each link'],1,'A router keeps an LSP only if its sequence number is higher than the copy it already has.'],
+ ['A router receives an LSP with the same sequence number as the copy it already holds. What does it do?',['Stores it and forwards it on every link','Sends it back to where it came from','Drops it and does not forward it','Runs Dijkstra immediately'],2,'Older or duplicate LSPs are dropped, not forwarded. This is what stops flooding.'],
+ ['In each round of Dijkstra’s algorithm, which node becomes permanent?',['The node with the most links','The tentative node with the smallest cost','The node added most recently','Any neighbour of the root'],1,'Pick the cheapest node not yet in the tree, then update its neighbours.'],
+ ['Links: A-B 2, A-C 5, B-C 1, B-D 4, C-D 1, C-E 6, D-E 2. What is the least cost from A to D?',['4','5','6','7'],0,'A–B–C–D = 2 + 1 + 1 = 4.'],
+ ['In the same network, what is A’s next hop for destination E?',['C','D','B','E'],2,'The path is A–B–C–D–E, so the first router after A is B.'],
+ ['Which routing protocol is based on link state routing?',['RIP','OSPF','Bellman-Ford','Flooding'],1,'OSPF uses link state; RIP uses distance vector.'],
+ ['Why does link state routing not suffer from count to infinity?',['It never changes its tables','Every router has the full map and computes its own paths','It uses hop count only','It sends updates only once a day'],1,'With the whole topology in its LSDB, a router does not depend on a neighbour’s possibly stale distances.']
+],{scoreEl:$('#qs'),resetEl:$('#qreset'),doneId:'practice'});
+
+Lab.init('cn-link-state');
+
+/* ============ VIDEO MODE + demo API (used to record the lecture video) ============ */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO){document.body.classList.add('video');document.getElementById('flood').classList.add('vshow')}
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function press(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);return el}
+async function clickEl(el){el=await press(el);if(el instanceof SVGElement)el.dispatchEvent(new MouseEvent('click',{bubbles:true}));else el.click()}
+async function waitIdle(){while(F.busy)await sleep(60)}
+window.demo={
+ sleep,
+ point:press,
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){['flood','dijk','tables'].forEach(id=>document.getElementById(id).classList.toggle('vshow',id===k))},
+ init(k){demo.show(k||'flood');fReset();F.view='A';F.orig='B';Lab.$$('#forig button').forEach((b,i)=>b.setAttribute('aria-pressed',i===1));
+  $('#dpred').checked=false;K.pred=false;dkLoad('ch','A');TV=null;tRender();fRender()},
+ /* flooding */
+ async orig(o){await clickEl([...document.querySelectorAll('#forig button')][ORIG.indexOf(o)])},
+ async create(){await clickEl('#fcreate');await sleep(300)},
+ async hop(){await press('#fhop');await fHop();await sleep(250)},
+ async play(){await press('#fplay');await fPlay()},
+ async view(r){await clickEl(`#rt${r}`)},
+ async freset(){await clickEl('#freset')},
+ async floodAllNow(){fReset();fCreate(FR);while(F.pend.length)await fHop();F.marks=[];F.log=['All five routers flooded their LSPs. Every router now holds the same LSDB.'];fRender()},
+ async fail(a,b){await clickEl(`[data-fe="${ekey(a,b)}"]`)},
+ async toDijkstra(){await clickEl('#fdijk');await sleep(300);demo.show('dijk');ptr.style.opacity=0},
+ /* dijkstra */
+ async preset(k){await clickEl([...document.querySelectorAll('#dpre button')][PKEYS.indexOf(k)])},
+ async source(n){await clickEl([...document.querySelectorAll('#dsrc button')][K.names.indexOf(n)])},
+ async next(n=1){for(let i=0;i<n;i++){await clickEl('#dnext');if(i<n-1)await sleep(900)}},
+ async back(){await clickEl('#dback')},
+ async end(){await clickEl('#dend')},
+ async restart(){await clickEl('#dreset')},
+ async link(a,b){await clickEl(`[data-de="${ekey(a,b)}"]`)},
+ async cost(a,b,c){const e=K.edges.find(x=>ekey(x.a,x.b)===ekey(a,b));if(K.sel!==ekey(a,b))await demo.link(a,b);
+  while(e.c!==c){await clickEl(e.c<c?'#cplus':'#cminus');await sleep(250)}},
+ async linkFail(a,b){if(K.sel!==ekey(a,b))await demo.link(a,b);await clickEl('#cfail')},
+ async editDone(){await clickEl('#cdone')},
+ /* tables */
+ async row(r){await clickEl(`[data-tr="${r}"]`)}
+};
+</script>
+</body>
+</html>

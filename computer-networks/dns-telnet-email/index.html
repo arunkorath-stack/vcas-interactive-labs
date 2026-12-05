@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNS, Remote Login and Email · Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.tool .wrap{width:100%;max-width:1400px;display:flex;flex-direction:column;min-height:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:6px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.ctl input[type=text]{width:240px;font-family:"Red Hat Mono",monospace}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h3{font-size:17px;margin-bottom:8px}
+.sv{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.sv svg{display:block;width:100%;height:auto}
+.sv text{font:700 17px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.sv text.sub{font-size:13.5px;font-weight:500;fill:var(--muted)}
+.sv .lk{stroke:var(--line);stroke-width:3;stroke-dasharray:6 6}
+.sv .lk.on{stroke:var(--accent);stroke-width:4;stroke-dasharray:none}
+.sv .nd rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.sv .nd.on rect{stroke:var(--accent);stroke-width:4}
+.sv .nd.pc rect{stroke:var(--c4)}
+.sv .nd.loc rect{stroke:var(--c1)}
+.sv .nd.dim{opacity:.38}
+.sv .pkt{stroke:#fff;stroke-width:2}
+.sv .ml rect{stroke-width:2}
+.sv .ml text{font-size:15px}
+.k-q{fill:var(--c2)}.k-r{fill:var(--c4)}.k-a{fill:var(--good)}.k-e{fill:var(--bad)}
+.ml.q rect{fill:color-mix(in srgb,var(--c2) 14%,var(--panel));stroke:var(--c2)}
+.ml.r rect{fill:color-mix(in srgb,var(--c4) 16%,var(--panel));stroke:var(--c4)}
+.ml.a rect{fill:color-mix(in srgb,var(--good) 14%,var(--panel));stroke:var(--good)}
+.ml.e rect{fill:color-mix(in srgb,var(--bad) 14%,var(--panel));stroke:var(--bad)}
+.answer{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-weight:700;min-height:46px}
+.answer.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel));color:var(--ink)}
+.answer.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel));color:var(--ink)}
+ol.log{margin:0;padding-left:26px;font-size:14.5px;max-height:330px;overflow:auto}
+ol.log li{padding:3px 4px;border-radius:6px}
+ol.log li.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+ol.log li .tag{font-weight:800}
+.tag.q{color:var(--c2)}.tag.r{color:var(--c4)}.tag.a{color:var(--good)}.tag.e{color:var(--bad)}.tag.n{color:var(--muted)}
+table.t.sm{font-size:13.5px}table.t.sm td,table.t.sm th{padding:5px 6px}
+.mono{font-family:"Red Hat Mono",monospace}
+.clock{font-weight:800}
+/* name reader */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lab{border:2px solid var(--c2);border-radius:12px;padding:6px 10px;background:var(--panel);text-align:center}
+.lab b{display:block;font:700 18px "Red Hat Mono",monospace}
+.lab span{font-size:12.5px;color:var(--muted)}
+.lab.root{border-color:var(--muted)}
+.checks{margin:10px 0 0;padding-left:20px;font-size:15px}
+/* login */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr);gap:14px;margin-top:14px;align-items:stretch}
+.term-b.tall{min-height:260px;max-height:330px}
+.wire{font:500 13px/1.45 "Red Hat Mono",monospace;max-height:330px;min-height:260px;overflow:auto;padding:0;margin:0;list-style:none}
+.wire li{padding:4px 8px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:2.3em 3.2em minmax(0,1fr);gap:6px}
+.wire li .d{font-weight:700}
+.wire li.c2s .d{color:var(--c2)}.wire li.s2c .d{color:var(--c3)}
+.wire li.note{display:block;color:var(--muted);font-family:"Red Hat Text",sans-serif;font-style:italic}
+.wire .plain{color:var(--bad);font-weight:700}
+.wire .enc{color:var(--muted)}
+.eve{font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;min-height:120px;background:var(--soft);border-radius:10px;padding:10px;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+.verdict{margin-top:10px;font-weight:800;font-size:16px}
+/* mail */
+.mgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+.msg{font:500 13px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:10px;max-height:330px;overflow:auto;margin:0}
+.msg .env{color:var(--c1)}.msg .hd{color:var(--c2)}.msg .mm{color:var(--c3)}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.boxes .panel{padding:10px}
+.boxes .k{margin-bottom:2px}
+.inbox{font-size:14px;min-height:42px}
+.facts td:first-child{font-weight:700}
+@media(max-width:1000px){.lgrid{grid-template-columns:1fr}.dgrid,.mgrid{grid-template-columns:1fr}}
+@media(max-width:560px){#dstage,#mail .sv,#names .sv{overflow-x:auto}#dsv,#msv,#tsv{min-width:640px}.boxes{grid-template-columns:1fr}.ctl input[type=text]{width:100%}.ctl label{flex:1 1 100%}}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, sized for 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video section.tool{display:none!important}
+body.video section.tool.shown{display:flex!important;position:fixed;inset:0;padding:22px 54px;background:var(--bg);overflow:hidden}
+body.video .vhead{display:flex}
+body.video .tool .wrap{max-width:none}
+body.video .ctl label{font-size:17px}
+body.video .ctl input[type=text]{font-size:21px;min-height:50px;width:330px}
+body.video select{font-size:20px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 16px}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .answer{font-size:22px}
+body.video ol.log{font-size:18px;max-height:370px}
+body.video .panel h3{font-size:21px}
+body.video table.t.sm{font-size:17px}
+body.video .hint{font-size:17px}
+body.video .lab b{font-size:28px}body.video .lab span{font-size:17px}
+body.video .checks{font-size:20px}
+body.video .wire{font-size:16px;max-height:800px;min-height:800px}
+body.video .term-b.tall{font-size:21px;min-height:810px;max-height:810px}
+body.video .eve{font-size:19px;min-height:520px;max-height:600px}
+body.video .verdict{font-size:22px}
+body.video .msg{font-size:16px;max-height:560px}
+body.video .inbox{font-size:17px}
+body.video .dgrid,body.video .mgrid{gap:24px}
+body.video #dns .sv svg{max-height:640px}
+body.video #mail .sv svg{max-height:520px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 19</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Follow a DNS lookup, sniff a login, track an email</h1>
+  <p class="lead" style="margin-top:14px">Type a name and watch the resolver walk from the root server to the authoritative server, then see caching make the next lookup instant. Log in to a server with TELNET and with SSH and see what an eavesdropper can read. Send an email and pull it with POP3 or IMAP4. This is Module IV, Chapter 19: Domain Name System, remote login and email.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 19</span><span>All names and addresses are reserved examples</span></div>
+ </div>
+</header>
+
+<!-- ===================== DNS RESOLUTION ===================== -->
+<section class="band tool" id="dns" data-nav="DNS lookup">
+ <div class="wrap">
+  <div class="vhead"><h2>DNS lookup: from root to answer</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Watch a DNS lookup</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Type a name (try <b>www.example.com</b>, <b>mail.example.com</b>, <b>ftp.example.com</b>, <b>www.example.org</b> or an address such as <b>203.0.113.10</b>), choose the mode and press <b>Look up</b>. This simulated Internet holds only the reserved example zones, and every address is from the documentation ranges.</p>
+  <div class="ctl">
+   <label for="qname">Name to look up<input type="text" id="qname" value="www.example.com" autocomplete="off" spellcheck="false"></label>
+   <label for="qtype">Record type<select id="qtype"><option>A</option><option>AAAA</option><option>MX</option></select></label>
+   <div><div class="hint" style="font-weight:700;margin-bottom:4px">Mode</div><div class="seg" id="mode"></div></div>
+   <div><div class="hint" style="font-weight:700;margin-bottom:4px">Who asks</div><div class="seg" id="who"></div></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn primary" id="look">Look up</button>
+   <button class="btn" id="one">One step</button>
+   <button class="btn" id="wait">Let 5 minutes pass</button>
+   <button class="btn" id="clr">Clear all caches</button>
+   <span class="clock" id="clock"></span>
+  </div>
+  <div class="dgrid">
+   <div>
+    <div class="sv" id="dstage"><svg id="dsv" viewBox="0 0 1000 480" role="img" aria-label="DNS resolution diagram: student PCs, college DNS server, root, TLD and authoritative servers"></svg></div>
+    <p class="answer" id="dans" aria-live="polite">Press Look up to start.</p>
+    <p class="hint" id="mhint" style="margin-top:8px"></p>
+   </div>
+   <div class="panel">
+    <h3>Messages, in order <span class="hint" id="dcount"></span></h3>
+    <ol class="log" id="dlog"></ol>
+    <h3 style="margin-top:12px">College DNS server cache</h3>
+    <table class="t sm"><thead><tr><th>Name</th><th>Record</th><th class="n">TTL left</th></tr></thead><tbody id="lcache"></tbody></table>
+    <p class="hint" id="pcache" style="margin-top:8px"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== NAME READER ===================== -->
+<section class="band alt tool" id="names" data-nav="Read a name">
+ <div class="wrap">
+  <div class="vhead"><h2>Reading a domain name</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Read a domain name on the tree</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Type any domain name, or an IPv4 address to see its inverse-domain name. The lab splits it into labels, reads them right to left and draws the path on the domain name tree.</p>
+  <div class="ctl">
+   <label for="nm">Domain name or IPv4 address<input type="text" id="nm" value="www.uoc.ac.in." autocomplete="off" spellcheck="false"></label>
+   <div class="row" id="nmex"></div>
+  </div>
+  <div class="dgrid">
+   <div class="sv"><svg id="tsv" viewBox="0 0 1000 470" role="img" aria-label="Domain name space tree with the path of the typed name highlighted"></svg></div>
+   <div class="panel">
+    <h3>Labels, read from the right</h3>
+    <div class="chips" id="chips"></div>
+    <ul class="checks" id="nchecks"></ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== TELNET vs SSH ===================== -->
+<section class="band tool" id="login" data-nav="TELNET vs SSH">
+ <div class="wrap">
+  <div class="vhead"><h2>Remote login: what an eavesdropper sees</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">TELNET versus SSH on the wire</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Choose a protocol, then press the three buttons in order. The middle panel lists every packet as a packet analyser on the same network would capture it. The right panel is what Eve, the eavesdropper, can read. SSH encryption here is real (AES-GCM in your browser with a key agreed by ECDH); real SSH negotiates its own algorithms.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="proto"></div>
+   <div class="row"><button class="btn primary" id="lconn">1 Connect</button><button class="btn primary" id="llog">2 Log in</button><button class="btn primary" id="lcmd">3 Run a command</button><button class="btn" id="lreset">Reset</button></div>
+  </div>
+  <div class="lgrid">
+   <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="thead">Client terminal · 192.0.2.10</span></div><div class="term-b tall" id="tout" aria-live="polite"></div></div>
+   <div class="panel" style="padding:0;overflow:hidden"><div style="padding:10px 12px 6px"><h3 style="margin:0">On the wire <span class="hint" id="wcount"></span></h3></div><ol class="wire" id="wire"></ol></div>
+   <div class="panel"><h3>Eve can read</h3><div class="eve" id="eve"></div><p class="verdict" id="verdict"></p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== EMAIL ===================== -->
+<section class="band alt tool" id="mail" data-nav="Email journey">
+ <div class="wrap">
+  <div class="vhead"><h2>The journey of an email</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Send an email from Ravi to Anu</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Write the message, press <b>Send</b> and follow SMTP pushing it to Anu's mailbox. Then let Anu check her mail on her phone and on her laptop, first with POP3, then reset and try IMAP4.</p>
+  <div class="ctl">
+   <label for="msub">Subject<input type="text" id="msub" value="CN lab timetable" autocomplete="off"></label>
+   <label for="mbody" style="flex:1 1 260px">Message<input type="text" id="mbody" value="Hi Anu, the CN lab is on Monday." autocomplete="off" style="width:100%"></label>
+   <label style="flex-direction:row;align-items:center;gap:8px;min-height:42px"><input type="checkbox" id="matt"> Attach timetable.txt</label>
+   <button class="btn" id="mmal">Write it in Malayalam</button>
+  </div>
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+   <div class="row"><span class="hint" style="font-weight:700">Anu's mail app uses</span><div class="seg" id="acc"></div></div>
+   <div class="row"><button class="btn primary" id="msend">Send</button><button class="btn" id="mphone">Anu checks on phone</button><button class="btn" id="mlap">Anu checks on laptop</button><button class="btn" id="mreset">Reset</button></div>
+  </div>
+  <div class="mgrid">
+   <div>
+    <div class="sv"><svg id="msv" viewBox="0 0 1000 400" role="img" aria-label="Email path: user agent, mail servers, DNS and Anu's devices"></svg></div>
+    <p class="answer" id="mstat" aria-live="polite">Write a message and press Send.</p>
+    <div class="boxes">
+     <div class="panel"><div class="k">Mailbox on mail.example.org</div><div class="inbox" id="ibox"></div></div>
+     <div class="panel"><div class="k">Anu's phone</div><div class="inbox" id="iphone"></div></div>
+     <div class="panel"><div class="k">Anu's laptop</div><div class="inbox" id="ilap"></div></div>
+    </div>
+   </div>
+   <div class="panel"><h3>The message as it travels</h3><pre class="msg" id="mraw"></pre></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="facts" data-nav="Key facts" data-nocheck>
+ <div class="wrap">
+  <h2>Key facts for the exam</h2>
+  <div class="grid2">
+   <div class="card"><h3>Well-known ports</h3>
+    <table class="t facts"><thead><tr><th>Protocol</th><th>Port</th><th>Job</th></tr></thead><tbody>
+     <tr><td>DNS</td><td>53 (mostly UDP)</td><td>Name to address and back</td></tr>
+     <tr><td>TELNET</td><td>23 (TCP)</td><td>Remote login, plain text</td></tr>
+     <tr><td>SSH</td><td>22 (TCP)</td><td>Remote login, encrypted</td></tr>
+     <tr><td>SMTP</td><td>25 (TCP)</td><td>Push mail between servers</td></tr>
+     <tr><td>POP3</td><td>110 (TCP)</td><td>Pull mail, usually download</td></tr>
+     <tr><td>IMAP4</td><td>143 (TCP)</td><td>Pull mail, keep on server</td></tr>
+    </tbody></table></div>
+   <div class="card"><h3>DNS resource records</h3>
+    <table class="t facts"><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody>
+     <tr><td>A</td><td>Name to IPv4 address</td></tr><tr><td>AAAA</td><td>Name to IPv6 address</td></tr>
+     <tr><td>NS</td><td>Name server of a zone</td></tr><tr><td>CNAME</td><td>Alias for another name</td></tr>
+     <tr><td>MX</td><td>Mail server of a domain</td></tr><tr><td>PTR</td><td>Address to name (inverse lookup)</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for DNS resolution, draw the client, the local DNS server, root, TLD and authoritative servers, number every message, and say which mode you drew. For email, label UA, MTA and MAA and write "push" on SMTP and "pull" on POP3 / IMAP4.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205, Module IV Chapter 19 (University of Calicut, CUFYUGP 2024). Names and addresses use the reserved example domains and documentation address ranges.</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SVGNS='http://www.w3.org/2000/svg';
+const VIDEO=new URLSearchParams(location.search).has('video');
+const SPEED=Lab.reduce&&!VIDEO?0.4:1;
+
+/* ================= simulated DNS data (reserved names, documentation addresses only) ================= */
+const TTL_REC=300, TTL_NS=3600; // values set in this lab's zone files
+const TLDS={com:'generic',org:'generic',net:'generic',edu:'generic',gov:'generic',in:'country',ae:'country',uk:'country',arpa:'inverse',example:'reserved',test:'reserved'};
+const ZONES={
+ 'example.com':{ns:'ns1.example.com',rr:{
+  'example.com':{MX:['10 mail.example.com'],A:['203.0.113.10']},
+  'www.example.com':{A:['203.0.113.10'],AAAA:['2001:db8::10']},
+  'mail.example.com':{A:['203.0.113.25']},
+  'ns1.example.com':{A:['203.0.113.53']},
+  'ftp.example.com':{CNAME:'www.example.com'}}},
+ 'example.org':{ns:'ns1.example.org',rr:{
+  'example.org':{MX:['10 mail.example.org']},
+  'www.example.org':{A:['198.51.100.20']},
+  'mail.example.org':{A:['198.51.100.25']},
+  'ns1.example.org':{A:['198.51.100.53']}}},
+ 'example.net':{ns:'ns1.example.net',rr:{
+  'www.example.net':{A:['192.0.2.80']},
+  'ns1.example.net':{A:['192.0.2.153']}}},
+ '113.0.203.in-addr.arpa':{ns:'ns1.example.com',rr:{
+  '10.113.0.203.in-addr.arpa':{PTR:['www.example.com']},
+  '25.113.0.203.in-addr.arpa':{PTR:['mail.example.com']},
+  '53.113.0.203.in-addr.arpa':{PTR:['ns1.example.com']}}}
+};
+const isIPv4=s=>/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(s)&&s.split('.').every(x=>+x<=255);
+const revName=ip=>ip.split('.').reverse().join('.')+'.in-addr.arpa';
+function clean(s){s=String(s).trim().toLowerCase().replace(/^[a-z]+:\/\//,'').replace(/[\/?#].*$/,'');return s}
+function validate(n){ // returns error text or ''
+ if(!n)return 'Type a name first.';
+ const L=n.replace(/\.$/,'').split('.');
+ if(n.replace(/\.$/,'').length>253)return 'A full domain name can have at most 253 characters (255 bytes on the wire).';
+ for(const l of L){if(!l)return 'Two dots together make an empty label, which is not allowed.';if(l.length>63)return `The label "${l.slice(0,12)}…" has ${l.length} characters; a label can have at most 63.`;if(!/^[a-z0-9-]+$/.test(l))return `The label "${l}" has a character that is not a letter, digit or hyphen.`}
+ return ''}
+/* zone of a name, its TLD key, and authority lookup */
+function zoneOf(n){ if(n.endsWith('.in-addr.arpa')){const z=n.split('.').slice(1).join('.');return z}
+ const L=n.split('.');return L.length>=2?L.slice(-2).join('.'):n}
+function tldOf(n){return n.endsWith('.in-addr.arpa')?'in-addr.arpa':n.split('.').pop()}
+function authAnswer(name,type){ // what the authoritative server for name's zone says
+ const z=ZONES[zoneOf(name)];const r=z.rr[name];
+ if(!r)return {k:'e',nx:true,text:`No such name: ${name} does not exist`};
+ if(r.CNAME){const t=r.CNAME,tr=z.rr[t]||{};const v=tr[type];
+  return v?{k:'a',recs:[[name,'CNAME',t],...v.map(x=>[t,type,x])],text:`${name} is an alias (CNAME) of ${t}; ${t} ${type} = ${v.join(', ')}`}
+          :{k:'e',recs:[[name,'CNAME',t]],text:`${name} is an alias of ${t}, which has no ${type} record`}}
+ const v=r[type];if(!v)return {k:'e',nodata:true,text:`${name} exists but has no ${type} record`};
+ return {k:'a',recs:v.map(x=>[name,type,x]),text:`${name} ${type} = ${v.join(', ')}`}}
+
+/* ================= DNS resolution simulator ================= */
+const DN={P1:[128,105,'Student PC 1','192.0.2.11','pc'],P2:[128,375,'Student PC 2','192.0.2.12','pc'],
+ L:[430,240,'College DNS server','local server · 192.0.2.53','loc'],
+ R:[868,72,'Root server','knows every TLD server',''],T:[868,240,'.com TLD server','knows .com domains',''],A:[868,408,'example.com server','authoritative · ns1.example.com','']};
+const LINKS=[['P1','L'],['P2','L'],['L','R'],['L','T'],['L','A'],['R','T'],['T','A']];
+let now=0,lcache={},pcache={P1:{},P2:{}},plan=null,pi=0,busy=false,mode='it',who='P1';
+const live=(c)=>{for(const k in c)if(c[k].exp<=now)delete c[k];return c};
+function nodeLabels(name){const t=tldOf(name),z=zoneOf(name);
+ DN.T[2]=t==='in-addr.arpa'?'in-addr.arpa server':`.${t} TLD server`;DN.T[3]=t==='in-addr.arpa'?'inverse domain (simplified)':`knows .${t} domains`;
+ if(ZONES[z]&&z.length<=16){DN.A[2]=`${z} server`;DN.A[3]=`authoritative · ${ZONES[z].ns}`}else{DN.A[2]='Authoritative server';DN.A[3]=z.length<=26?`for ${z}`:'for the zone of the name'}}
+function drawDNS(){const s=$('#dsv');let h='';
+ LINKS.forEach(([a,b])=>{const A=DN[a],B=DN[b];h+=`<line class="lk" id="lk-${a}${b}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`});
+ for(const k in DN){const [x,y,t,sub,c]=DN[k];h+=`<g class="nd ${c}" id="nd-${k}"><rect x="${x-118}" y="${y-36}" width="236" height="72" rx="12"/><text x="${x}" y="${y-6}" text-anchor="middle">${esc(t)}</text><text class="sub" x="${x}" y="${y+18}" text-anchor="middle">${esc(sub)}</text></g>`}
+ h+='<g id="dml"></g>';s.innerHTML=h}
+function setActive(a,b){$$('#dsv .lk').forEach(l=>l.classList.remove('on'));$$('#dsv .nd').forEach(n=>n.classList.remove('on'));
+ if(!a)return;const l=$(`#lk-${a}${b}`)||$(`#lk-${b}${a}`);if(l)l.classList.add('on');$('#nd-'+a).classList.add('on');$('#nd-'+b).classList.add('on')}
+function msgLabel(svg,g,x,y,text,k){g.innerHTML='';const t=document.createElementNS(SVGNS,'text');t.setAttribute('x',x);t.setAttribute('y',y+5);t.setAttribute('text-anchor','middle');t.textContent=text;
+ const gg=document.createElementNS(SVGNS,'g');gg.setAttribute('class','ml '+k);const r=document.createElementNS(SVGNS,'rect');gg.appendChild(r);gg.appendChild(t);g.appendChild(gg);
+ let w=t.getComputedTextLength()+24;let cx=x;const vb=svg.viewBox.baseVal.width;if(cx-w/2<4)cx=w/2+4;if(cx+w/2>vb-4)cx=vb-4-w/2;t.setAttribute('x',cx);
+ r.setAttribute('x',cx-w/2);r.setAttribute('y',y-15);r.setAttribute('width',w);r.setAttribute('height',30);r.setAttribute('rx',15)}
+function animDot(svg,A,B,k,ms){return new Promise(res=>{const c=document.createElementNS(SVGNS,'circle');c.setAttribute('r','11');c.setAttribute('class','pkt k-'+k);svg.appendChild(c);
+ const t0=performance.now(),D=ms*SPEED;const f=t=>{const q=Math.min(1,(t-t0)/D),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;c.setAttribute('cx',A[0]+(B[0]-A[0])*e);c.setAttribute('cy',A[1]+(B[1]-A[1])*e);if(q<1)requestAnimationFrame(f);else{c.remove();res()}};requestAnimationFrame(f)})}
+const NM={P1:'PC 1',P2:'PC 2',L:'College DNS',R:'Root',T:'TLD',A:'Authoritative'};
+function buildPlan(){
+ const raw=clean($('#qname').value);let type=$('#qtype').value,name=raw.replace(/\.$/,''),ptr=false;
+ if(isIPv4(name)){ptr=true;type='PTR';name=revName(name)}
+ const err=validate(name);if(err)return {err};
+ nodeLabels(name);drawDNS();
+ const S=[],W=who,key=name+' '+type;
+ const ans=(txt,k,from)=>({k,from,txt});
+ // 1. PC's own cache
+ const pc=live(pcache[W]);
+ if(pc[key]){S.push({note:1,a:W,k:'a',log:`${NM[W]} finds ${name} in its own cache (TTL left ${pc[key].exp-now} s). No message is sent.`,fin:{k:'ok',t:`${pc[key].val}  (from ${NM[W]}'s own cache)`}});return {S,name,type,ptr}}
+ S.push({a:W,b:'L',k:'q',lbl:`Query: ${short(name)} ${type}?`,log:`${NM[W]} → College DNS: where is ${name}, type ${type}? (recursive request)`});
+ const lc=live(lcache);
+ if(lc[key]){S.push({a:'L',b:W,k:'a',lbl:`Answer from cache`,log:`College DNS → ${NM[W]}: ${lc[key].val} (from its cache, TTL left ${lc[key].exp-now} s)`,
+   run:()=>{pcache[W][key]={val:lc[key].val,exp:lc[key].exp}},fin:{k:'ok',t:`${lc[key].val}  (from the college DNS server's cache, only 2 messages)`}});return {S,name,type,ptr}}
+ const tld=tldOf(name),zone=zoneOf(name),tk='NS .'+tld,zk='NS '+zone;
+ const tldKnown=tld in TLDS||tld==='in-addr.arpa',zoneKnown=!!ZONES[zone];
+ let start=lc[zk]?'A':lc[tk]?'T':'R';
+ const A=zoneKnown?authAnswer(name,type):null;
+ const finOk=A&&A.k==='a';
+ const cacheRun=()=>{if(A&&A.recs){const v=A.recs.filter(r=>r[1]===type).map(r=>r[2]).join(', ')||A.text;lcache[key]={name,rt:type,val:v,exp:now+TTL_REC}}};
+ const pcRun=()=>{if(lcache[key])pcache[W][key]={val:lcache[key].val,exp:lcache[key].exp}};
+ const finalTxt=A?(A.k==='a'?A.text:A.text):'';
+ if(start!=='R'){S.push({note:1,a:'L',k:'n',log:`College DNS already knows the ${start==='A'?zone+' servers':'.'+tld+' servers'} from its cache, so it skips ${start==='A'?'the root and TLD servers':'the root server'}.`})}
+ // stop cases inside the lab
+ const stopRoot=!tldKnown,stopTLD=tldKnown&&!zoneKnown;
+ if(mode==='it'){
+  if(start==='R'){S.push({a:'L',b:'R',k:'q',lbl:`Query: ${short(name)}?`,log:`College DNS → Root: where is ${name}? (iterative)`});
+   if(stopRoot){S.push({a:'R',b:'L',k:'e',lbl:`Unknown TLD in this lab`,log:`Root → College DNS: this lab's root only knows ${Object.keys(TLDS).map(t=>'.'+t).join(' ')}. A real root server would check its full list.`,fin:{k:'no',t:`.${tld} is not one of the top-level domains in this lab.`}});return {S,name,type,ptr}}
+   S.push({a:'R',b:'L',k:'r',lbl:`Referral: ask the ${tld==='in-addr.arpa'?'in-addr.arpa':'.'+tld} servers`,log:`Root → College DNS: I do not know ${name}, but here are the ${tld==='in-addr.arpa'?'in-addr.arpa':'.'+tld} servers (referral, cached for ${TTL_NS} s)`,run:()=>{lcache[tk]={name:'.'+tld,rt:'NS',val:`${tld} servers`,exp:now+TTL_NS}}})}
+  if(start!=='A'){S.push({a:'L',b:'T',k:'q',lbl:`Query: ${short(name)}?`,log:`College DNS → TLD: where is ${name}? (iterative)`});
+   if(stopTLD){S.push({a:'T',b:'L',k:'e',lbl:`Outside this lab`,log:`TLD: on the real Internet this server would now refer to the name servers of ${zone}. This lab holds only the reserved example zones, so the walk stops here.`,fin:{k:'no',t:`${zone} is outside this lab. Try www.example.com, www.example.org or www.example.net.`}});return {S,name,type,ptr}}
+   S.push({a:'T',b:'L',k:'r',lbl:`Referral: ask ${ZONES[zone].ns}`,log:`TLD → College DNS: ask ${ZONES[zone].ns}, the authoritative server for ${zone} (referral, cached for ${TTL_NS} s)`,run:()=>{lcache[zk]={name:zone,rt:'NS',val:ZONES[zone].ns,exp:now+TTL_NS}}})}
+  S.push({a:'L',b:'A',k:'q',lbl:`Query: ${short(name)} ${type}?`,log:`College DNS → Authoritative: ${name}, type ${type}?`});
+  S.push({a:'A',b:'L',k:A.k,lbl:A.k==='a'?`Answer: ${shortAns(A)}`:'No such record',log:`Authoritative → College DNS: ${A.text}${finOk?` (TTL ${TTL_REC} s)`:''}`,run:cacheRun});
+ }else{ // recursive chain
+  const chain=start==='R'?['L','R','T','A']:start==='T'?['L','T','A']:['L','A'];
+  let stopAt=null;if(stopRoot&&chain.includes('R'))stopAt='R';else if(stopTLD)stopAt='T';
+  for(let i=0;i<chain.length-1;i++){const a=chain[i],b=chain[i+1];
+   S.push({a,b,k:'q',lbl:`Query: ${short(name)}? (recursive)`,log:`${NM[a]} → ${NM[b]}: please find ${name} for me (recursive)`});
+   if(b===stopAt)break}
+  if(stopAt){const back=chain.slice(0,chain.indexOf(stopAt)+1).reverse();
+   for(let i=0;i<back.length-1;i++)S.push({a:back[i],b:back[i+1],k:'e',lbl:stopAt==='R'?'Unknown TLD in this lab':'Outside this lab',log:`${NM[back[i]]} → ${NM[back[i+1]]}: ${stopAt==='R'?`.${tld} is not a TLD in this lab`:`${zone} is outside this lab's example zones`}`});
+   S[S.length-1].fin={k:'no',t:stopAt==='R'?`.${tld} is not one of the top-level domains in this lab.`:`${zone} is outside this lab. Try www.example.com.`};return {S,name,type,ptr}}
+  const back=chain.slice().reverse();
+  for(let i=0;i<back.length-1;i++){const a=back[i],b=back[i+1];S.push({a,b,k:A.k,lbl:A.k==='a'?`Answer: ${shortAns(A)}`:'No such record',log:`${NM[a]} → ${NM[b]}: ${A.text}`,run:b==='L'?()=>{cacheRun();if(start==='R')lcache[tk]={name:'.'+tld,rt:'NS',val:`${tld} servers`,exp:now+TTL_NS};lcache[zk]={name:zone,rt:'NS',val:ZONES[zone].ns,exp:now+TTL_NS}}:null})}
+ }
+ S.push({a:'L',b:W,k:A.k,lbl:A.k==='a'?`Answer: ${shortAns(A)}`:'No such record',log:`College DNS → ${NM[W]}: ${A.text}`,run:pcRun,fin:A.k==='a'?{k:'ok',t:`${finalTxt}${ptr?'':'  ·  now the browser can open a TCP connection to this address'}`}:{k:'no',t:A.text}});
+ return {S,name,type,ptr}}
+const short=n=>n.length>26?n.slice(0,24)+'…':n;
+const shortAns=A=>{const v=A.recs.filter(r=>r[1]!=='CNAME').map(r=>r[2]);const s=(v.length?v:A.recs.map(r=>r[2])).join(', ');return s.length>30?s.slice(0,28)+'…':s};
+function paintDNSside(){live(lcache);live(pcache.P1);live(pcache.P2);
+ const rows=Object.values(lcache);$('#lcache').innerHTML=rows.length?rows.map(r=>`<tr><td class="mono">${esc(r.name)}</td><td><b>${r.rt}</b> ${esc(r.val)}</td><td class="n">${r.exp-now} s</td></tr>`).join(''):'<tr><td colspan="3" class="hint">empty</td></tr>';
+ const pcs=k=>{const e=Object.entries(pcache[k]);return e.length?e.map(([n,v])=>`${n.split(' ')[0]} (${v.exp-now} s)`).join(', '):'empty'};
+ $('#pcache').innerHTML=`<b>PC 1 cache:</b> ${esc(pcs('P1'))}<br><b>PC 2 cache:</b> ${esc(pcs('P2'))}`;
+ $('#clock').textContent=`Lab clock: ${Math.floor(now/60)} min ${now%60} s`}
+function resetPlan(){plan=null;pi=0}
+async function doStep(){
+ if(!plan||pi>=plan.S.length){plan=buildPlan();pi=0;$('#dlog').innerHTML='';$('#dcount').textContent='';setActive();$('#dml').innerHTML='';
+  if(plan.err){$('#dans').className='answer no';$('#dans').textContent=plan.err;plan=null;return false}
+  $('#dans').className='answer';$('#dans').textContent=plan.ptr?`Inverse lookup: ${plan.name}, type PTR …`:`Looking up ${plan.name}, type ${plan.type} …`}
+ const st=plan.S[pi++],svg=$('#dsv');
+ $$('#dlog li').forEach(l=>l.classList.remove('on'));
+ const li=document.createElement('li');li.className='on';const tg={q:'Query',r:'Referral',a:'Answer',e:'Stop',n:'Note'}[st.note?'n':st.k];
+ li.innerHTML=`<span class="tag ${st.note?'n':st.k}">${tg}:</span> ${esc(st.log)}`;$('#dlog').appendChild(li);li.scrollIntoView({block:'nearest'});
+ const msgs=plan.S.slice(0,pi).filter(x=>!x.note).length;$('#dcount').textContent=`· ${msgs} message${msgs===1?'':'s'}`;
+ if(st.note){setActive();$$('#dsv .nd').forEach(n=>n.classList.remove('on'));$('#nd-'+st.a).classList.add('on');$('#dml').innerHTML=''}
+ else{setActive(st.a,st.b);const A=DN[st.a],B=DN[st.b];const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2+(A[0]===B[0]||st.a[0]==='P'||st.b[0]==='P'?0:-22);
+  msgLabel(svg,$('#dml'),mx,my,st.lbl,st.k);await animDot(svg,A,B,st.k,950)}
+ if(st.run)st.run();paintDNSside();
+ if(st.fin){$('#dans').className='answer '+st.fin.k;$('#dans').textContent=st.fin.t;Lab.done('dns')}
+ return pi<plan.S.length}
+async function lookAll(){if(busy)return;busy=true;try{resetPlan();let more=await doStep();while(more){await sleep(420*SPEED);more=await doStep()}}finally{busy=false}}
+const MH=['Iterative: the college DNS server asks root, TLD and authoritative servers in turn; each one gives the answer or the next server to ask. This is how real lookups work beyond the local server.',
+ 'Recursive: each server asks the next one for the client, and the answer comes back down the chain. This is the textbook idea; real root and TLD servers do not accept recursive queries, only the local server does.'];
+Lab.seg('#mode',['Iterative','Recursive'],i=>{mode=i?'rec':'it';resetPlan();$('#mhint').textContent=MH[i]},0);$('#mhint').textContent=MH[0];
+Lab.seg('#who',['PC 1','PC 2'],i=>{who=i?'P2':'P1';resetPlan()},0);
+$('#qname').addEventListener('input',resetPlan);$('#qtype').addEventListener('change',resetPlan);
+$('#qname').addEventListener('keydown',e=>{if(e.key==='Enter')lookAll()});
+$('#look').onclick=lookAll;$('#one').onclick=async()=>{if(busy)return;busy=true;try{await doStep()}finally{busy=false}};
+$('#wait').onclick=()=>{now+=300;resetPlan();paintDNSside()};
+$('#clr').onclick=()=>{lcache={};pcache={P1:{},P2:{}};resetPlan();paintDNSside()};
+nodeLabels('www.example.com');drawDNS();paintDNSside();
+
+/* ================= name reader ================= */
+const CC={in:'India',ae:'UAE',uk:'United Kingdom',us:'USA',jp:'Japan',au:'Australia',de:'Germany',fr:'France',sg:'Singapore',qa:'Qatar',sa:'Saudi Arabia'};
+const GEN={com:'commercial',org:'non-profit organisations',net:'network providers',edu:'educational',gov:'government',mil:'military',int:'international organisations',info:'information',biz:'business'};
+const SLD={ac:'academic',co:'commercial',gov:'government',edu:'educational',res:'research',nic:'NIC',org:'organisation',net:'network'};
+function roleOf(L,i){ // L = labels left to right, i index
+ const n=L.length,fromR=n-1-i,l=L[i];
+ if(L.slice(-2).join('.')==='in-addr.arpa'){if(l==='arpa')return 'top level: arpa';if(l==='in-addr')return 'inverse domain';return 'address byte '+(fromR-1)}
+ if(fromR===0){if(GEN[l])return 'generic domain: '+GEN[l];if(l.length===2)return 'country domain'+(CC[l]?': '+CC[l]:'');if(TLDS[l]==='reserved')return 'reserved for examples';return 'top-level domain'}
+ if(fromR===1&&L[n-1].length===2&&SLD[l])return SLD[l]+' (second level)';
+ if(i===0&&n>=3)return 'host or service name';
+ return 'organisation / sub-domain'}
+function drawTree(){const raw=String($('#nm').value).trim();let s=clean(raw);const fq=s.endsWith('.');s=s.replace(/\.$/,'');
+ let ip=null;if(isIPv4(s)){ip=s;s=revName(s)}
+ const err=s?validate(s):'Type a name.';
+ const chips=$('#chips'),ck=$('#nchecks');
+ if(err){chips.innerHTML='';ck.innerHTML=`<li class="no"><b>${esc(err)}</b></li>`;$('#tsv').innerHTML='';return}
+ const L=s.split('.'),R=L.slice().reverse();
+ chips.innerHTML=`<div class="lab root"><b>.</b><span>root (no name)</span></div>`+R.map((l,k)=>`<div class="lab"><b>${esc(l)}</b><span>${esc(roleOf(L,L.length-1-k))}</span></div>`).join('');
+ const items=[];
+ if(ip)items.push(`The address ${esc(ip)} is written backwards and put under <b>in-addr.arpa</b>, the inverse domain. A PTR query for this name gives back the host name.`);
+ items.push(`${L.length} label${L.length>1?'s':''} plus the root, so this name is at depth ${L.length} of the tree (the tree can go 128 levels deep).`);
+ items.push(`Longest label: ${Math.max(...L.map(x=>x.length))} characters (the limit is 63).`);
+ if(fq||ip)items.push(`Written with the final dot it is an <b>FQDN</b>: <span class="mono">${esc(s)}.</span> It names one node all the way up to the root.`);
+ else if(L.length===1)items.push(`<b>PQDN</b>: "${esc(s)}" stops before the root. The resolver adds a suffix such as the local domain, e.g. <span class="mono">${esc(s)}.example.com.</span>`);
+ else items.push(`Without the final dot this is how people write it; written fully as an <b>FQDN</b> it is <span class="mono">${esc(s)}.</span> (the last dot is the root).`);
+ ck.innerHTML=items.map(x=>`<li>${x}</li>`).join('');
+ // tree: level 1 shows a few top-level domains, deeper levels show the path
+ const top=['com','org','net','edu','in','ae','arpa'];if(!top.includes(R[0]))top.splice(3,0,R[0]);
+ const depth=R.length+1,W=1000,H=470,dy=Math.min(92,(H-70)/Math.max(1,depth-1));let h='';
+ const y0=40;const pos=[[W/2,y0]];
+ const tx=top.map((t,k)=>[60+k*(W-120)/(top.length-1),y0+dy]);
+ const pathX=[W/2,tx[top.indexOf(R[0])][0]];
+ for(let k=1;k<R.length;k++){let x=pathX[k];x=Math.max(130,Math.min(W-130,x+(x<W/2?60:x>W/2?-60:0)));pathX.push(x)}
+ top.forEach((t,k)=>{const on=t===R[0];h+=`<line class="lk${on?' on':''}" x1="${W/2}" y1="${y0}" x2="${tx[k][0]}" y2="${tx[k][1]}"/>`});
+ for(let k=1;k<R.length;k++){const x1=pathX[k],y1=y0+k*dy,x2=pathX[k+1],y2=y0+(k+1)*dy;
+  h+=`<line class="lk" x1="${x1}" y1="${y1}" x2="${x1-70}" y2="${y2}"/><text class="sub" x="${x1-80}" y="${y2+22}" text-anchor="middle">…</text>`;
+  h+=`<line class="lk on" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+ const node=(x,y,t,on,sub)=>{const w=Math.max(54,t.length*11+26);return `<g class="nd${on?' on':''}"><rect x="${x-w/2}" y="${y-18}" width="${w}" height="36" rx="10"/><text x="${x}" y="${y+6}" text-anchor="middle" class="mono" style="font-family:'Red Hat Mono',monospace">${esc(t)}</text>${sub?`<text class="sub" x="${x+w/2+8}" y="${y+5}">${esc(sub)}</text>`:''}</g>`};
+ h+=node(W/2,y0,'.',true,'root');
+ top.forEach((t,k)=>{if(t!==R[0])h+=`<g class="nd dim">${node(tx[k][0],tx[k][1],t,false,'').replace(/^<g class="nd">/,'').replace(/<\/g>$/,'')}</g>`});
+ for(let k=0;k<R.length;k++){const x=k===0?tx[top.indexOf(R[0])][0]:pathX[k+1],y=y0+(k+1)*dy;h+=node(x,y,R[k],true,k===R.length-1?(fq||ip?'FQDN ends here':'the named node'):'')}
+ $('#tsv').innerHTML=h}
+$('#nm').addEventListener('input',()=>{drawTree();Lab.done('names')});
+[['www.uoc.ac.in.','www.uoc.ac.in.'],['mail.example.com','mail.example.com'],['203.0.113.10','203.0.113.10'],['www (PQDN)','www']].forEach(([t,v])=>{const b=document.createElement('button');b.className='btn sm';b.type='button';b.textContent=t;b.onclick=()=>{$('#nm').value=v;drawTree();Lab.done('names')};$('#nmex').appendChild(b)});
+drawTree();
+
+/* ================= TELNET vs SSH ================= */
+const CLI='192.0.2.10',SRV='192.0.2.22',USER='student',PASS='mango42';
+let proto='telnet',lst={conn:false,in:false},pk=[],eveTxt='',sshKey=null,cport=0,lbusy=false;
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+const enc=new TextEncoder();
+function lpaint(){const w=$('#wire');w.innerHTML=pk.map((p,i)=>p.note?`<li class="note">${esc(p.note)}</li>`:`<li class="${p.dir}"><span>${p.n}</span><span class="d">${p.dir==='c2s'?'C→S':'S→C'}</span><span>${p.html}</span></li>`).join('');w.scrollTop=w.scrollHeight;
+ const n=pk.filter(p=>!p.note).length;$('#wcount').textContent=`· ${n} packet${n===1?'':'s'} captured`;
+ $('#eve').textContent=eveTxt||'(nothing yet)';$('#eve').scrollTop=$('#eve').scrollHeight;
+ $('#lconn').disabled=lst.conn;$('#llog').disabled=!lst.conn||lst.in;$('#lcmd').disabled=!lst.in}
+let pn=0;
+function tterm(t){const o=$('#tout');o.textContent+=t;o.scrollTop=o.scrollHeight}
+function note(t){pk.push({note:t});lpaint()}
+function hdr(dir){const port=proto==='telnet'?23:22;return dir==='c2s'?`${CLI}:${cport} → ${SRV}:${port}`:`${SRV}:${port} → ${CLI}:${cport}`}
+async function sendPlain(dir,bytes,show){pn++;pk.push({n:pn,dir,html:`<span class="hint">${hdr(dir)}</span><br>${hex(bytes)}  <span class="plain">${esc(show)}</span>`});
+ let t=show;if(/^'.'$/.test(t))t=t[1];t=t.replace(/ ?CR LF ?/g,'\n');eveTxt+=t;lpaint()}
+async function sendEnc(dir,text,what){const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},sshKey,enc.encode(text)));pn++;
+ const shown=ct.length>14?hex(ct.slice(0,14))+' …':hex(ct);
+ pk.push({n:pn,dir,html:`<span class="hint">${hdr(dir)}</span><br><span class="enc">${shown}</span> <span class="hint">(${ct.length} bytes encrypted)</span>`});eveTxt+=`[encrypted, ${ct.length} bytes]\n`;lpaint()}
+function eveShow(){if(proto==='telnet'){$('#verdict').innerHTML=eveTxt.includes(PASS)?`<span class="no">Password captured: ${PASS}</span>`:(lst.conn?'<span class="hint">Everything so far is readable.</span>':'')}
+ else $('#verdict').innerHTML=lst.in?'<span class="ok">Password not visible. Only encrypted bytes after the key exchange.</span>':(lst.conn?'<span class="hint">Only the version strings and public key-exchange values are readable.</span>':'')}
+async function typeKeys(text,plain){for(const ch of text){tterm(plain===false?'':ch);if(proto==='telnet')await sendPlain('c2s',enc.encode(ch),`'${ch}'`);else if(plain!=='local')await sendEnc('c2s',ch);eveShow();await sleep(170*SPEED)}}
+async function enterKey(){tterm('\n');if(proto==='telnet')await sendPlain('c2s',new Uint8Array([13,10]),'CR LF');else await sendEnc('c2s','\r');await sleep(250*SPEED)}
+async function lConnect(){if(lbusy||lst.conn)return;lbusy=true;try{
+ cport=49152+Math.floor(Math.random()*16000);
+ if(proto==='telnet'){tterm(`$ telnet ${SRV}\n`);await sleep(300*SPEED);note(`TCP connection set up: client port ${cport} to server port 23 (three-way handshake). Option negotiation and the server's echo packets are not shown.`);await sleep(400*SPEED);
+  const s='login: ';await sendPlain('s2c',enc.encode(s),'login: ');tterm(`Connected to ${SRV}.\n${s}`)}
+ else{tterm(`$ ssh ${USER}@${SRV}\n`);await sleep(300*SPEED);note(`TCP connection set up: client port ${cport} to server port 22.`);await sleep(300*SPEED);
+  await sendPlain('c2s',enc.encode('SSH-2.0-LabClient'),'SSH-2.0-LabClient');eveTxt+='\n';await sendPlain('s2c',enc.encode('SSH-2.0-LabServer'),'SSH-2.0-LabServer');eveTxt+='\n';await sleep(300*SPEED);
+  const a=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']),b=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const pa=new Uint8Array(await crypto.subtle.exportKey('raw',a.publicKey)),pb=new Uint8Array(await crypto.subtle.exportKey('raw',b.publicKey));
+  pn++;pk.push({n:pn,dir:'c2s',html:`<span class="hint">${hdr('c2s')}</span><br>key exchange: client public value ${hex(pa.slice(0,8))} …`});
+  pn++;pk.push({n:pn,dir:'s2c',html:`<span class="hint">${hdr('s2c')}</span><br>key exchange: server public value ${hex(pb.slice(0,8))} … + host key signature`});lpaint();
+  sshKey=await crypto.subtle.deriveKey({name:'ECDH',public:b.publicKey},a.privateKey,{name:'AES-GCM',length:128},false,['encrypt']);
+  eveTxt+='[public key-exchange values: useless without a private key]\n';await sleep(300*SPEED);
+  note('Both sides now hold the same secret session key. Everything from here on is encrypted.');
+  tterm(`Server host key checked.\n${USER}@${SRV}'s password: `)}
+ lst.conn=true;eveShow();lpaint();Lab.done('login')}finally{lbusy=false}}
+async function lLogin(){if(lbusy||!lst.conn||lst.in)return;lbusy=true;try{
+ if(proto==='telnet'){await typeKeys(USER);await enterKey();await sendPlain('s2c',enc.encode('Password: '),'Password: ');tterm('Password: ');
+  await typeKeys(PASS,false);await enterKey();const w='Welcome to the lab server\r\n$ ';await sendPlain('s2c',enc.encode(w),'Welcome to the lab server CR LF $ ');tterm('Welcome to the lab server\n$ ')}
+ else{for(const ch of PASS){await sleep(170*SPEED)}tterm('\n');note('The password was typed locally and is sent once, inside an encrypted packet.');
+  await sendEnc('c2s',`userauth ${USER} ${PASS}`);await sleep(250*SPEED);await sendEnc('s2c','Welcome to the lab server\r\n$ ');tterm('Welcome to the lab server\n$ ')}
+ lst.in=true;eveShow();lpaint()}finally{lbusy=false}}
+async function lCmd(){if(lbusy||!lst.in)return;lbusy=true;try{
+ if(proto==='telnet'){await typeKeys('ls');await enterKey();await sendPlain('s2c',enc.encode('notes.txt  lab1.c\r\n$ '),'notes.txt  lab1.c CR LF $ ');tterm('notes.txt  lab1.c\n$ ')}
+ else{await typeKeys('ls');await enterKey();await sendEnc('s2c','notes.txt  lab1.c\r\n$ ');tterm('notes.txt  lab1.c\n$ ')}
+ eveShow();lpaint()}finally{lbusy=false}}
+function lReset(){lst={conn:false,in:false};pk=[];pn=0;eveTxt='';sshKey=null;$('#tout').textContent='';$('#verdict').innerHTML='';
+ $('#thead').textContent=`Client terminal · ${CLI} · ${proto==='telnet'?'TELNET, port 23':'SSH, port 22'}`;lpaint()}
+Lab.seg('#proto',['TELNET (port 23)','SSH (port 22)'],i=>{proto=i?'ssh':'telnet';lReset()},0);
+$('#lconn').onclick=lConnect;$('#llog').onclick=lLogin;$('#lcmd').onclick=lCmd;$('#lreset').onclick=lReset;lReset();
+
+/* ================= Email ================= */
+const MN={U:[122,200,"Ravi's laptop",'user agent (UA)'],S1:[375,200,'mail.example.com',"Ravi's mail server (MTA)"],D:[375,345,'DNS','MX lookup'],
+ S2:[630,200,'mail.example.org',"Anu's server + mailbox"],PH:[875,85,"Anu's phone",'UA + MAA client'],LP:[875,315,"Anu's laptop",'UA + MAA client']};
+const MLK=[['U','S1'],['S1','D'],['S1','S2'],['S2','PH'],['S2','LP']];
+let acc='pop',box=[],dev={PH:[],LP:[]},sent=false,mbusy=false,mal=false;
+function drawMail(){let h='';MLK.forEach(([a,b])=>{const A=MN[a],B=MN[b];h+=`<line class="lk" id="ml-${a}${b}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`});
+ for(const k in MN){const [x,y,t,s]=MN[k];h+=`<g class="nd${k==='D'?' loc':k==='U'||k==='PH'||k==='LP'?' pc':''}" id="mn-${k}"><rect x="${x-108}" y="${y-36}" width="216" height="72" rx="12"/><text x="${x}" y="${y-6}" text-anchor="middle">${esc(t)}</text><text class="sub" x="${x}" y="${y+18}" text-anchor="middle">${esc(s)}</text></g>`}
+ h+='<g id="mml"></g>';$('#msv').innerHTML=h}
+function mActive(a,b){$$('#msv .lk').forEach(l=>l.classList.remove('on'));$$('#msv .nd').forEach(n=>n.classList.remove('on'));if(!a)return;const l=$(`#ml-${a}${b}`)||$(`#ml-${b}${a}`);if(l)l.classList.add('on');$('#mn-'+a).classList.add('on');$('#mn-'+b).classList.add('on')}
+async function mMsg(a,b,lbl,k){mActive(a,b);const A=MN[a],B=MN[b];const svg=$('#msv');const mx=(A[0]+B[0])/2,my=A[1]===B[1]?A[1]-62:(A[1]+B[1])/2;msgLabel(svg,$('#mml'),mx,my,lbl,k);await animDot(svg,A,B,k,1000);await sleep(250*SPEED)}
+const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/(.{60})/g,'$1\n');
+const nonAscii=s=>/[^\x00-\x7f]/.test(s);
+const MAL='നമസ്കാരം അനു, CN ലാബ് തിങ്കളാഴ്ചയാണ്.';
+function rfcDate(d){const D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const p=n=>String(n).padStart(2,'0');const o=-d.getTimezoneOffset(),sg=o>=0?'+':'-',ao=Math.abs(o);
+ return `${D[d.getDay()]}, ${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${sg}${p(Math.floor(ao/60))}${p(ao%60)}`}
+function buildMsg(){const sub=$('#msub').value||'(no subject)',body=$('#mbody').value,att=$('#matt').checked,na=nonAscii(body);
+ let s=`<span class="env">Envelope (used by the MTAs)\nMAIL FROM:&lt;ravi@example.com&gt;\nRCPT TO:&lt;anu@example.org&gt;</span>\n\n<span class="hd">From: Ravi &lt;ravi@example.com&gt;\nTo: Anu &lt;anu@example.org&gt;\nSubject: ${esc(nonAscii(sub)?'=?UTF-8?B?'+btoa(unescape(encodeURIComponent(sub)))+'?=':sub)}\nDate: ${rfcDate(new Date())}</span>\n`;
+ const part=`<span class="mm">Content-Type: text/plain; charset=${na?'UTF-8':'US-ASCII'}\nContent-Transfer-Encoding: ${na?'base64':'7bit'}</span>\n\n${esc(na?b64(body):body)}`;
+ if(!att&&!na)return s+`\n${esc(body)}`;
+ s+=`<span class="mm">MIME-Version: 1.0</span>\n`;
+ if(!att)return s+part;
+ const file='Monday: Computer Networks lab';
+ return s+`<span class="mm">Content-Type: multipart/mixed; boundary="part"</span>\n\n--part\n${part}\n--part\n<span class="mm">Content-Type: text/plain; name="timetable.txt"\nContent-Disposition: attachment; filename="timetable.txt"\nContent-Transfer-Encoding: base64</span>\n\n${b64(file)}\n--part--`}
+function mpaint(){$('#mraw').innerHTML=buildMsg();const one=m=>`<b>${esc(m.sub)}</b> <span class="hint">from Ravi${m.seen?' · read':' · new'}</span>`;
+ $('#ibox').innerHTML=box.length?box.map(one).join('<br>'):'<span class="hint">empty</span>';
+ $('#iphone').innerHTML=dev.PH.length?dev.PH.map(one).join('<br>'):'<span class="hint">no mail</span>';
+ $('#ilap').innerHTML=dev.LP.length?dev.LP.map(one).join('<br>'):'<span class="hint">no mail</span>';
+ $('#msend').disabled=sent}
+function mstat(t,k=''){$('#mstat').className='answer '+k;$('#mstat').textContent=t}
+async function mSend(){if(mbusy||sent)return;mbusy=true;try{const sub=$('#msub').value||'(no subject)';
+ mstat('Ravi presses Send in his user agent …');
+ await mMsg('U','S1','SMTP push: message to own server','q');mstat("Ravi's mail server has the message. It must find the mail server of example.org.");
+ await mMsg('S1','D','Query: MX of example.org?','q');
+ const mx=ZONES['example.org'].rr['example.org'].MX[0],host=mx.split(' ')[1],ip=ZONES['example.org'].rr[host].A[0];
+ await mMsg('D','S1',`Answer: MX ${mx} = ${ip}`,'a');mstat(`DNS says the mail server of example.org is ${host} (${ip}).`);
+ await mMsg('S1','S2','SMTP push, port 25','q');
+ box.push({sub,seen:false});sent=true;mActive();$('#mml').innerHTML='';mpaint();
+ mstat("Stored in Anu's mailbox on mail.example.org. Anu does not need to be online: the mailbox holds it.",'ok');Lab.done('mail')}finally{mbusy=false}}
+async function mPull(d){if(mbusy)return;mbusy=true;try{const nm=d==='PH'?'phone':'laptop';
+ if(acc==='pop'){await mMsg(d,'S2','POP3 pull, port 110: any mail?','q');
+  if(!box.length){await mMsg('S2',d,'No messages','r');mstat(`Anu's ${nm} finds no mail on the server: with POP3 it was already downloaded and deleted by the other device.`,'no')}
+  else{const m=box.splice(0);await mMsg('S2',d,`Download ${m.length} message, then delete`,'a');m.forEach(x=>{x.seen=true;dev[d].push({...x})});mstat(`POP3: the message is now only on Anu's ${nm}. The server mailbox is empty (the usual "download and delete" setting).`,'ok')}}
+ else{await mMsg(d,'S2','IMAP4 pull, port 143: list headers','q');
+  if(!box.length){await mMsg('S2',d,'Mailbox is empty','r');mstat('Nothing in the mailbox yet.','no')}
+  else{await mMsg('S2',d,`Headers, then the message`,'a');box.forEach(x=>x.seen=true);dev[d]=box.map(x=>({...x}));
+   mstat(`IMAP4: Anu's ${nm} shows the message, and it stays on the server, marked as read. Every device sees the same mailbox.`,'ok')}}
+ mActive();$('#mml').innerHTML='';mpaint()}finally{mbusy=false}}
+function mReset(){box=[];dev={PH:[],LP:[]};sent=false;mActive();$('#mml').innerHTML='';mstat('Write a message and press Send.');mpaint()}
+Lab.seg('#acc',['POP3','IMAP4'],i=>{acc=i?'imap':'pop';mReset()},0);
+['#msub','#mbody'].forEach(s=>$(s).addEventListener('input',mpaint));$('#matt').addEventListener('change',mpaint);
+$('#mmal').onclick=()=>{mal=!mal;$('#mbody').value=mal?MAL:'Hi Anu, the CN lab is on Monday.';$('#mmal').textContent=mal?'Write it in English':'Write it in Malayalam';mpaint()};
+$('#msend').onclick=mSend;$('#mphone').onclick=()=>mPull('PH');$('#mlap').onclick=()=>mPull('LP');$('#mreset').onclick=mReset;
+drawMail();mpaint();
+
+/* ================= practice ================= */
+Lab.quiz($('#quiz'),[
+ ['Which port does DNS mostly use?',['UDP port 53','TCP port 23','TCP port 25','UDP port 110'],0,'DNS is a client-server application on port 53, mostly over UDP.'],
+ ['A local DNS server asks the root, then the TLD, then the authoritative server itself. This is…',['recursive resolution','iterative resolution','inverse resolution','caching'],1,'In iterative resolution each server returns either the answer or the next server to ask, and the asker does the work.'],
+ ['Which record gives the mail server of a domain?',['A','CNAME','MX','PTR'],2,'MX (mail exchange) records tell an MTA where to deliver mail for a domain.'],
+ ['What is the inverse-domain name for 203.0.113.10?',['203.0.113.10.in-addr.arpa','10.113.0.203.in-addr.arpa','in-addr.arpa.203.0.113.10','10.113.0.203.arpa.in'],1,'The address bytes are reversed and placed under in-addr.arpa; a PTR query then gives the name.'],
+ ['Why is TELNET unsafe on an open network?',['It uses UDP','It sends everything, even passwords, in plain text','It has no port number','It needs DNS'],1,'Anyone capturing the traffic can read the keystrokes. SSH (port 22) encrypts the whole session.'],
+ ['What does the NVT in TELNET do?',['Encrypts the session','Gives both ends a common character set','Finds the server address','Stores mail'],1,'The client converts local characters to NVT form and the server converts them back, so neither needs the other\'s local codes.'],
+ ['Which protocol pushes mail from the sender\'s server to the receiver\'s server?',['POP3','IMAP4','SMTP','HTTP'],2,'SMTP is the push protocol used by MTAs; POP3 and IMAP4 are pull protocols used by the receiver.'],
+ ['Anu wants to read the same mail on her phone and laptop. She should use…',['POP3 with download and delete','IMAP4','TELNET','MIME'],1,'IMAP4 keeps mail on the server with folders and read status, so every device sees the same mailbox.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-dns-telnet-email');
+
+/* ================= video mode + demo API (used to record the lecture video) ================= */
+if(VIDEO){document.body.classList.add('video');show('dns')}
+function show(k){$$('section.tool').forEach(s=>s.classList.toggle('shown',s.id===k))}
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250);el.click()}
+async function typeInto(sel,text){const el=$(sel);moveTo(el);await sleep(650);el.focus();el.value='';el.dispatchEvent(new Event('input'));for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(70)}el.blur()}
+const segBtn=(sel,i)=>$$(sel+' button')[i];
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){show(k);ptr.style.opacity=0},
+ /* DNS */
+ dnsInit(){show('dns');now=0;lcache={};pcache={P1:{},P2:{}};segBtn('#mode',0).click();segBtn('#who',0).click();$('#qname').value='www.example.com';$('#qtype').value='A';resetPlan();
+  $('#dlog').innerHTML='';$('#dcount').textContent='';$('#dans').className='answer';$('#dans').textContent='Press Look up to start.';nodeLabels('www.example.com');drawDNS();paintDNSside()},
+ async name(n){await typeInto('#qname',n);resetPlan()},
+ async type(t){const el=$('#qtype');await demo.point(el);el.value=t;el.dispatchEvent(new Event('change'))},
+ async mode(m){await tap(segBtn('#mode',m==='rec'?1:0))},
+ async who(n){await tap(segBtn('#who',n-1))},
+ async lookup(){await demo.point('#look');await lookAll();await sleep(300)},
+ async wait(){await tap('#wait')},
+ async clear(){await tap('#clr')},
+ /* names */
+ namesInit(){show('names');$('#nm').value='www.uoc.ac.in.';drawTree()},
+ async nm(t){await typeInto('#nm',t);drawTree()},
+ /* login */
+ loginInit(p){show('login');segBtn('#proto',p==='ssh'?1:0).click()},
+ async proto(p){await tap(segBtn('#proto',p==='ssh'?1:0))},
+ async connect(){await demo.point('#lconn');await lConnect()},
+ async login(){await demo.point('#llog');await lLogin()},
+ async cmd(){await demo.point('#lcmd');await lCmd()},
+ /* mail */
+ mailInit(){show('mail');segBtn('#acc',0).click();$('#msub').value='CN lab timetable';mal=false;$('#mbody').value='Hi Anu, the CN lab is on Monday.';$('#mmal').textContent='Write it in Malayalam';$('#matt').checked=false;mReset()},
+ async mal(){await tap('#mmal')},
+ async attach(){await tap('#matt')},
+ async acc(a){await tap(segBtn('#acc',a==='imap'?1:0))},
+ async send(){await demo.point('#msend');await mSend()},
+ async pull(d){await demo.point(d==='PH'?'#mphone':'#mlap');await mPull(d)}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congestion Control and QoS Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.box{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.tool svg{display:block;width:100%;height:auto}
+.tool svg text{font-family:"Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.ctl[hidden]{display:none!important}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-top:12px}
+.ctl label{display:flex;flex-direction:column;font-size:14px;font-weight:700;color:var(--muted);gap:3px}
+.ctl input[type=number]{width:96px}
+.ctl input[type=text]{width:min(340px,100%)}
+.ctl select{max-width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+#shape .two{grid-template-columns:minmax(0,0.75fr) minmax(0,1.5fr)}
+#bkSvg{max-width:400px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
+.st .k{margin:0}
+.st b{display:block;font:900 32px "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+.st.wide{grid-column:1/-1}
+.st.wide b{font-size:20px;line-height:1.3}
+.pillph{display:inline-block;padding:3px 12px;border-radius:999px;font:800 15px "Red Hat Display",sans-serif}
+.pillph.ss{background:color-mix(in srgb,var(--c2) 16%,transparent);color:var(--c2)}
+.pillph.ca{background:color-mix(in srgb,var(--c3) 18%,transparent);color:var(--c3)}
+.log{font:14px/1.45 "Red Hat Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-height:230px;overflow:auto;margin-top:10px}
+.log div{padding:4px 0;border-bottom:1px dashed var(--line);color:var(--muted)}
+.log div:last-child{border-bottom:0;color:var(--ink);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:0;border-top:4px solid;vertical-align:4px;margin-right:6px}
+.legend i.sq{width:13px;height:13px;border:0;border-radius:3px;vertical-align:-2px}
+.legend i.dash{border-top-style:dashed}
+.say{font:800 19px "Red Hat Display",system-ui,sans-serif;margin:10px 0 0}
+.say .no{color:var(--bad)}.say .ok{color:var(--good)}
+.err{color:var(--bad);font-weight:700;font-size:14px}
+.queues{display:flex;flex-direction:column;gap:10px}
+.qrow{display:grid;grid-template-columns:240px minmax(0,1fr);gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.qrow .qn{font-weight:800;line-height:1.25}
+.qrow .qn small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.qrow .qn input{width:54px;min-height:32px;padding:2px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;align-items:center}
+.pk{display:inline-flex;align-items:baseline;gap:3px;padding:5px 9px;border-radius:9px;font:800 15px "Red Hat Mono",monospace;border:2px solid;background:var(--panel)}
+.pk sub{font-size:11px;font-weight:500;color:var(--muted)}
+.pk.V{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 14%,var(--panel))}
+.pk.W{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 14%,var(--panel))}
+.pk.D{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.pk.idle{border-style:dashed;border-color:var(--muted);color:var(--muted)}
+.pk.new{animation:pop 380ms var(--ease-out)}
+.outbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}
+.qosgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.qosgrid .card{padding:12px 14px}
+.qosgrid .card h3{font-size:19px}
+.qosgrid .card p{margin:0;font-size:15px}
+.apps{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.app{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.app .an{font-weight:800;line-height:1.3}
+.app .an small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.tg{display:flex;flex-wrap:wrap;gap:6px}
+.tg button{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;color:var(--muted)}
+.tg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tg button[aria-pressed=true]::before{content:"✓ "}
+.app .fb2{grid-column:1/-1;font-size:14px;display:none}
+.app.checked .fb2{display:block}
+.app.good{border-color:var(--good);box-shadow:inset 4px 0 0 var(--good)}
+.app.bad{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.fb2 .ok{color:var(--good);font-weight:800}.fb2 .no{color:var(--bad);font-weight:800}
+table.t{font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto;margin-top:12px;max-height:340px;overflow-y:auto}
+svg .pop{animation:pop 380ms var(--ease-out);transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:6px}
+.vhead h2{font-size:38px;margin:0}
+.vhead span{font-size:19px;color:var(--muted);font-weight:700}
+@media(max-width:900px){.two,#shape .two{grid-template-columns:1fr}.qosgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.box.sx{overflow-x:auto}.box.sx svg{min-width:640px}.qrow,.app{grid-template-columns:1fr}.qosgrid{grid-template-columns:1fr}.st b{font-size:26px}.ctl input[type=number]{width:84px}}
+/* video mode: one tool full screen at 1920x1080 */
+body.video{overflow:hidden;background:var(--bg);font-size:20px}
+body.video nav.top,body.video .not-video,body.video section.tool{display:none!important}
+body.video section.tool.vshow{display:block!important;position:fixed;inset:0;padding:24px 56px;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none}
+body.video .vhead{display:flex}
+body.video .ctl{margin-top:4px}
+body.video .ctl label{font-size:18px}
+body.video input,body.video select{font-size:20px;min-height:46px}
+body.video .ctl input[type=number]{width:110px}
+body.video .seg button{font-size:21px;min-height:48px;padding:0 20px}
+body.video .btn{font-size:20px;min-height:50px}
+body.video .hint{font-size:19px}
+body.video .legend{font-size:19px}
+body.video .st .k{font-size:17px}
+body.video .st b{font-size:46px}
+body.video .st.wide b{font-size:25px}
+body.video .pillph{font-size:24px}
+body.video .log{font-size:19px;max-height:none}
+body.video .log div:not(:nth-last-child(-n+3)){display:none}
+body.video .say{font-size:26px}
+body.video #cwnd .two{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+body.video .pk{font-size:21px;padding:6px 11px}
+body.video .pk sub{font-size:14px}
+body.video .qrow{grid-template-columns:360px minmax(0,1fr);padding:12px 16px}
+body.video .queues{gap:14px}
+body.video .qrow .qn{font-size:22px}
+body.video .qrow .qn small{font-size:17px}
+body.video .qrow .qn input{font-size:20px;width:64px}
+body.video .chips{min-height:48px}
+body.video .qosgrid .card h3{font-size:24px}
+body.video .qosgrid .card p{font-size:19px}
+body.video .app{padding:9px 16px}
+body.video .app .an{font-size:22px}
+body.video .app .an small{font-size:16px}
+body.video .tg button{font-size:20px;min-height:46px;padding:0 16px}
+body.video .fb2{font-size:18px!important}
+body.video .app .fb2{display:block;visibility:hidden}
+body.video .app.checked .fb2{visibility:visible}
+body.video .apps{gap:9px;margin-top:12px}
+body.video #shape .two{grid-template-columns:minmax(0,0.8fr) minmax(0,1.6fr)}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 18</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Watch TCP find the speed limit, then shape and schedule the traffic</h1>
+  <p class="lead" style="margin-top:14px">Grow TCP's congestion window round by round and cause a loss. Pour bursty traffic into a leaky bucket and a token bucket. Choose how a router schedules its queues, and match each app to the service quality it needs. This is Module IV, Chapter 18: congestion control and Quality of Service.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 18</span></div>
+ </div>
+</header>
+
+<!-- 1. TCP congestion window -->
+<section class="band tool vshow" id="cwnd" data-nav="TCP congestion window">
+ <div class="wrap">
+  <div class="vhead"><h2>TCP congestion window: slow start and congestion avoidance</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">TCP congestion window simulator</h2>
+  <p class="hint not-video" style="margin-bottom:6px">Press <b>Next RTT</b> to move one round trip forward. Below ssthresh the window doubles (slow start); at or above it, the window grows by 1 (congestion avoidance). Press <b>Timeout</b> or <b>3 duplicate ACKs</b> to signal congestion. Windows are counted in segments (MSS).</p>
+  <div class="ctl">
+   <label for="ss0">Starting ssthresh<input type="number" id="ss0" min="2" max="64" value="16"></label>
+   <label for="rwnd">rwnd (receiver)<input type="number" id="rwnd" min="1" max="99" value="32"></label>
+   <div><div class="hint" style="font-weight:700">On 3 duplicate ACKs</div><div class="seg" id="variant"></div></div>
+   <div class="row" style="margin-left:auto">
+    <button class="btn primary" id="cwNext">Next RTT</button>
+    <button class="btn" id="cwTo">Timeout</button>
+    <button class="btn" id="cwDup">3 duplicate ACKs</button>
+    <button class="btn" id="cwReset">Reset</button>
+   </div>
+  </div>
+  <div class="two">
+   <div>
+    <div class="box sx"><svg id="cwSvg" viewBox="0 0 900 500" role="img" aria-label="Graph of congestion window against round trips"></svg></div>
+    <div class="legend">
+     <span><i style="border-color:var(--c2)"></i>Slow start (× 2)</span>
+     <span><i style="border-color:var(--c3)"></i>Congestion avoidance (+ 1)</span>
+     <span><i class="dash" style="border-color:var(--bad)"></i>Cut after congestion</span>
+     <span><i class="dash" style="border-color:var(--c4)"></i>ssthresh</span>
+     <span><i class="dash" style="border-color:var(--c1)"></i>rwnd</span>
+    </div>
+   </div>
+   <div>
+    <div class="stats">
+     <div class="st"><div class="k">Round trip</div><b id="cwR">1</b></div>
+     <div class="st"><div class="k">cwnd (segments)</div><b id="cwC">1</b></div>
+     <div class="st"><div class="k">ssthresh</div><b id="cwS">16</b></div>
+     <div class="st"><div class="k">Phase now</div><b><span class="pillph ss" id="cwP">Slow start</span></b></div>
+     <div class="st wide"><div class="k">Sender may send</div><b id="cwSend"></b></div>
+    </div>
+    <div class="log" id="cwLog" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 2. Traffic shaping -->
+<section class="band alt tool" id="shape" data-nav="Leaky and token bucket">
+ <div class="wrap">
+  <div class="vhead"><h2 id="shTitle">Traffic shaping: leaky bucket</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">Traffic shaping: leaky bucket and token bucket</h2>
+  <p class="hint not-video" style="margin-bottom:6px">Pick a bucket and an input pattern, then press <b>Next second</b> or <b>Run all</b>. Every number is worked out second by second from the rules shown under the bucket.</p>
+  <div class="row" style="margin-top:8px"><div class="seg" id="shMode"></div></div>
+  <div class="ctl lk">
+   <label for="lPre">Input pattern<select id="lPre"></select></label>
+   <label for="lPat">Mbit arriving each second<input type="text" id="lPat"></label>
+   <label for="lR">Leak rate r (Mbps)<input type="number" id="lR" min="0.5" max="50" step="0.5" value="3"></label>
+   <label for="lB">Bucket size (Mbit)<input type="number" id="lB" min="1" max="200" value="20"></label>
+  </div>
+  <div class="ctl tk" hidden>
+   <label for="tPre">Input pattern<select id="tPre"></select></label>
+   <label for="tPat">Bytes arriving each second<input type="text" id="tPat"></label>
+   <label for="tC">Bucket size C (tokens)<input type="number" id="tC" min="1" max="100000" value="1000"></label>
+   <label for="tR">Token rate r (per second)<input type="number" id="tR" min="1" max="100000" value="100"></label>
+   <label for="tFull" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="tFull" style="min-height:0;width:20px;height:20px">Start with a full bucket</label>
+  </div>
+  <div class="row" style="margin-top:12px">
+   <button class="btn primary" id="shStep">Next second</button>
+   <button class="btn" id="shRun">Run all</button>
+   <button class="btn" id="shReset">Reset</button>
+   <span class="err" id="shErr"></span>
+  </div>
+  <div class="two">
+   <div class="box"><svg id="bkSvg" viewBox="0 0 380 400" role="img" aria-label="Bucket picture"></svg></div>
+   <div>
+    <div class="box sx"><svg id="shSvg" viewBox="0 0 660 300" role="img" aria-label="Bar chart of input and output each second"></svg></div>
+    <div class="legend" id="shLeg"></div>
+    <p class="say" id="shSay" aria-live="polite"></p>
+    <p class="hint" id="shRule" style="margin-top:6px"></p>
+   </div>
+  </div>
+  <div class="tscroll not-video"><table class="t" id="shTab"></table></div>
+ </div>
+</section>
+
+<!-- 3. Scheduling -->
+<section class="band tool" id="sched" data-nav="Scheduling queues">
+ <div class="wrap">
+  <div class="vhead"><h2>Scheduling: which packet goes next?</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">Scheduling: FIFO, priority and weighted fair queuing</h2>
+  <p class="hint not-video" style="margin-bottom:6px">Three classes of packets wait at a router's output. Choose a method and send packets one time slot at a time. Small numbers show the order in which packets arrived.</p>
+  <div class="row" style="margin-top:8px;justify-content:space-between">
+   <div class="seg" id="scMethod"></div>
+   <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" id="scArr" style="min-height:0;width:20px;height:20px">New video packets keep arriving (1 per slot)</label>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn primary" id="scSend">Send next packet</button>
+   <button class="btn" id="scRun">Run 12 slots</button>
+   <button class="btn" id="scReset">Reset</button>
+  </div>
+  <p class="say" id="scSay" aria-live="polite"></p>
+  <div class="queues" id="scQ" style="margin-top:10px"></div>
+  <div class="outbox"><div class="k">Sent on the output link, in order</div><div class="chips" id="scOut"></div></div>
+  <p class="hint" id="scNote" style="margin-top:8px"></p>
+ </div>
+</section>
+
+<!-- 4. QoS matching -->
+<section class="band alt tool" id="qos" data-nav="QoS needs game">
+ <div class="wrap">
+  <div class="vhead"><h2>Quality of Service: what does each app need?</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">Quality of Service: match each app to its needs</h2>
+  <div class="qosgrid">
+   <div class="card"><h3>Reliability</h3><p>No lost or damaged packets.</p></div>
+   <div class="card"><h3>Delay</h3><p>Time from source to destination.</p></div>
+   <div class="card"><h3>Jitter</h3><p>Variation in delay between packets.</p></div>
+   <div class="card"><h3>Bandwidth</h3><p>Bits per second the flow needs.</p></div>
+  </div>
+  <p class="hint" style="margin-top:12px">For each app, select the characteristic(s) it is most sensitive to, then press <b>Check answers</b>.</p>
+  <div class="apps" id="apps"></div>
+  <div class="row" style="margin-top:12px"><button class="btn primary" id="qCheck">Check answers</button><button class="btn" id="qReset">Clear</button><span class="say" id="qScore" style="margin:0"></span></div>
+ </div>
+</section>
+
+<section class="band not-video" id="ideas" data-nav="Key ideas" data-nocheck>
+ <div class="wrap">
+  <h2>Key ideas from the chapter</h2>
+  <div class="grid3">
+   <div class="card"><h3>Congestion</h3><p>Load is greater than capacity. Router queues fill, delay rises sharply, and after the congestion point throughput falls because dropped packets are sent again.</p></div>
+   <div class="card"><h3>Open loop vs closed loop</h3><p>Open-loop policies prevent congestion (retransmission, window, acknowledgement, discarding, admission). Closed-loop methods remove it after it starts (back-pressure, choke packet, implicit and explicit signalling).</p></div>
+   <div class="card"><h3>Back-pressure vs choke packet</h3><p>Back-pressure warns hop by hop, back towards the source. A choke packet goes straight from the congested router to the source; the routers in between are not warned.</p></div>
+   <div class="card"><h3>TCP windows</h3><p>The sender may send min(rwnd, cwnd). Slow start doubles cwnd each RTT up to ssthresh; congestion avoidance adds 1. On a timeout ssthresh = cwnd / 2 and cwnd = 1.</p></div>
+   <div class="card"><h3>Improving QoS</h3><p>Scheduling, traffic shaping (leaky bucket, token bucket), resource reservation and admission control.</p></div>
+   <div class="card"><h3>IntServ and DiffServ</h3><p>IntServ reserves resources per flow before sending, using RSVP. DiffServ marks packets by class in the DS field (DSCP) of the IP header, so it scales better.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for slow start, draw the saw-tooth graph of cwnd against RTT with the ssthresh line. For traffic shaping, draw one bucket with a hole at the bottom and one with tokens dropping in from the top, and write max data = C + r × t.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qzScore"></span><button class="btn sm" id="qzReset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=x=>String(+(+x).toFixed(2));
+function clampNum(v,a,b,d){v=parseFloat(v);if(!isFinite(v))return d;return Math.max(a,Math.min(b,v))}
+function niceMax(m){const steps=[1,2,4,5,8,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000,20000,50000];for(const s of steps){if(m/s<=6)return{max:Math.max(s,Math.ceil(m/s)*s),step:s}}return{max:m,step:m}}
+
+/* ============ 1. TCP congestion window ============ */
+const CW={variant:'reno',hist:[],log:[]};const MAXR=40;
+function cwReset(){const ss=Math.round(clampNum($('#ss0').value,2,64,16));$('#ss0').value=ss;
+ CW.hist=[{cwnd:1,ss,how:'start'}];CW.log=[`RTT 1: TCP starts with cwnd = 1, ssthresh = ${ss}. Slow start.`];cwDraw()}
+function halfOf(c){const h=Math.floor(c/2),ss=Math.max(2,h);let t=c%2?`${c} ÷ 2 = ${c/2}, rounded down to ${h}`:`${c} ÷ 2 = ${h}`;if(h<2)t+=', but never below 2, so 2';return{ss,t}}
+function cwNext(){const H=CW.hist,L=H[H.length-1];if(H.length>=MAXR){CW.log.push('That is 40 round trips. Press Reset to start again.');cwDraw();return}
+ const r=H.length+1;let c,how,m;
+ if(L.cwnd<L.ss){c=Math.min(2*L.cwnd,L.ss);how='ss';m=2*L.cwnd>L.ss?`slow start, 2 × ${L.cwnd} = ${2*L.cwnd} is more than ssthresh ${L.ss}, so cwnd stops at ${c}`:`cwnd ${L.cwnd} < ssthresh ${L.ss}, slow start doubles it: 2 × ${L.cwnd} = ${c}`}
+ else{c=L.cwnd+1;how='ca';m=`cwnd ${L.cwnd} ≥ ssthresh ${L.ss}, congestion avoidance adds 1: ${L.cwnd} + 1 = ${c}`}
+ H.push({cwnd:c,ss:L.ss,how});CW.log.push(`RTT ${r}: ${m}.`);cwDraw()}
+function cwLoss(kind){const H=CW.hist,L=H[H.length-1];if(H.length>=MAXR)return;const r=H.length+1,{ss,t}=halfOf(L.cwnd);L.ev=kind;
+ if(kind==='timeout'||CW.variant==='tahoe'){H.push({cwnd:1,ss,how:'drop'});
+  CW.log.push(`${kind==='timeout'?'Timeout':'3 duplicate ACKs (Tahoe: treated like a timeout)'} at cwnd ${L.cwnd}: ssthresh = ${t}; cwnd = 1. RTT ${r}: slow start again.`)}
+ else{H.push({cwnd:ss,ss,how:'drop'});CW.log.push(`3 duplicate ACKs at cwnd ${L.cwnd}: ssthresh = ${t}; cwnd = ssthresh = ${ss} (Reno fast recovery). RTT ${r}: congestion avoidance.`)}
+ cwDraw()}
+function cwDraw(){const H=CW.hist,n=H.length,L=H[n-1],rw=Math.round(clampNum($('#rwnd').value,1,99,32));
+ const W=900,Ht=500,ml=62,mr=26,mt=30,mb=58,pw=W-ml-mr,ph=Ht-mt-mb;
+ const xmax=Math.max(16,n+3),top=Math.max(...H.map(h=>Math.max(h.cwnd,h.ss)));
+ const step=top+3<=24?4:top+3<=48?8:16,ymax=Math.max(8,Math.ceil((top+3)/step)*step);
+ const X=r=>ml+(r-1)/(xmax-1)*pw,Y=v=>mt+ph-v/ymax*ph;
+ let s='';
+ for(let v=0;v<=ymax;v+=step)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${ml-10}" y="${Y(v)+5}" text-anchor="end" style="font-size:15px;fill:var(--muted)">${v}</text>`;
+ const ev=xmax<=20?1:2;for(let r=1;r<=xmax;r++)if((r-1)%ev===0)s+=`<text x="${X(r)}" y="${Ht-mb+24}" text-anchor="middle" style="font-size:15px;fill:var(--muted)">${r}</text>`;
+ s+=`<text x="${ml+pw/2}" y="${Ht-6}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--muted)">Round trip (RTT)</text><text transform="translate(17 ${mt+ph/2}) rotate(-90)" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--muted)">cwnd (segments)</text>`;
+ if(rw<=ymax)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(rw)}" y2="${Y(rw)}" style="stroke:var(--c1);stroke-width:2.5;stroke-dasharray:3 6"/><text x="${W-mr-4}" y="${Y(rw)-7}" text-anchor="end" style="font-size:15px;font-weight:700;fill:var(--c1)">rwnd = ${rw}</text>`;
+ const hw=pw/(xmax-1)/2;let d='';H.forEach((h,i)=>{const x=X(i+1);d+=(i?'L':'M')+(x-(i?hw:0))+' '+Y(h.ss)+' L'+(x+hw)+' '+Y(h.ss)+' '});
+ s+=`<path d="${d}" style="fill:none;stroke:var(--c4);stroke-width:3;stroke-dasharray:9 6"/>`;
+ s+=`<text x="${X(n)+hw+8}" y="${Y(L.ss)+(L.cwnd>=L.ss?22:-8)}" text-anchor="start" style="font-size:15px;font-weight:800;fill:var(--c4)">ssthresh ${L.ss}</text>`;
+ const col={ss:'var(--c2)',ca:'var(--c3)',drop:'var(--bad)',start:'var(--c2)'};
+ for(let i=1;i<n;i++){const h=H[i];s+=`<line x1="${X(i)}" y1="${Y(H[i-1].cwnd)}" x2="${X(i+1)}" y2="${Y(h.cwnd)}" style="stroke:${col[h.how]};stroke-width:4;${h.how==='drop'?'stroke-dasharray:8 6':''}"/>`}
+ H.forEach((h,i)=>{const x=X(i+1),y=Y(h.cwnd),nw=i===n-1&&n>1?' class="pop"':'';
+  s+=`<g${nw}><circle cx="${x}" cy="${y}" r="7" style="fill:${col[h.how]};stroke:var(--panel);stroke-width:2"/>`;
+  if(n<=26||i===n-1||h.ev)s+=h.how==='drop'?`<text x="${x+13}" y="${y+5}" text-anchor="start" style="font-size:15px;font-weight:800">${h.cwnd}</text>`:`<text x="${x}" y="${y-13}" text-anchor="middle" style="font-size:15px;font-weight:800">${h.cwnd}</text>`;
+  if(h.ev)s+=`<text x="${x}" y="${y-34}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:var(--bad)">✕ ${h.ev==='timeout'?'timeout':'3 dup ACKs'}</text>`;
+  s+='</g>'});
+ $('#cwSvg').innerHTML=s;
+ $('#cwR').textContent=n;$('#cwC').textContent=L.cwnd;$('#cwS').textContent=L.ss;
+ const ss=L.cwnd<L.ss;$('#cwP').textContent=ss?'Slow start':'Congestion avoidance';$('#cwP').className='pillph '+(ss?'ss':'ca');
+ const m=Math.min(rw,L.cwnd);$('#cwSend').innerHTML=`min(rwnd, cwnd) = min(${rw}, ${L.cwnd}) = ${m} segments <span style="color:var(--muted);font-weight:700">· ${rw<L.cwnd?'the receiver is the limit':rw===L.cwnd?'both equal':'the network (cwnd) is the limit'}</span>`;
+ $('#cwLog').innerHTML=CW.log.map(t=>`<div>${t}</div>`).join('');$('#cwLog').scrollTop=1e6;
+ $('#cwNext').disabled=n>=MAXR;$('#cwTo').disabled=n>=MAXR;$('#cwDup').disabled=n>=MAXR}
+Lab.seg('#variant',['Reno','Tahoe'],i=>{CW.variant=i?'tahoe':'reno'},0);
+$('#cwNext').onclick=()=>{cwNext();Lab.done('cwnd')};$('#cwTo').onclick=()=>cwLoss('timeout');$('#cwDup').onclick=()=>cwLoss('dup');
+$('#cwReset').onclick=cwReset;$('#ss0').addEventListener('change',cwReset);$('#rwnd').addEventListener('input',cwDraw);
+cwReset();
+
+/* ============ 2. Traffic shaping ============ */
+const LP={burst:{label:'Slide example: 12 Mbps for 2 s, idle 5 s, 2 Mbps for 3 s',pat:'12, 12, 0, 0, 0, 0, 0, 2, 2, 2'},
+ uneven:{label:'Uneven bursts',pat:'0, 8, 0, 0, 6, 0, 4, 0, 0, 2'},
+ steady:{label:'Steady 2 Mbps',pat:'2, 2, 2, 2, 2, 2, 2, 2, 2, 2'}};
+const TP={idle:{label:'Slide example: idle 10 s, then 3000 bytes',pat:Array(10).fill(0).concat([3000],Array(9).fill(0)).join(', '),full:false},
+ steady:{label:'Start full, then 150 bytes every second',pat:Array(24).fill(150).join(', '),full:true}};
+const SH={mode:'leaky',rows:[],pat:[],lv:0,tok:0,wait:0,run:null};
+$('#lPre').innerHTML=Object.entries(LP).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')+'<option value="custom">Your own pattern</option>';
+$('#tPre').innerHTML=Object.entries(TP).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')+'<option value="custom">Your own pattern</option>';
+function loadPreset(){if(SH.mode==='leaky'){const p=LP[$('#lPre').value];if(p)$('#lPat').value=p.pat}else{const p=TP[$('#tPre').value];if(p){$('#tPat').value=p.pat;$('#tFull').checked=p.full}}shReset()}
+function parsePat(t){const a=t.split(/[\s,]+/).filter(Boolean).map(Number);if(!a.length||a.some(x=>!isFinite(x)||x<0))return null;return a.slice(0,30)}
+function P(){return SH.mode==='leaky'?{r:clampNum($('#lR').value,0.5,50,3),B:clampNum($('#lB').value,1,200,20)}:{C:Math.round(clampNum($('#tC').value,1,1e5,1000)),r:Math.round(clampNum($('#tR').value,1,1e5,100))}}
+function shReset(){if(SH.run){SH.stop=true}const t=SH.mode==='leaky'?$('#lPat').value:$('#tPat').value,a=parsePat(t);
+ $('#shErr').textContent=a?'':'Type numbers (0 or more) separated by commas.';SH.pat=a||[];SH.rows=[];SH.lv=0;SH.wait=0;SH.tok=SH.mode==='token'&&$('#tFull').checked?P().C:0;shDraw()}
+function leakStep(lv,inp,r,B){let out,drop=0,nl;if(inp>=r){out=r;nl=lv+inp-r;if(nl>B){drop=nl-B;nl=B}}else{out=Math.min(r,lv+inp);nl=lv+inp-out}return{out,drop,nl}}
+function shStep(){const i=SH.rows.length;if(i>=SH.pat.length)return false;const inp=SH.pat[i],p=P();
+ if(SH.mode==='leaky'){const {out,drop,nl}=leakStep(SH.lv,inp,p.r,p.B);SH.lv=nl;SH.rows.push({t:i+1,inp,out,lv:nl,drop})}
+ else{const avail=SH.tok+p.r,want=SH.wait+inp,send=Math.min(want,avail);SH.tok=Math.min(p.C,avail-send);SH.wait=want-send;SH.rows.push({t:i+1,inp,out:send,tok:SH.tok,wait:SH.wait})}
+ shDraw();return true}
+async function shRunAll(ms=380){if(SH.run)return SH.run;SH.stop=false;SH.run=(async()=>{while(!SH.stop&&shStep())await sleep(ms)})();await SH.run;SH.run=null;SH.stop=false}
+function shDraw(){const lk=SH.mode==='leaky',p=P(),R=SH.rows,last=R[R.length-1],u=lk?'Mbit':'bytes',N=Math.max(SH.pat.length,1);
+ $('#shTitle').textContent='Traffic shaping: '+(lk?'leaky bucket':'token bucket');
+ /* bucket picture */
+ let b='';const bx=95,bw=190,by=112,bh=188;
+ const lvl=lk?SH.lv/p.B:SH.tok/p.C,fillH=Math.max(0,Math.min(1,lvl))*bh;
+ b+=`<rect x="${bx}" y="${by+bh-fillH}" width="${bw}" height="${fillH}" style="fill:color-mix(in srgb,${lk?'var(--c2)':'var(--c4)'} 45%,transparent);transition:all 300ms"/>`;
+ b+=`<path d="M${bx} ${by} V${by+bh} H${lk?bx+bw/2-12:bx+bw} ${lk?`M${bx+bw/2+12} ${by+bh} H${bx+bw}`:''} V${by}" style="fill:none;stroke:var(--ink);stroke-width:5;stroke-linejoin:round"/>`;
+ b+=`<text x="${bx+bw/2}" y="${by+bh-fillH/2+6>by+bh-10?by+bh-14:by+bh-fillH/2+6}" text-anchor="middle" style="font-size:22px;font-weight:900">${fmt(lk?SH.lv:SH.tok)}</text>`;
+ b+=`<text x="${bx+bw/2}" y="50" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--muted)">${lk?`Bucket size ${fmt(p.B)} Mbit`:`Holds up to C = ${p.C} tokens`}</text>`;
+ b+=`<text x="${bx+bw+8}" y="${by+bh+2}" style="font-size:15px;fill:var(--muted)">${lk?'Mbit waiting':'tokens'}</text>`;
+ b+=`<line x1="${bx+bw/2}" y1="${by-44}" x2="${bx+bw/2}" y2="${by-8}" style="stroke:${lk?'var(--c2)':'var(--c4)'};stroke-width:5"/><path d="M${bx+bw/2-9} ${by-18} L${bx+bw/2} ${by-4} L${bx+bw/2+9} ${by-18}" style="fill:${lk?'var(--c2)':'var(--c4)'}"/>`;
+ b+=`<text x="${bx+bw/2+14}" y="${by-24}" style="font-size:16px;font-weight:800;fill:${lk?'var(--c2)':'var(--c4)'}">${lk?(last?`in: ${fmt(last.inp)} Mbit`:'in'):`+${p.r} tokens/s`}</text>`;
+ b+=`<line x1="${bx+bw/2}" y1="${by+bh+4}" x2="${bx+bw/2}" y2="${by+bh+30}" style="stroke:var(--accent);stroke-width:5"/><path d="M${bx+bw/2-9} ${by+bh+22} L${bx+bw/2} ${by+bh+38} L${bx+bw/2+9} ${by+bh+22}" style="fill:var(--accent)"/>`;
+ b+=`<text x="${bx+bw/2}" y="${by+bh+60}" text-anchor="middle" style="font-size:17px;font-weight:800;fill:var(--accent)">${last?`out: ${fmt(last.out)} ${u} this second`:(lk?`out: at most ${fmt(p.r)} Mbps`:'out: needs tokens')}</text>`;
+ if(lk&&last&&last.drop>0)b+=`<path d="M${bx+bw} ${by+4} q34 4 40 46" style="fill:none;stroke:var(--bad);stroke-width:4;stroke-dasharray:6 5"/><text x="${bx+bw+44}" y="${by+76}" text-anchor="middle" style="font-size:16px;font-weight:900;fill:var(--bad)">dropped</text><text x="${bx+bw+44}" y="${by+96}" text-anchor="middle" style="font-size:16px;font-weight:900;fill:var(--bad)">${fmt(last.drop)}</text>`;
+ b+=`<text x="${bx+bw/2}" y="24" text-anchor="middle" style="font-size:18px;font-weight:900">Second ${R.length} of ${SH.pat.length}</text>`;
+ if(!lk)b+=`<text x="${bx+bw/2}" y="392" text-anchor="middle" style="font-size:16px;font-weight:800">Data waiting at host: ${fmt(SH.wait)} bytes</text>`;
+ $('#bkSvg').innerHTML=b;
+ /* chart */
+ const W=660,Ht=300,ml=54,mr=12,mt=44,mb=40,pw=W-ml-mr,ph=Ht-mt-mb;
+ const vals=SH.pat.concat(R.map(r=>r.out),lk?R.map(r=>r.lv):R.map(r=>r.tok),[lk?p.B:p.C,1]);const nm=niceMax(Math.max(...vals));
+ const Y=v=>mt+ph-v/nm.max*ph,gw=pw/N,bwid=Math.min(26,gw*0.36);
+ let s='';for(let v=0;v<=nm.max+1e-9;v+=nm.step)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" style="font-size:13px;fill:var(--muted)">${fmt(v)}</text>`;
+ const lab=N<=12?1:2;SH.pat.forEach((v,i)=>{if(i%lab===0||i===N-1)s+=`<text x="${ml+gw*(i+.5)}" y="${Ht-mb+18}" text-anchor="middle" style="font-size:13px;fill:var(--muted)">${i+1}</text>`});
+ s+=`<text x="${ml+pw/2}" y="${Ht-4}" text-anchor="middle" style="font-size:13px;font-weight:700;fill:var(--muted)">second</text><text x="12" y="16" style="font-size:13px;font-weight:700;fill:var(--muted)">${u}</text>`;
+ const small=N>12;
+ R.forEach((r,i)=>{const cx=ml+gw*(i+.5);
+  s+=`<rect x="${cx-bwid-1}" y="${Y(r.inp)}" width="${bwid}" height="${Y(0)-Y(r.inp)}" style="fill:var(--c2)"/><rect x="${cx+1}" y="${Y(r.out)}" width="${bwid}" height="${Y(0)-Y(r.out)}" style="fill:var(--accent)"/>`;
+  if(r.inp>0&&(!small||r.inp!==R[i-1]?.inp))s+=`<text x="${cx-bwid/2-1}" y="${Y(r.inp)-4}" text-anchor="middle" style="font-size:${small?11:13}px;font-weight:800;fill:var(--c2)">${fmt(r.inp)}</text>`;
+  if(r.out>0&&(!small||r.out!==R[i-1]?.out||r.out!==R[i+1]?.out))s+=`<text x="${cx+bwid/2+1}" y="${Y(r.out)-4-(Math.abs(Y(r.out)-Y(r.inp))<14&&r.inp>0?14:0)}" text-anchor="middle" style="font-size:${small?11:13}px;font-weight:800;fill:var(--accent)">${fmt(r.out)}</text>`;
+  if(lk&&r.drop>0)s+=`<text x="${cx-bwid/2}" y="${Y(r.inp)-20}" text-anchor="middle" style="font-size:12px;font-weight:900;fill:var(--bad)">drop ${fmt(r.drop)}</text>`});
+ const lvKey=lk?'lv':'tok';if(R.length){let d='';R.forEach((r,i)=>{d+=(i?'L':'M')+(ml+gw*(i+.5))+' '+Y(r[lvKey])});s+=`<path d="${d}" style="fill:none;stroke:var(--c4);stroke-width:3"/>`;R.forEach((r,i)=>{s+=`<circle cx="${ml+gw*(i+.5)}" cy="${Y(r[lvKey])}" r="4" style="fill:var(--c4)"/>`})}
+ $('#shSvg').innerHTML=s;
+ $('#shLeg').innerHTML=`<span><i class="sq" style="background:var(--c2)"></i>${lk?'Input arriving':'Data arriving'}</span><span><i class="sq" style="background:var(--accent)"></i>${lk?'Output (leaks out)':'Sent'}</span><span><i style="border-color:var(--c4)"></i>${lk?'In bucket (end of second)':'Tokens left (end of second)'}</span>`;
+ /* sentence + rule */
+ const tin=R.reduce((a,r)=>a+r.inp,0),tout=R.reduce((a,r)=>a+r.out,0);
+ if(lk){const td=R.reduce((a,r)=>a+r.drop,0);
+  $('#shSay').innerHTML=R.length?`In ${R.length} s: ${fmt(tin)} Mbit in, ${fmt(tout)} Mbit out, ${fmt(SH.lv)} still in bucket, <span class="${td?'no':'ok'}">${td?fmt(td)+' Mbit dropped':'nothing dropped'}</span>`:'Press Next second to pour in the first second of traffic.';
+  $('#shRule').innerHTML=`Rule each second: water in = input; it leaks out at r = ${fmt(p.r)} Mbps whenever the bucket has data; anything above the bucket size ${fmt(p.B)} Mbit overflows and is dropped.`}
+ else{const T=5,first=SH.pat.findIndex(v=>v>0);let extra='';
+  if(first>=0&&R.length>=first+T){const sent=R.slice(first,first+T).reduce((a,r)=>a+r.out,0);let lw=0,lq=0;for(let i=first;i<first+T;i++){const s2=leakStep(lq,SH.pat[i],p.r,Infinity);lq=s2.nl;lw+=s2.out}
+   extra=`<br>First ${T} s of sending: token bucket sent <span class="ok">${fmt(sent)} bytes</span>; a leaky bucket at ${p.r} bytes/s would send ${fmt(lw)}.`}
+  $('#shSay').innerHTML=(R.length?`In ${R.length} s: ${fmt(tin)} bytes arrived, ${fmt(tout)} sent, ${fmt(SH.wait)} waiting`:'Press Next second to start.')+extra;
+  $('#shRule').innerHTML=`Rule each second: ${p.r} new tokens arrive; send as many bytes as there are tokens (1 token = 1 byte); unused tokens are saved, up to C = ${p.C}. From a full bucket, max data in t s = C + r × t = ${p.C} + ${p.r} × 5 = ${p.C+p.r*5} bytes for t = 5.`}
+ $('#shTab').innerHTML=lk?`<thead><tr><th>Second</th><th class="n">In (Mbit)</th><th class="n">Out (Mbit)</th><th class="n">In bucket</th><th class="n">Dropped</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.t}</td><td class="n">${fmt(r.inp)}</td><td class="n">${fmt(r.out)}</td><td class="n">${fmt(r.lv)}</td><td class="n">${fmt(r.drop)}</td></tr>`).join('')}</tbody>`
+  :`<thead><tr><th>Second</th><th class="n">Arriving (bytes)</th><th class="n">Sent</th><th class="n">Tokens left</th><th class="n">Waiting</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.t}</td><td class="n">${fmt(r.inp)}</td><td class="n">${fmt(r.out)}</td><td class="n">${fmt(r.tok)}</td><td class="n">${fmt(r.wait)}</td></tr>`).join('')}</tbody>`;
+ $('#shStep').disabled=$('#shRun').disabled=R.length>=SH.pat.length}
+function setMode(m){SH.mode=m;$('.ctl.lk').hidden=m!=='leaky';$('.ctl.tk').hidden=m!=='token';$$('#shMode button').forEach((b,i)=>b.setAttribute('aria-pressed',(i?'token':'leaky')===m));shReset()}
+Lab.seg('#shMode',['Leaky bucket','Token bucket'],i=>setMode(i?'token':'leaky'),0);
+$('#lPre').onchange=loadPreset;$('#tPre').onchange=loadPreset;
+['#lPat','#tPat'].forEach(s=>$(s).addEventListener('input',()=>{(s==='#lPat'?$('#lPre'):$('#tPre')).value='custom';shReset()}));
+['#lR','#lB','#tC','#tR','#tFull'].forEach(s=>$(s).addEventListener('change',shReset));
+$('#shStep').onclick=()=>{shStep();Lab.done('shape')};$('#shRun').onclick=()=>{shRunAll();Lab.done('shape')};$('#shReset').onclick=shReset;
+$('#lPat').value=LP.burst.pat;$('#tPat').value=TP.idle.pat;$('#tFull').checked=false;setMode('leaky');
+
+/* ============ 3. Scheduling ============ */
+const CL=[{k:'V',name:'Video lecture'},{k:'W',name:'Web pages'},{k:'D',name:'Download'}];
+const SC={method:'fifo',w:[3,2,1],q:[[],[],[]],out:[],slot:0,ptr:0,used:0,seq:0,cnt:{},last:[0,0,0],running:false};
+function scAdd(k){const i='VWD'.indexOf(k);SC.cnt[k]=(SC.cnt[k]||0)+1;SC.q[i].push({k,n:SC.cnt[k],a:++SC.seq,at:SC.slot})}
+function scReset(){SC.q=[[],[],[]];SC.out=[];SC.slot=0;SC.last=[0,0,0];SC.ptr=0;SC.used=0;SC.seq=0;SC.cnt={};'D W V D V W D V W D V W V V'.split(' ').forEach(scAdd);scDraw()}
+function scPick(){const q=SC.q;
+ if(SC.method==='fifo'){let bi=-1;q.forEach((x,i)=>{if(x.length&&(bi<0||x[0].a<q[bi][0].a))bi=i});return bi}
+ if(SC.method==='prio')return q.findIndex(x=>x.length);
+ for(let t=0;t<4;t++){if(q[SC.ptr].length&&SC.used<SC.w[SC.ptr]){SC.used++;return SC.ptr}SC.ptr=(SC.ptr+1)%3;SC.used=0}return -1}
+let scLast=null;
+function scSend(){SC.slot++;const i=scPick();let p=null;if(i>=0){p=SC.q[i].shift();SC.last[i]=SC.slot}SC.out.push(p||{k:'idle'});scLast=SC.out.length-1;if($('#scArr').checked)scAdd('V');scDraw()}
+function chip(p,isNew){if(p.k==='idle')return `<span class="pk idle${isNew?' new':''}">idle</span>`;return `<span class="pk ${p.k}${isNew?' new':''}">${p.k}${p.n}<sub>#${p.a}</sub></span>`}
+function scDraw(){const M={fifo:'FIFO',prio:'Priority',wfq:'Weighted fair'};
+ $('#scQ').innerHTML=CL.map((c,i)=>{const q=SC.q[i],old=q.length?SC.slot-q[0].at:0;
+  return `<div class="qrow"><div class="qn">${['Queue 1','Queue 2','Queue 3'][i]}: ${c.name} (${c.k})<small>${SC.method==='prio'?'priority '+['high','medium','low'][i]:SC.method==='wfq'?`weight <input type="number" min="1" max="6" value="${SC.w[i]}" data-w="${i}" aria-label="Weight of queue ${i+1}">`:'shares one FIFO line'}${q.length?` · ${q.length} waiting, oldest ${old} slot${old===1?'':'s'}`:' · empty'}</small></div><div class="chips">${q.map(p=>chip(p)).join('')}</div></div>`}).join('');
+ $$('#scQ input[data-w]').forEach(el=>el.addEventListener('change',()=>{SC.w[+el.dataset.w]=Math.round(clampNum(el.value,1,6,1));scReset()}));
+ const show=SC.out.slice(-24),off=SC.out.length-show.length;
+ $('#scOut').innerHTML=show.length?show.map((p,j)=>chip(p,off+j===scLast)).join(''):'<span class="hint">nothing sent yet</span>';
+ const c={V:0,W:0,D:0};SC.out.forEach(p=>{if(c[p.k]!=null)c[p.k]++});
+ $('#scSay').innerHTML=`${M[SC.method]} · slot ${SC.slot} · sent: video ${c.V}, web ${c.W}, download ${c.D}`+(SC.q[2].length&&SC.slot-SC.last[2]>=10?` · <span class="no">download is starving</span>`:'');
+ $('#scNote').textContent=SC.method==='fifo'?'FIFO: one queue, first come first served. The arrival numbers decide the order; no class gets priority.':SC.method==='prio'?'Priority queuing: queue 1 is always served first, then queue 2, then queue 3. If queue 1 never empties, queue 3 may starve.':`Weighted fair queuing: queues are served in turn; in each round queue 1 sends ${SC.w[0]}, queue 2 sends ${SC.w[1]} and queue 3 sends ${SC.w[2]} packet${SC.w[2]>1?'s':''}. Every queue gets a share.`}
+async function scRun(n=12,ms=320){if(SC.running)return;SC.running=true;for(let i=0;i<n;i++){scSend();await sleep(ms)}SC.running=false}
+Lab.seg('#scMethod',['FIFO','Priority','Weighted fair'],i=>{SC.method=['fifo','prio','wfq'][i];scReset()},0);
+$('#scSend').onclick=()=>{scSend();Lab.done('sched')};$('#scRun').onclick=()=>{scRun();Lab.done('sched')};$('#scReset').onclick=scReset;$('#scArr').onchange=scReset;
+scReset();
+
+/* ============ 4. QoS needs ============ */
+const CH=['Reliability','Delay','Jitter','Bandwidth'];
+const APPS=[
+ {n:'Sending an email to your teacher',s:'Email',req:['Reliability'],opt:[],why:'Every byte must arrive correctly; a few seconds of delay does not matter.'},
+ {n:'Downloading a PDF of class notes',s:'File transfer',req:['Reliability'],opt:[],why:'One damaged byte spoils the file; delay and jitter are not important.'},
+ {n:'WhatsApp video call with a friend',s:'Video call',req:['Delay','Jitter'],opt:['Bandwidth'],why:'Talk must be live and smooth, so low delay and low jitter; small losses are acceptable.'},
+ {n:'Online class meeting',s:'Online meeting',req:['Delay','Jitter'],opt:['Bandwidth'],why:'Like a video call: low delay and low jitter matter most; small losses are acceptable.'},
+ {n:'Watching a recorded lecture on YouTube',s:'Video streaming',req:['Bandwidth'],opt:[],why:'It needs high bandwidth; buffering hides some delay and jitter.'},
+ {n:'WhatsApp voice call',s:'Internet voice call',req:['Delay','Jitter'],opt:[],why:'A live conversation needs low delay and even spacing of packets (low jitter).'}];
+const QS=APPS.map(()=>new Set());
+function qDraw(){$('#apps').innerHTML=APPS.map((a,i)=>`<div class="app" id="app${i}"><div class="an">${a.n}<small>${a.s}</small></div><div class="tg">${CH.map(c=>`<button type="button" data-a="${i}" data-c="${c}" aria-pressed="${QS[i].has(c)}">${c}</button>`).join('')}</div><div class="fb2" id="fb2${i}"></div></div>`).join('');$('#qScore').textContent=''}
+$('#apps').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.a,c=b.dataset.c;QS[i].has(c)?QS[i].delete(c):QS[i].add(c);b.setAttribute('aria-pressed',QS[i].has(c));const r=$('#app'+i);r.classList.remove('checked','good','bad')});
+function qCheck(){let ok=0;APPS.forEach((a,i)=>{const S=QS[i],good=a.req.every(c=>S.has(c))&&[...S].every(c=>a.req.includes(c)||a.opt.includes(c));if(good)ok++;
+ const r=$('#app'+i);r.classList.remove('good','bad');r.classList.add('checked',good?'good':'bad');
+ $('#fb2'+i).innerHTML=(good?'<span class="ok">✓ Correct.</span> ':`<span class="no">✗ Not quite.</span> Most sensitive to: <b>${a.req.join(' and ')}</b>. `)+a.why});
+ $('#qScore').textContent=`Score: ${ok} of ${APPS.length}`;if(ok===APPS.length)Lab.done('qos')}
+$('#qCheck').onclick=qCheck;$('#qReset').onclick=()=>{QS.forEach(s=>s.clear());qDraw()};qDraw();
+
+/* ============ practice quiz ============ */
+Lab.quiz($('#quiz'),[
+ ['ssthresh = 16 and cwnd = 8 during slow start. What is cwnd after the next round trip?',['9','12','16','32'],2,'Slow start doubles cwnd: 2 × 8 = 16, which is not more than ssthresh.'],
+ ['A timeout happens when cwnd = 20 segments. What are the new ssthresh and cwnd?',['ssthresh 10, cwnd 1','ssthresh 20, cwnd 10','ssthresh 10, cwnd 10','ssthresh 19, cwnd 1'],0,'ssthresh = cwnd / 2 = 10 and cwnd goes back to 1 (slow start again).'],
+ ['rwnd = 3 segments and cwnd = 10 segments. How many segments may the sender send?',['3','7','10','13'],0,'The sender may send min(rwnd, cwnd) = min(3, 10) = 3. Here the receiver is the limit.'],
+ ['A token bucket holds C = 1000 tokens and gets r = 100 tokens/s. From a full bucket, the maximum data in 5 s is…',['500 bytes','1000 bytes','1500 bytes','5000 bytes'],2,'C + r × t = 1000 + 100 × 5 = 1500 bytes.'],
+ ['The variation in delay between packets of the same flow is called…',['Bandwidth','Jitter','Reliability','Throughput'],1,'Jitter is the variation in delay; real-time audio and video are sensitive to it.'],
+ ['Which shaper lets an idle host save credit and later send a burst?',['Leaky bucket','Token bucket','FIFO queue','Choke packet'],1,'Idle time is saved as tokens, so bursts up to C are allowed. A leaky bucket always sends at a fixed rate.'],
+ ['In which method does a congested router warn the source directly, without warning the routers in between?',['Back-pressure','Choke packet','Admission policy','Window policy'],1,'A choke packet goes straight to the source; back-pressure works hop by hop.'],
+ ['What is the main problem with priority queuing?',['It is too slow','Low-priority traffic may starve','It needs RSVP','It drops all bursts'],1,'If high-priority packets keep coming, the lower queues may never be served.'],
+ ['In DiffServ, where is the class of a packet marked?',['TCP window field','DS field (DSCP) in the IP header','MAC address','RSVP reservation'],1,'DiffServ marks packets with a DS code point in the IP header; routers treat each class differently.']
+],{scoreEl:$('#qzScore'),resetEl:$('#qzReset'),doneId:'practice'});
+Lab.init('cn-congestion-qos');
+
+/* ============ video mode helpers (used to record the lecture video) ============ */
+if(new URLSearchParams(location.search).has('video'))document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function clickEl(el,wait=700){if(typeof el==='string')el=$(el);moveTo(el);await sleep(wait);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');el.click();await sleep(200)}
+async function setVal(sel,v){const el=$(sel);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(250)}
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(id){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===id));ptr.style.opacity=0},
+ click:clickEl,set:setVal,
+ /* TCP */
+ cwInit(ss=16,rw=32,variant='reno'){demo.show('cwnd');$('#ss0').value=ss;$('#rwnd').value=rw;$$('#variant button')[variant==='tahoe'?1:0].click();cwReset()},
+ async next(n=1){for(let i=0;i<n;i++)await clickEl('#cwNext',i?450:700)},
+ async timeout(){await clickEl('#cwTo')},
+ async dup(){await clickEl('#cwDup')},
+ async variant(v){await clickEl($$('#variant button')[v==='tahoe'?1:0])},
+ /* shaping */
+ shapeInit(mode='leaky',preset){demo.show('shape');$$('#shMode button')[mode==='token'?1:0].click();if(preset){$(mode==='token'?'#tPre':'#lPre').value=preset;loadPreset()}$('#lR').value=3;$('#lB').value=20;$('#tC').value=1000;$('#tR').value=100;shReset()},
+ async mode(m){await clickEl($$('#shMode button')[m==='token'?1:0])},
+ async preset(k){await setVal(SH.mode==='token'?'#tPre':'#lPre',k)},
+ async step(n=1){for(let i=0;i<n;i++)await clickEl('#shStep',i?350:700)},
+ async runAll(){moveTo($('#shRun'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');Lab.done('shape');await shRunAll(330)},
+ async reset(){await clickEl('#shReset')},
+ /* scheduling */
+ schedInit(m='fifo',arr=false){demo.show('sched');$('#scArr').checked=arr;$$('#scMethod button')[['fifo','prio','wfq'].indexOf(m)].click()},
+ async method(m){await clickEl($$('#scMethod button')[['fifo','prio','wfq'].indexOf(m)])},
+ async arrive(on){if($('#scArr').checked!==on)await clickEl('#scArr')},
+ async slots(n=12){moveTo($('#scRun'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await scRun(n,300)},
+ /* QoS */
+ qosInit(){demo.show('qos');QS.forEach(s=>s.clear());qDraw()},
+ async pick(i,c){await clickEl(`#apps button[data-a="${i}"][data-c="${c}"]`,600)},
+ async check(){await clickEl('#qCheck')}
+};
+</script>
+</body>
+</html>

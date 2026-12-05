@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDP and TCP Lab · Computer Networks · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.stage2{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.stage2 svg{display:block;width:100%;height:auto;max-height:78vh;margin:0 auto}
+.stage2 text{font-family:"Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.stage2 .mono{font-family:"Red Hat Mono",ui-monospace,monospace}
+.status{font:800 20px "Red Hat Display",system-ui,sans-serif;margin:12px 0 6px;min-height:1.4em}
+.ctl{justify-content:space-between;align-items:center}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px;align-items:start}
+.pgrid>.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:auto}
+table.t td.mono,table.t td .mono{font-family:"Red Hat Mono",monospace}
+#ptab tbody tr{cursor:pointer}
+#ptab tbody tr.sel td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#ptab tbody tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
+.tag{display:inline-block;font:700 12px "Red Hat Text",sans-serif;padding:1px 7px;border-radius:6px;border:1px solid}
+.tag.udp{color:var(--c4);border-color:var(--c4)}.tag.tcp{color:var(--c2);border-color:var(--c2)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px;align-items:start}
+.log{font:500 14px/1.45 "Red Hat Text",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;height:100%;min-height:120px;max-height:320px;overflow:auto}
+.log div{padding:4px 0;border-bottom:1px solid var(--line);animation:fadeIn 300ms}
+.log div:last-child{border-bottom:0}
+.log b.u{color:var(--c4)}.log b.t{color:var(--c2)}
+.rsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.rsum .card{padding:12px 14px}
+.rsum .card p{margin:0;font-size:15px}
+.ctlrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.ctlrow label{font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center}
+.ctlrow input[type=number]{width:96px}
+.ctlrow input[type=range]{min-height:auto;padding:0;width:150px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px;align-items:start}
+.hside{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.hside h3{font-size:20px;margin-bottom:6px}
+.hside .why{font-size:16px;margin:0 0 10px}
+.calcline{font:700 16px "Red Hat Mono",monospace;background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0 10px}
+.flags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.flags span{font:700 13px "Red Hat Mono",monospace;padding:3px 7px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.flags span.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hdrtab td{padding:5px 6px!important;font-size:14px}
+.udpbox{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin-top:10px}
+.udpbox div{padding:10px;border:1px solid var(--line);text-align:center;background:var(--panel)}
+.udpbox div b{display:block;font-size:13px;color:var(--muted)}
+.udpbox div span{font:700 20px "Red Hat Mono",monospace}
+.udpbox div em{display:block;font-style:normal;font-weight:700;color:var(--accent)}
+.bits{display:flex;justify-content:space-between;font:500 12px "Red Hat Mono",monospace;color:var(--muted);margin-top:8px}
+.tcpbox{display:grid;grid-template-columns:repeat(32,1fr);border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin-top:4px;font-size:13px}
+.tcpbox div{border:1px solid var(--line);padding:7px 2px;text-align:center;background:var(--panel);font-weight:700;overflow:hidden}
+.work{margin:10px 0 0;padding-left:20px}
+.work li{margin-bottom:6px}
+.work code{font-weight:700}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+#hdr .hgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media(max-width:820px){#hdr .hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.stage2{overflow-x:auto}.stage2 svg{min-width:660px;max-height:none}}
+@media(max-width:600px){.status{font-size:17px}.tcpbox{font-size:10px}.udpbox div span{font-size:16px}.ctlrow input[type=range]{width:110px}}
+/* video mode: one tool at a time, sized for 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video{display:none!important}
+body.video section.tool{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 56px 18px;flex-direction:column;background:var(--bg)}
+body.video section.tool.vshow>.wrap{max-width:none;width:100%;flex:1;display:flex;flex-direction:column;min-height:0}
+body.video .vhead{display:flex}
+body.video .status{font-size:27px;margin:8px 0 4px}
+body.video .btn{font-size:20px;min-height:52px;padding:0 22px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 15px}
+body.video .ctlrow label{font-size:20px}
+body.video .ctlrow input{font-size:20px;min-height:46px}
+body.video .pgrid,body.video .rgrid,body.video .hgrid{flex:1;min-height:0;align-items:stretch}
+body.video .stage2{display:flex;align-items:center;justify-content:center;min-height:0}
+body.video .stage2 svg{height:100%;width:100%;max-height:none;min-width:0}
+body.video #race .rgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+body.video #ptab{font-size:21px}
+body.video #ptab td,body.video #ptab th{padding:10px 8px}
+body.video .tag{font-size:16px}
+body.video .log{font-size:20px;max-height:none}
+body.video .rsum .card p{font-size:20px}
+body.video .rsum{margin-top:10px}
+body.video .hside{font-size:19px;overflow:hidden}
+body.video .hside h3{font-size:27px}
+body.video .hside .why{font-size:21px}
+body.video .calcline{font-size:22px}
+body.video .flags span{font-size:18px}
+body.video .hdrtab td{font-size:19px}
+body.video #hs .hgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+body.video #ports .pgrid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+body.video #hdr .hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.video .udpbox div span{font-size:28px}
+body.video .udpbox div b{font-size:17px}
+body.video .work{font-size:21px}
+body.video .tcpbox{font-size:17px}
+body.video .bits{font-size:16px}
+body.video #hdr .k{font-size:19px}
+body.video #hdr input{font-size:22px;min-height:50px}
+body.video .hint{font-size:19px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 17</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Ports, UDP and TCP: delivering to the right process</h1>
+  <p class="lead" style="margin-top:14px">Open connections and watch the destination port pick the process. Race UDP against TCP over a lossy link. Step through the three-way handshake with real sequence and acknowledgement numbers, and decode a UDP header by hand. This is Module IV, Chapter 17: the transport layer, process-to-process delivery, UDP and TCP.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 17</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: ports and sockets -->
+<section class="band tool" id="ports" data-nav="Ports and sockets">
+ <div class="wrap">
+  <div class="vhead"><h2>Ports and sockets: which process gets the segment?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">1. Ports and sockets: which process gets the segment?</h2>
+  <p class="lead not-video">Choose a service and press <b>Open connection</b>. Your laptop picks a free dynamic (ephemeral) port for the client process; the server listens on its well-known port. Then press <b>Server replies</b> and watch the transport layer use the destination port to hand the reply to the right process. Click a row of the table to choose which connection gets the reply.</p>
+  <div class="row ctl">
+   <div class="seg" id="svc" aria-label="Service"></div>
+   <div class="row"><button class="btn primary" id="popen">Open connection</button><button class="btn" id="preply">Server replies</button><button class="btn" id="preset">Reset</button><button class="btn not-video" id="pnew">Reset with new ports</button></div>
+  </div>
+  <p class="status" id="pstat" aria-live="polite"></p>
+  <div class="pgrid">
+   <div class="stage2" id="pstage"><svg id="psv" viewBox="0 0 1000 470" role="img" aria-label="A laptop with client processes connected to servers"></svg></div>
+   <div class="panel">
+    <div class="k">Connection table (like <code>netstat -an</code>)</div>
+    <table class="t" id="ptab"><thead><tr><th>Proto</th><th>Local socket (laptop)</th><th>Remote socket (server)</th><th>Process</th></tr></thead><tbody></tbody></table>
+    <p class="hint" id="pnote" style="margin-top:10px">Addresses are sample addresses: 192.168.1.23 is a private address; 203.0.113.x is a range reserved for examples.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="portref" data-nav="Port ranges" data-nocheck>
+ <div class="wrap">
+  <h2>Port numbers to remember</h2>
+  <p class="lead">A port number is 16 bits, so it can be 0 to 65535. An IP address plus a port number is a <b>socket address</b>. The two socket addresses of the two ends identify one connection.</p>
+  <div class="grid3">
+   <div class="card"><h3>Well-known: 0 to 1023</h3><p>Used by servers; assigned by IANA. Example: a web server listens on 80 (HTTP) or 443 (HTTPS).</p></div>
+   <div class="card"><h3>Registered: 1024 to 49151</h3><p>Can be registered with IANA for particular applications, so that they do not clash.</p></div>
+   <div class="card"><h3>Dynamic (ephemeral): 49152 to 65535</h3><p>Picked by the client's operating system for a short time, one per connection. Two browser tabs get two different client ports.</p></div>
+  </div>
+  <div class="scroll" style="margin-top:20px"><table class="t"><thead><tr><th>Port</th><th>Protocol</th><th>Transport</th><th>Use</th></tr></thead><tbody>
+   <tr><td>20, 21</td><td>FTP</td><td>TCP</td><td>File transfer (data, control)</td></tr>
+   <tr><td>22 / 23</td><td>SSH / TELNET</td><td>TCP</td><td>Remote login</td></tr>
+   <tr><td>25</td><td>SMTP</td><td>TCP</td><td>Sending email</td></tr>
+   <tr><td>53</td><td>DNS</td><td>UDP and TCP</td><td>Name lookup</td></tr>
+   <tr><td>67, 68</td><td>DHCP</td><td>UDP</td><td>Getting an IP address (server 67, client 68)</td></tr>
+   <tr><td>69</td><td>TFTP</td><td>UDP</td><td>Trivial file transfer</td></tr>
+   <tr><td>80 / 443</td><td>HTTP / HTTPS</td><td>TCP</td><td>Web</td></tr>
+   <tr><td>161</td><td>SNMP</td><td>UDP</td><td>Network management</td></tr>
+  </tbody></table></div>
+  <div class="tip"><b>Try it on a lab PC:</b> type <code>netstat -an</code> in a terminal to see the local and remote ports in use right now.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: UDP vs TCP race -->
+<section class="band tool" id="race" data-nav="UDP vs TCP race">
+ <div class="wrap">
+  <div class="vhead"><h2>UDP versus TCP over a lossy link</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">2. UDP versus TCP: send 8 segments over a lossy link</h2>
+  <p class="lead not-video">Both senders send the same 8 numbered pieces of data over the same link, and the same pieces are lost on the first try. UDP gives whatever arrives to the application at once: no ACKs, no resending, no reordering. TCP numbers the bytes, holds out-of-order segments in a buffer, sends cumulative ACKs and resends lost data after a timeout or three duplicate ACKs. Each segment here carries 100 bytes, starting at byte 1001.</p>
+  <div class="row ctl">
+   <div class="ctlrow">
+    <label for="rloss">Loss <input type="range" id="rloss" min="0" max="40" step="5" value="25"> <span id="rlossv">25%</span></label>
+    <label><input type="checkbox" id="rjit" checked style="min-height:auto;width:20px;height:20px"> Variable delay (reordering)</label>
+    <label for="rseed">Seed <input type="number" id="rseed" value="17" min="1" max="9999"></label>
+   </div>
+   <div class="row"><button class="btn primary" id="rgo">Send 8 segments</button><button class="btn" id="rnew">New seed</button><button class="btn" id="rreset">Reset</button></div>
+  </div>
+  <p class="status" id="rstat" aria-live="polite"></p>
+  <div class="rgrid">
+   <div style="display:flex;flex-direction:column;min-height:0">
+    <div class="stage2" id="rstage" style="flex:1"><svg id="rsv" viewBox="0 0 1000 500" role="img" aria-label="Two lanes: UDP and TCP senders and receivers"></svg></div>
+    <div class="rsum"><div class="card"><div class="k">UDP result</div><p id="rsu">Not sent yet.</p></div><div class="card"><div class="k">TCP result</div><p id="rst">Not sent yet.</p></div></div>
+   </div>
+   <div class="log" id="rlog" aria-live="polite"><div class="hint">The event log appears here.</div></div>
+  </div>
+  <p class="hint not-video" style="margin-top:10px">Simplifications: the data links lose segments but ACKs are never lost; the timeout is a fixed value; the window is large enough for all 8 segments. The same seed always gives the same run, so you can repeat a demo.</p>
+ </div>
+</section>
+
+<!-- TOOL 3: handshake -->
+<section class="band alt tool" id="hs" data-nav="Handshake stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>TCP connection: handshake, data and close</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">3. Three-way handshake, data transfer and close</h2>
+  <p class="lead not-video">Set the two initial sequence numbers (ISNs) and the number of data bytes, then step through every segment. The panel shows how each sequence and acknowledgement number is worked out, and the TCP header fields of the segment.</p>
+  <div class="row ctl">
+   <div class="ctlrow">
+    <label for="hx">Client ISN x <input type="number" id="hx" value="4200" min="0" max="4294967295"></label>
+    <label for="hy">Server ISN y <input type="number" id="hy" value="9100" min="0" max="4294967295"></label>
+    <label for="hd">Data bytes <input type="number" id="hd" value="100" min="0" max="1460"></label>
+    <button class="btn not-video" id="hrand">Random ISNs</button>
+   </div>
+   <div class="seg" id="hclose" aria-label="How the connection closes"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="hback">← Back</button><button class="btn primary" id="hnext">Next segment →</button><button class="btn" id="hplay">▶ Play</button><button class="btn" id="hreset">Reset</button></div>
+  <div class="hgrid">
+   <div class="stage2" id="hstage"><svg id="hsv" viewBox="0 0 1000 720" role="img" aria-label="Time diagram of TCP segments between client and server"></svg></div>
+   <div class="hside" id="hside" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: header decoder -->
+<section class="band tool" id="hdr" data-nav="Header decoder">
+ <div class="wrap">
+  <div class="vhead"><h2>Header decoder: UDP (8 bytes) and TCP (20 to 60 bytes)</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">4. Decode a UDP header by hand</h2>
+  <p class="lead not-video">Type the 8 bytes of a UDP header as 16 hex digits (write <code>xxxx</code> if the checksum is not given) and press <b>Decode</b>. Every field is converted from hex to decimal with the working shown.</p>
+  <div class="hgrid">
+   <div class="hside">
+    <div class="row" style="align-items:center"><label for="uin" class="k" style="margin:0">UDP header in hex</label></div>
+    <div class="row" style="margin-top:6px"><input id="uin" class="mono" style="flex:1;min-width:200px" value="C350 0035 0028 xxxx" spellcheck="false" autocomplete="off"><button class="btn primary" id="udec">Decode</button></div>
+    <div class="row not-video" style="margin-top:8px"><button class="btn sm" data-u="C350 0035 0028 xxxx">Slide example</button><button class="btn sm" data-u="0035 C350 0048 0000">A DNS reply</button><button class="btn sm" data-u="0044 0043 0134 xxxx">DHCP client to server</button></div>
+    <div class="udpbox" id="ubox"></div>
+    <div class="bits"><span>bit 0</span><span>16</span><span>31</span></div>
+    <ol class="work" id="uwork"></ol>
+   </div>
+   <div class="hside">
+    <div class="k">The TCP header for comparison (each row is 32 bits = 4 bytes)</div>
+    <div class="tcpbox" id="tbox"></div>
+    <p class="hint" style="margin-top:8px">Five fixed rows = 20 bytes. Options can add up to 40 bytes, so the header is 20 to 60 bytes. HLEN counts 4-byte words: 5 means 20 bytes, 15 means 60 bytes.</p>
+    <div class="k" style="margin-top:12px">The UDP header (2 rows = 8 bytes)</div>
+    <div class="tcpbox" id="ubox2"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score" id="qscore"></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NS='http://www.w3.org/2000/svg';
+
+/* ================= TOOL 1: ports and sockets ================= */
+const SVC=[
+ {id:'http',label:'Web (HTTP)',port:80,proto:'TCP',ip:'203.0.113.10',server:'Web server',app:'Browser tab'},
+ {id:'https',label:'Web (HTTPS)',port:443,proto:'TCP',ip:'203.0.113.10',server:'Web server',app:'Browser tab'},
+ {id:'dns',label:'DNS',port:53,proto:'UDP',ip:'203.0.113.53',server:'DNS server',app:'DNS resolver'},
+ {id:'smtp',label:'Email (SMTP)',port:25,proto:'TCP',ip:'203.0.113.25',server:'Mail server',app:'Mail client'},
+ {id:'ftp',label:'FTP',port:21,proto:'TCP',ip:'203.0.113.21',server:'FTP server',app:'FTP client'},
+ {id:'ssh',label:'SSH',port:22,proto:'TCP',ip:'203.0.113.22',server:'SSH server',app:'SSH client'},
+ {id:'telnet',label:'TELNET',port:23,proto:'TCP',ip:'203.0.113.22',server:'Telnet server',app:'Telnet client'}
+];
+const MYIP='192.168.1.23',SLOTY=[62,142,222,302],MAXC=4;
+let pSeed=17,pR=rng(pSeed),conns=[],pSel=-1,pSvc=1,pBusy=false,appCount={};
+function ephemeral(){let p;do{p=49152+Math.floor(pR()*16384)}while(conns.some(c=>c.lport===p));return p}
+function srvList(){const L=[];conns.forEach(c=>{const k=c.s.ip+':'+c.s.port;if(!L.some(x=>x.key===k))L.push({key:k,s:c.s})});return L}
+function pRender(hl){
+ const L=srvList();let s='';
+ s+=`<rect x="14" y="14" width="440" height="442" rx="16" style="fill:var(--panel);stroke:var(--c2);stroke-width:2.5"/>`;
+ s+=`<text x="34" y="44" style="font-weight:800;font-size:21px">Your laptop · IP ${MYIP}</text>`;
+ SLOTY.forEach((y,i)=>{const c=conns[i];
+  if(c){const on=hl&&hl.app===i;s+=`<g id="papp${i}"><rect x="34" y="${y}" width="400" height="64" rx="12" style="fill:color-mix(in srgb,var(--${c.s.proto==='UDP'?'c4':'c2'}) ${on?30:12}%,var(--panel));stroke:var(--${on?'accent':(c.s.proto==='UDP'?'c4':'c2')});stroke-width:${on?4:2}"/><text x="50" y="${y+28}" style="font-weight:800;font-size:19px">${c.name}</text><text x="50" y="${y+52}" style="font-size:15px;fill:var(--muted)">process using ${c.s.proto}</text><text x="420" y="${y+40}" text-anchor="end" class="mono" style="font-weight:700;font-size:21px">port ${c.lport}</text></g>`}
+  else s+=`<rect x="34" y="${y}" width="400" height="64" rx="12" style="fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:6 6"/><text x="234" y="${y+39}" text-anchor="middle" style="font-size:16px;fill:var(--muted)">no process yet</text>`});
+ const tOn=hl&&hl.bar;
+ s+=`<rect id="pbar" x="34" y="384" width="400" height="56" rx="12" style="fill:${tOn?'color-mix(in srgb,var(--accent) 16%,var(--panel))':'var(--soft)'};stroke:var(--${tOn?'accent':'muted'});stroke-width:${tOn?3.5:2}"/>`;
+ s+=`<text x="234" y="${tOn?407:418}" text-anchor="middle" style="font-weight:800;font-size:18px">Transport layer: reads the destination port</text>`;
+ if(tOn)s+=`<text x="234" y="430" text-anchor="middle" class="mono" style="font-weight:700;font-size:17px;fill:var(--accent)">${esc(hl.bar)}</text>`;
+ s+=`<line x1="454" y1="412" x2="560" y2="412" style="stroke:var(--muted);stroke-width:3;stroke-dasharray:3 7"/><text x="507" y="398" text-anchor="middle" style="font-size:15px;fill:var(--muted)">Internet</text>`;
+ if(!L.length)s+=`<text x="780" y="230" text-anchor="middle" style="font-size:18px;fill:var(--muted)">Servers appear here</text>`;
+ L.forEach((x,i)=>{const y=SLOTY[i];const on=hl&&hl.srv===x.key;
+  s+=`<g id="psrv${i}"><rect x="580" y="${y}" width="400" height="64" rx="12" style="fill:color-mix(in srgb,var(--c3) ${on?28:12}%,var(--panel));stroke:var(--${on?'accent':'c3'});stroke-width:${on?4:2}"/><text x="596" y="${y+28}" style="font-weight:800;font-size:19px">${x.s.server} ${x.s.ip}</text><text x="596" y="${y+53}" class="mono" style="font-size:17px;font-weight:700">listening on port ${x.s.port} (${x.s.id==='https'?'HTTPS':x.s.id==='http'?'HTTP':x.s.label.replace(/^Email \((\w+)\)$/,'$1')})</text></g>`});
+ s+='<g id="pfly"></g>';
+ $('#psv').innerHTML=s;
+ $('#ptab tbody').innerHTML=conns.length?conns.map((c,i)=>`<tr data-i="${i}" class="${i===pSel?'sel':''}" tabindex="0"><td><span class="tag ${c.s.proto.toLowerCase()}">${c.s.proto}</span></td><td class="mono">${MYIP}:${c.lport}</td><td class="mono">${c.s.ip}:${c.s.port}</td><td>${c.name}</td></tr>`).join(''):`<tr><td colspan="4" class="hint">No connections yet. Press Open connection.</td></tr>`;
+ $('#popen').disabled=pBusy||conns.length>=MAXC;$('#preply').disabled=pBusy||!conns.length;
+}
+function pkt(label,col){const g=document.createElementNS(NS,'g');const w=Math.max(150,label.length*10.2+24);g.innerHTML=`<rect x="${-w/2}" y="-18" width="${w}" height="36" rx="9" style="fill:var(--${col});stroke:#fff;stroke-width:2"/><text x="0" y="6" text-anchor="middle" class="mono" style="fill:#fff;font-weight:700;font-size:16px">${esc(label)}</text>`;$('#pfly').appendChild(g);return g}
+async function along(g,pts,ms){const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
+ await new Promise(res=>{const t0=performance.now();const f=t=>{let k=Math.min(1,(t-t0)/ms),dd=k*tot,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const q=seg[i]?dd/seg[i]:1;const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*q,y=pts[i][1]+(pts[i+1][1]-pts[i][1])*q;g.setAttribute('transform',`translate(${x},${y})`);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)})}
+async function pOpen(){if(pBusy||conns.length>=MAXC)return;const s=SVC[pSvc];appCount[s.app]=(appCount[s.app]||0)+1;
+ const name=s.app==='Browser tab'?'Browser tab '+appCount[s.app]:(appCount[s.app]>1?s.app+' '+appCount[s.app]:s.app);
+ const c={s,lport:ephemeral(),name};conns.push(c);pSel=conns.length-1;pBusy=true;
+ const i=conns.length-1,srvI=srvList().findIndex(x=>x.key===s.ip+':'+s.port);
+ pRender({app:i});$('#pstat').innerHTML=`${name} gets client port <span class="mono">${c.lport}</span> (dynamic range 49152 to 65535). It sends a ${s.proto} ${s.proto==='UDP'?'datagram':'segment'} to <span class="mono">${s.ip}:${s.port}</span>.`;
+ const g=pkt(`dst port ${s.port}`,s.proto==='UDP'?'c4':'c2');const y=SLOTY[i]+32,ys=SLOTY[srvI]+32;
+ await along(g,[[434,y],[500,y],[500,412],[540,412],[540,ys],[580,ys]],1500);g.remove();
+ pBusy=false;pRender({srv:s.ip+':'+s.port});Lab.done('ports');
+ $('#pstat').innerHTML=`Socket pair: <span class="mono">(${MYIP}:${c.lport}, ${s.ip}:${s.port})</span> identifies this ${s.proto==='UDP'?'exchange':'connection'}.`}
+async function pReply(i){if(pBusy||!conns.length)return;if(i==null)i=pSel<0?conns.length-1:pSel;pSel=i;const c=conns[i],s=c.s;pBusy=true;
+ const srvI=srvList().findIndex(x=>x.key===s.ip+':'+s.port);pRender({srv:s.ip+':'+s.port});
+ $('#pstat').innerHTML=`The ${s.server.toLowerCase()} replies from port ${s.port} to <span class="mono">${MYIP}:${c.lport}</span>.`;
+ const g=pkt(`dst port ${c.lport}`,'accent');const ys=SLOTY[srvI]+32;
+ await along(g,[[580,ys],[540,ys],[540,412],[434,412]],1300);
+ pRender({bar:`destination port ${c.lport} → ${c.name}`});$('#pfly').appendChild(g);
+ $('#pstat').innerHTML=`Demultiplexing: destination port <span class="mono">${c.lport}</span> belongs to <b>${c.name}</b>.`;
+ await sleep(1100);await along(g,[[300,412],[300,SLOTY[i]+32]],800);g.remove();
+ pBusy=false;pRender({app:i});
+ $('#pstat').innerHTML=`Delivered to <b>${c.name}</b> (port <span class="mono">${c.lport}</span>). Same laptop IP for every process; only the port differs.`}
+function pReset(newSeed){conns=[];pSel=-1;appCount={};pBusy=false;if(newSeed)pSeed=1+Math.floor(Math.random()*9999);pR=rng(pSeed);pRender();$('#pstat').textContent='One laptop, one IP address, no processes connected yet.'}
+Lab.seg('#svc',SVC.map(s=>`${s.label} · ${s.port}`),i=>{pSvc=i},pSvc);
+$('#popen').onclick=()=>pOpen();$('#preply').onclick=()=>pReply();$('#preset').onclick=()=>pReset(false);$('#pnew').onclick=()=>pReset(true);
+$('#ptab tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||pBusy)return;pSel=+tr.dataset.i;pRender()});
+$('#ptab tbody').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-i]');if(tr&&!pBusy){pSel=+tr.dataset.i;pRender()}}});
+pReset(false);
+
+/* ================= TOOL 2: UDP vs TCP race ================= */
+const RN=8,GAP=300,BASE=1100,JIT=900,ACKD=700,RTO=3000,SEQ0=1001,SZ=100;
+const seqOf=k=>SEQ0+(k-1)*SZ;
+function simulate(p,jit,seed){
+ const r=rng(seed),r2=rng(seed*7919+13),fate=[];
+ for(let k=1;k<=RN;k++){const lost=r()<p,j=r();fate[k]={lost,d:BASE+(jit?Math.round(j*JIT):0)}}
+ const U={fl:[],ev:[],log:[]},T={fl:[],ev:[],log:[]};
+ // UDP: each datagram on its own
+ for(let k=1;k<=RN;k++){const t0=(k-1)*GAP,f=fate[k];U.fl.push({k,t0,t1:t0+f.d,lost:f.lost});
+  if(f.lost)U.log.push({t:t0+f.d/2,x:`S${k} lost on the link. UDP never knows, never resends.`});
+  else{U.ev.push({t:t0+f.d,type:'del',k});U.log.push({t:t0+f.d,x:`S${k} arrived: given to the app at once.`})}}
+ U.end=Math.max(...U.fl.map(f=>f.lost?(f.t0+f.t1)/2:f.t1));U.ev.sort((a,b)=>a.t-b.t);
+ // TCP: event simulation
+ let Q=[],n=0;const push=e=>{e.n=n++;Q.push(e)};
+ let expct=1,buf=new Set(),una=1,dup=0,gen=0,timerOn=false,sent=[],nTO=0,nFR=0,end=0;
+ for(let k=1;k<=RN;k++)push({t:(k-1)*GAP,type:'send',k});
+ const startTimer=t=>{gen++;timerOn=true;push({t:t+RTO,type:'to',gen})};
+ while(Q.length){Q.sort((a,b)=>a.t-b.t||a.n-b.n);const e=Q.shift();const t=e.t;if(t>90000)break;
+  if(e.type==='send'){const k=e.k;sent[k]=(sent[k]||0)+1;let lost,d;
+   if(sent[k]===1){lost=fate[k].lost;d=fate[k].d}else{lost=r2()<p;const j=r2();d=BASE+(jit?Math.round(j*JIT):0)}
+   T.fl.push({k,t0:t,t1:t+d,lost,re:sent[k]>1});
+   if(lost)T.log.push({t:t+d/2,x:`S${k}${sent[k]>1?' (resent)':''} lost on the link.`});else push({t:t+d,type:'arr',k});
+   if(!timerOn)startTimer(t)}
+  else if(e.type==='arr'){const k=e.k;let x;
+   if(k===expct){const got=[k];buf.delete(k);expct++;while(buf.has(expct)){buf.delete(expct);got.push(expct);expct++}
+    T.ev.push({t,type:'del',ks:got});x=`S${k} arrived: ${got.length>1?'S'+got[0]+' to S'+got[got.length-1]+' given to the app in order':'given to the app'}. ACK ${seqOf(expct)}.`}
+   else if(k>expct){const nw=!buf.has(k);buf.add(k);if(nw)T.ev.push({t,type:'buf',k});x=`S${k} arrived out of order: held in the buffer. ACK ${seqOf(expct)} again (duplicate).`}
+   else x=`S${k} arrived again: already have it, ignored. ACK ${seqOf(expct)}.`;
+   T.log.push({t,x});T.fl.push({ack:seqOf(expct),t0:t,t1:t+ACKD});push({t:t+ACKD,type:'ack',a:expct})}
+  else if(e.type==='ack'){const a=e.a;
+   if(a>una){una=a;dup=0;if(una>RN){timerOn=false;gen++;end=t;T.log.push({t,x:`ACK ${seqOf(RN+1)} reached the sender: all 800 bytes confirmed.`})}else startTimer(t)}
+   else if(a===una&&una<=RN){dup++;if(dup===3){nFR++;T.log.push({t,x:`Third duplicate ACK ${seqOf(una)}: fast retransmit of S${una}.`});push({t,type:'send',k:una});startTimer(t)}}}
+  else if(e.type==='to'){if(e.gen!==gen||una>RN)continue;nTO++;T.log.push({t,x:`Timeout: S${una} not acknowledged. Resend S${una}.`});push({t,type:'send',k:una});startTimer(t)}
+ }
+ T.end=end;T.nTO=nTO;T.nFR=nFR;T.retx=T.fl.filter(f=>f.re).length;
+ return {U,T,fate};
+}
+let rRun=0,rData=null,rT=0;
+const LANE={U:{y:0,name:'UDP',col:'c4'},T:{y:240,name:'TCP',col:'c2'}};
+function laneBase(L,tcp){const y=L.y;let s='';
+ s+=`<text x="20" y="${y+28}" style="font-weight:900;font-size:24px;fill:var(--${L.col})">${L.name}</text><text x="${tcp?82:84}" y="${y+28}" style="font-size:16px;fill:var(--muted)">${tcp?'numbered bytes, ACKs, resend, in order':'no ACKs, no resend, no reordering'}</text>`;
+ s+=`<rect x="20" y="${y+42}" width="118" height="${tcp?112:70}" rx="12" style="fill:var(--panel);stroke:var(--${L.col});stroke-width:2.5"/><text x="79" y="${y+82}" text-anchor="middle" style="font-weight:800;font-size:18px">Sender</text>`;
+ s+=`<rect x="862" y="${y+42}" width="118" height="${tcp?112:70}" rx="12" style="fill:var(--panel);stroke:var(--${L.col});stroke-width:2.5"/><text x="921" y="${y+82}" text-anchor="middle" style="font-weight:800;font-size:18px">Receiver</text>`;
+ s+=`<line x1="140" y1="${y+70}" x2="860" y2="${y+70}" style="stroke:var(--line);stroke-width:2"/>`;
+ if(tcp)s+=`<line x1="140" y1="${y+128}" x2="860" y2="${y+128}" style="stroke:var(--line);stroke-width:2;stroke-dasharray:4 6"/><text x="500" y="${y+150}" text-anchor="middle" style="font-size:13px;fill:var(--muted)">ACKs travel back on this path</text>`;
+ return s}
+function boxes(y,label,list,col,lostSet){let s=`<text x="20" y="${y+24}" style="font-weight:700;font-size:17px">${label}</text>`;
+ list.forEach((k,i)=>{const x=232+i*60;s+=`<rect x="${x}" y="${y+2}" width="52" height="32" rx="7" style="fill:color-mix(in srgb,var(--${col}) 20%,var(--panel));stroke:var(--${col});stroke-width:2"/><text x="${x+26}" y="${y+24}" text-anchor="middle" style="font-weight:800;font-size:16px">S${k}</text>`});
+ if(!list.length)s+=`<text x="232" y="${y+24}" style="font-size:16px;fill:var(--muted)">none</text>`;return s}
+function rDraw(t){if(!rData){$('#rsv').innerHTML=laneBase(LANE.U,0)+boxes(LANE.U.y+150,'Given to app:',[],'good')+laneBase(LANE.T,1)+boxes(LANE.T.y+170,'Given to app:',[],'good')+boxes(LANE.T.y+212,'Held in buffer:',[],'c4');return}
+ const {U,T}=rData;let s=laneBase(LANE.U,0)+laneBase(LANE.T,1);
+ const fly=(L,f,tcp)=>{const y0=L.y;if(f.ack!=null){if(t<f.t0||t>f.t1)return '';const k=(t-f.t0)/(f.t1-f.t0),x=860-(720*k);
+   return `<g transform="translate(${x},${y0+128})"><rect x="-50" y="-14" width="100" height="28" rx="7" style="fill:var(--panel);stroke:var(--good);stroke-width:2.5"/><text x="0" y="6" text-anchor="middle" class="mono" style="font-weight:700;font-size:15px">ACK ${f.ack}</text></g>`}
+  if(t<f.t0)return '';const mid=(f.t0+f.t1)/2;
+  if(f.lost){if(t>mid+700)return '';const k=Math.min(1,(t-f.t0)/(f.t1-f.t0)),x=140+720*Math.min(k,.5),gone=t>mid;const op=gone?Math.max(0,1-(t-mid)/700):1;
+   return `<g transform="translate(${x},${y0+70})" opacity="${op.toFixed(2)}"><rect x="-32" y="-16" width="64" height="32" rx="7" style="fill:var(--${gone?'bad':L.col});stroke:#fff;stroke-width:2"/><text x="0" y="6" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:16px">${gone?'✕ S'+f.k:'S'+f.k}</text></g>`}
+  if(t>f.t1)return '';const k=(t-f.t0)/(f.t1-f.t0),x=140+720*k;
+  return `<g transform="translate(${x},${y0+70})"><rect x="-32" y="-16" width="64" height="32" rx="7" style="fill:var(--${L.col});stroke:${f.re?'var(--accent)':'#fff'};stroke-width:${f.re?4:2}"/><text x="0" y="6" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:16px">S${f.k}</text></g>`};
+ U.fl.forEach(f=>s+=fly(LANE.U,f));T.fl.forEach(f=>s+=fly(LANE.T,f,1));
+ const ud=U.ev.filter(e=>e.t<=t).map(e=>e.k);s+=boxes(LANE.U.y+150,'Given to app:',ud,'c4');
+ if(t>=U.end){const miss=[];for(let k=1;k<=RN;k++)if(!ud.includes(k))miss.push(k);if(miss.length)s+=`<text x="${232+ud.length*60+8}" y="${LANE.U.y+174}" style="font-weight:700;font-size:16px;fill:var(--bad)">missing for ever: S${miss.join(', S')}</text>`}
+ const td=[],held=new Set();T.ev.filter(e=>e.t<=t).forEach(e=>{if(e.type==='buf')held.add(e.k);else e.ks.forEach(k=>{td.push(k);held.delete(k)})});
+ s+=boxes(LANE.T.y+170,'Given to app:',td,'good')+boxes(LANE.T.y+212,'Held in buffer:',[...held].sort((a,b)=>a-b),'c4');
+ $('#rsv').innerHTML=s;
+ const lg=[...U.log.map(l=>({...l,l:'U'})),...T.log.map(l=>({...l,l:'T'}))].filter(l=>l.t<=t).sort((a,b)=>a.t-b.t);
+ const html=lg.map(l=>`<div><b class="${l.l==='U'?'u':'t'}">${l.l==='U'?'UDP':'TCP'}</b> ${esc(l.x)}</div>`).join('')||'<div class="hint">Sending…</div>';
+ const el=$('#rlog');if(el.dataset.n!=lg.length){el.innerHTML=html;el.dataset.n=lg.length;el.scrollTop=el.scrollHeight}
+}
+function rSummary(){const {U,T,fate}=rData;const ud=U.ev.map(e=>e.k),lost=[];for(let k=1;k<=RN;k++)if(fate[k].lost)lost.push(k);
+ const inOrder=ud.every((k,i)=>!i||k>ud[i-1]);
+ $('#rsu').innerHTML=`${ud.length} of 8 given to the app${lost.length?', <b class="no">S'+lost.join(', S')+' lost</b> and never resent':''}. Order received: ${ud.length?ud.map(k=>'S'+k).join(' '):'none'}${ud.length>1?(inOrder?' (in order this time)':' <b class="no">(out of order)</b>'):''}.`;
+ $('#rst').innerHTML=`<b class="ok">8 of 8 given to the app, in order</b> (S1 to S8, bytes 1001 to 1800). Resent segments: ${T.retx} (${T.nTO} after a timeout, ${T.nFR} by fast retransmit). Finished at ${(T.end/1000).toFixed(1)} s on the lab clock; UDP finished at ${(U.end/1000).toFixed(1)} s.`}
+async function rGo(){const id=++rRun;const p=+$('#rloss').value/100,j=$('#rjit').checked,seed=+$('#rseed').value||1;
+ rData=simulate(p,j,seed);$('#rlog').dataset.n=-1;$('#rsu').textContent='Running…';$('#rst').textContent='Running…';
+ const lostN=rData.fate.filter(f=>f&&f.lost).length;
+ $('#rstat').innerHTML=`Sending S1 to S8 (seed ${seed}, loss ${Math.round(p*100)}%${j?', variable delay':''}). <span style="color:var(--muted)">${lostN} of 8 will be lost on the first try.</span>`;
+ const total=Math.max(rData.U.end,rData.T.end)+400;$('#rgo').disabled=true;
+ await new Promise(res=>{const t0=performance.now();const f=now=>{if(id!==rRun)return res();rT=now-t0;rDraw(Math.min(rT,total));if(rT<total)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+ if(id!==rRun)return;$('#rgo').disabled=false;rSummary();Lab.done('race');
+ $('#rstat').innerHTML=`Done. UDP: <span class="no">${rData.U.ev.length} of 8</span> delivered. TCP: <span class="ok">8 of 8, in order</span>.`}
+function rReset(){rRun++;rData=null;rDraw(0);$('#rgo').disabled=false;$('#rlog').innerHTML='<div class="hint">The event log appears here.</div>';$('#rlog').dataset.n=0;$('#rsu').textContent='Not sent yet.';$('#rst').textContent='Not sent yet.';$('#rstat').textContent='Ready: 8 segments of 100 bytes each, bytes 1001 to 1800.'}
+$('#rloss').oninput=()=>{$('#rlossv').textContent=$('#rloss').value+'%'};
+$('#rgo').onclick=()=>rGo();$('#rreset').onclick=rReset;$('#rnew').onclick=()=>{$('#rseed').value=1+Math.floor(Math.random()*9999);rReset()};
+rReset();
+
+/* ================= TOOL 3: handshake stepper ================= */
+const M32=4294967296,md=v=>((v%M32)+M32)%M32;
+const CP=51544,SP=443;let hClose=0,hStep=null;
+function hSegs(){const x=md(+$('#hx').value||0),y=md(+$('#hy').value||0),D=Math.max(0,Math.min(1460,Math.floor(+$('#hd').value||0)));const L=[];
+ const a=(v,w)=>md(v+w);
+ L.push({dir:1,f:['SYN'],seq:x,ack:null,data:0,t:'SYN',why:`The client picks a random initial sequence number x = ${x}. The SYN carries no data, but it uses up one sequence number.`,calc:`seq = x = ${x}`});
+ L.push({dir:-1,f:['SYN','ACK'],seq:y,ack:a(x,1),data:0,t:'SYN + ACK',why:`The server picks its own ISN y = ${y} and acknowledges the client's SYN: "the next byte I expect from you is x + 1".`,calc:`seq = y = ${y};  ack = x + 1 = ${x} + 1 = ${a(x,1)}`});
+ L.push({dir:1,f:['ACK'],seq:a(x,1),ack:a(y,1),data:0,t:'ACK',why:`The client acknowledges the server's SYN. This ACK carries no data, so it uses no sequence number. The connection is now established in both directions.`,calc:`seq = x + 1 = ${a(x,1)};  ack = y + 1 = ${y} + 1 = ${a(y,1)}`,sep:'Connection established: data can flow both ways'});
+ let c=a(x,1);
+ if(D>0){L.push({dir:1,f:['ACK','PSH'],seq:c,ack:a(y,1),data:D,t:`Data: ${D} bytes`,why:`The client sends ${D} bytes. The sequence number is the number of the first data byte; the bytes are numbered ${c} to ${a(c,D-1)}.`,calc:`seq = ${c} (first byte);  last byte = ${c} + ${D} − 1 = ${a(c,D-1)}`});
+  L.push({dir:-1,f:['ACK'],seq:a(y,1),ack:a(c,D),data:0,t:'ACK',why:`The server confirms all ${D} bytes. The acknowledgement number is the next byte it expects.`,calc:`ack = ${c} + ${D} = ${a(c,D)}`});c=a(c,D)}
+ L.push({dir:1,f:['FIN','ACK'],seq:c,ack:a(y,1),data:0,t:'FIN',why:`The client has no more data and sends FIN. Like SYN, a FIN uses up one sequence number.`,calc:`seq = ${c};  ack = ${a(y,1)}`,sepBefore:1});
+ if(hClose===0){L.push({dir:-1,f:['FIN','ACK'],seq:a(y,1),ack:a(c,1),data:0,t:'FIN + ACK',why:`The server acknowledges the client's FIN and sends its own FIN in the same segment.`,calc:`seq = ${a(y,1)};  ack = ${c} + 1 = ${a(c,1)}`});
+  L.push({dir:1,f:['ACK'],seq:a(c,1),ack:a(y,2),data:0,t:'ACK',why:`The client acknowledges the server's FIN. The connection is closed in both directions.`,calc:`seq = ${a(c,1)};  ack = ${a(y,1)} + 1 = ${a(y,2)}`,end:1})}
+ else{L.push({dir:-1,f:['ACK'],seq:a(y,1),ack:a(c,1),data:0,t:'ACK',why:`The server acknowledges the FIN at once. The client-to-server direction is now closed, but the server may still send data: this is a half-close.`,calc:`ack = ${c} + 1 = ${a(c,1)}`});
+  L.push({dir:-1,f:['FIN','ACK'],seq:a(y,1),ack:a(c,1),data:0,t:'FIN',why:`Later, when the server has finished, it sends its own FIN.`,calc:`seq = ${a(y,1)};  ack = ${a(c,1)}`});
+  L.push({dir:1,f:['ACK'],seq:a(c,1),ack:a(y,2),data:0,t:'ACK',why:`The client acknowledges the server's FIN. Both directions are closed.`,calc:`seq = ${a(c,1)};  ack = ${a(y,1)} + 1 = ${a(y,2)}`,end:1})}
+ return L}
+const FL=['URG','ACK','PSH','RST','SYN','FIN'];
+function hRender(i){const L=hSegs();const CX=210,SX=790;let s='',y=118;
+ s+=`<text x="${CX}" y="36" text-anchor="middle" style="font-weight:900;font-size:24px">Client</text><text x="${CX}" y="62" text-anchor="middle" class="mono" style="font-size:16px;fill:var(--muted)">192.168.1.23:${CP}</text>`;
+ s+=`<text x="${SX}" y="36" text-anchor="middle" style="font-weight:900;font-size:24px">Server</text><text x="${SX}" y="62" text-anchor="middle" class="mono" style="font-size:16px;fill:var(--muted)">203.0.113.10:${SP}</text>`;
+ s+=`<line x1="${CX}" y1="76" x2="${CX}" y2="706" style="stroke:var(--ink);stroke-width:3"/><line x1="${SX}" y1="76" x2="${SX}" y2="706" style="stroke:var(--ink);stroke-width:3"/>`;
+ s+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker></defs>`;
+ const gap=L.length>8?52:58;
+ L.forEach((g,k)=>{if(g.sepBefore&&!L[k-1].sep)y+=8;
+  if(k<=i){const cur=k===i,x1=g.dir>0?CX:SX,x2=g.dir>0?SX:CX,col=cur?'var(--accent)':'var(--muted)';
+   s+=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y+30}" style="stroke:${col};stroke-width:${cur?4:2.5}" marker-end="url(#${cur?'ahc':'ah'})"/>`;
+   const lbl=g.t.startsWith('Data')?`DATA  seq ${g.seq}  ack ${g.ack}  · ${g.data} bytes`:`${g.t}  seq ${g.seq}${g.ack!=null?'  ack '+g.ack:''}`;
+   const w=lbl.length*10.6+20;s+=`<rect x="${500-w/2}" y="${y-8}" width="${w}" height="28" rx="7" style="fill:${cur?'color-mix(in srgb,var(--accent) 12%,var(--panel))':'var(--panel)'};stroke:${col};stroke-width:${cur?2:1}"/><text x="500" y="${y+12}" text-anchor="middle" class="mono" style="font-weight:700;font-size:17px;fill:${cur?'var(--ink)':'var(--muted)'}">${esc(lbl)}</text>`;
+   s+=`<text x="${g.dir>0?CX-14:SX+14}" y="${y+6}" text-anchor="${g.dir>0?'end':'start'}" style="font-weight:800;font-size:15px;fill:${col}">${k+1}</text>`}
+  if(g.sep){const yb=y+44;if(k<i)s+=`<line x1="40" y1="${yb+15}" x2="960" y2="${yb+15}" style="stroke:var(--good);stroke-width:2;stroke-dasharray:8 6"/><rect x="290" y="${yb}" width="420" height="30" rx="8" style="fill:var(--panel);stroke:var(--good);stroke-width:2"/><text x="500" y="${yb+21}" text-anchor="middle" style="font-weight:800;font-size:17px;fill:var(--good)">${g.sep}</text>`;y+=96}else y+=gap;
+  if(g.end&&k<=i){s+=`<rect x="330" y="${y-18}" width="340" height="32" rx="8" style="fill:var(--panel);stroke:var(--bad);stroke-width:2"/><text x="500" y="${y+4}" text-anchor="middle" style="font-weight:800;font-size:17px;fill:var(--bad)">Connection closed</text>`}});
+ if(i<0)s+=`<text x="500" y="300" text-anchor="middle" style="font-size:20px;fill:var(--muted)">Press Next segment to start the handshake.</text>`;
+ $('#hsv').innerHTML=s;
+ if(i<0){$('#hside').innerHTML=`<h3>Before the handshake</h3><p class="why">The server is listening on port ${SP}. The client process has port ${CP}. Client ISN x = ${md(+$('#hx').value||0)}, server ISN y = ${md(+$('#hy').value||0)}.</p><p class="why">Real ISNs are random 32-bit numbers (0 to 4,294,967,295). Small numbers are used here so that the sums are easy to check.</p>`;return}
+ const g=L[i];const src=g.dir>0?`192.168.1.23:${CP}`:`203.0.113.10:${SP}`,dst=g.dir>0?`203.0.113.10:${SP}`:`192.168.1.23:${CP}`;
+ $('#hside').innerHTML=`<h3>Segment ${i+1} of ${L.length}: ${esc(g.t)} <span style="font-size:.7em;color:var(--muted)">(${g.dir>0?'client → server':'server → client'})</span></h3>
+ <p class="why">${esc(g.why)}</p><div class="calcline">${esc(g.calc)}</div>
+ <div class="k">TCP header of this segment</div>
+ <table class="t hdrtab"><tbody>
+ <tr><td>Source port</td><td class="mono">${g.dir>0?CP:SP}</td><td>Destination port</td><td class="mono">${g.dir>0?SP:CP}</td></tr>
+ <tr><td>Sequence number</td><td class="mono" colspan="3">${g.seq}</td></tr>
+ <tr><td>Acknowledgement number</td><td class="mono" colspan="3">${g.ack!=null?g.ack:'not used (ACK flag is 0)'}</td></tr>
+ <tr><td>HLEN</td><td class="mono" colspan="3">5 → 5 × 4 = 20 bytes (no options in this lab)</td></tr>
+ <tr><td>Data</td><td class="mono" colspan="3">${g.data} bytes</td></tr>
+ </tbody></table>
+ <div class="k" style="margin-top:8px">Flags (1 = set)</div><div class="flags">${FL.map(f=>`<span class="${g.f.includes(f)?'on':''}">${f} ${g.f.includes(f)?1:0}</span>`).join('')}</div>`}
+let hS=null;
+function hBuild(){hS=Lab.stepper({n:()=>hSegs().length+1,render:k=>hRender(k-1),back:$('#hback'),next:$('#hnext'),play:$('#hplay'),reset:$('#hreset'),delay:2200,onEnd:()=>Lab.done('hs')})}
+Lab.seg('#hclose',['Close: FIN, FIN+ACK, ACK','Close: FIN, ACK, FIN, ACK'],i=>{hClose=i;hBuild()},0);
+['#hx','#hy','#hd'].forEach(s=>$(s).addEventListener('change',hBuild));
+const hr=rng(2026);$('#hrand').onclick=()=>{$('#hx').value=Math.floor(hr()*M32);$('#hy').value=Math.floor(hr()*M32);hBuild()};
+hBuild();
+
+/* ================= TOOL 4: header decoder ================= */
+const KNOWN={20:'FTP data',21:'FTP control',22:'SSH',23:'TELNET',25:'SMTP',53:'DNS',67:'DHCP server',68:'DHCP client',69:'TFTP',80:'HTTP',123:'NTP',161:'SNMP',443:'HTTPS'};
+const range=p=>p<=1023?'well-known (0 to 1023)':p<=49151?'registered (1024 to 49151)':'dynamic (49152 to 65535)';
+function hexWork(h){const d=[...h.toUpperCase()].map(c=>parseInt(c,16));const pw=[4096,256,16,1];const parts=d.map((v,i)=>[v,pw[i]]).filter(([v])=>v);
+ const val=d.reduce((a,v,i)=>a+v*pw[i],0);if(!parts.length)return {val,txt:`${h} = 0`};
+ return {val,txt:`${h} = ${parts.map(([v,p])=>p===1?v:v+' × '+p).join(' + ')}${parts.length>1?' = '+parts.map(([v,p])=>v*p).join(' + '):''} = ${val}`}}
+function uDecode(){const raw=$('#uin').value.replace(/\s+/g,'');const ok=/^[0-9a-fA-F]{12}([0-9a-fA-F]{4}|[xX]{4})$/.test(raw);
+ if(!ok){$('#ubox').innerHTML='';$('#uwork').innerHTML=`<li class="no">Type exactly 16 hex digits (0-9, A-F), for example <code>C350 0035 0028 xxxx</code>. The last 4 may be xxxx.</li>`;$('#uin').classList.add('shake');setTimeout(()=>$('#uin').classList.remove('shake'),400);return}
+ const f=[raw.slice(0,4),raw.slice(4,8),raw.slice(8,12),raw.slice(12,16)].map(x=>/x/i.test(x)?'xxxx':x.toUpperCase());
+ const sp=hexWork(f[0]),dp=hexWork(f[1]),ln=hexWork(f[2]);const ck=/x/i.test(f[3])?null:hexWork(f[3]);
+ const nm=p=>KNOWN[p]?` (${KNOWN[p]})`:'';
+ $('#ubox').innerHTML=`<div><b>Source port</b><span>${f[0]}</span><em>${sp.val}</em></div><div><b>Destination port</b><span>${f[1]}</span><em>${dp.val}</em></div><div><b>Total length</b><span>${f[2]}</span><em>${ln.val} bytes</em></div><div><b>Checksum</b><span>${f[3]}</span><em>${ck?(ck.val===0?'0: not used':'given'):'not shown'}</em></div>`;
+ let w=`<li>Source port: <code>${sp.txt}</code> → ${range(sp.val)}${nm(sp.val)}.</li><li>Destination port: <code>${dp.txt}</code> → ${range(dp.val)}${nm(dp.val)}.</li>`;
+ if(ln.val<8)w+=`<li>Length: <code>${ln.txt}</code> → <b class="no">impossible</b>: the length includes the 8-byte header, so it is at least 8.</li>`;
+ else w+=`<li>Length: <code>${ln.txt}</code> bytes, header + data. Data = ${ln.val} − 8 = <b>${ln.val-8} bytes</b>.</li>`;
+ w+=ck?(ck.val===0?`<li>Checksum 0000: the sender did not compute a checksum (allowed for UDP over IPv4).</li>`:`<li>Checksum ${f[3]}: the receiver recomputes it over the header and data to detect errors.</li>`):`<li>Checksum not given: it would be checked over the header and data.</li>`;
+ const s=sp.val,d=dp.val;let dir='';
+ if(d<=1023&&s>1023)dir=`From a client (port ${s}) to a server${KNOWN[d]?' running '+KNOWN[d]:''} (port ${d}): a request.`;
+ else if(s<=1023&&d>1023)dir=`From a server${KNOWN[s]?' running '+KNOWN[s]:''} (port ${s}) back to a client (port ${d}): a reply.`;
+ else if(s<=1023&&d<=1023)dir=`Both ports are well-known, so both ends are standard services${KNOWN[s]&&KNOWN[d]?' ('+KNOWN[s]+' to '+KNOWN[d]+')':''}.`;
+ else dir='Neither port is well-known, so no standard service can be named from the ports alone.';
+ w+=`<li><b>Conclusion:</b> ${dir}</li>`;$('#uwork').innerHTML=w;Lab.done('hdr')}
+$('#udec').onclick=uDecode;$('#uin').addEventListener('keydown',e=>{if(e.key==='Enter')uDecode()});
+$$('[data-u]').forEach(b=>b.onclick=()=>{$('#uin').value=b.dataset.u;uDecode()});
+const cell=(t,sp)=>`<div style="grid-column:span ${sp}">${t}</div>`;
+$('#tbox').innerHTML=cell('Source port (16)',16)+cell('Destination port (16)',16)+cell('Sequence number (32)',32)+cell('Acknowledgement number (32)',32)+cell('HLEN 4',4)+cell('Reserved 6',6)+cell('Flags 6',6)+cell('Window size (16)',16)+cell('Checksum (16)',16)+cell('Urgent pointer (16)',16)+cell('Options and padding (0 to 40 bytes)',32);
+$('#ubox2').innerHTML=cell('Source port (16)',16)+cell('Destination port (16)',16)+cell('Total length (16)',16)+cell('Checksum (16)',16);
+uDecode();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['How many bits is a port number?',['8 bits','16 bits','32 bits','48 bits'],1,'16 bits, so ports go from 0 to 65535.'],
+ ['A socket address is…',['a MAC address and a port','an IP address and a port number','two IP addresses','a port and a protocol'],1,'IP address + port number identifies one process on one host.'],
+ ['A DNS server listens on port…',['25','53','80','443'],1,'DNS uses port 53 (mostly over UDP).'],
+ ['How long is the UDP header?',['8 bytes','20 bytes','20 to 60 bytes','64 bytes'],0,'Four fields of 2 bytes each: source port, destination port, length, checksum.'],
+ ['A SYN has seq = 5000. What is the ack number in the SYN + ACK?',['5000','5001','5002','It is random'],1,'A SYN uses up one sequence number, so the next byte expected is 5000 + 1.'],
+ ['A segment has seq = 3001 and carries 500 bytes. If it arrives safely, the receiver sends ACK…',['3500','3501','3502','500'],1,'Bytes 3001 to 3500 arrived, so the next byte expected is 3501.'],
+ ['UDP header C350 0035 0020 xxxx. How many data bytes?',['32','24','20','40'],1,'0x0020 = 32 bytes in total; 32 − 8 header = 24 data bytes.'],
+ ['When a TCP segment is lost and later ones arrive, the receiver…',['delivers the later ones to the app at once','holds them and sends duplicate ACKs','closes the connection','sends a FIN'],1,'TCP delivers in order, so it buffers out-of-order segments and repeats the ACK for the missing byte.']
+],{scoreEl:$('#qscore'),doneId:'practice'});
+Lab.init('cn-udp-tcp');
+
+/* ================= video mode + demo API ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)}
+function show(id){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===id));if(!VIDEO)$('#'+id).scrollIntoView()}
+if(VIDEO)show('ports');
+window.demo={
+ sleep,
+ point:tap,
+ show(id){show(id);ptr.style.opacity=0},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ // ports
+ async svc(id){const i=SVC.findIndex(s=>s.id===id);const b=$$('#svc button')[i];await tap(b);b.click()},
+ async open(id){if(id)await demo.svc(id);await tap('#popen');await pOpen()},
+ async reply(i){if(i!=null){const tr=$(`#ptab tr[data-i="${i}"]`);await tap(tr);tr.click()}await tap('#preply');await pReply()},
+ portsReset(seed){if(seed)pSeed=seed;pReset(false)},
+ // race
+ async race(o={}){if(o.loss!=null){$('#rloss').value=o.loss;$('#rlossv').textContent=o.loss+'%'}if(o.jit!=null)$('#rjit').checked=o.jit;if(o.seed!=null)$('#rseed').value=o.seed;await tap('#rgo');await rGo()},
+ raceSet(o={}){if(o.loss!=null){$('#rloss').value=o.loss;$('#rlossv').textContent=o.loss+'%'}if(o.jit!=null)$('#rjit').checked=o.jit;if(o.seed!=null)$('#rseed').value=o.seed;rReset()},
+ async raceReset(){await tap('#rreset');rReset()},
+ sim:(p,j,s)=>simulate(p,j,s),
+ // handshake
+ hsSet(o={}){if(o.x!=null)$('#hx').value=o.x;if(o.y!=null)$('#hy').value=o.y;if(o.d!=null)$('#hd').value=o.d;if(o.close!=null){hClose=o.close;$$('#hclose button').forEach((b,i)=>b.setAttribute('aria-pressed',i===o.close))}hBuild()},
+ async next(n=1){for(let k=0;k<n;k++){await tap('#hnext');$('#hnext').click();if(k<n-1)await sleep(900)}},
+ async closeStyle(i){const b=$$('#hclose button')[i];await tap(b);b.click()},
+ // header
+ async decode(h){const inp=$('#uin');await tap(inp);inp.value='';for(const ch of h){inp.value+=ch;await sleep(55)}await tap('#udec');uDecode()},
+ async look(sel){await tap(sel)},
+ hdrClear(){$('#uin').value='';$('#ubox').innerHTML='';$('#uwork').innerHTML=''}
+};
+</script>
+</body>
+</html>

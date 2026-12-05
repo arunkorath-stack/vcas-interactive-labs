@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSI and TCP/IP Lab · Computer Networks · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+:root{--l7:light-dark(#6a4bd6,#a690ff);--l6:light-dark(#a3329f,#e58ae0);--l5:light-dark(#b4431a,#ff9a6b);--l4:light-dark(#2f63e0,#7ea2ff);
+--l3:light-dark(#0a7f72,#34d1bb);--l2:light-dark(#9a6200,#f2b440);--l1:light-dark(#4b5a7c,#a5b0cc)}
+.ctl{margin-bottom:10px}
+.chkl{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.chkl input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.msgl{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.msgl input{width:17ch;font-family:"Red Hat Mono",monospace}
+/* stacks */
+.enc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:clamp(8px,2vw,28px);align-items:end;margin-top:8px}
+.enc-grid.norouter{grid-template-columns:minmax(0,1fr) minmax(0,.35fr) minmax(0,1fr)}
+.col h3{font-size:16px;margin-bottom:6px;text-align:center}
+.col h3 small{display:block;font:500 13px "Red Hat Mono",monospace;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:5px}
+.lay{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:5px 10px;background:var(--panel);min-height:42px;transition:border-color 200ms ease,box-shadow 200ms ease,background-color 200ms ease}
+.lay .n{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:#fff;font:800 15px "Red Hat Display",sans-serif;background:var(--lc)}
+.lay .nm{font-weight:700;font-size:15px;line-height:1.15}
+.lay .u{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;text-align:right}
+.lay.on{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.lay.on .u::before{content:"▶ now · ";color:var(--accent)}
+.lay.did .nm::after{content:" ✓";color:var(--good)}
+.mid{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:60px}
+.mid .gap{font-size:13px;color:var(--muted);text-align:center;font-weight:700}
+.wire{position:relative;margin-top:10px;height:42px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 20px);border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.wire span.lbl{background:var(--bg);padding:0 10px;font-size:13px;font-weight:700;color:var(--muted);border-radius:6px}
+.wire.on{border-color:var(--accent)}
+.pulse{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;font:700 14px "Red Hat Mono",monospace;opacity:0;white-space:nowrap}
+/* PDU */
+.pduhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-top:12px}
+.pduhead .k{margin:0}
+.pduhead b.pn{font:900 22px "Red Hat Display",sans-serif}
+.pduhead .sz{font-size:14px;color:var(--muted);font-weight:700}
+.pdu{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:70px;align-items:stretch}
+.blk{border:2px solid var(--bc);background:color-mix(in srgb,var(--bc) 13%,var(--panel));border-radius:10px;padding:5px 9px;font-size:13px;line-height:1.3;min-width:0}
+.blk b{display:block;font-size:14px}
+.blk small{display:block;font:500 12.5px "Red Hat Mono",monospace;color:var(--ink);overflow-wrap:anywhere}
+.blk.data{--bc:var(--muted);flex:1 1 120px}
+.blk.data small{font-size:14px;font-weight:700}
+.blk.new{animation:pop 450ms var(--ease-out) both;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.blk.new b::after{content:"  + added";color:var(--accent);font-size:12px}
+.blk.chg{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.blk.chg b::after{content:"  changed";color:var(--accent);font-size:12px}
+.blk.out{opacity:.2;transform:scale(.92);transition:opacity 500ms ease,transform 500ms ease}
+.blk.gone{border-style:dashed;opacity:.65;background:transparent}
+.blk.gone b::before{content:"removed: ";color:var(--bad)}
+.blk.bits{--bc:var(--l1);flex:1 1 100%}
+.blk.bits small{font-size:13.5px}
+.k-h7{--bc:var(--l7)}.k-h6{--bc:var(--l6)}.k-h5{--bc:var(--l5)}.k-tcp{--bc:var(--l4)}.k-ip{--bc:var(--l3)}.k-eth,.k-fcs,.k-pad{--bc:var(--l2)}
+.enote{margin-top:10px;font-size:16px;min-height:76px}
+.enote b.st{color:var(--accent)}
+/* sorter */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;margin-top:14px;align-items:start}
+.spool{background:var(--soft);border:2px dashed var(--line);border-radius:14px;padding:12px;min-height:120px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.spool.sel{border-color:var(--accent)}
+.chip2{min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid var(--c2);background:var(--panel);font-weight:700;font-size:15px;touch-action:none;user-select:none;transition:transform 160ms var(--ease-out)}
+.chip2[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.05)}
+.chip2.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--panel))}
+.chip2.ok::after{content:" ✓";color:var(--good)}
+.chip2.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--panel))}
+.chip2.no::after{content:" ✗";color:var(--bad)}
+.ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.08);box-shadow:0 10px 26px -8px rgba(0,0,0,.45)}
+.srows{display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:150px minmax(0,1fr);border:2px solid var(--line);border-radius:12px;background:var(--panel);min-height:50px;overflow:hidden;width:100%;text-align:left;padding:0}
+.srow.tgt{border-color:var(--accent)}
+.srow .sl{display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;font-weight:800;color:inherit;text-align:left;cursor:pointer;border:0;background:color-mix(in srgb,var(--lc) 14%,var(--panel));border-right:2px solid var(--line)}
+.srow .sl .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--lc);color:#fff;font-size:14px;flex:none}
+.srow .sz2{display:flex;flex-wrap:wrap;gap:6px;padding:5px 8px;align-items:center}
+.srow .sz2 .ph{color:var(--muted);font-size:13px}
+.sres{font:800 20px "Red Hat Display",sans-serif;margin-top:10px;min-height:28px}
+/* mapper */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);grid-template-rows:repeat(7,minmax(46px,auto));gap:5px 0;margin-top:14px}
+.mbox{border:2px solid var(--line);border-radius:12px;background:var(--panel);display:flex;align-items:center;gap:8px;padding:6px 12px;font-weight:800;font-size:16px;text-align:left;width:100%}
+.mbox .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--lc);color:#fff;font-size:14px;flex:none}
+.mbox{background:color-mix(in srgb,var(--lc) 9%,var(--panel))}
+.mbox.on{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.mbox.on::after{content:"◆";margin-left:auto;color:var(--accent)}
+.mlink{display:flex;align-items:center;justify-content:center;font:900 22px "Red Hat Display",sans-serif;color:transparent}
+.mlink.on{color:var(--accent)}
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);font:800 16px "Red Hat Display",sans-serif;color:var(--muted);margin-top:12px}
+.minfo{margin-top:14px}
+.minfo dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;margin:8px 0 0}
+.minfo dt{font-weight:800;color:var(--muted)}
+.minfo dd{margin:0}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 60px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .chkl,body.video .msgl{font-size:19px}
+body.video .msgl input{font-size:19px}
+body.video .col h3{font-size:21px}
+body.video .col h3 small{font-size:16px}
+body.video .lay{min-height:60px;padding:6px 14px}
+body.video .lay .nm{font-size:22px}
+body.video .lay .u{font-size:16px}
+body.video .lay .n{width:34px;height:34px;font-size:18px}
+body.video .wire{height:46px}
+body.video .wire span.lbl{font-size:17px}
+body.video .pulse{font-size:18px}
+body.video .pduhead b.pn{font-size:28px}
+body.video .pduhead .k,body.video .pduhead .sz{font-size:18px}
+body.video .blk{font-size:17px;padding:7px 12px}
+body.video .blk b{font-size:19px}
+body.video .blk small{font-size:17.5px}
+body.video .blk.data small{font-size:21px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .blk.new b::after,body.video .blk.chg b::after{font-size:15px}
+body.video .enote{font-size:21px;min-height:96px;padding:14px 20px}
+body.video .chip2{font-size:20px;min-height:50px;padding:4px 18px}
+body.video .srow{min-height:82px;grid-template-columns:230px minmax(0,1fr)}
+body.video .srow .sl{font-size:20px}
+body.video .srow .sl .n{width:32px;height:32px;font-size:17px}
+body.video .srow .sz2 .ph{font-size:16px}
+body.video .sres{font-size:26px}
+body.video .spool{min-height:200px}
+body.video .sgrid .hint{font-size:18px}
+body.video .map{grid-template-rows:repeat(7,94px);grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr)}
+body.video .mhead{grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);font-size:21px}
+body.video .mbox{font-size:22px}
+body.video .mbox .n{width:34px;height:34px;font-size:18px}
+body.video .minfo{font-size:22px}
+body.video .minfo h3{font-size:27px}
+body.video .minfo dl{grid-template-columns:200px minmax(0,1fr);gap:10px 18px}
+@media(max-width:700px){
+ .enc-grid,.enc-grid.norouter{grid-template-columns:minmax(0,1fr) minmax(0,.62fr) minmax(0,1fr);gap:5px}
+ .enc-grid.norouter{grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr)}
+ .lay{padding:4px 5px;gap:5px;min-height:38px}
+ .lay .nm{font-size:12px}
+ .lay .u{display:none}
+ .lay .n{width:20px;height:20px;font-size:12px;border-radius:5px}
+ .col h3{font-size:13px}.col h3 small{font-size:10.5px}
+ .mid .gap{display:none}
+ .sgrid,.mapgrid{grid-template-columns:minmax(0,1fr)}
+ .srow{grid-template-columns:104px minmax(0,1fr)}
+ .srow .sl{font-size:13px;padding:4px 6px}
+ .map,.mhead{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr)}
+ .mbox{font-size:13px;padding:4px 6px;gap:5px}
+ .mbox .n{width:20px;height:20px;font-size:12px}
+ .minfo dl{grid-template-columns:minmax(0,1fr)}
+ .minfo dt{margin-top:6px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 2</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Pack a message through the layers, then unpack it</h1>
+  <p class="lead" style="margin-top:14px">Send a message down the seven OSI layers and watch each header being added (encapsulation), carry the bits across the cable, then watch the receiver remove the headers one by one (decapsulation). Sort protocols, devices and data units into their layers, and map OSI onto TCP/IP. This is Module I, Chapter 2: network architecture models.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module I · Chapter 2</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: encapsulation machine -->
+<section class="band tool" id="enc" data-nav="Encapsulation machine">
+ <div class="wrap">
+  <div class="vhead"><h2>Encapsulation machine</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Encapsulation machine</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Press <b>Next step</b> to move the message one layer at a time. Each layer of the sender adds its header; each layer of the receiver reads and removes the same header. Tick <b>Send through a router</b> to see what a router does in the middle. Addresses and ports shown are example values.</p>
+  <div class="row ctl">
+   <div class="seg" id="emode" aria-label="Model"></div>
+   <label class="chkl"><input type="checkbox" id="erouter"> Send through a router</label>
+   <label class="msgl">Message <input id="emsg" value="GET /index.html" maxlength="24" spellcheck="false"></label>
+  </div>
+  <div class="row ctl">
+   <button class="btn" id="eback">← Back</button>
+   <button class="btn primary" id="enext">Next step →</button>
+   <button class="btn" id="eplay">▶ Play</button>
+   <button class="btn" id="ereset">Reset</button>
+   <span class="hint" id="estep" aria-live="polite"></span>
+  </div>
+  <div class="enc-grid norouter" id="egrid"></div>
+  <div class="wire" id="ewire"><span class="lbl" id="ewlbl">Physical medium: cable or Wi-Fi</span><div class="pulse" id="epulse">0110…</div></div>
+  <div class="pduhead"><span class="k">Data unit now</span><b class="pn" id="epn"></b><span class="sz" id="esz"></span></div>
+  <div class="pdu" id="epdu" aria-live="polite"></div>
+  <div class="explain enote" id="enote"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: layer sorter -->
+<section class="band alt tool" id="sort" data-nav="Layer sorter">
+ <div class="wrap">
+  <div class="vhead"><h2>Layer sorter: which layer does it belong to?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Layer sorter</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Drag each card onto its layer. On a phone, tap a card, then tap the layer. Tap a placed card to pick it up again. Press <b>Check</b> to see ✓ and ✗.</p>
+  <div class="row ctl">
+   <div class="seg" id="smode" aria-label="Model"></div>
+   <button class="btn primary" id="scheck">Check</button>
+   <button class="btn" id="sshow">Show answers</button>
+   <button class="btn" id="snew">New set</button>
+  </div>
+  <div class="sgrid">
+   <div><div class="k">Cards: protocols, devices, data units, jobs</div><div class="spool" id="spool" role="list"></div><p class="hint" style="margin-top:8px" id="shint">Tip: think “what does it work with?” Bits, frames, packets or segments.</p></div>
+   <div><div class="srows" id="srows"></div><div class="sres" id="sres" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: OSI to TCP/IP mapper -->
+<section class="band tool" id="map" data-nav="OSI ↔ TCP/IP">
+ <div class="wrap">
+  <div class="vhead"><h2>OSI and TCP/IP side by side</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">OSI and TCP/IP side by side</h2>
+  <p class="hint not-video" style="margin-bottom:10px">Click any layer on either side. Its partner layers light up, and the panel shows the layer’s job, protocols, data unit, address and attacks.</p>
+  <div class="row ctl"><div class="seg" id="mfive" aria-label="TCP/IP layers"></div></div>
+  <div class="mapgrid">
+   <div><div class="mhead"><span>OSI model (7 layers)</span><span></span><span id="mtitle">TCP/IP model (4 layers)</span></div><div class="map" id="mgrid"></div></div>
+   <div class="explain minfo" id="minfo" aria-live="polite"></div>
+  </div>
+  <div class="not-video" style="margin-top:26px">
+   <h3 style="margin-bottom:10px">OSI vs TCP/IP</h3>
+   <div class="scroll"><table class="t">
+    <thead><tr><th>Basis</th><th>OSI</th><th>TCP/IP</th></tr></thead>
+    <tbody>
+     <tr><td>Layers</td><td>7</td><td>4 (or 5 in some books)</td></tr>
+     <tr><td>Developed by</td><td>ISO</td><td>US DoD research (ARPANET)</td></tr>
+     <tr><td>Nature</td><td>Reference model first, protocols later</td><td>Protocols first, model described from them</td></tr>
+     <tr><td>Use</td><td>Teaching, troubleshooting</td><td>The actual Internet</td></tr>
+     <tr><td>Connection modes</td><td>Network layer: both; transport layer: connection-oriented</td><td>Network (Internet) layer: connectionless (IP); transport: both (TCP, UDP)</td></tr>
+    </tbody></table></div>
+   <div class="tip"><b>Exam tip:</b> draw the two stacks side by side and bracket OSI layers 5, 6 and 7 against the TCP/IP application layer, and OSI layers 1 and 2 against network access. This diagram is expected in most answers.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LC={7:'--l7',6:'--l6',5:'--l5',4:'--l4',3:'--l3',2:'--l2',1:'--l1',A:'--l7',T:'--l4',I:'--l3',N:'--l2',D:'--l2',P:'--l1'};
+
+/* ================= TOOL 1: encapsulation machine ================= */
+const OSI=[{id:7,nm:'Application',u:'Data'},{id:6,nm:'Presentation',u:'Data'},{id:5,nm:'Session',u:'Data'},{id:4,nm:'Transport',u:'Segment'},{id:3,nm:'Network',u:'Packet'},{id:2,nm:'Data link',u:'Frame'},{id:1,nm:'Physical',u:'Bits'}];
+const TCPIP=[{id:'A',nm:'Application',u:'Message'},{id:'T',nm:'Transport',u:'Segment'},{id:'I',nm:'Internet',u:'Packet'},{id:'N',nm:'Network access',u:'Frame, bits'}];
+const AD={pc:{ip:'192.168.1.10',mac:'00:1B:44:11:3A:B7',port:50123},
+ near:{ip:'192.168.1.20',mac:'00:1B:44:11:3A:C2'},far:{ip:'192.168.2.20',mac:'00:1B:44:22:4C:D9'},
+ r1:'00:0C:29:5E:01:01',r2:'00:0C:29:5E:02:02'};
+let emode='osi',via=false,steps=[],ei=0,busy=Promise.resolve(),playing=0;
+const bytes=s=>new TextEncoder().encode(s).length;
+const bin=mac=>mac.split(':').map(h=>parseInt(h,16).toString(2).padStart(8,'0')).join(' ');
+function L(m){return m==='osi'?OSI:TCPIP}
+function build(){
+ const osi=emode==='osi',dst=via?AD.far:AD.near,msg=$('#emsg').value||' ',n=bytes(msg);
+ const id=osi?{app:7,tr:4,net:3,dl:2,ph:1}:{app:'A',tr:'T',net:'I',dl:'N',ph:'N'};
+ const B={
+  data:{k:'data',t:osi?'Data':'Application data (HTTP)',f:['“'+msg+'”'],sz:n},
+  h7:{k:'h7',t:'H7',f:['application header']},h6:{k:'h6',t:'H6',f:['presentation header']},h5:{k:'h5',t:'H5',f:['session header']},
+  tcp:{k:'tcp',t:'TCP header',f:['src port '+AD.pc.port,'dst port 80'],sz:20},
+  ip:ttl=>({k:'ip',t:'IP header',f:['src '+AD.pc.ip,'dst '+dst.ip,'TTL '+ttl+' · protocol 6 = TCP'],sz:20}),
+  eth:(d,s)=>({k:'eth',t:'Ethernet header',f:['dst MAC '+d,'src MAC '+s,'type 0x0800 = IPv4'],sz:14}),
+  fcs:{k:'fcs',t:'Trailer',f:['FCS (CRC-32)','error check'],sz:4}
+ };
+ const pad=osi?0:Math.max(0,46-(40+n));
+ const P=pad?[{k:'pad',t:'Padding',f:[pad+' bytes of zeros'],sz:pad}]:[];
+ const S=[];const add=o=>S.push(o);
+ const appStack=osi?[B.h7,B.h6,B.h5]:[];
+ const seg=[B.tcp,...appStack,B.data],pkt=ttl=>[B.ip(ttl),...seg];
+ const frame=(d,s,ttl)=>[B.eth(d,s),...pkt(ttl),...P,B.fcs];
+ const size=bl=>bl.reduce((a,b)=>a+(b.sz||0),0);
+ const bitsBlk=(d,s,ttl)=>{const fb=size(frame(d,s,ttl));return {k:'bits',t:'Bits on the line',f:['preamble 10101010 ×7, then SFD 10101011 (to synchronise)','frame bits: '+bin(d)+' … (destination MAC first)'].concat(osi?[]:['whole frame: '+fb+' bytes = '+(fb*8)+' bits'])}};
+ const firstDst=via?AD.r1:dst.mac;
+ add({col:null,blocks:[B.data],pn:osi?'Data':'Message',text:`The browser on <b>your PC</b> wants to send <b>“${esc(msg)}”</b> to the web server. Press <b>Next step</b> to send it down the sender’s layers.`});
+ if(osi){
+  add({col:'S',row:7,blocks:[B.h7,B.data],pn:'Data',text:'<b class="st">Sender, layer 7 (application):</b> the browser’s request is the data. In the OSI model, layer 7 adds its header <b>H7</b> in front of the data.'});
+  add({col:'S',row:6,blocks:[B.h6,B.h7,B.data],pn:'Data',text:'<b class="st">Sender, layer 6 (presentation):</b> translates the format, and encrypts or compresses if needed. It adds <b>H6</b>. Everything from layer 7 is now its data.'});
+  add({col:'S',row:5,blocks:[B.h5,B.h6,B.h7,B.data],pn:'Data',text:'<b class="st">Sender, layer 5 (session):</b> controls the dialog and adds checkpoints. It adds <b>H5</b>. (In the real Internet, layers 5 to 7 are done inside the application, so there are no separate H5, H6, H7.)'});
+ }else{
+  add({col:'S',row:'A',blocks:[B.data],pn:'Message',text:'<b class="st">Sender, application layer:</b> the browser builds the HTTP request. In TCP/IP the application layer does the jobs of OSI layers 5, 6 and 7. Size so far: '+n+' bytes.'});
+ }
+ add({col:'S',row:id.tr,blocks:seg,pn:'Segment',text:`<b class="st">Sender, transport layer${osi?' (4)':''}:</b> adds a <b>TCP header</b> with <b>port numbers</b>: source port ${AD.pc.port} is the browser, destination port 80 is the web server process. The data unit is now a <b>segment</b>.`});
+ add({col:'S',row:id.net,blocks:pkt(64),pn:'Packet',text:`<b class="st">Sender, ${osi?'network layer (3)':'Internet layer'}:</b> adds an <b>IP header</b> with source IP ${AD.pc.ip} and destination IP ${dst.ip}. The data unit is now a <b>packet</b>.`+(via?' The receiver is on a <b>different network</b> (192.168.2.x), so the packet must go through the router.':' The receiver is on the same network (192.168.1.x).')});
+ add({col:'S',row:id.dl,blocks:frame(firstDst,AD.pc.mac,64),pn:'Frame',text:`<b class="st">Sender, ${osi?'data link layer (2)':'network access layer'}:</b> adds an <b>Ethernet header</b> with MAC addresses <b>and a trailer</b> (FCS) for error checking. Only this layer adds a trailer. The data unit is now a <b>frame</b>.`+(via?' The destination MAC is the <b>router’s</b> MAC, because the frame only goes to the next device on this link.':'')+(pad?` Ethernet needs at least 46 bytes inside a frame, so ${pad} bytes of padding are added.`:'')});
+ add({col:'S',row:id.ph,blocks:[bitsBlk(firstDst,AD.pc.mac,64)],pn:'Bits',text:`<b class="st">Sender, ${osi?'physical layer (1)':'network access layer (sending)'}:</b> adds no header. It turns the whole frame into <b>bits</b> and sends them as signals. Ethernet first sends a preamble so the receiver can lock on to the timing.`});
+ const wireTxt='<b class="st">On the medium:</b> the bits travel as signals: electrical pulses on copper, light in optical fibre, or radio waves in Wi-Fi. The medium does not read any header.';
+ const recv=(ttl,srcMac)=>{const d=dst.mac;
+  add({col:'R',row:id.ph,blocks:frame(d,srcMac,ttl),pn:'Frame',text:`<b class="st">Receiver, ${osi?'physical layer (1)':'network access layer'}:</b> turns the signals back into bits, drops the preamble, and passes the <b>frame</b> up.`});
+  add({col:'R',row:id.dl,blocks:pkt(ttl),gone:[B.eth(d,srcMac),B.fcs],pn:'Packet',text:`<b class="st">Receiver, ${osi?'data link layer (2)':'network access layer'}:</b> checks the FCS trailer: no error. The destination MAC ${d} is its own, so it accepts the frame, <b>removes the Ethernet header and trailer</b>${pad?' and the padding':''}, and passes the packet up (type 0x0800 means IPv4).`});
+  add({col:'R',row:id.net,blocks:seg,gone:[B.ip(ttl)],pn:'Segment',text:`<b class="st">Receiver, ${osi?'network layer (3)':'Internet layer'}:</b> destination IP ${dst.ip} is its own address. Protocol 6 means “give this to TCP”. It <b>removes the IP header</b>.`});
+  add({col:'R',row:id.tr,blocks:[...appStack,B.data],gone:[B.tcp],pn:osi?'Data':'Message',text:`<b class="st">Receiver, transport layer${osi?' (4)':''}:</b> destination port 80 tells it which process gets the data: the <b>web server</b>. It <b>removes the TCP header</b>. (The reply will go back to port ${AD.pc.port}.)`});
+  if(osi){
+   add({col:'R',row:5,blocks:[B.h6,B.h7,B.data],gone:[B.h5],pn:'Data',text:'<b class="st">Receiver, layer 5 (session):</b> reads and <b>removes H5</b>, keeping track of the dialog.'});
+   add({col:'R',row:6,blocks:[B.h7,B.data],gone:[B.h6],pn:'Data',text:'<b class="st">Receiver, layer 6 (presentation):</b> <b>removes H6</b> and turns the data back into a format this computer understands (decrypting or decompressing if needed).'});
+   add({col:'R',row:7,blocks:[B.data],gone:[B.h7],pn:'Data',done:1,text:`<b class="st">Receiver, layer 7 (application):</b> <b>removes H7</b>. The web server reads exactly what was sent: <b>“${esc(msg)}”</b>. Decapsulation is complete ✓`});
+  }else{
+   add({col:'R',row:'A',blocks:[B.data],pn:'Message',done:1,text:`<b class="st">Receiver, application layer:</b> the web server reads exactly what was sent: <b>“${esc(msg)}”</b>. Decapsulation is complete ✓`});
+  }
+ };
+ if(!via){add({col:'W',blocks:[bitsBlk(firstDst,AD.pc.mac,64)],pn:'Bits',text:wireTxt});recv(64,AD.pc.mac)}
+ else{
+  add({col:'W1',blocks:[bitsBlk(AD.r1,AD.pc.mac,64)],pn:'Bits',text:wireTxt+' This first link goes from your PC to the router.'});
+  const rr=osi?{ph:1,dl:2,net:3}:{ph:'N',dl:'N',net:'I'};
+  add({col:'X',row:rr.ph,blocks:frame(AD.r1,AD.pc.mac,64),pn:'Frame',text:'<b class="st">Router, '+(osi?'physical layer (1)':'network access layer')+':</b> receives the signals, turns them into bits and rebuilds the <b>frame</b>.'});
+  add({col:'X',row:rr.dl,blocks:pkt(64),gone:[B.eth(AD.r1,AD.pc.mac),B.fcs],pn:'Packet',text:`<b class="st">Router, ${osi?'data link layer (2)':'network access layer'}:</b> checks the FCS. The destination MAC ${AD.r1} is the router’s own port, so it accepts the frame and <b>removes the frame header and trailer</b>.`});
+  add({col:'X',row:rr.net,blocks:pkt(63),chg:'ip',pn:'Packet',text:`<b class="st">Router, ${osi?'network layer (3)':'Internet layer'}:</b> reads the destination IP ${dst.ip}. It is not the router’s own address; it belongs to the 192.168.2.x network, so the router chooses <b>port 2</b> as the next hop. It also lowers the TTL by 1 (64 to 63). The router never looks at the TCP header or the data: layers 4 to 7 are untouched.`});
+  add({col:'X',row:rr.dl,blocks:frame(dst.mac,AD.r2,63),pn:'Frame',text:`<b class="st">Router, ${osi?'data link layer (2)':'network access layer'}:</b> builds a <b>new frame</b> for the next link: source MAC ${AD.r2} (router port 2), destination MAC ${dst.mac} (the server). The IP addresses inside did not change; the MAC addresses did.`});
+  add({col:'X',row:rr.ph,blocks:[bitsBlk(dst.mac,AD.r2,63)],pn:'Bits',text:'<b class="st">Router, '+(osi?'physical layer (1)':'network access layer')+':</b> sends the new frame as bits on its second link.'});
+  add({col:'W2',blocks:[bitsBlk(dst.mac,AD.r2,63)],pn:'Bits',text:wireTxt+' This second link goes from the router to the server.'});
+  recv(63,AD.r2);
+ }
+ return S;
+}
+function stackHTML(col,layers,title,sub){
+ return `<div class="col" data-col="${col}"><h3>${title}<small>${sub}</small></h3><div class="stack">${layers.map(l=>`<div class="lay" data-row="${l.id}" style="--lc:var(${LC[l.id]})"><span class="n" aria-hidden="true">${emode==='osi'?l.id:l.nm[0]}</span><span class="nm">${l.nm}</span><span class="u">${l.u}</span></div>`).join('')}</div></div>`}
+function drawGrid(){
+ const ls=L(emode),dst=via?AD.far:AD.near;
+ const rl=emode==='osi'?OSI.slice(4):TCPIP.slice(2);
+ $('#egrid').className='enc-grid'+(via?'':' norouter');
+ $('#egrid').innerHTML=stackHTML('S',ls,'Sender: your PC',AD.pc.ip)+(via?stackHTML('X',rl,'Router','2 networks'):'<div class="mid"><span class="gap">same<br>network</span></div>')+stackHTML('R',ls,'Receiver: web server',dst.ip);
+ $('#ewlbl').textContent=via?'Link 1: PC to router  ·  Link 2: router to server':'Physical medium: cable or Wi-Fi';
+}
+function blkHTML(b,cls=''){return `<div class="blk k-${b.k} ${b.k==='data'?'data':''} ${b.k==='bits'?'bits':''} ${cls}"><b>${esc(b.t)}</b>${b.f.map(x=>`<small>${esc(x)}</small>`).join('')}</div>`}
+function sizeOf(bl){return bl.reduce((a,b)=>a+(b.sz||0),0)}
+function pulse(col){const p=$('#epulse'),w=$('#ewire').getBoundingClientRect();
+ const cx=c=>{const e=document.querySelector(`#egrid [data-col="${c}"]`);if(!e)return w.left;const r=e.getBoundingClientRect();return r.left+r.width/2-w.left};
+ const [a,b]=col==='W'?['S','R']:col==='W1'?['S','X']:['X','R'];const x0=cx(a),x1=cx(b);
+ p.getAnimations().forEach(x=>x.cancel());p.style.opacity=1;
+ return p.animate([{left:x0+'px'},{left:x1+'px'}],{duration:Lab.reduce?10:1500,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+}
+let showTok=0;
+async function show(i,anim){
+ const tok=++showTok,s=steps[i],prev=steps[i-1];
+ $$('#egrid .lay').forEach(x=>x.classList.remove('on','did'));
+ // mark processed layers
+ for(let k=1;k<=i;k++){const t=steps[k];if(t.col&&t.row!==undefined&&k<i){const e=document.querySelector(`#egrid [data-col="${t.col}"] [data-row="${t.row}"]`);if(e)e.classList.add('did')}}
+ if(s.col&&s.row!==undefined){const e=document.querySelector(`#egrid [data-col="${s.col}"] [data-row="${s.row}"]`);if(e)e.classList.add('on')}
+ $('#ewire').classList.toggle('on',!!(s.col&&s.col[0]==='W'));
+ if(!(s.col&&s.col[0]==='W')){$('#epulse').getAnimations().forEach(x=>x.cancel());$('#epulse').style.opacity=0}
+ $('#estep').textContent=`Step ${i} of ${steps.length-1}`;
+ $('#eback').disabled=i===0;$('#enext').disabled=i===steps.length-1;
+ const pdu=$('#epdu');
+ if(anim&&s.gone&&prev){ // fade out removed blocks first
+  const goneK=s.gone.map(g=>g.k);
+  pdu.querySelectorAll('.blk').forEach(el=>{const k=[...el.classList].find(c=>c.startsWith('k-'));if(k&&goneK.includes(k.slice(2))&&!el.classList.contains('gone'))el.classList.add('out')});
+  await sleep(Lab.reduce?0:650);
+  if(tok!==showTok)return;
+ }
+ const prevK=prev?prev.blocks.map(b=>b.k):[];
+ pdu.innerHTML=(s.gone||[]).map(b=>blkHTML(b,'gone')).join('')+s.blocks.map(b=>blkHTML(b,(anim&&!s.gone&&prev&&!prevK.includes(b.k)&&b.k!=='bits'&&!(prev.blocks[0].k==='bits'))?'new':(s.chg===b.k?'chg':''))).join('');
+ $('#epn').textContent=s.pn;
+ const hasApp=s.blocks.some(b=>/^h[567]$/.test(b.k));
+ $('#esz').textContent=s.blocks[0].k==='bits'?'':emode==='osi'&&hasApp?'(sizes of H5 to H7 are not fixed by the OSI model)':'Size: '+sizeOf(s.blocks)+' bytes'+(s.blocks.some(b=>b.k==='tcp'||b.k==='ip')?' (TCP and IP headers 20 bytes each, no options)':'');
+ $('#enote').innerHTML=s.text;
+ if(s.col&&s.col[0]==='W'&&anim!==undefined){await pulse(s.col)}
+ if(s.done)Lab.done('enc');
+}
+function go(i,anim=true){ei=Math.max(0,Math.min(steps.length-1,i));busy=show(ei,anim);return busy}
+function rebuild(keep){steps=build();drawGrid();go(keep?Math.min(ei,steps.length-1):0,false)}
+Lab.seg('#emode',['OSI (7 layers)','TCP/IP (4 layers)'],i=>{emode=i?'tcpip':'osi';stopPlay();rebuild()});
+$('#erouter').onchange=e=>{via=e.target.checked;stopPlay();rebuild()};
+$('#emsg').oninput=()=>{stopPlay();rebuild()};
+$('#enext').onclick=()=>{stopPlay();go(ei+1)};
+$('#eback').onclick=()=>{stopPlay();go(ei-1,false)};
+$('#ereset').onclick=()=>{stopPlay();go(0,false)};
+function stopPlay(){playing++;$('#eplay').textContent='▶ Play'}
+$('#eplay').onclick=async()=>{if($('#eplay').textContent.includes('Pause')){stopPlay();return}const id=++playing;$('#eplay').textContent='❚❚ Pause';if(ei===steps.length-1)await go(0,false);
+ while(id===playing&&ei<steps.length-1){await go(ei+1);await sleep(1700);}if(id===playing)$('#eplay').textContent='▶ Play'};
+window.addEventListener('resize',()=>{const s=steps[ei];if(s&&s.col&&s.col[0]==='W')pulse(s.col)});
+rebuild();
+
+/* ================= TOOL 2: layer sorter ================= */
+const SORT={
+ osi:{rows:OSI.map(l=>[l.id,l.nm]),pool:[['HTTP',7],['SMTP',7],['FTP',7],['DNS',7],['Services to the user',7],
+  ['Encryption',6],['Compression',6],['Translation of formats',6],
+  ['Dialog control',5],['Checkpoints',5],['Starts and ends sessions',5],
+  ['TCP',4],['UDP',4],['Port number',4],['Segment',4],['Process-to-process delivery',4],
+  ['IP',3],['Router',3],['Packet',3],['Routing',3],['IP address',3],
+  ['Switch',2],['Bridge',2],['MAC address',2],['Frame',2],['Error-check trailer',2],
+  ['Hub',1],['Repeater',1],['Bits',1],['Cables and connectors',1],['Line coding',1]],n:10},
+ tcpip:{rows:TCPIP.map(l=>[l.id,l.nm]),pool:[['HTTP','A'],['DNS','A'],['SMTP','A'],['FTP','A'],['SNMP','A'],
+  ['TCP','T'],['UDP','T'],['Port number','T'],['Segment','T'],
+  ['IP','I'],['ICMP','I'],['ARP','I'],['IGMP','I'],['Packet','I'],['Router','I'],
+  ['Ethernet','N'],['Wi-Fi','N'],['PPP','N'],['MAC address','N'],['Frame','N'],['Switch','N']],n:8}};
+let smode='osi',items=[],sel=null,checked=false,dragMoved=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newSet(fixed){const D=SORT[smode];checked=false;sel=null;
+ if(fixed){items=fixed.map(t=>{const p=D.pool.find(x=>x[0]===t);return{t,ans:p[1],at:null}})}
+ else{const pick=[];D.rows.forEach(([id])=>{const c=shuffle(D.pool.filter(p=>p[1]===id));pick.push(c[0]);if(smode==='tcpip')pick.push(c[1])});
+  const rest=shuffle(D.pool.filter(p=>!pick.includes(p)));while(pick.length<D.n)pick.push(rest.pop());items=shuffle(pick).map(p=>({t:p[0],ans:p[1],at:null}))}
+ srender()}
+function chipHTML(it,i){const cl=checked&&it.at!==null?(String(it.at)===String(it.ans)?'ok':'no'):'';
+ return `<button type="button" class="chip2 ${cl}" data-i="${i}" aria-pressed="${sel===i}" role="listitem" aria-label="${esc(it.t)}${it.at!==null?', placed':''}${cl==='ok'?', correct':cl==='no'?', wrong':''}">${esc(it.t)}</button>`}
+function srender(){const D=SORT[smode];
+ $('#spool').innerHTML=items.map((it,i)=>it.at===null?chipHTML(it,i):'').join('')||'<span class="hint">All cards placed. Press Check.</span>';
+ $('#srows').innerHTML=D.rows.map(([id,nm])=>{const here=items.map((it,i)=>String(it.at)===String(id)?chipHTML(it,i):'').join('');
+  return `<div class="srow" data-row="${id}" style="--lc:var(${LC[id]})"><button type="button" class="sl" data-drop="${id}" aria-label="Place selected card on ${nm} layer"><span class="n">${smode==='osi'?id:nm[0]}</span>${nm}</button><div class="sz2" data-drop="${id}">${here||'<span class="ph">drop here</span>'}</div></div>`}).join('');
+ $('#spool').classList.toggle('sel',sel!==null&&items[sel]&&items[sel].at!==null);
+ const placed=items.filter(x=>x.at!==null).length,ok=items.filter(x=>String(x.at)===String(x.ans)).length;
+ $('#sres').innerHTML=checked?`<span class="${ok===items.length?'ok':'no'}">${ok} of ${items.length} correct</span>`+(placed<items.length?` <span class="hint" style="font-size:inherit">· ${items.length-placed} not placed yet</span>`:'')+(ok===items.length?' ✓ Well done!':''):`<span class="hint" style="font-size:inherit">${placed} of ${items.length} placed</span>`;
+ if(checked&&ok===items.length)Lab.done('sort');
+}
+function place(i,row){items[i].at=row===null?null:row;sel=null;checked=false;srender()}
+document.getElementById('sort').addEventListener('click',e=>{
+ if(dragMoved){dragMoved=false;return}
+ const c=e.target.closest('.chip2');if(c){const i=+c.dataset.i;sel=sel===i?null:i;srender();return}
+ const d=e.target.closest('[data-drop]');if(d&&sel!==null){place(sel,isNaN(+d.dataset.drop)?d.dataset.drop:+d.dataset.drop);return}
+ if(e.target.closest('#spool')&&sel!==null&&items[sel].at!==null){place(sel,null)}
+});
+/* pointer drag (mouse and touch) */
+let drag=null;
+document.getElementById('sort').addEventListener('pointerdown',e=>{const c=e.target.closest('.chip2');if(!c||e.button>0)return;if(drag&&drag.g){drag.g.remove();drag.el.style.opacity=1}drag={i:+c.dataset.i,x:e.clientX,y:e.clientY,el:c,g:null};});
+window.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.g=drag.el.cloneNode(true);drag.g.classList.add('ghost');document.body.appendChild(drag.g);drag.el.style.opacity=.35}
+ drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';if(e.clientY<70)window.scrollBy(0,-14);else if(e.clientY>innerHeight-70)window.scrollBy(0,14);const t=document.elementFromPoint(e.clientX,e.clientY);$$('.srow').forEach(r=>r.classList.toggle('tgt',!!t&&r.contains(t)))});
+window.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.g)return;d.g.remove();dragMoved=true;setTimeout(()=>dragMoved=false,50);
+ const t=document.elementFromPoint(e.clientX,e.clientY);$$('.srow').forEach(r=>r.classList.remove('tgt'));
+ const row=t&&t.closest('.srow');if(row){const v=row.dataset.row;place(d.i,isNaN(+v)?v:+v)}else if(t&&t.closest('#spool'))place(d.i,null);else{d.el.style.opacity=1}});
+window.addEventListener('pointercancel',()=>{if(drag&&drag.g){drag.g.remove();drag.el.style.opacity=1}drag=null});
+$('#scheck').onclick=()=>{checked=true;sel=null;srender()};
+$('#sshow').onclick=()=>{items.forEach(it=>it.at=it.ans);checked=true;sel=null;srender()};
+$('#snew').onclick=()=>newSet();
+Lab.seg('#smode',['OSI (7 layers)','TCP/IP (4 layers)'],i=>{smode=i?'tcpip':'osi';newSet()});
+newSet();
+
+/* ================= TOOL 3: mapper ================= */
+const INFO={
+ 7:['Application','Services to the user: web, mail, file transfer','HTTP, SMTP, FTP, DNS','Data (message)','Specific address: URL, email address','Phishing, SQL injection; TLS protects'],
+ 6:['Presentation','Translation of data formats, encryption, compression','Data formats; the TLS role','Data','—','Encryption here protects the data'],
+ 5:['Session','Starts, manages and ends sessions; checkpoints (dialog control)','Dialog control','Data','—','—'],
+ 4:['Transport','Process-to-process delivery, ports, segmentation, reliability, flow control','TCP, UDP','Segment','Port number (16-bit), identifies a process','Port scans, SYN flood'],
+ 3:['Network','Logical (IP) addressing, routing, forwarding between networks','IP, ICMP, ARP, IGMP · device: router','Packet','Logical IP address (32-bit IPv4, 128-bit IPv6)','IP spoofing; firewalls filter here'],
+ 2:['Data link','Framing, MAC addressing, error detection, flow control, media access','Ethernet, Wi-Fi, PPP · devices: switch, bridge','Frame (header + trailer)','Physical MAC address (48-bit, on the network card)','MAC spoofing, ARP poisoning'],
+ 1:['Physical','Bits as signals; cables, connectors, data rate, line coding','Devices: hub, repeater','Bits','—','Cable tapping, jamming']};
+const T4=[{id:'A',nm:'Application',o:[7,6,5],r:'1 / 4',p:'HTTP, FTP, SMTP, DNS, SNMP'},{id:'T',nm:'Transport',o:[4],r:'4 / 5',p:'TCP, UDP'},{id:'I',nm:'Internet',o:[3],r:'5 / 6',p:'IP, ICMP, ARP, IGMP'},{id:'N',nm:'Network access',o:[2,1],r:'6 / 8',p:'Ethernet, Wi-Fi, PPP'}];
+const T5=[{id:'A',nm:'Application',o:[7,6,5],r:'1 / 4',p:'HTTP, FTP, SMTP, DNS, SNMP'},{id:'T',nm:'Transport',o:[4],r:'4 / 5',p:'TCP, UDP'},{id:'I',nm:'Network',o:[3],r:'5 / 6',p:'IP, ICMP, ARP, IGMP'},{id:'D',nm:'Data link',o:[2],r:'6 / 7',p:'Ethernet, Wi-Fi, PPP'},{id:'P',nm:'Physical',o:[1],r:'7 / 8',p:'Cables, signals'}];
+let five=false,msel={side:'O',id:3};
+function mdraw(){const T=five?T5:T4;$('#mtitle').textContent=five?'TCP/IP model (5-layer view)':'TCP/IP model (4 layers)';
+ let h='';OSI.forEach((l,i)=>{h+=`<button type="button" class="mbox" data-side="O" data-id="${l.id}" style="grid-column:1;grid-row:${i+1};--lc:var(${LC[l.id]})"><span class="n">${l.id}</span>${l.nm}</button><div class="mlink" data-link="${l.id}" style="grid-column:2;grid-row:${i+1}" aria-hidden="true">⟷</div>`});
+ T.forEach(t=>{h+=`<button type="button" class="mbox" data-side="T" data-id="${t.id}" style="grid-column:3;grid-row:${t.r};--lc:var(${LC[t.id]})"><span class="n">${t.nm[0]}</span>${t.nm}</button>`});
+ $('#mgrid').innerHTML=h;mpick(msel.side,msel.id)}
+function mpick(side,id){const T=five?T5:T4;let t,os;
+ if(side==='O'){t=T.find(x=>x.o.includes(+id));os=t.o}else{t=T.find(x=>x.id===id)||T[0];os=t.o}
+ msel={side,id:side==='O'?+id:t.id};
+ $$('#mgrid .mbox').forEach(b=>b.classList.toggle('on',b.dataset.side==='O'?os.includes(+b.dataset.id):b.dataset.id===t.id));
+ $$('#mgrid .mlink').forEach(b=>b.classList.toggle('on',os.includes(+b.dataset.link)));
+ const one=side==='O'?[+id]:os;
+ $('#minfo').innerHTML=`<div class="k">${side==='O'?'OSI layer '+id:'TCP/IP layer'}</div><h3>${side==='O'?esc(INFO[id][0])+' layer':esc(t.nm)+' layer'}</h3>`+
+  `<p style="margin-top:6px">Matches: <b>${side==='O'?'TCP/IP '+esc(t.nm):'OSI '+os.map(o=>o+' '+INFO[o][0]).join(', ')}</b></p>`+
+  `<dl><dt>Protocols (TCP/IP)</dt><dd>${esc(t.p)}</dd>`+
+  one.map(o=>`<dt>${one.length>1?'OSI '+o+': job':'Job'}</dt><dd>${esc(INFO[o][1])}</dd>`).join('')+
+  `<dt>Data unit</dt><dd>${esc([...new Set(one.map(o=>INFO[o][3]))].join(' / '))}</dd>`+
+  `<dt>Address used</dt><dd>${esc(one.map(o=>INFO[o][4]).filter(x=>x!=='—').join('; ')||'—')}</dd>`+
+  `<dt>Attacks / defence</dt><dd>${esc(one.map(o=>INFO[o][5]).filter(x=>x!=='—').join('; ')||'—')}</dd></dl>`}
+$('#mgrid').addEventListener('click',e=>{const b=e.target.closest('.mbox');if(b){mpick(b.dataset.side,b.dataset.id);Lab.done('map')}});
+Lab.seg('#mfive',['4-layer TCP/IP','5-layer view'],i=>{if(msel.side==='T'){const t=(five?T5:T4).find(x=>x.id===msel.id);msel={side:'O',id:t?t.o[0]:3}}five=!!i;mdraw()});
+mdraw();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Which layer adds a trailer as well as a header?',['Network','Transport','Data link','Physical'],2,'The data link layer adds a header and a trailer (FCS) for error checking.'],
+ ['The data unit at the transport layer is called a…',['Frame','Segment','Packet','Bit'],1,'Transport: segment. Network: packet. Data link: frame. Physical: bits.'],
+ ['A router works up to which OSI layer?',['Layer 1','Layer 2','Layer 3','Layer 7'],2,'A router reads the IP header (layer 3) to choose the next hop. Layers 4 to 7 are untouched.'],
+ ['When a packet crosses a router, which addresses are replaced?',['IP addresses','MAC addresses','Port numbers','The URL'],1,'The router builds a new frame with new MAC addresses. Source and destination IP stay the same.'],
+ ['OSI layers 5, 6 and 7 map to which TCP/IP layer?',['Transport','Internet','Network access','Application'],3,'TCP/IP’s application layer does the jobs of the OSI session, presentation and application layers.'],
+ ['Encryption and compression are jobs of the…',['Session layer','Presentation layer','Network layer','Data link layer'],1,'Translation, encryption and compression belong to the presentation layer (6).'],
+ ['A port number identifies…',['A network card','A network','A process on a host','A city'],2,'A 16-bit port number identifies a process (for example the web server on port 80).'],
+ ['Which statement is true?',['OSI is the protocol suite of the Internet','TCP/IP was a model first and protocols later','OSI was developed by ISO as a reference model','TCP/IP has seven layers'],2,'OSI is ISO’s 7-layer reference model. TCP/IP came from the protocols of the Internet (ARPANET).']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-osi-tcpip');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('enc');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* encapsulation machine */
+ async mode(m){const b=$$('#emode button')[m==='osi'?0:1];if(b.getAttribute('aria-pressed')!=='true')await tap(b)},
+ async router(on){if($('#erouter').checked!==!!on)await tap('#erouter')},
+ encSet(m,on,i){emode=m;via=!!on;$('#erouter').checked=via;$$('#emode button').forEach((b,k)=>b.setAttribute('aria-pressed',(k===0)===(m==='osi')));steps=build();drawGrid();return go(i||0,false)},
+ async next(n=1,gap=900){for(let k=0;k<n;k++){await tap('#enext');await busy;if(k<n-1)await sleep(gap)}},
+ async reset(){await tap('#ereset')},
+ /* sorter */
+ sortSet(m,labels){smode=m;$$('#smode button').forEach((b,k)=>b.setAttribute('aria-pressed',(k===0)===(m==='osi')));newSet(labels)},
+ async place(label,row){const i=items.findIndex(x=>x.t===label);await tap(`.chip2[data-i="${i}"]`);await tap(`#srows .sl[data-drop="${row}"]`)},
+ async check(){await tap('#scheck')},
+ async reveal(){await tap('#sshow')},
+ /* mapper */
+ async pick(side,id){await tap(`#mgrid .mbox[data-side="${side}"][data-id="${id}"]`)},
+ async five(on){const b=$$('#mfive button')[on?1:0];if(b.getAttribute('aria-pressed')!=='true')await tap(b)}
+};
+</script>
+</body>
+</html>

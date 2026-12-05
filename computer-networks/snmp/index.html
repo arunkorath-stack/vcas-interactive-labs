@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNMP Network Management Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+[hidden]{display:none!important}
+.mono{font-family:"Red Hat Mono",ui-monospace,monospace}
+/* console */
+.cgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:22px;margin-top:14px;align-items:start}
+.cleft,.cright{display:flex;flex-direction:column;gap:12px;min-height:0}
+.ctl{display:grid;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px}
+.crow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lb{font-weight:800;font-size:14px;color:var(--muted);min-width:66px}
+#oid{flex:1 1 220px;font-family:"Red Hat Mono",monospace}
+#val{flex:1 1 160px}
+#comm{width:9.5em;font-family:"Red Hat Mono",monospace}
+.oidname{font:700 15px "Red Hat Mono",monospace;color:var(--c1)}
+.net{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.net svg{display:block;width:100%;height:auto}
+.net text{font:700 19px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.net .sub{font-weight:500;font-size:16px;fill:var(--muted)}
+.net .st{font-size:16px}
+.net .st.ok{fill:var(--good)}.net .st.bad{fill:var(--bad)}.net .st.wait{fill:var(--muted)}
+.net .wire{stroke:var(--muted);stroke-opacity:.45;stroke-width:4}
+.net .wire.dn{stroke:var(--bad);stroke-dasharray:8 7}
+.net .box{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.net .mgr .box{fill:color-mix(in srgb,var(--c1) 12%,var(--panel));stroke:var(--c1)}
+.net .ag{cursor:pointer}
+.net .ag.sel .box{stroke:var(--accent);stroke-width:5}
+.net .ag.bad .box{fill:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.net .pk rect{stroke-width:2}
+.net .pk text{font-size:16px;font-weight:800}
+.net .pk.req rect{fill:color-mix(in srgb,var(--c2) 20%,var(--panel));stroke:var(--c2)}
+.net .pk.rsp rect{fill:color-mix(in srgb,var(--good) 20%,var(--panel));stroke:var(--good)}
+.net .pk.trap rect{fill:color-mix(in srgb,var(--c4) 28%,var(--panel));stroke:var(--c4)}
+.net .pk.lost rect{fill:color-mix(in srgb,var(--bad) 22%,var(--panel));stroke:var(--bad)}
+.evrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.evrow .btn{font-size:15px}
+.evrow .btn[aria-pressed=true]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:0}
+.log{display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto}
+.le{border:1px solid var(--line);border-left:6px solid var(--c2);border-radius:10px;padding:7px 11px;background:var(--panel);animation:pop 300ms var(--ease-out) both}
+.le.rsp{border-left-color:var(--good)}.le.trap{border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 8%,var(--panel))}
+.le.err{border-left-color:var(--bad)}.le.note{border-left-color:var(--muted)}
+.le .h{font-weight:800;font-size:15px}
+.le .m{font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.le .p{font-size:13px;color:var(--muted);font-weight:700}
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;padding:1px 7px;border-radius:6px;color:#fff;background:var(--c2);margin-right:6px;vertical-align:1px}
+.le.rsp .tag{background:var(--good)}.le.trap .tag{background:var(--c4)}.le.err .tag{background:var(--bad)}.le.note .tag{background:var(--muted)}
+.hex{font:500 14px/1.55 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:12px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 10px}
+.hex .hl{background:#ff4f8e;color:#fff;border-radius:3px}
+.hex .of{color:#5f6f9c}
+.sniffh{font-weight:800;margin:4px 0 2px}
+.fields{font-size:14px;margin:0;padding-left:18px}
+.fields li{margin:2px 0}
+.fields .warn{color:var(--bad);font-weight:800}
+.fields .safe{color:var(--good);font-weight:800}
+#mibt td,#mibt th{font-size:14px;padding:6px}
+#mibt tr[data-oid]{cursor:pointer}
+#mibt tr[data-oid]:hover{background:var(--soft)}
+#mibt .mono{font-size:13px}
+/* OID tree */
+.ogrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+.lvls{display:flex;flex-direction:column;gap:8px}
+.lvl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:min(calc(var(--d) * 14px),56px)}
+.lvl .dep{font:800 12px "Red Hat Text",sans-serif;color:var(--muted);width:20px}
+.lvl button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.lvl button b{color:var(--c1);font-family:"Red Hat Mono",monospace}
+.lvl button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.lvl button[aria-pressed=true] b{color:#ff9fc2}
+.lvl button.leaf{border-style:dashed}
+.readout{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.bigoid{font:800 30px/1.25 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.bigoid span{color:var(--c1)}.bigoid span.last{color:var(--accent)}
+.bigname{font:600 16px/1.4 "Red Hat Mono",monospace;color:var(--muted);overflow-wrap:anywhere;margin-top:6px}
+/* BER */
+.tlv{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.tlv>div{border-radius:14px;padding:10px 14px;border:2px solid;min-width:120px}
+.tlv .k{margin:0}
+.tlv b{display:block;font:800 26px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.tlv .t{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 10%,var(--panel))}
+.tlv .l{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 10%,var(--panel))}
+.tlv .v{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 10%,var(--panel));flex:1}
+.wire-line{font:800 22px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.wire-line .t{color:var(--c1)}.wire-line .l{color:var(--c4)}.wire-line .v{color:var(--c3)}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{margin:4px 0}
+#berin{flex:1 1 220px;font-family:"Red Hat Mono",monospace}
+/* traffic */
+#trt td,#trt th{font-size:14px}
+.graph{background:var(--soft);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+.graph svg{display:block;width:100%;height:auto}
+.graph text{font:600 13px "Red Hat Text",sans-serif;fill:var(--muted)}
+/* pointer + caption */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+@media(max-width:900px){.cgrid,.ogrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lb{min-width:0}.bigoid{font-size:22px}.tlv b{font-size:20px}.wire-line{font-size:17px}.hex{font-size:12px}.net text{font-size:20px}}
+/* video mode: one tool at a time, sized for 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.tool{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 46px;background:var(--bg)}
+body.video section.tool.vshow>.wrap{width:100%;max-width:none;display:flex;flex-direction:column;min-height:0;flex:1}
+body.video .vhead{display:flex}
+body.video .cgrid{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;margin-top:6px}
+body.video .lb{font-size:19px;min-width:92px}
+body.video .seg button{font-size:20px;min-height:46px;padding:0 16px}
+body.video input{font-size:22px;min-height:48px}
+body.video .btn{font-size:20px;min-height:48px}
+body.video .oidname{font-size:20px}
+body.video .ctl{padding:14px 18px;gap:9px}
+body.video .net{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+body.video .net svg{height:100%;width:auto;max-width:100%}
+body.video .evrow .btn{font-size:18px;min-height:46px}
+body.video .cright .panel{flex:1;overflow:hidden}
+body.video .log{max-height:none;height:100%;overflow:hidden}
+body.video .le .h{font-size:20px}
+body.video .le .m{font-size:18px}
+body.video .le .p{font-size:16px}
+body.video .tag{font-size:15px}
+body.video .hex{font-size:18px}
+body.video .sniffh{font-size:20px}
+body.video .fields{font-size:18px}
+body.video #sniff .hint{font-size:16px}
+body.video .chip{font-size:17px}
+body.video #mibt td,body.video #mibt th{font-size:17px;padding:5px 6px}
+body.video #mibt .mono{font-size:16px}
+body.video .ogrid{flex:1;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px}
+body.video .lvl{padding-left:calc(var(--d) * 22px)}
+body.video .lvl button{font-size:19px;min-height:46px;padding:0 13px}
+body.video .lvl .dep{font-size:15px;width:26px}
+body.video .lvls{gap:10px}
+body.video .bigoid{font-size:46px}
+body.video .bigname{font-size:22px}
+body.video .readout{padding:24px}
+body.video .readout p,body.video .readout .tip{font-size:21px}
+body.video .readout .k{font-size:18px}
+body.video #ber .crow{gap:14px}
+body.video .tlv b{font-size:54px}
+body.video .tlv .k{font-size:22px}
+body.video .tlv>div{padding:14px 20px;min-width:170px}
+body.video .tlv .hint{font-size:22px}
+body.video .wire-line{font-size:48px}
+body.video #berout>.k{font-size:22px;margin-top:22px}
+body.video .steps{font-size:27px}
+body.video .steps li{margin:8px 0}
+body.video #berin{font-size:26px}
+body.video .berwrap{max-width:1500px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 21</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Manage a network with SNMP</h1>
+  <p class="lead" style="margin-top:14px">Sit at the manager's console. Read and change values in the agents on a router, a switch, a printer and a server, unplug a cable and watch the trap arrive, walk the OID tree, encode values the way they travel on the wire, and see what an attacker can read from an SNMP packet. This is Module IV, Chapter 21: network management and SNMP.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 21</span></div>
+ </div>
+</header>
+
+<section class="band tool" id="console" data-nav="Management console">
+ <div class="wrap">
+  <div class="vhead"><h2>SNMP management console</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">SNMP management console</h2>
+  <p class="hint not-video">You are the manager (NMS). Pick an agent and a message, type an object identifier (OID) and press <b>Send request</b>. Requests go to the agent on UDP port 161; traps come back to the manager on UDP port 162. The devices and their values are a simulation; the OIDs, message types and error names are the real SNMP ones.</p>
+  <div class="cgrid">
+   <div class="cleft">
+    <div class="ctl">
+     <div class="crow"><span class="lb">Version</span><div class="seg" id="vsel"></div><span class="lb" id="commlb" style="min-width:0">Community</span><input id="comm" value="public" aria-label="Community string" autocomplete="off" spellcheck="false"><span class="chip" id="v3user" hidden>user nmsadmin · authentication + privacy</span></div>
+     <div class="crow"><span class="lb">Agent</span><div class="seg" id="asel"></div></div>
+     <div class="crow"><span class="lb">PDU</span><div class="seg" id="psel"></div></div>
+     <div class="crow"><span class="lb">OID</span><input id="oid" value="1.3.6.1.2.1.1.3.0" aria-label="Object identifier (OID)" autocomplete="off" spellcheck="false"><span class="oidname" id="oidname"></span></div>
+     <div class="crow"><span class="lb">Value</span><input id="val" aria-label="Value to set" placeholder="only for SetRequest" autocomplete="off" spellcheck="false" disabled><button class="btn primary" id="sendbtn">Send request</button></div>
+    </div>
+    <div class="net" id="netbox"><svg id="net" viewBox="0 0 1000 470" role="img" aria-label="Manager connected to four agents"></svg></div>
+    <div class="evrow" id="evrow"><span class="lb" style="min-width:0">Events:</span></div>
+   </div>
+   <div class="cright">
+    <div class="seg" id="tabsel"></div>
+    <div class="panel" id="p-log"><div class="log" id="log" aria-live="polite"></div></div>
+    <div class="panel" id="p-sniff" hidden><div id="sniff"><p class="hint">Send a request, then look here to see the bytes an attacker with a packet sniffer would capture.</p></div></div>
+    <div class="panel" id="p-mib" hidden><p class="hint" id="mibh" style="margin-bottom:6px"></p><div class="scroll"><table class="t" id="mibt"></table></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt tool" id="oidtree" data-nav="OID tree">
+ <div class="wrap">
+  <div class="vhead"><h2>How an object identifier (OID) is built</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Walk the OID tree</h2>
+  <p class="hint not-video" style="margin-bottom:6px">Every managed object has a name made of numbers, one number for each branch you take from the root of a world-wide tree. Click a branch on each level and watch the OID grow. Dashed buttons are objects (leaves).</p>
+  <div class="ogrid">
+   <div class="lvls" id="lvls"></div>
+   <div class="readout" id="readout"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band tool" id="ber" data-nav="BER encoder">
+ <div class="wrap berwrap">
+  <div class="vhead"><h2>BER: type, length, value</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Encode a value with BER</h2>
+  <p class="hint not-video" style="margin-bottom:12px">SMI says every value is sent with the Basic Encoding Rules: a <b>tag</b> byte for the type, then the <b>length</b>, then the <b>value</b> bytes. Pick a type, type a value, and see the exact bytes with the working.</p>
+  <div class="crow" style="margin-bottom:10px"><div class="seg" id="btype"></div></div>
+  <div class="crow"><input id="berin" value="14" aria-label="Value to encode" autocomplete="off" spellcheck="false"><button class="btn primary" id="berbtn">Encode</button><span class="hint">Try:</span><button class="btn sm" data-bx="0|14">14</button><button class="btn sm" data-bx="0|300">300</button><button class="btn sm" data-bx="1|public">public</button><button class="btn sm" data-bx="2|1.3.6.1.2.1.1.3.0">sysUpTime.0</button></div>
+  <div id="berout"></div>
+ </div>
+</section>
+
+<section class="band alt tool" id="traffic" data-nav="Traffic from counters">
+ <div class="wrap">
+  <div class="vhead"><h2>Link traffic from two counter readings</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Work out link traffic from ifInOctets</h2>
+  <p class="hint" style="margin-bottom:12px">The manager polls Router R1 for <span class="mono">sysUpTime.0</span> and <span class="mono">ifInOctets.2</span> (bytes received on eth1, the link to the ISP). Two readings give the average speed: (difference in octets × 8) ÷ seconds between the readings. The traffic itself is simulated.</p>
+  <div class="row"><button class="btn primary" id="poll">Poll R1 now</button><button class="btn" id="auto" aria-pressed="false">Auto-poll every 5 s: off</button><button class="btn" id="trreset">Clear</button></div>
+  <div class="grid2">
+   <div><div class="scroll"><table class="t" id="trt"></table></div></div>
+   <div><div class="k">Working for the last two readings</div><div id="trwork" class="explain"><p class="hint">Poll twice to see the calculation.</p></div>
+    <div class="graph"><svg id="trg" viewBox="0 0 520 200" role="img" aria-label="Bar chart of measured traffic"></svg></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="cheat" data-nav="Key ideas" data-nocheck>
+ <div class="wrap">
+  <h2>What the lab shows</h2>
+  <div class="grid3">
+   <div class="card"><h3>Manager and agent</h3><p>The manager (NMS) asks; the agent on each device answers from its MIB and can report events by itself. Agents listen on UDP 161; the manager receives traps on UDP 162.</p></div>
+   <div class="card"><h3>SMI, MIB, SNMP</h3><p>SMI gives the rules: names (OIDs), data types and BER encoding. The MIB is the set of objects an agent keeps. SNMP is the set of messages that read and change them.</p></div>
+   <div class="card"><h3>The PDUs</h3><p>GetRequest, GetNextRequest, GetBulkRequest and SetRequest come from the manager; Response and Trap come from the agent; InformRequest goes from one manager to another, which replies.</p></div>
+   <div class="card"><h3>OIDs</h3><p>MIB-2 starts at 1.3.6.1.2.1 (iso.org.dod.internet.mgmt.mib-2). A simple variable is read with .0 at the end; a table column is read with the row number at the end.</p></div>
+   <div class="card"><h3>Versions and security</h3><p>SNMPv1 and v2c send the community string in plain text, so a sniffer can read it. SNMPv3 adds user authentication and encryption. Use SNMPv3, access lists and a separate management network.</p></div>
+   <div class="card"><h3>Five areas (FCAPS)</h3><p>Fault, Configuration, Accounting, Performance and Security management. In the lab: traps help fault management, SetRequest is configuration, and the traffic counters are performance.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for the essay on SNMP, draw one manager and two agents with arrows labelled GetRequest, Response (UDP 161) and Trap (UDP 162), then explain SMI, MIB with the OID 1.3.6.1.2.1, the PDUs and the versions.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=Lab.sleep;
+const SPD=Lab.reduce?0.25:1;
+
+/* ================= OID tree (standard objects only) ================= */
+const leafs=(k,arr)=>arr.map(([n,a,d])=>({n,a,k,d}));
+const TREE={n:'root',a:null,c:[
+ {n:'ccitt',a:0,d:'Branch for ITU-T (formerly CCITT). Not used by SNMP.'},
+ {n:'iso',a:1,d:'Branch run by ISO, the International Organization for Standardization.',c:[
+  {n:'org',a:3,d:'Organisations recognised by ISO.',c:[
+   {n:'dod',a:6,d:'The US Department of Defense, which funded the early Internet.',c:[
+    {n:'internet',a:1,d:'The Internet branch. Every SNMP object starts with 1.3.6.1.',c:[
+     {n:'directory',a:1,d:'Reserved for the OSI directory.'},
+     {n:'mgmt',a:2,d:'Objects defined by Internet standards (RFCs).',c:[
+      {n:'mib-2',a:1,d:'MIB-2, the standard MIB that nearly every SNMP device supports. It starts at 1.3.6.1.2.1.',c:[
+       {n:'system',a:1,d:'The system group: basic facts about the device.',c:leafs('s',[
+        ['sysDescr',1,'A text description of the device: hardware and software.'],
+        ['sysObjectID',2,"The maker's identifier for this model, an OID under enterprises."],
+        ['sysUpTime',3,'Time since the agent last started, in hundredths of a second.'],
+        ['sysContact',4,'The person responsible for the device. Writable.'],
+        ['sysName',5,'The name given to the device. Writable.'],
+        ['sysLocation',6,'Where the device is. Writable.'],
+        ['sysServices',7,'A number showing which layers the device works at.']])},
+       {n:'interfaces',a:2,d:'The interfaces group: one entry for each network interface (port).',c:[
+        {n:'ifNumber',a:1,k:'s',d:'How many interfaces the device has.'},
+        {n:'ifTable',a:2,d:'A table with one row for each interface.',c:[
+         {n:'ifEntry',a:1,d:'One row of ifTable. Each column is read with the interface number (ifIndex) at the end.',c:leafs('c',[
+          ['ifIndex',1,'The interface number: 1, 2, 3 ...'],
+          ['ifDescr',2,'A text name of the interface.'],
+          ['ifType',3,'The kind of interface, for example Ethernet.'],
+          ['ifMtu',4,'The largest packet the interface can send, in octets.'],
+          ['ifSpeed',5,'The speed of the interface in bits per second.'],
+          ['ifPhysAddress',6,'The physical (MAC) address.'],
+          ['ifAdminStatus',7,'The state the administrator wants: up(1), down(2) or testing(3). Writable.'],
+          ['ifOperStatus',8,'The actual state: up(1), down(2) or testing(3).'],
+          ['ifLastChange',9,'sysUpTime when the interface last changed state.'],
+          ['ifInOctets',10,'Total octets (bytes) received. A Counter32.'],
+          ['ifInUcastPkts',11,'Unicast packets received.'],
+          ['ifInNUcastPkts',12,'Broadcast and multicast packets received.'],
+          ['ifInDiscards',13,'Incoming packets thrown away, for example for lack of buffer space.'],
+          ['ifInErrors',14,'Incoming packets with errors.'],
+          ['ifInUnknownProtos',15,'Incoming packets for an unknown protocol.'],
+          ['ifOutOctets',16,'Total octets (bytes) sent. A Counter32.']])}]}]},
+       {n:'at',a:3,d:'Address translation group (IP address to physical address).'},
+       {n:'ip',a:4,d:'IP group: IP statistics and tables. Objects not shown in this lab.'},
+       {n:'icmp',a:5,d:'ICMP group: ICMP message counters.'},
+       {n:'tcp',a:6,d:'TCP group: TCP counters and the connection table.'},
+       {n:'udp',a:7,d:'UDP group: UDP counters.'},
+       {n:'egp',a:8,d:'EGP group: Exterior Gateway Protocol (routing).'},
+       {n:'transmission',a:10,d:'Transmission group: details of the transmission media.'},
+       {n:'snmp',a:11,d:"SNMP group: the agent's own SNMP statistics."}]}]},
+     {n:'experimental',a:3,d:'Used for Internet experiments.'},
+     {n:'private',a:4,d:'Objects defined by companies, not by Internet standards.',c:[
+      {n:'enterprises',a:1,d:'Each company gets its own number under 1.3.6.1.4.1 and defines its own MIB objects and traps below it.'}]},
+     {n:'security',a:5,d:'Reserved for security.'},
+     {n:'snmpV2',a:6,d:'Objects for SNMP version 2 and later.',c:[
+      {n:'snmpModules',a:3,d:'MIB modules of SNMP itself.',c:[
+       {n:'snmpMIB',a:1,d:'The SNMP MIB module.',c:[
+        {n:'snmpMIBObjects',a:1,d:'Objects of the SNMP MIB.',c:[
+         {n:'snmpTrap',a:4,d:'Objects carried in traps.',c:[{n:'snmpTrapOID',a:1,k:'s',d:'Every SNMPv2 trap carries snmpTrapOID.0; its value names the trap.'}]},
+         {n:'snmpTraps',a:5,d:'The standard traps.',c:leafs('t',[
+          ['coldStart',1,'The agent has restarted, and its configuration may have changed.'],
+          ['warmStart',2,'The agent has restarted without changing its configuration.'],
+          ['linkDown',3,'An interface has gone down.'],
+          ['linkUp',4,'An interface has come up.'],
+          ['authenticationFailure',5,'The agent received a message that failed authentication, for example a wrong community string.']])}]}]}]}]}]}]}]}]},
+ {n:'joint-iso-ccitt',a:2,d:'Joint ISO and ITU-T branch. Not used by SNMP.'}]};
+const BYNAME={};
+(function idx(n,path,names){n.path=path;n.names=names;if(n.a!==null&&!BYNAME[n.n])BYNAME[n.n]=n;(n.c||[]).forEach(c=>{c.parent=n;idx(c,path.concat(c.a),names.concat(c.n))})})(TREE,[],[]);
+const cmp=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length};
+const pre=(p,a)=>p.length<=a.length&&p.every((x,i)=>x===a[i]);
+function oidName(arr){let n=TREE,k=0;while(k<arr.length){const c=(n.c||[]).find(x=>x.a===arr[k]);if(!c)break;n=c;k++}
+ if(n===TREE)return arr.join('.');return n.n+(k<arr.length?'.'+arr.slice(k).join('.'):'')}
+function parseOid(t){t=String(t).trim().replace(/^\./,'');if(!t)return null;
+ if(/^\d+(\.\d+)*$/.test(t)){const a=t.split('.').map(Number);return a.every(x=>Number.isSafeInteger(x)&&x<=4294967295)?a:null}
+ const m=t.match(/^([A-Za-z][\w-]*)((?:\.\d+)*)$/);if(!m||!BYNAME[m[1]])return null;
+ return BYNAME[m[1]].path.concat(m[2]?m[2].slice(1).split('.').map(Number):[])}
+
+/* ================= BER ================= */
+function encLen(n){if(n<128)return[n];const b=[];while(n>0){b.unshift(n&255);n=Math.floor(n/256)}return[0x80|b.length,...b]}
+function intBytes(v){const b=[];let x=BigInt(v);do{b.unshift(Number(x&255n));x>>=8n}while(!((x===0n&&!(b[0]&128))||(x===-1n&&(b[0]&128))));return b}
+function arcBytes(n){const b=[n%128];n=Math.floor(n/128);while(n>0){b.unshift(128|(n%128));n=Math.floor(n/128)}return b}
+function oidBytes(a){return[40*a[0]+a[1],...a.slice(2).flatMap(arcBytes)]}
+const utf8=s=>[...new TextEncoder().encode(s)];
+const tlv=(t,b)=>[t,...encLen(b.length),...b];
+const TAGS={'INTEGER':2,'OCTET STRING':4,'NULL':5,'OBJECT IDENTIFIER':6,'Counter32':0x41,'Gauge32':0x42,'TimeTicks':0x43};
+const EXC={noSuchObject:0x80,noSuchInstance:0x81,endOfMibView:0x82};
+function valBytes(t,v){if(t in EXC)return[EXC[t],0];if(t==='NULL')return[5,0];if(t==='OCTET STRING')return tlv(4,utf8(v));if(t==='OBJECT IDENTIFIER')return tlv(6,oidBytes(v));return tlv(TAGS[t],intBytes(v))}
+const PDUTAG={GetRequest:0xA0,GetNextRequest:0xA1,Response:0xA2,SetRequest:0xA3};
+function pduBytes(type,id,es,ei,vbs){const list=vbs.flatMap(([o,t,v])=>tlv(0x30,[...tlv(6,oidBytes(o)),...valBytes(t,v)]));
+ return tlv(PDUTAG[type],[...tlv(2,intBytes(id)),...tlv(2,intBytes(es)),...tlv(2,intBytes(ei)),...tlv(0x30,list)])}
+function v2cMsg(comm,pdu){const c=utf8(comm),inner=[...tlv(2,[1]),...tlv(4,c),...pdu],head=[0x30,...encLen(inner.length)];
+ const cs=head.length+3+1+encLen(c.length).length;return{bytes:[...head,...inner],hl:[cs,cs+c.length]}}
+const hx=b=>b.toString(16).toUpperCase().padStart(2,'0');
+
+/* ================= agents (simulated devices, real MIB-2 objects) ================= */
+const MGR={ip:'192.168.10.5'};
+const t0=performance.now();
+function mkIf(d,spd,base,ph){return{d,spd,base,ph,admin:1,plug:true,inO:Math.floor(Math.random()*3e9),outO:Math.floor(Math.random()*3e9)}}
+const AG={
+ R1:{id:'R1',name:'Router R1',kind:'Router',ip:'192.168.10.1',boot:t0-((3*24+4)*3600+12*60)*1000,descr:'Router R1, campus core router (lab simulation)',contact:'Network admin, CS department',sname:'R1',loc:'Server room',
+  ifs:[mkIf('eth0 (campus LAN)',1e9,.06,0),mkIf('eth1 (link to ISP)',1e8,.45,1)],ev:{k:'r1',i:1,on:'Unplug R1 eth1',off:'Plug in R1 eth1'}},
+ SW1:{id:'SW1',name:'Switch SW1',kind:'Switch',ip:'192.168.10.2',boot:t0-((12*24+7)*3600+40*60)*1000,descr:'Switch SW1, computer lab switch (lab simulation)',contact:'Network admin, CS department',sname:'SW1',loc:'CYS computer lab',
+  ifs:[mkIf('port 1 (uplink to R1)',1e9,.05,2),mkIf('port 2 (lab PCs)',1e8,.2,3),mkIf('port 3 (lab PCs)',1e8,.15,4)],ev:{k:'sw',i:2,on:'Unplug SW1 port 3',off:'Plug in SW1 port 3'}},
+ PRN1:{id:'PRN1',name:'Printer PRN1',kind:'Printer',ip:'192.168.10.30',boot:t0-(6*3600+5*60)*1000,descr:'Printer PRN1, office laser printer (lab simulation)',contact:'Office staff',sname:'PRN1',loc:'College office',paper:true,
+  ifs:[mkIf('eth0',1e8,.01,5)],ev:{k:'paper',on:'PRN1 out of paper',off:'Load paper in PRN1'}},
+ SRV1:{id:'SRV1',name:'Server SRV1',kind:'Server',ip:'192.168.10.20',boot:t0-((21*24+2)*3600)*1000,descr:'Server SRV1, college ERP server, Linux (lab simulation)',contact:'Network admin, CS department',sname:'SRV1',loc:'Server room',
+  ifs:[mkIf('eth0',1e9,.08,6)],ev:{k:'reboot',on:'Restart SRV1'}}};
+const AIDS=Object.keys(AG);
+AIDS.forEach(k=>{AG[k].up=true;AG[k].last=performance.now()});
+const oper=f=>f.admin===1&&f.plug?1:2;
+const reach=a=>a.up&&oper(a.ifs[0])===1;
+const ticks=a=>Math.floor((performance.now()-a.boot)/10)%4294967296;
+const M32=4294967296;
+function rate(f,t){const u=f.base*(1+.35*Math.sin(t/5300+f.ph*1.7)+.18*Math.sin(t/1900+f.ph*2.3));return Math.max(0,Math.min(f.spd,f.spd*u))}
+function tick(){const now=performance.now();AIDS.forEach(k=>{const a=AG[k],dt=(now-a.last)/1000;a.last=now;if(!a.up)return;
+ a.ifs.forEach(f=>{if(oper(f)!==1)return;const r=rate(f,now);f.inO=(f.inO+r*dt/8)%M32;f.outO=(f.outO+r*.55*dt/8)%M32})})}
+setInterval(tick,200);
+const ENUM={up:1,down:2,testing:3},ENUMN={1:'up',2:'down',3:'testing'};
+function mib(a){const S=[1,3,6,1,2,1],E=[];
+ const add=(sfx,name,type,get,acc='ro',set=null,en=false)=>E.push({oid:S.concat(sfx),name,type,get,acc,set,en});
+ add([1,1,0],'sysDescr.0','OCTET STRING',()=>a.descr);
+ add([1,3,0],'sysUpTime.0','TimeTicks',()=>ticks(a));
+ add([1,4,0],'sysContact.0','OCTET STRING',()=>a.contact,'rw',v=>a.contact=v);
+ add([1,5,0],'sysName.0','OCTET STRING',()=>a.sname,'rw',v=>a.sname=v);
+ add([1,6,0],'sysLocation.0','OCTET STRING',()=>a.loc,'rw',v=>a.loc=v);
+ add([2,1,0],'ifNumber.0','INTEGER',()=>a.ifs.length);
+ a.ifs.forEach((f,i)=>{const n=i+1,c=(col,nm,ty,g,acc,set,en)=>add([2,2,1,col,n],nm+'.'+n,ty,g,acc,set,en);
+  c(1,'ifIndex','INTEGER',()=>n);c(2,'ifDescr','OCTET STRING',()=>f.d);c(5,'ifSpeed','Gauge32',()=>f.spd);
+  c(7,'ifAdminStatus','INTEGER',()=>f.admin,'rw',v=>{const was=oper(f);f.admin=v;return[f,i,was]},true);
+  c(8,'ifOperStatus','INTEGER',()=>oper(f),'ro',null,true);
+  c(10,'ifInOctets','Counter32',()=>Math.floor(f.inO));c(16,'ifOutOctets','Counter32',()=>Math.floor(f.outO))});
+ return E.sort((x,y)=>cmp(x.oid,y.oid))}
+function human(t){const cs=t%100,s=Math.floor(t/100),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
+ return (d?d+(d===1?' day, ':' days, '):'')+h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0')}
+function fmt(t,v,en){if(t in EXC)return({noSuchObject:'No Such Object available on this agent at this OID',noSuchInstance:'No Such Instance currently exists at this OID',endOfMibView:'No more variables left in this MIB View'})[t];
+ if(t==='OCTET STRING')return'STRING: "'+v+'"';if(t==='TimeTicks')return'Timeticks: ('+v+') '+human(v);if(t==='NULL')return'NULL';
+ if(t==='OBJECT IDENTIFIER')return'OID: '+(Array.isArray(v)?v.join('.')+' ('+oidName(v)+')':v);
+ if(t==='INTEGER'&&en)return'INTEGER: '+(ENUMN[v]||'')+'('+v+')';return t+': '+v}
+const ERR={0:'noError',6:'noAccess',7:'wrongType',8:'wrongLength',10:'wrongValue',11:'noCreation',17:'notWritable'};
+const ERRWHY={6:'this community is not allowed to write',7:'the value is not of the right type',8:'the value is too long',10:'that value is not allowed for this object',11:'no such object exists here, and it cannot be created',17:'this object is read-only'};
+const COMM={public:'ro',private:'rw'};
+
+/* ================= console state + drawing ================= */
+const st={ver:'v2c',agent:'R1',pdu:'GetRequest',reqId:1000+Math.floor(Math.random()*8000),traps:0,busy:false,lastReq:null,lastRsp:null,tab:'log'};
+let G=null;
+function geom(){const narrow=$('#netbox').clientWidth<600&&!document.body.classList.contains('video');
+ if(!narrow){const ys={R1:62,SW1:177,PRN1:292,SRV1:407},A={};AIDS.forEach(k=>A[k]={x:690,y:ys[k]-46,w:290,h:92,ax:690,ay:ys[k]});
+  return{vb:'0 0 1000 470',m:{x:20,y:140,w:270,h:190},mx:290,my:235,A}}
+ const A={},xy={R1:[10,300],SW1:[285,300],PRN1:[10,450],SRV1:[285,450]};AIDS.forEach(k=>{const [x,y]=xy[k];A[k]={x,y,w:265,h:120,ax:x+132,ay:y}});
+ return{vb:'0 0 560 580',m:{x:145,y:12,w:270,h:190},mx:280,my:202,A}}
+const LANE=(id,k)=>{const a=G.A[id];return[G.mx+(a.ax-G.mx)*k,G.my+(a.ay-G.my)*k]};
+function status(a){if(!a.up)return['wait','○ restarting …'];if(oper(a.ifs[0])!==1)return['bad','▲ '+a.ifs[0].d.split(' ')[0]+' down: unreachable'];
+ const dn=a.ifs.filter(f=>oper(f)!==1).map(f=>f.d.split(' (')[0]);if(a.paper===false)return['bad','▲ out of paper'];
+ if(dn.length)return['bad','▲ '+dn.join(', ')+' down'];return['ok','● all links up']}
+function draw(){G=geom();$('#net').setAttribute('viewBox',G.vb);const narrow=G.vb!=='0 0 1000 470';let s='';const m=G.m,cx=m.x+m.w/2;
+ AIDS.forEach(id=>{const a=AG[id],q=G.A[id];s+=`<line class="wire${reach(a)?'':' dn'}" x1="${G.mx}" y1="${G.my}" x2="${q.ax}" y2="${q.ay}"/>`});
+ s+=`<g class="mgr"><rect class="box" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" rx="16"/><text x="${cx}" y="${m.y+40}" text-anchor="middle" style="font-size:22px">Manager (NMS)</text><text class="sub" x="${cx}" y="${m.y+70}" text-anchor="middle">${MGR.ip}</text><text class="sub" x="${cx}" y="${m.y+100}" text-anchor="middle">receives traps on</text><text class="sub" x="${cx}" y="${m.y+122}" text-anchor="middle">UDP port 162</text><text x="${cx}" y="${m.y+164}" text-anchor="middle" id="trapc" style="fill:var(--c4)">Traps received: ${st.traps}</text></g>`;
+ AIDS.forEach(id=>{const a=AG[id],q=G.A[id],[c,t]=status(a),x=q.x+16,y=q.y;
+  const sub=narrow?`<text class="sub" x="${x}" y="${y+60}">${a.ip}</text><text class="sub" x="${x}" y="${y+84}">agent on UDP 161</text><text class="st ${c}" x="${x}" y="${y+108}">${t}</text>`
+   :`<text class="sub" x="${x}" y="${y+54}">${a.ip} · agent on UDP 161</text><text class="st ${c}" x="${x}" y="${y+79}">${t}</text>`;
+  s+=`<g class="ag${st.agent===id?' sel':''}${c==='bad'?' bad':''}" data-ag="${id}" id="ag-${id}"><rect class="box" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="14"/><text x="${x}" y="${y+29}">${a.name}</text>${sub}<title>Click to choose ${a.name}</title></g>`});
+ $('#net').innerHTML=s+'<g id="pks"></g>'}
+addEventListener('resize',()=>{const was=G&&G.vb;if(geom().vb!==was)draw()});
+function fly(id,dir,label,cls,stopAt=1){return new Promise(res=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pk '+cls);
+ const w=Math.max(150,label.length*9.6+24);g.innerHTML=`<rect x="${-w/2}" y="-19" width="${w}" height="38" rx="10"/><text x="0" y="1" text-anchor="middle" dominant-baseline="central">${esc(label)}</text>`;
+ $('#pks').appendChild(g);const T=900*SPD,ts=performance.now();
+ const f=now=>{const k=Math.min(1,(now-ts)/T),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p=dir>0?e*stopAt:1-e*stopAt;const [x,y]=LANE(id,p);g.setAttribute('transform',`translate(${x},${y})`);
+  if(k<1)requestAnimationFrame(f);else{setTimeout(()=>{g.remove();res()},cls==='lost'?700*SPD:80)}};requestAnimationFrame(f)})}
+function logE(cls,tag,head,ports,body){const d=document.createElement('div');d.className='le '+cls;
+ d.innerHTML=`<div class="h"><span class="tag">${tag}</span>${head}</div>`+(ports?`<div class="p">${ports}</div>`:'')+(body?`<div class="m">${esc(body)}</div>`:'');
+ $('#log').prepend(d);const all=$$('#log .le');if(all.length>40)all[all.length-1].remove()}
+const secLine=()=>st.ver==='v2c'?`SNMPv2c · community "${esc($('#comm').value)}"`:'SNMPv3 · user nmsadmin · authPriv';
+function eph(){return 49152+Math.floor(Math.random()*16000)}
+
+async function send(){
+ if(st.busy)return;const a=AG[st.agent],o=parseOid($('#oid').value);
+ if(!o||o.length<2||o[0]>2||(o[0]<2&&o[1]>=40)){$('#oid').classList.remove('shake');void $('#oid').offsetWidth;$('#oid').classList.add('shake');logE('err','ERROR','Not a valid OID','', 'Type numbers separated by dots, e.g. 1.3.6.1.2.1.1.3.0, or a name such as sysUpTime.0');return}
+ st.busy=true;$('#sendbtn').disabled=true;Lab.done('console');
+ const type=st.pdu,id=++st.reqId,port=eph(),comm=$('#comm').value,raw=$('#val').value;
+ const vbReq=[[o,'NULL',null]];
+ let setV=null,setT='NULL';
+ if(type==='SetRequest'){const e0=mib(a).find(e=>cmp(e.oid,o)===0);setT=e0?e0.type:'OCTET STRING';
+  if(['INTEGER','Counter32','Gauge32','TimeTicks'].includes(setT)){const r=raw.trim();setV=/^-?\d{1,10}$/.test(r)?parseInt(r,10):(setT==='INTEGER'&&ENUM[r]?ENUM[r]:null);if(setV===null||(setT!=='INTEGER'&&(setV<0||setV>4294967295))){setT='OCTET STRING';setV=raw}}else setV=raw;vbReq[0]=[o,setT,setV]}
+ const pdu=pduBytes(type,id,0,0,vbReq);
+ st.lastReq={type,ver:st.ver,comm,pdu,msg:st.ver==='v2c'?v2cMsg(comm,pdu):null,o,id};
+ logE('req','REQUEST',`${type} → ${a.name}`,`${MGR.ip}:${port} → ${a.ip}:161 · ${secLine()} · request-id ${id}`,
+  o.join('.')+'  ('+oidName(o)+')'+(type==='SetRequest'?'\n  new value: '+fmt(setT,setV,false):''));
+ renderSniff();
+ await fly(a.id,1,type+' → UDP 161','req',reach(a)?1:.55);
+ if(!reach(a)){await sleep(500*SPD);logE('err','TIMEOUT',`No Response from ${a.name}`,'',a.up?'The agent cannot be reached: its own uplink is down. The manager waits, retries, then gives up.':'The agent is not running (the device is restarting). The manager waits, retries, then gives up.');done();return}
+ if(st.ver==='v2c'&&!(comm in COMM)){await sleep(700*SPD);logE('err','TIMEOUT',`No Response from ${a.name}`,'','The agent did not accept the community string "'+comm+'", so it silently dropped the request.');
+  await trap(a,'authenticationFailure',[]);done();return}
+ const r=handle(a,type,o,setT,setV,comm);
+ const rpdu=pduBytes('Response',id,r.es,r.ei,r.vbs);
+ st.lastRsp={ver:st.ver,comm,pdu:rpdu,msg:st.ver==='v2c'?v2cMsg(comm,rpdu):null};
+ await fly(a.id,-1,'Response','rsp');
+ const body=r.vbs.map(([oo,t,v,en])=>oidName(oo)+' = '+fmt(t,v,en)).join('\n')+(r.es?'\n'+ERR[r.es]+': '+ERRWHY[r.es]:'');
+ logE(r.es?'err':'rsp',r.es?'ERROR':'RESPONSE',`Response from ${a.name}: ${ERR[r.es]}`+(r.es?' (error-index '+r.ei+')':''),`${a.ip}:161 → ${MGR.ip}:${port} · request-id ${id}`,body);
+ renderSniff();renderMib();draw();
+ if(r.after){await r.after()}
+ done();
+ function done(){st.busy=false;$('#sendbtn').disabled=false;draw();renderMib()}
+}
+function handle(a,type,o,setT,setV,comm){const M=mib(a);
+ const noInst=()=>M.some(e=>pre(e.oid.slice(0,-1),o));
+ if(type==='GetRequest'){const e=M.find(x=>cmp(x.oid,o)===0);if(e)return{es:0,ei:0,vbs:[[o,e.type,e.get(),e.en]]};return{es:0,ei:0,vbs:[[o,noInst()?'noSuchInstance':'noSuchObject',null]]}}
+ if(type==='GetNextRequest'){const e=M.find(x=>cmp(x.oid,o)>0);if(e)return{es:0,ei:0,vbs:[[e.oid,e.type,e.get(),e.en]]};return{es:0,ei:0,vbs:[[o,'endOfMibView',null]]}}
+ const echo=[[o,setT,setV]];
+ if(st.ver==='v2c'&&COMM[comm]!=='rw')return{es:6,ei:1,vbs:echo};
+ const e=M.find(x=>cmp(x.oid,o)===0);
+ if(!e)return{es:noInst()?11:11,ei:1,vbs:echo};
+ if(e.acc!=='rw')return{es:17,ei:1,vbs:echo};
+ if(setT!==e.type)return{es:7,ei:1,vbs:echo};
+ if(e.type==='INTEGER'){if(![1,2].includes(setV))return{es:10,ei:1,vbs:echo}}
+ else if(String(setV).length>255)return{es:8,ei:1,vbs:echo};
+ const out=e.set(setV),r={es:0,ei:0,vbs:[[o,e.type,e.get(),e.en]]};
+ if(Array.isArray(out)){const [f,i,was]=out,now=oper(f);if(was!==now)r.after=()=>linkTrap(a,i,now)}
+ return r}
+async function linkTrap(a,i,now){const f=a.ifs[i],n=i+1;
+ await trap(a,now===1?'linkUp':'linkDown',[[[1,3,6,1,2,1,2,2,1,1,n],'INTEGER',n],[[1,3,6,1,2,1,2,2,1,7,n],'INTEGER',f.admin,1],[[1,3,6,1,2,1,2,2,1,8,n],'INTEGER',oper(f),1]],f.d)}
+const TRAPOID={coldStart:1,warmStart:2,linkDown:3,linkUp:4,authenticationFailure:5};
+async function trap(a,kind,extra,what){const port=eph();draw();
+ const ok=reach(a);
+ await fly(a.id,-1,'Trap → UDP 162',ok?'trap':'lost',ok?1:.5);
+ if(!ok){logE('note','LOST',`Trap from ${a.name} never arrived`,'',`${kind}: the agent's own uplink is down, so the trap cannot reach the manager. This is one reason to manage devices over a separate management network.`);return}
+ st.traps++;
+ const vbs=[[ [1,3,6,1,2,1,1,3,0],'TimeTicks',ticks(a)]];
+ let body;
+ if(kind==='printer'){body='sysUpTime.0 = '+fmt('TimeTicks',ticks(a))+'\nsnmpTrapOID.0 = OID: 1.3.6.1.4.1.… (a trap defined by the printer maker under enterprises)\nmeaning: paper tray empty'}
+ else{vbs.push([[1,3,6,1,6,3,1,1,4,1,0],'OBJECT IDENTIFIER',[1,3,6,1,6,3,1,1,5,TRAPOID[kind]]]);extra.forEach(x=>vbs.push(x));
+  body=vbs.map(([o,t,v,en])=>oidName(o)+' = '+fmt(t,v,en)).join('\n')}
+ const title={linkDown:`linkDown from ${a.name}`+(what?` (${what})`:''),linkUp:`linkUp from ${a.name}`+(what?` (${what})`:''),coldStart:`coldStart from ${a.name}: it has restarted`,authenticationFailure:`authenticationFailure from ${a.name}`,printer:`Printer alert from ${a.name}: out of paper`}[kind];
+ logE('trap','TRAP',title,`${a.ip}:${port} → ${MGR.ip}:162 · ${st.ver==='v2c'?'SNMPv2-Trap, community "public"':'SNMPv3 trap, user nmsadmin'} · sent without being asked`,body);
+ draw();Lab.done('console')}
+async function event(id){const a=AG[id],ev=a.ev,b=$('#ev-'+ev.k);if(st.busy)return;st.busy=true;b.disabled=true;
+ if(ev.k==='paper'){a.paper=!a.paper;b.setAttribute('aria-pressed',!a.paper);b.textContent=a.paper?ev.on:ev.off;draw();
+  if(!a.paper)await trap(a,'printer',[]);else logE('note','NOTE','Paper loaded in '+a.name,'','The alarm is cleared by hand here; no trap is sent in this lab.')}
+ else if(ev.k==='reboot'){a.up=false;draw();logE('note','EVENT',a.name+' is restarting','','While it restarts, its agent cannot answer requests.');
+  await sleep(2600*SPD);a.up=true;a.boot=performance.now();a.last=a.boot;a.ifs.forEach(f=>{f.inO=0;f.outO=0});draw();await trap(a,'coldStart',[])}
+ else{const f=a.ifs[ev.i],was=oper(f);f.plug=!f.plug;b.setAttribute('aria-pressed',!f.plug);b.textContent=f.plug?ev.on:ev.off;draw();if(was!==oper(f))await linkTrap(a,ev.i,oper(f))}
+ b.disabled=false;st.busy=false;renderMib()}
+
+/* sniffer */
+function dump(bytes,hl){let s='';for(let r=0;r<bytes.length;r+=12){const row=bytes.slice(r,r+12);
+ const hexs=row.map((b,j)=>{const k=r+j,h=hx(b);return hl&&k>=hl[0]&&k<hl[1]?`<span class="hl">${h}</span>`:h}).join(' ')+'   '.repeat(12-row.length);
+ const asc=row.map((b,j)=>{const k=r+j,c=b>=32&&b<127?esc(String.fromCharCode(b)):'.';return hl&&k>=hl[0]&&k<hl[1]?`<span class="hl">${c}</span>`:c}).join('');
+ s+=`<span class="of">${r.toString(16).padStart(4,'0')}</span>  ${hexs}  ${asc}\n`}return s}
+function scramble(b){const k=new Uint8Array(b.length);crypto.getRandomValues(k);return b.map((x,i)=>x^k[i])}
+function sniffBlock(m,label){if(!m)return'';
+ if(m.ver==='v2c')return`<div class="sniffh">${label}: SNMPv2c, ${m.msg.bytes.length} bytes captured</div>
+ <ul class="fields"><li>version: 1 (this number means SNMPv2c)</li><li><span class="warn">community: "${esc(m.comm)}" readable in plain text</span></li><li>PDU, OID and values: readable</li></ul><div class="hex">${dump(m.msg.bytes,m.msg.hl)}</div>`;
+ const sp=[...tlv(4,[]),...tlv(4,[]),...m.pdu];
+ return`<div class="sniffh">${label}: SNMPv3 with authentication and privacy</div>
+ <ul class="fields"><li>version: 3, security model: USM (user-based)</li><li>user name: nmsadmin (sent in the clear)</li><li>authentication code (an HMAC): it cannot be forged without the user's key</li><li><span class="safe">no community string; the PDU below is encrypted</span></li></ul><div class="hex">${dump(scramble(sp),null)}</div><p class="hint">The ${sp.length} bytes of the ${label.toLowerCase()} are scrambled here with a random key to show what a sniffer sees. Real SNMPv3 uses DES or AES.</p>`}
+function renderSniff(){if(!st.lastReq){return}$('#sniff').innerHTML=sniffBlock(st.lastReq,'Request')+(st.lastRsp&&st.lastRsp.ver===st.lastReq.ver?sniffBlock(st.lastRsp,'Response'):'')}
+function renderMib(){if(st.tab!=='mib')return;const a=AG[st.agent];$('#mibh').textContent=`MIB of ${a.name} (a small part of MIB-2). Click a row to put its OID in the console.`;
+ $('#mibt').innerHTML='<thead><tr><th>Object</th><th>OID</th><th>Value</th><th>Access</th></tr></thead><tbody>'+mib(a).map(e=>{const v=a.up?fmt(e.type,e.get(),e.en).replace(/^[\w ]+: /,''):'(not answering)';
+ return`<tr data-oid="${e.oid.join('.')}"><td><b>${e.name}</b></td><td class="mono">${e.oid.join('.')}</td><td>${esc(v)}</td><td>${e.acc==='rw'?'read-write':'read-only'}</td></tr>`}).join('')+'</tbody>'}
+setInterval(renderMib,1000);
+
+/* controls */
+function showOidName(){const o=parseOid($('#oid').value);$('#oidname').textContent=o?'= '+oidName(o):'(not a valid OID)'}
+$('#oid').addEventListener('input',showOidName);
+$('#oid').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('#val').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+Lab.seg('#vsel',['SNMPv2c','SNMPv3'],i=>{st.ver=i?'v3':'v2c';$('#comm').hidden=!!i;$('#commlb').hidden=!!i;$('#v3user').hidden=!i},0);
+Lab.seg('#asel',AIDS.map(k=>AG[k].name),i=>{st.agent=AIDS[i];draw();renderMib()},0);
+const PDUS=['GetRequest','GetNextRequest','SetRequest'];
+Lab.seg('#psel',PDUS,i=>{st.pdu=PDUS[i];$('#val').disabled=i!==2},0);
+const TABS=['log','sniff','mib'];
+Lab.seg('#tabsel',['Messages','Sniffer view','Agent MIB'],i=>{st.tab=TABS[i];TABS.forEach(t=>$('#p-'+t).hidden=t!==st.tab);renderMib()},0);
+$('#sendbtn').onclick=send;
+$('#net').addEventListener('click',e=>{const g=e.target.closest('[data-ag]');if(!g)return;const i=AIDS.indexOf(g.dataset.ag);$$('#asel button')[i].click()});
+$('#mibt').addEventListener('click',e=>{const r=e.target.closest('tr[data-oid]');if(!r)return;$('#oid').value=r.dataset.oid;showOidName()});
+AIDS.forEach(id=>{const ev=AG[id].ev,b=document.createElement('button');b.className='btn';b.id='ev-'+ev.k;b.textContent=ev.on;b.setAttribute('aria-pressed','false');if(ev.k==='reboot')b.removeAttribute('aria-pressed');b.onclick=()=>event(id);$('#evrow').appendChild(b)});
+draw();showOidName();
+logE('note','READY','Console ready','', 'Choose an agent and a PDU, then press Send request. Try GetRequest on sysUpTime.0.');
+
+/* ================= OID tree browser ================= */
+let sel=[BYNAME.iso,BYNAME.org,BYNAME.dod,BYNAME.internet];
+function drawTree(){let s='',n=TREE;const rows=[];let d=0;
+ while(n&&n.c){const chosen=sel[d];rows.push({d,kids:n.c,chosen});if(!chosen)break;n=chosen;d++}
+ s=rows.map(r=>`<div class="lvl" style="--d:${r.d}"><span class="dep" aria-hidden="true">${r.d+1}</span>${r.kids.map(k=>`<button type="button" data-node="${k.path.join('.')}" aria-pressed="${k===r.chosen}" class="${k.k?'leaf':''}">${k.n} <b>(${k.a})</b></button>`).join('')}</div>`).join('');
+ $('#lvls').innerHTML=s;
+ const cur=sel[sel.length-1];let h='';
+ if(!cur){h='<p>Pick a branch to start.</p>'}else{
+  h=`<div class="k">Object identifier</div><div class="bigoid" id="bigoid">${cur.path.map((x,i)=>`<span class="${i===cur.path.length-1?'last':''}">${x}</span>`).join('.')}</div><div class="bigname">${cur.names.join('.')}</div>
+  <p style="margin-top:14px"><b>${cur.n}</b>: ${esc(cur.d||'')}</p>`;
+  const P=cur.path.join('.');
+  if(cur.k==='s')h+=`<div class="tip"><b>Read it as</b> <span class="mono">${P}.0</span>. A simple (scalar) variable has one instance, numbered 0.</div>`;
+  else if(cur.k==='c')h+=`<div class="tip"><b>Read it as</b> <span class="mono">${P}.2</span> for interface 2. A table column needs the row number at the end.</div>`;
+  else if(cur.k==='t')h+=`<div class="tip"><b>In a trap</b> this OID is the value of snmpTrapOID.0, so the manager knows which event happened.</div>`;
+  else if(cur.c)h+=`<p class="hint">${cur.c.length} branch${cur.c.length>1?'es':''} below. Keep clicking.</p>`;
+  else h+=`<p class="hint">Objects under this branch are not shown in this lab.</p>`;
+  if(cur.k==='s'||cur.k==='c')h+=`<button class="btn not-video" id="usecon" style="margin-top:10px">Use ${cur.n}${cur.k==='s'?'.0':'.1'} in the console</button>`}
+ $('#readout').innerHTML=h;
+ const u=$('#usecon');if(u)u.onclick=()=>{$('#oid').value=cur.path.join('.')+(cur.k==='s'?'.0':'.1');showOidName();$('#console').scrollIntoView()}}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('[data-node]');if(!b)return;pick(b.dataset.node)});
+function pick(p){const arr=p?p.split('.').map(Number):[];const out=[];let n=TREE;for(const x of arr){n=n.c.find(c=>c.a===x);out.push(n)}sel=out;drawTree();Lab.done('oidtree')}
+drawTree();
+
+/* ================= BER encoder ================= */
+const BT=['INTEGER','OCTET STRING','OBJECT IDENTIFIER','NULL'];let bt=0;
+Lab.seg('#btype',BT,i=>{bt=i;$('#berin').disabled=i===3;if(i===3)$('#berin').value='';ber()},0);
+function ber(){const raw=$('#berin').value.trim(),T=BT[bt];let tag,val,steps=[],err='';
+ if(T==='INTEGER'){if(!/^-?\d+$/.test(raw)||Math.abs(+raw)>2147483647)err='Type a whole number between −2147483647 and 2147483647.';else{const v=+raw;val=intBytes(v);tag=2;
+   steps.push(`${v} in hexadecimal is ${v<0?'(negative, so two’s complement is used)':(v.toString(16).toUpperCase())}.`);
+   steps.push(`Use the fewest bytes that hold it as a signed number: ${val.map(hx).join(' ')}${v>=0&&val[0]===0&&val.length>1?' (a 00 byte is added in front so the top bit is 0, meaning positive)':''}.`)}}
+ else if(T==='OCTET STRING'){if(!raw.length||raw.length>40)err='Type 1 to 40 characters.';else{val=utf8(raw);tag=4;
+   steps.push('Each character is sent as its ASCII code, in hexadecimal: '+[...raw].slice(0,12).map(c=>`${c==' '?'space':esc(c)} = ${utf8(c).map(hx).join(' ')}`).join(', ')+(raw.length>12?' …':'')+'.')}}
+ else if(T==='OBJECT IDENTIFIER'){const a=parseOid(raw);if(!a||a.length<2||a[0]>2||(a[0]<2&&a[1]>=40))err='Type an OID such as 1.3.6.1.2.1.1.3.0';else{val=oidBytes(a);tag=6;
+   steps.push(`The first two numbers are joined: 40 × ${a[0]} + ${a[1]} = ${40*a[0]+a[1]} = ${hx(40*a[0]+a[1])} in hexadecimal.`);
+   const rest=a.slice(2).map(n=>n<128?`${n} → ${hx(n)}`:`${n} = ${arcBytes(n).map((b,i,A)=>(b&127)+(i<A.length-1?' × 128'+(A.length-1-i>1?'^'+(A.length-1-i):''):'')).join(' + ')} → ${arcBytes(n).map(hx).join(' ')} (high bit set on every byte except the last)`);
+   steps.push('Every other number becomes one byte if it is below 128: '+rest.join(', ')+'.')}}
+ else{val=[];tag=5;steps.push('NULL has no value. GetRequest sends NULL as the value of each variable it asks for.')}
+ if(err){$('#berout').innerHTML=`<p class="no" style="font-weight:700;margin-top:12px">${err}</p>`;return}
+ const L=encLen(val.length);
+ steps.push(`Length: the value has ${val.length} byte${val.length===1?'':'s'}, so the length byte is ${L.map(hx).join(' ')}${L.length>1?' (long form: 81 means one more length byte follows)':''}.`);
+ const TN={2:'INTEGER',4:'OCTET STRING',5:'NULL',6:'OBJECT IDENTIFIER'}[tag];
+ $('#berout').innerHTML=`<div class="tlv"><div class="t"><div class="k">Tag (type)</div><b>${hx(tag)}</b><span class="hint">${TN}</span></div><div class="l"><div class="k">Length</div><b>${L.map(hx).join(' ')}</b><span class="hint">${val.length} byte${val.length===1?'':'s'}</span></div><div class="v"><div class="k">Value</div><b>${val.length?val.map(hx).join(' '):'(empty)'}</b></div></div>
+ <div class="k">On the wire</div><div class="wire-line"><span class="t">${hx(tag)}</span> <span class="l">${L.map(hx).join(' ')}</span> <span class="v">${val.map(hx).join(' ')}</span></div>
+ <div class="k" style="margin-top:12px">Working</div><ol class="steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>`;Lab.done('ber')}
+$('#berbtn').onclick=ber;$('#berin').addEventListener('keydown',e=>{if(e.key==='Enter')ber()});
+$$('[data-bx]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.bx.split('|');$$('#btype button')[+i].click();$('#berin').value=v;ber()});
+ber();
+
+/* ================= traffic from counters ================= */
+const polls=[];let autoT=null;
+function pollNow(){tick();const a=AG.R1;if(!reach(a)){polls.push({fail:true});drawTr();return}
+ polls.push({t:ticks(a),c:Math.floor(a.ifs[1].inO)});if(polls.length>30)polls.shift();drawTr();Lab.done('traffic')}
+function rateOf(p,q){if(!p||!q||p.fail||q.fail)return null;let dc=q.c-p.c,wrap=false;if(dc<0){dc+=M32;wrap=true}const dt=(q.t-p.t)/100;if(dt<=0)return null;return{dc,dt,bps:dc*8/dt,wrap}}
+const fmtN=n=>n.toLocaleString('en-US');
+function drawTr(){let h='<thead><tr><th>#</th><th class="n">sysUpTime.0</th><th class="n">ifInOctets.2</th><th class="n">Average since last</th></tr></thead><tbody>';
+ polls.forEach((p,i)=>{const r=rateOf(polls[i-1],p);h+=p.fail?`<tr><td>${i+1}</td><td colspan="3" class="no">No Response (R1 not reachable)</td></tr>`:`<tr><td>${i+1}</td><td class="n">${fmtN(p.t)}</td><td class="n">${fmtN(p.c)}</td><td class="n">${r?(r.bps/1e6).toFixed(2)+' Mbit/s':'–'}</td></tr>`});
+ $('#trt').innerHTML=h+'</tbody>';
+ const n=polls.length,r=n>1?rateOf(polls[n-2],polls[n-1]):null;
+ if(r){const p=polls[n-2],q=polls[n-1];$('#trwork').innerHTML=`<p class="mono" style="font-size:15px">Δoctets = ${fmtN(q.c)} − ${fmtN(p.c)}${r.wrap?' + 4,294,967,296 (the counter wrapped round)':''} = ${fmtN(r.dc)}<br>Δt = (${fmtN(q.t)} − ${fmtN(p.t)}) ÷ 100 = ${r.dt.toFixed(2)} s<br>rate = ${fmtN(r.dc)} × 8 ÷ ${r.dt.toFixed(2)} = ${fmtN(Math.round(r.bps))} bit/s ≈ <b>${(r.bps/1e6).toFixed(2)} Mbit/s</b></p><p class="hint">eth1 is a 100 Mbit/s link (ifSpeed.2 = 100,000,000), so it is about ${Math.round(r.bps/1e6)}% busy.</p>`}
+ else $('#trwork').innerHTML='<p class="hint">Poll twice to see the calculation.</p>';
+ const rs=polls.map((p,i)=>rateOf(polls[i-1],p)).filter(Boolean).slice(-16);let g='<line x1="40" y1="170" x2="510" y2="170" style="stroke:var(--line)"/><text x="4" y="24">100</text><text x="4" y="174">0</text><text x="4" y="98">Mbit/s</text>';
+ rs.forEach((x,i)=>{const hgt=Math.min(1,x.bps/1e8)*150;g+=`<rect x="${48+i*29}" y="${170-hgt}" width="22" height="${hgt}" rx="3" style="fill:var(--c2)"><title>${(x.bps/1e6).toFixed(2)} Mbit/s</title></rect>`});
+ if(!rs.length)g+='<text x="200" y="100">bars appear after two polls</text>';$('#trg').innerHTML=g}
+$('#poll').onclick=pollNow;
+$('#auto').onclick=()=>{if(autoT){clearInterval(autoT);autoT=null}else{pollNow();autoT=setInterval(pollNow,5000)}$('#auto').setAttribute('aria-pressed',!!autoT);$('#auto').textContent='Auto-poll every 5 s: '+(autoT?'on':'off')};
+$('#trreset').onclick=()=>{polls.length=0;drawTr()};drawTr();
+
+/* ================= practice ================= */
+Lab.quiz($('#quiz'),[
+ ['On which UDP port does an SNMP agent listen for requests?',['161','162','25','53'],0,'Agents listen on UDP 161; the manager receives traps on UDP 162.'],
+ ['Which PDU does an agent send without being asked?',['GetRequest','SetRequest','Trap','GetNextRequest'],2,'A trap reports an event, such as a link going down, at once.'],
+ ['MIB-2 objects all start with which OID?',['1.3.6.1.4.1','1.3.6.1.2.1','1.3.6.1.6.3','2.5.4'],1,'iso(1).org(3).dod(6).internet(1).mgmt(2).mib-2(1) = 1.3.6.1.2.1.'],
+ ['To read the simple variable sysUpTime, the manager asks for…',['1.3.6.1.2.1.1.3','1.3.6.1.2.1.1.3.0','1.3.6.1.2.1.1.3.1','1.3.6.1.2.1.3'],1,'A simple (scalar) variable has a single instance numbered 0.'],
+ ['Which message is used to walk through a table, one variable after another?',['GetNextRequest','Response','SetRequest','Trap'],0,'GetNextRequest returns the next object in OID order.'],
+ ['Which SNMP version adds user authentication and encryption?',['SNMPv1','SNMPv2c','SNMPv3','All of them'],2,'v1 and v2c send the community string in plain text.'],
+ ['How does BER send the INTEGER 14?',['14','0E','02 01 0E','04 01 0E'],2,'Tag 02 (INTEGER), length 01, value 0E.'],
+ ['Measuring how much each department uses the Internet link is which FCAPS area?',['Fault','Configuration','Accounting','Security'],2,'Accounting management tracks use of resources by users.'],
+ ['Replacing a switch because its error counter keeps rising, before it fails, is…',['Reactive fault management','Proactive fault management','Accounting management','Configuration management'],1,'Proactive: act on trends before the fault occurs.'],
+ ['Moving mail from the sender’s mail server to the receiver’s mail server is a…',['Pull operation using POP3','Push operation using SMTP','Pull operation using IMAP4','Trap'],1,'MTAs push mail with SMTP; the receiver pulls with POP3 or IMAP4.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-snmp');
+
+/* ================= video mode + demo API ================= */
+if(new URLSearchParams(location.search).has('video')){document.body.classList.add('video');$('#console').classList.add('vshow')}
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const Q=x=>typeof x==='string'?document.querySelector(x):x;
+async function tap(el){el=Q(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200)}
+async function click(el){el=Q(el);await tap(el);el.click();await sleep(120)}
+async function type(el,text){el=Q(el);await tap(el);el.value='';for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(28)}el.dispatchEvent(new Event('input'))}
+const waitIdle=async()=>{while(st.busy)await sleep(60)};
+window.demo={
+ sleep,point:tap,
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;$('#cap').classList.remove('on')},
+ show(id){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===id))},
+ async agent(id){await click($$('#asel button')[AIDS.indexOf(id)])},
+ async pdu(p){await click($$('#psel button')[PDUS.indexOf(p)])},
+ async ver(v){await click($$('#vsel button')[v==='v3'?1:0])},
+ async tab(t){await click($$('#tabsel button')[TABS.indexOf(t)])},
+ async oid(t){await type('#oid',t)},
+ async val(t){await type('#val',t)},
+ async comm(t){await type('#comm',t)},
+ async send(){await waitIdle();await tap('#sendbtn');await send();await sleep(150)},
+ async event(id){await waitIdle();const b=$('#ev-'+AG[id].ev.k);await tap(b);await event(id);await sleep(150)},
+ async tree(names){for(const n of names){const node=BYNAME[n];const b=document.querySelector(`[data-node="${node.path.join('.')}"]`);await tap(b);pick(node.path.join('.'));await sleep(250)}},
+ async treeReset(){pick('')},
+ async ber(i,v){await click($$('#btype button')[i]);if(i!==3){await type('#berin',v)}await click('#berbtn')},
+ async poll(){await click('#poll')},
+ init(){st.ver='v2c';$$('#vsel button')[0].click();$$('#asel button')[0].click();$$('#psel button')[0].click();$$('#tabsel button')[0].click();$('#comm').value='public';$('#oid').value='1.3.6.1.2.1.1.3.0';$('#val').value='';showOidName()}
+};
+</script>
+</body>
+</html>

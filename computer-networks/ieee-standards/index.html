@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEEE Standards Lab: Ethernet, Wi-Fi, Bluetooth · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+@media(max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}}
+.stage2{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow-x:auto}
+.stage2 svg{display:block;width:100%;height:auto}
+@media(max-width:600px){.stage2 svg{min-width:560px}}
+.stage2 text{font:700 19px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.stage2 text.sm{font-size:16px;fill:var(--muted)}
+.stage2 text.halo{paint-order:stroke;stroke:var(--soft);stroke-width:6px;stroke-linejoin:round}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.panel h3{font-size:21px;margin-bottom:8px}
+.panel p{margin:6px 0}
+.status{font:800 19px/1.35 "Red Hat Display",system-ui,sans-serif;margin:12px 0 0;min-height:1.4em}
+.status .no{color:var(--bad)}.status .ok{color:var(--good)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}
+.ctl .lbl{font-weight:800;font-size:14px;color:var(--muted)}
+.grp{display:inline-flex;align-items:center;gap:8px}
+.swipe{display:none;font-size:13px;color:var(--muted);margin:6px 0 0}
+@media(max-width:600px){.swipe{display:block}}
+/* nodes */
+.nd rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.nd.src rect{fill:color-mix(in srgb,var(--c4) 26%,var(--panel));stroke:var(--c4);stroke-width:3.5}
+.nd.dst rect{fill:color-mix(in srgb,var(--good) 18%,var(--panel));stroke:var(--good);stroke-width:3.5}
+.nd.dev rect{fill:color-mix(in srgb,var(--c1) 16%,var(--panel));stroke:var(--c1)}
+.nd.pri rect{fill:color-mix(in srgb,var(--c1) 22%,var(--panel));stroke:var(--c1);stroke-width:3.5}
+.nd.on rect{stroke:var(--accent);stroke-width:4.5}
+.nd.away rect{stroke-dasharray:6 5;opacity:.8}
+.nd{cursor:pointer}
+.lk{stroke:var(--muted);stroke-width:3;stroke-linecap:round;fill:none}
+.lk.hot{stroke:var(--accent);stroke-width:5}
+.lk.ds{stroke:var(--c3);stroke-width:8}
+.lk.wds{stroke:var(--c3);stroke-width:5;stroke-dasharray:12 9}
+.lk.br{stroke:var(--c1);stroke-width:4;stroke-dasharray:10 8}
+.cell-e{fill:color-mix(in srgb,var(--c2) 7%,transparent);stroke:var(--c2);stroke-width:2;stroke-dasharray:8 6}
+.cell-o{fill:color-mix(in srgb,var(--c4) 8%,transparent);stroke:var(--c4);stroke-width:2;stroke-dasharray:8 6}
+.pkt{fill:var(--accent);stroke:#fff;stroke-width:2}
+.burst{fill:var(--bad)}
+.flash{animation:fl 700ms var(--ease-out)}
+@keyframes fl{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+g.nd{transform-box:fill-box;transform-origin:center}
+/* family map */
+.mapgrid{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:8px}
+.mapgrid .hd{font:800 16px/1.2 "Red Hat Display",sans-serif;text-align:center;padding:10px 6px;border-radius:12px;background:var(--band);color:#fff;transition:opacity 250ms}
+.mapgrid .rl{font:800 15px/1.2 "Red Hat Display",sans-serif;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px}
+.mapgrid .rl[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mapgrid .cl{font-size:14px;line-height:1.35;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);transition:opacity 250ms,border-color 250ms,background-color 250ms}
+.mapgrid .cl b{display:block;font-size:15px;margin-bottom:2px}
+.mapgrid .cl.llc{border-color:var(--c3)}
+.mapgrid .cl.mac{border-color:var(--c1)}
+.mapgrid .cl.phy{border-color:var(--c2)}
+.mapgrid .cl.up{border-style:dashed}
+.mapgrid.f .cl:not(.lit),.mapgrid.f .hd:not(.lit){opacity:.28}
+.mapgrid .cl.lit{background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:6px}
+.facts dt{font-weight:800;color:var(--muted)}
+.facts dd{margin:0}
+/* hop cards */
+.hop{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;transition:background-color 250ms,border-color 250ms}
+.hop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.hop .ht{font-weight:800}
+.hop .bits{font:700 14px "Red Hat Mono",monospace;color:var(--c1)}
+.hop .ad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;font-size:15px;margin-top:4px}
+.hop .ad span b{color:var(--muted);font-weight:700}
+/* bluetooth slots */
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.slot{border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.35;background:var(--soft);opacity:.45;transition:opacity 250ms,border-color 250ms,background-color 250ms}
+.slot.done{opacity:1;background:var(--panel)}
+.slot.on{opacity:1;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.slot b{font-size:15px}
+.slot .dir{font-weight:800}
+.slot.ev .dir{color:var(--c1)}.slot.od .dir{color:var(--c3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px dashed var(--muted);background:var(--soft);color:var(--ink);min-height:32px}
+.big{font:900 40px "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1}
+table.t.mac td,table.t.mac th{padding:6px 8px}
+/* pointer and caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:6px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool full screen at 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video{display:none!important}
+body.video section.tool{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 54px 18px;background:var(--bg);overflow:hidden}
+body.video section.tool .wrap{max-width:none;width:100%;display:flex;flex-direction:column;min-height:0}
+body.video .vhead{display:flex}
+body.video .lay{flex:1;min-height:0;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px}
+body.video #wifi .lay{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+body.video .stage2 text{font-size:21px}body.video .stage2 text.sm{font-size:18px}
+body.video .lay{align-items:stretch}body.video .lay>div:first-child{height:100%;min-height:0}body.video .panel{align-self:start}
+body.video .stage2{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.video .stage2 svg{height:100%;width:100%}
+body.video .panel{font-size:21px;padding:18px 22px;max-height:100%;overflow:hidden}
+body.video .panel h3{font-size:27px}
+body.video .status{font-size:27px}
+body.video .seg button{font-size:20px;min-height:46px;padding:0 17px}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .ctl .lbl{font-size:19px}
+body.video .hop{padding:8px 14px}
+body.video .hop .bits{font-size:19px}
+body.video .hop .ad{font-size:20px}
+body.video .slot{font-size:19px}
+body.video .slot b{font-size:20px}
+body.video .chips button{font-size:17px}
+body.video .mapgrid .hd{font-size:23px;padding:14px 8px}
+body.video .mapgrid .rl{font-size:21px}
+body.video .mapgrid .cl{font-size:19px}
+body.video .mapgrid .cl b{font-size:20px}
+body.video .big{font-size:54px}
+body.video table.t{font-size:20px}
+body.video .facts{gap:8px 16px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 10</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Ethernet, Wi-Fi and Bluetooth: one family, three rulebooks</h1>
+  <p class="lead" style="margin-top:14px">IEEE Project 802 keeps one LLC sublayer and gives each kind of LAN its own MAC and physical layer. Here you map the family, watch a hub and a switch handle frames, build a Wi-Fi BSS and ESS and read every frame's four addresses, and fill a Bluetooth piconet until the rule of seven active secondaries stops you. This is Module II, Chapter 10.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module II · Chapter 10</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: family map -->
+<section class="band tool" id="map" data-nav="802 family map">
+ <div class="wrap">
+  <div class="vhead"><h2>The IEEE 802 family map</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">The IEEE 802 family map</h2>
+  <p class="hint not-video">Pick a standard to see the layers it defines. Click a layer name on the left to see what is shared and what changes.</p>
+  <div class="ctl"><span class="grp"><span class="lbl">Standard</span><div class="seg" id="mstd"></div></span></div>
+  <div class="lay">
+   <div class="mapgrid" id="mgrid"></div>
+   <div class="panel" id="minfo" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: hub vs switch -->
+<section class="band alt tool" id="eth" data-nav="Hub vs switch">
+ <div class="wrap">
+  <div class="vhead"><h2>Ethernet: hub or switch?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Ethernet: hub or switch?</h2>
+  <p class="hint not-video">Choose a hub or a switch, pick who sends to whom, and press Send frame. Then try two frames at the same time.</p>
+  <div class="ctl">
+   <div class="seg" id="emode"></div><div class="seg" id="edup"></div>
+   <span class="grp"><span class="lbl">From</span><div class="seg" id="efrom"></div></span>
+   <span class="grp"><span class="lbl">To</span><div class="seg" id="eto"></div></span>
+  </div>
+  <div class="ctl"><button class="btn primary" id="esend">Send frame</button><button class="btn" id="eboth">A → D and C → F at the same time</button><button class="btn" id="ereset">Reset</button></div>
+  <p class="status" id="estatus" aria-live="polite"></p>
+  <div class="lay">
+   <div><div class="stage2"><svg id="esv" viewBox="0 0 1000 560" role="img" aria-label="Six computers connected to a hub or a switch"><g class="base"></g><g class="pk"></g></svg></div><p class="swipe not-video">Swipe the diagram sideways to see all of it.</p></div>
+   <div class="panel" id="epanel"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: Wi-Fi BSS / ESS -->
+<section class="band tool" id="wifi" data-nav="Wi-Fi BSS and ESS">
+ <div class="wrap">
+  <div class="vhead"><h2>IEEE 802.11: BSS, ESS and the four addresses</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Wi-Fi builder: BSS, ESS and the four addresses</h2>
+  <p class="hint not-video">Choose ad hoc or infrastructure. Click a station (or its Roam button) to move it to the other BSS or to another ESS. Pick a sender and a receiver and press Send frame: every hop's To DS / From DS bits and addresses are worked out for you.</p>
+  <div class="ctl">
+   <div class="seg" id="wmode"></div><div class="seg" id="wds"></div>
+   <span class="grp"><span class="lbl">From</span><div class="seg" id="wfrom"></div></span>
+   <span class="grp"><span class="lbl">To</span><div class="seg" id="wto"></div></span>
+  </div>
+  <div class="ctl"><button class="btn primary" id="wsend">Send frame</button><span id="wroam" class="row"></span><button class="btn" id="wreset">Reset</button></div>
+  <p class="status" id="wstatus" aria-live="polite"></p>
+  <div class="lay">
+   <div><div class="stage2"><svg id="wsv" viewBox="0 0 1000 620" role="img" aria-label="Wi-Fi network with access points and stations"><g class="base"></g><g class="pk"></g></svg></div><p class="swipe not-video">Swipe the diagram sideways to see all of it.</p></div>
+   <div class="panel" id="wpanel"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: Bluetooth -->
+<section class="band alt tool" id="bt" data-nav="Bluetooth piconets">
+ <div class="wrap">
+  <div class="vhead"><h2>Bluetooth: piconet, scatternet and time slots</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Bluetooth builder: piconet, scatternet and time slots</h2>
+  <p class="hint not-video">Add devices to a piconet and watch the rule: one primary and at most seven active secondaries; more devices must wait parked. Click an active device to park it, or a parked chip to make it active. Join the two piconets with a bridge, then run the time slots.</p>
+  <div class="ctl">
+   <button class="btn" id="badd1">Add device to piconet 1</button><button class="btn" id="badd2">Add device to piconet 2</button>
+   <button class="btn" id="bbridge">Make the laptop a bridge</button><button class="btn" id="breset">Reset</button>
+  </div>
+  <p class="status" id="bstatus" aria-live="polite"></p>
+  <div class="lay">
+   <div><div class="stage2"><svg id="bsv" viewBox="0 0 1000 560" role="img" aria-label="Two Bluetooth piconets"><g class="base"></g><g class="pk"></g></svg></div><p class="swipe not-video">Swipe the diagram sideways to see all of it.</p></div>
+   <div class="panel" id="bpanel">
+    <h3>Piconet 1: time slots (TDD)</h3>
+    <p id="bwork"></p>
+    <div class="row"><button class="btn primary" id="bnext">Next slot</button><button class="btn" id="brun">Run 8 slots</button><button class="btn" id="bclr">Clear slots</button></div>
+    <div class="slots" id="bslots"></div>
+    <p class="hint" style="font-size:14px;margin-top:8px">Channel numbers are an example pattern for teaching. Real Bluetooth picks the next of its 79 channels from a pseudo-random pattern set by the primary.</p>
+    <div class="k" style="margin-top:8px">Parked in piconet 1</div><div class="chips" id="bpark1"></div>
+    <div class="k" style="margin-top:8px">Parked in piconet 2</div><div class="chips" id="bpark2"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="explain" data-nav="Key facts">
+ <div class="wrap">
+  <h2>What to remember for the exam</h2>
+  <div class="grid3">
+   <div class="card"><h3>IEEE 802</h3><p>Covers the physical and data link layers. The data link layer is split into LLC (802.2, common to all 802 LANs) and MAC (different for each LAN). 802.3 is Ethernet, 802.11 is wireless LAN, 802.15.1 is Bluetooth.</p></div>
+   <div class="card"><h3>Ethernet</h3><p>Standard Ethernet runs at 10 Mbps (10Base5, 10Base2, 10Base-T, 10Base-F). Then Fast (100 Mbps), Gigabit (1 Gbps) and 10 Gigabit (10 Gbps). A switch gives each port its own collision domain; with full duplex, CSMA/CD is not needed.</p></div>
+   <div class="card"><h3>802.11 architecture</h3><p>BSS without an AP is ad hoc; with an AP it is infrastructure. An ESS is two or more BSSs joined by a distribution system. Station mobility: no-transition, BSS-transition, ESS-transition.</p></div>
+   <div class="card"><h3>802.11 addressing</h3><p>To DS / From DS decide the addresses. 00: destination, source, BSS ID. 01: destination, sending AP, source. 10: receiving AP, source, destination. 11: receiving AP, sending AP, destination, source.</p></div>
+   <div class="card"><h3>Piconet</h3><p>Up to eight active stations: one primary and up to seven active secondaries. More stations can be parked. Secondaries talk only to the primary. Piconets joined through a shared station form a scatternet.</p></div>
+   <div class="card"><h3>Bluetooth timing</h3><p>1600 hops per second gives a slot of 1 ÷ 1600 s = 625 µs. TDD: the primary sends in even slots, a secondary replies in the next odd slot. SCO reserves slots for voice; ACL sends data when ready.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for any 802.11 addressing question, first write the To DS and From DS bits for the hop, then fill Address 1 (the next receiver) and Address 2 (the transmitter). The other addresses follow from the table.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function seg(id,items,fn,start){const el=$(id);el.innerHTML=items.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${v===start}">${t}</button>`).join('');
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;fn(b.dataset.v)});}
+function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v))}
+function node(x,y,w,h,label,cls,attrs=''){return `<g class="nd ${cls}" ${attrs}><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="10"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central">${label}</text></g>`}
+/* move a packet along a list of points */
+function travel(svg,pts,ms,cls='pkt'){return new Promise(res=>{const c=document.createElementNS(NS,'circle');c.setAttribute('r','12');c.setAttribute('class',cls);svg.querySelector('.pk').appendChild(c);
+ const seglen=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seglen.push(l);tot+=l}
+ const t0=performance.now();const f=t=>{let k=Math.min(1,(t-t0)/ms),d=k*tot,i=0;while(i<seglen.length-1&&d>seglen[i]){d-=seglen[i];i++}const a=pts[i],b=pts[i+1],q=seglen[i]?Math.min(1,d/seglen[i]):1;
+  c.setAttribute('cx',a[0]+(b[0]-a[0])*q);c.setAttribute('cy',a[1]+(b[1]-a[1])*q);if(k<1)requestAnimationFrame(f);else{c.remove();res()}};requestAnimationFrame(f)})}
+function flash(el){if(!el)return;el.classList.remove('flash');void el.getBBox();el.classList.add('flash')}
+
+/* ================= TOOL 1: FAMILY MAP ================= */
+const STD={
+ e:{name:'802.3 Ethernet',facts:[['Medium','Cable (coaxial, twisted pair) and optical fibre'],['Range','Up to 100 m per copper twisted-pair link'],['Access','CSMA/CD, or no contention at all on full-duplex switched links'],['Network','Switched LAN'],['Rates','Standard 10 Mbps, Fast 100 Mbps, Gigabit 1 Gbps, 10 Gigabit 10 Gbps']],note:'Wired LAN. The frame carries two MAC addresses: destination and source.'},
+ w:{name:'802.11 Wi-Fi',facts:[['Medium','Radio, 2.4 GHz and 5 GHz bands'],['Range','Tens of metres'],['Access','DCF with CSMA/CA (always), PCF polling by the AP (optional)'],['Network','BSS (ad hoc or with an AP) and ESS'],['Versions','802.11a, b, g, n, ac']],note:'Wireless LAN. A frame can carry up to four addresses, because an access point may sit in the path.'},
+ b:{name:'802.15.1 Bluetooth',facts:[['Medium','Radio, 2.4 GHz ISM band, 79 channels of 1 MHz'],['Range','About 10 metres'],['Access','TDD-TDMA: the primary controls the time slots'],['Network','Piconet and scatternet'],['Hopping','1600 hops per second, so one slot is 625 µs']],note:'Wireless personal area network. Small ad hoc networks with no access point.'}
+};
+const ROWS={
+ up:['Above the data link layer','IEEE 802 stops at the data link layer. The network layer (IP) above it is the same whether the frame travelled over Ethernet or over Wi-Fi. Bluetooth has its own upper layers: profiles and applications.'],
+ llc:['Data link: LLC','The LLC sublayer, IEEE 802.2, is common to all 802 LANs. It does flow and error control and links to the network layer. Ethernet and Wi-Fi share it. In Bluetooth, L2CAP plays a similar role.'],
+ mac:['Data link: MAC','The MAC sublayer is different for every LAN: CSMA/CD for Ethernet, CSMA/CA (DCF) and PCF for Wi-Fi, TDD-TDMA in the Bluetooth baseband. That is why IEEE split the data link layer into two.'],
+ phy:['Physical','The physical layer is different too: cables and fibre for Ethernet, radio in the 2.4 GHz and 5 GHz bands for Wi-Fi, a hopping 2.4 GHz radio for Bluetooth.']
+};
+const CELLS=[ // [row, std list, title, text, span]
+ ['up','e w','Network layer (IP)','Not part of IEEE 802',2],['up','b','Upper layers','Profiles and applications (audio, file transfer)',1],
+ ['llc','e w','LLC: IEEE 802.2','Flow and error control. The same for Ethernet and Wi-Fi',2],['llc','b','L2CAP (like LLC)','Multiplexing, segmentation and reassembly, QoS',1],
+ ['mac','e','Ethernet MAC','CSMA/CD in half duplex; not needed with full duplex',1],['mac','w','802.11 MAC','DCF (CSMA/CA) + optional PCF',1],['mac','b','Baseband (like MAC)','TDD-TDMA slots set by the primary',1],
+ ['phy','e','Ethernet physical','Coaxial, twisted pair, fibre: 10 Mbps to 10 Gbps',1],['phy','w','802.11 physical','Radio, 2.4 / 5 GHz: a, b, g, n, ac',1],['phy','b','Bluetooth radio','2.4 GHz, 79 channels, frequency hopping',1]
+];
+let mStd='all',mRow=null;
+function mapDraw(){
+ let h='<div></div>'+['e','w','b'].map(k=>`<div class="hd" data-std="${k}">${STD[k].name}</div>`).join('');
+ ['up','llc','mac','phy'].forEach(r=>{h+=`<button type="button" class="rl" data-row="${r}" aria-pressed="false">${ROWS[r][0]}</button>`;
+  CELLS.filter(c=>c[0]===r).forEach(c=>{h+=`<div class="cl ${r}" data-std="${c[1]}" data-r="${r}" style="grid-column:span ${c[4]}"><b>${c[2]}</b>${c[3]}</div>`})});
+ $('#mgrid').innerHTML=h;mapPaint()}
+function mapPaint(){
+ const g=$('#mgrid');g.classList.toggle('f',mStd!=='all'||!!mRow);
+ g.querySelectorAll('.hd').forEach(d=>d.classList.toggle('lit',mStd==='all'||d.dataset.std===mStd));
+ g.querySelectorAll('.cl').forEach(d=>{const okS=mStd==='all'||d.dataset.std.split(' ').includes(mStd),okR=!mRow||d.dataset.r===mRow;d.classList.toggle('lit',okS&&okR&&(mStd!=='all'||!!mRow))});
+ g.querySelectorAll('.rl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.row===mRow));
+ setSeg('#mstd',mStd);
+ let p='';
+ if(mRow){p+=`<h3>${ROWS[mRow][0]}</h3><p>${ROWS[mRow][1]}</p>`}
+ if(mStd==='all'){if(!mRow)p+=`<h3>One family, three rulebooks</h3><p>IEEE Project 802 covers the <b>physical layer</b> and the <b>data link layer</b>, and splits the data link layer into <b>LLC</b> and <b>MAC</b>.</p><p>802.3 Ethernet, 802.11 Wi-Fi and 802.15.1 Bluetooth sit side by side. Ethernet and Wi-Fi share the same LLC on top; each has its own MAC and physical layer.</p><p class="hint">Pick a standard above, or click a layer name on the left.</p>`}
+ else{const s=STD[mStd];p+=`${mRow?'<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">':''}<h3>${s.name}</h3><dl class="facts">${s.facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p style="margin-top:10px">${s.note}</p>`}
+ $('#minfo').innerHTML=p}
+seg('#mstd',[['all','All three'],['e','802.3 Ethernet'],['w','802.11 Wi-Fi'],['b','802.15.1 Bluetooth']],v=>{mStd=v;mapPaint();Lab.done('map')},'all');
+$('#mgrid').addEventListener('click',e=>{const b=e.target.closest('.rl');if(!b)return;mRow=mRow===b.dataset.row?null:b.dataset.row;mapPaint();Lab.done('map')});
+mapDraw();
+
+/* ================= TOOL 2: HUB vs SWITCH ================= */
+const EP={A:[140,110],B:[500,62],C:[860,110],D:[860,450],E:[500,498],F:[140,450]},EN=['A','B','C','D','E','F'],DEV=[500,280];
+const ETAG={A:[120,166,'middle'],B:[566,68,'start'],C:[892,166,'middle'],D:[860,506,'middle'],E:[566,504,'start'],F:[140,506,'middle']};
+let eSrc2=null,eMode='hub',eDup='half',eFrom='A',eTo='D',eTable={},eTags={},eBusy=false,eHot=new Set(),eBurst=false;
+function ePort(n){return EN.indexOf(n)+1}
+function eDraw(){
+ let s='';
+ EN.forEach(n=>{const [x,y]=EP[n];s+=`<line class="lk${eHot.has(n)?' hot':''}" x1="${DEV[0]}" y1="${DEV[1]}" x2="${x}" y2="${y}"/>`;
+  const px=DEV[0]+(x-DEV[0])*.3,py=DEV[1]+(y-DEV[1])*.3;s+=`<circle cx="${px}" cy="${py}" r="15" style="fill:var(--panel);stroke:var(--c1);stroke-width:2"/><text x="${px}" y="${py+1}" text-anchor="middle" dominant-baseline="central" class="sm" style="fill:var(--c1)">${ePort(n)}</text>`});
+ s+=node(DEV[0],DEV[1],190,80,eMode==='hub'?'Hub':'Switch','dev','id="edev"');
+ if(eBurst)s+=`<g><circle cx="${DEV[0]}" cy="${DEV[1]}" r="62" class="burst" opacity=".85"/><text x="${DEV[0]}" y="${DEV[1]+1}" text-anchor="middle" dominant-baseline="central" style="fill:#fff;font-size:20px">COLLISION</text></g>`;
+ EN.forEach(n=>{const [x,y]=EP[n];const cl=(n===eFrom||n===eSrc2)?'src':(n===eTo?'dst':'');s+=node(x,y,112,52,'PC '+n,cl,`id="epc${n}"`);
+  const t=eTags[n];if(t){const [tx,ty,an]=ETAG[n];s+=`<text x="${tx}" y="${ty}" text-anchor="${an}" class="halo" style="font-size:18px;fill:${t[1]}">${t[0]}</text>`}});
+ $('#esv .base').innerHTML=s;ePanel()}
+function ePanel(){
+ const hub=eMode==='hub',cd=hub?1:6,csma=hub||eDup==='half';
+ let p=`<h3>${hub?'Hub':'Switch'}${hub?'':eDup==='full'?', full-duplex links':', half-duplex links'}</h3>
+ <div class="stat"><div><b class="big">${cd}</b>collision domain${cd>1?'s':''}</div><div><b class="big">${hub?6:1}</b>station${hub?'s':''} per domain</div><div><b class="big" style="color:${csma?'var(--c4)':'var(--good)'}">${csma?'Yes':'No'}</b>CSMA/CD needed?</div></div>`;
+ p+=hub?`<p>A hub repeats every frame out of every other port. All six stations share one collision domain, and only one can send at a time.</p><p class="hint">A hub keeps no MAC table.</p>`
+  :`<p>Each port is its own collision domain. ${eDup==='full'?'With full-duplex links a station sends and receives at the same time, so there are no collisions and CSMA/CD is not needed.':'With half-duplex links each port still uses CSMA/CD, but only between that station and the switch.'}</p>
+  <div class="k">MAC table (learned from source addresses)</div>`+(Object.keys(eTable).length?`<table class="t mac"><thead><tr><th>Port</th><th>MAC address of</th></tr></thead><tbody>${EN.filter(n=>eTable[n]).map(n=>`<tr><td>${ePort(n)}</td><td>PC ${n}</td></tr>`).join('')}</tbody></table>`:`<p class="hint">Empty: the switch has not learned any address yet.</p>`);
+ $('#epanel').innerHTML=p;
+ $('#edup').querySelectorAll('button').forEach(b=>b.disabled=hub);setSeg('#edup',hub?'half':eDup);setSeg('#emode',eMode);setSeg('#efrom',eFrom);setSeg('#eto',eTo)}
+async function eFrame(src,dst,collide){ // returns list of ports the frame was sent out of
+ const svg=$('#esv');await travel(svg,[EP[src],DEV],650);
+ if(collide)return null;
+ let outs,how;
+ if(eMode==='hub'){outs=EN.filter(n=>n!==src);how='hub'}
+ else if(eTable[dst]){outs=[dst];how='known'}else{outs=EN.filter(n=>n!==src);how='flood'}
+ if(eMode==='switch')eTable[src]=1;
+ eHot=new Set([src,...outs]);eDraw();
+ await Promise.all(outs.map(n=>travel($('#esv'),[DEV,EP[n]],650)));
+ outs.forEach(n=>{eTags[n]=n===dst?['accepted ✓','var(--good)']:['discarded: not for me','var(--muted)']});
+ return {outs,how}}
+async function eSend(){if(eBusy)return;if(eFrom===eTo){$('#estatus').innerHTML='<span class="no">Pick two different computers.</span>';return}
+ eBusy=true;eTags={};eSrc2=null;eHot=new Set([eFrom]);eBurst=false;eDraw();
+ const r=await eFrame(eFrom,eTo);eDraw();
+ const n=r.outs.length;
+ $('#estatus').innerHTML=r.how==='hub'?`<span class="no">The hub repeated the frame out of all ${n} other ports.</span> Only PC ${eTo} keeps it.`
+  :r.how==='flood'?`<span class="no">PC ${eTo} unknown: the switch flooded ${n} ports.</span> It learned PC ${eFrom} is on port ${ePort(eFrom)}.`
+  :`<span class="ok">The switch knew PC ${eTo} is on port ${ePort(eTo)}: frame sent only there.</span> It also learned PC ${eFrom} is on port ${ePort(eFrom)}.`;
+ Lab.done('eth');eBusy=false}
+async function eBoth(){if(eBusy)return;eBusy=true;eTags={};eBurst=false;eFrom='A';eTo='D';eSrc2='C';eHot=new Set(['A','C']);eDraw();
+ if(eMode==='hub'){
+  await Promise.all([travel($('#esv'),[EP.A,DEV],650),travel($('#esv'),[EP.C,DEV],650)]);
+  eBurst=true;EN.forEach(n=>eTags[n]=['collision','var(--bad)']);eHot=new Set(EN);eDraw();
+  $('#estatus').innerHTML='<span class="no">Collision! One shared collision domain.</span> With CSMA/CD both stop, wait a random time and retry.';
+ }else{
+  const [r1,r2]=await Promise.all([eFrame('A','D'),eFrame('C','F')]);
+  const tags={};[['A','D',r1],['C','F',r2]].forEach(([s,d,r])=>r.outs.forEach(n=>{if(n===d)tags[n]=['accepted ✓','var(--good)'];else if(!tags[n]&&n!=='A'&&n!=='C')tags[n]=['discarded: not for me','var(--muted)']}));
+  eTags=tags;eHot=new Set(['A','C',...r1.outs,...r2.outs]);eDraw();
+  const fl=r1.how==='flood'||r2.how==='flood';
+  $('#estatus').innerHTML=`<span class="ok">No collision: PC D and PC F both got their frames.</span> `+(fl?'Unknown addresses were flooded.':'Each went only to its own port.');
+ }
+ Lab.done('eth');eBusy=false}
+seg('#emode',[['hub','Hub'],['switch','Switch']],v=>{if(eBusy)return;eMode=v;eTable={};eTags={};eHot=new Set();eBurst=false;$('#estatus').textContent='';eDraw()},'hub');
+seg('#edup',[['half','Half duplex'],['full','Full duplex']],v=>{if(eBusy)return;eDup=v;eDraw()},'half');
+seg('#efrom',EN.map(n=>[n,n]),v=>{if(eBusy)return;eFrom=v;eSrc2=null;eTags={};eHot=new Set();eBurst=false;eDraw()},'A');
+seg('#eto',EN.map(n=>[n,n]),v=>{if(eBusy)return;eTo=v;eTags={};eHot=new Set();eBurst=false;eDraw()},'D');
+$('#esend').onclick=eSend;$('#eboth').onclick=eBoth;
+function eResetAll(){eSrc2=null;eTable={};eTags={};eHot=new Set();eBurst=false;eFrom='A';eTo='D';$('#estatus').textContent='';eDraw()}
+$('#ereset').onclick=()=>{if(!eBusy)eResetAll()};
+eDraw();
+
+/* ================= TOOL 3: WI-FI ================= */
+const ST={P:'Phone P',L:'Laptop L',T:'Tablet T'},SK=['P','L','T'];
+const AP={1:[270,180],2:[690,180]},BSSC={1:[270,352],2:[690,352]},DSY=62,OTHER=[910,100];
+let wMode='infra',wDs='wired',wFrom='P',wTo='L',wAt={P:1,L:1,T:2},wHops=[],wHopOn=-1,wBusy=false,wHotIds=new Set();
+const SLOT=[[-90,300],[90,300],[0,420]],ADH=[[330,330],[610,330],[470,460]];
+function wPos(k){if(wMode==='adhoc')return ADH[SK.indexOf(k)];
+ const b=wAt[k];if(b==='x')return OTHER;const mates=SK.filter(s=>wAt[s]===b);const [dx,y]=SLOT[mates.indexOf(k)];return [BSSC[b][0]+dx,y]}
+function wDraw(){
+ let s='';
+ if(wMode==='adhoc'){
+  s+=`<ellipse cx="470" cy="375" rx="340" ry="215" class="cell-e"/><text x="470" y="200" text-anchor="middle">Ad hoc BSS: no access point</text>`;
+  const P=SK.map(wPos);for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)s+=`<line class="lk" style="stroke-dasharray:4 8;opacity:.5" x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}"/>`;
+ }else{
+  [1,2].forEach(b=>{const [cx,cy]=BSSC[b];s+=`<ellipse cx="${cx}" cy="${cy}" rx="212" ry="215" class="cell-e"/><text x="${cx}" y="${cy+178}" text-anchor="middle" style="fill:var(--c2)">BSS ${b}</text>`});
+  s+=`<line class="lk ${wDs==='wired'?'ds':'wds'}${wHotIds.has('ds')?' hot':''}" x1="190" y1="${DSY}" x2="770" y2="${DSY}"/>`;
+  s+=`<text x="480" y="${DSY-22}" text-anchor="middle" style="fill:var(--c3)">${wDs==='wired'?'Distribution system (wired LAN)':'Distribution system (wireless)'}</text>`;
+  [1,2].forEach(b=>{const [x,y]=AP[b];s+=`<line class="lk ${wDs==='wired'?'ds':'wds'}" x1="${x}" y1="${DSY}" x2="${x}" y2="${y-28}"/>`;s+=node(x,y,120,54,'AP'+b,'dev'+(wHotIds.has('AP'+b)?' on':''),`id="wap${b}"`)});
+  s+=`<rect x="826" y="16" width="166" height="144" rx="12" class="cell-o"/><text x="909" y="40" text-anchor="middle" class="sm" style="fill:var(--c4)">Another ESS</text>`;
+  s+=`<text x="480" y="604" text-anchor="middle" class="sm">ESS = BSS 1 + BSS 2 joined by the distribution system</text>`;
+ }
+ SK.forEach(k=>{const [x,y]=wPos(k);const cl=(k===wFrom?'src':k===wTo?'dst':'')+(wMode==='infra'&&wAt[k]==='x'?' away':'');s+=node(x,y,128,50,ST[k],cl,`id="wst${k}" data-st="${k}"`)});
+ $('#wsv .base').innerHTML=s;wPanel()}
+function adr(ds,fr,a){return {bits:`To DS = ${ds}, From DS = ${fr}`,a}}
+function wCompute(){ // list of hops: {t:'title', pts:[...], kind:'w'|'e', ...}
+ const src=wFrom,dst=wTo,S=ST[src],D=ST[dst];
+ if(wMode==='adhoc')return [{t:`${S} → ${D} (direct)`,pts:[wPos(src),wPos(dst)],ds:0,fr:0,a:[[D,'destination'],[S,'source'],['BSS ID','ID of the ad hoc network'],['–','not used']]}];
+ const b1=wAt[src],b2=wAt[dst],A1='AP'+b1,A2='AP'+b2;
+ const up={t:`${S} → ${A1}`,pts:[wPos(src),AP[b1]],ds:1,fr:0,hot:A1,a:[[A1,'receiving AP'],[S,'source'],[D,'destination'],['–','not used']]};
+ const down={t:`${A2} → ${D}`,pts:[AP[b2],wPos(dst)],ds:0,fr:1,hot:A2,a:[[D,'destination'],[A2,'sending AP'],[S,'source'],['–','not used']]};
+ if(b1===b2)return [up,down];
+ const across=[AP[b1],[AP[b1][0],DSY],[AP[b2][0],DSY],AP[b2]];
+ const mid=wDs==='wired'?{t:`${A1} → ${A2} over the wired distribution system`,pts:across,eth:1,hot:'ds',a:[[D,'destination'],[S,'source']]}
+  :{t:`${A1} → ${A2} over the wireless distribution system`,pts:across,ds:1,fr:1,hot:'ds',a:[[A2,'receiving AP'],[A1,'sending AP'],[D,'destination'],[S,'source']]};
+ return [up,mid,down]}
+function wPanel(){
+ let p=`<h3>Frames: ${ST[wFrom]} → ${ST[wTo]}</h3>`;
+ if(!wHops.length){p+=`<p class="hint">Press <b>Send frame</b> to see every hop with its To DS / From DS bits and its addresses.</p><p style="font-size:.9em">Address 1 is always the next device that receives the frame. Address 2 is the device that transmits it.</p>`}
+ wHops.forEach((h,i)=>{p+=`<div class="hop${i===wHopOn?' on':''}"><div class="ht">Hop ${i+1}: ${h.t}</div>`+
+  (h.eth?`<div class="bits">802.3 Ethernet frame (two addresses)</div><div class="ad">${h.a.map((x,j)=>`<span><b>${j?'Source':'Destination'}:</b> ${x[0]}</span>`).join('')}</div>`
+   :`<div class="bits">${adr(h.ds,h.fr).bits}</div><div class="ad">${h.a.map((x,j)=>`<span><b>Address ${j+1}:</b> ${x[0]}${x[0]==='–'?'':` <i style="color:var(--muted);font-style:normal">(${x[1]})</i>`}</span>`).join('')}</div>`)+`</div>`});
+ $('#wpanel').innerHTML=p;
+ setSeg('#wmode',wMode);setSeg('#wds',wDs);setSeg('#wfrom',wFrom);setSeg('#wto',wTo);
+ $('#wds').querySelectorAll('button').forEach(b=>b.disabled=wMode==='adhoc');
+ $('#wroam').querySelectorAll('button').forEach(b=>b.disabled=wMode==='adhoc')}
+async function wSend(){if(wBusy)return;const st=$('#wstatus');
+ if(wFrom===wTo){st.innerHTML='<span class="no">Pick two different stations.</span>';return}
+ if(wMode==='infra'&&(wAt[wFrom]==='x'||wAt[wTo]==='x')){const k=wAt[wFrom]==='x'?wFrom:wTo;st.innerHTML=`<span class="no">${ST[k]} is in another ESS.</span> This ESS's access points and distribution system cannot deliver the frame to it.`;wHops=[];wDraw();return}
+ wBusy=true;wHops=wCompute();wHopOn=-1;wHotIds=new Set();wDraw();
+ for(let i=0;i<wHops.length;i++){wHopOn=i;wHotIds=new Set(wHops[i].hot?[wHops[i].hot]:[]);wDraw();await travel($('#wsv'),wHops[i].pts,wHops[i].pts.length>2?1300:900);flash($('#wst'+wTo))}
+ wHotIds=new Set();wDraw();
+ const n=wHops.length;
+ st.innerHTML=wMode==='adhoc'?`<span class="ok">Delivered directly in one hop.</span> With no AP, both bits are 0.`
+  :n===2?`<span class="ok">Delivered in 2 hops through AP${wAt[wFrom]}.</span> Up to the AP: 1, 0. Down from the AP: 0, 1.`
+  :`<span class="ok">Delivered in 3 hops across the ESS.</span> `+(wDs==='wired'?'Between the APs it travels as an ordinary Ethernet frame.':'Between the APs both bits are 1, so all four addresses are used.');
+ Lab.done('wifi');wBusy=false}
+function wRoam(k){if(wBusy||wMode==='adhoc')return;const from=wAt[k],to=from===1?2:from===2?'x':1;
+ const mates=SK.filter(s=>wAt[s]===to);if(to!=='x'&&mates.length>=3)return;
+ wAt[k]=to;wHops=[];wHopOn=-1;const nm=b=>b==='x'?'another ESS':'BSS '+b;
+ $('#wstatus').innerHTML=(from!=='x'&&to!=='x')?`<span class="ok">${ST[k]} moved from BSS ${from} to BSS ${to} inside the same ESS: BSS-transition.</span>`
+  :`<span class="no">${ST[k]} moved from ${nm(from)} to ${nm(to)}: ESS-transition.</span> 802.11 does not guarantee that the connection continues.`;
+ wDraw();flash($('#wst'+k));Lab.done('wifi')}
+seg('#wmode',[['infra','Infrastructure (with APs)'],['adhoc','Ad hoc (no AP)']],v=>{if(wBusy)return;wMode=v;wHops=[];wHopOn=-1;
+ $('#wstatus').innerHTML=v==='adhoc'?'Ad hoc: a BSS without an access point. The stations talk to each other directly.':'Infrastructure: each BSS has an access point; the two BSSs joined by the distribution system form an ESS.';wDraw()},'infra');
+seg('#wds',[['wired','Wired DS'],['wireless','Wireless DS']],v=>{if(wBusy)return;wDs=v;wHops=[];wHopOn=-1;wDraw()},'wired');
+seg('#wfrom',SK.map(k=>[k,ST[k].split(' ')[0]]),v=>{if(wBusy)return;wFrom=v;wHops=[];wHopOn=-1;wDraw()},'P');
+seg('#wto',SK.map(k=>[k,ST[k].split(' ')[0]]),v=>{if(wBusy)return;wTo=v;wHops=[];wHopOn=-1;wDraw()},'L');
+$('#wroam').innerHTML=SK.map(k=>`<button class="btn sm" type="button" data-roam="${k}">Roam ${k}</button>`).join('');
+$('#wroam').addEventListener('click',e=>{const b=e.target.closest('[data-roam]');if(b)wRoam(b.dataset.roam)});
+$('#wsv').addEventListener('click',e=>{const g=e.target.closest('[data-st]');if(g)wRoam(g.dataset.st)});
+$('#wsend').onclick=wSend;
+function wResetAll(){wMode='infra';wDs='wired';wFrom='P';wTo='L';wAt={P:1,L:1,T:2};wHops=[];wHopOn=-1;wHotIds=new Set();$('#wstatus').textContent='';wDraw()}
+$('#wreset').onclick=()=>{if(!wBusy)wResetAll()};
+wDraw();
+
+/* ================= TOOL 4: BLUETOOTH ================= */
+const POOL1=['Speaker','Headset','Printer','Camera','Game pad','Pen','Band','Scanner','Remote','Lamp','Tag','Toy car'],POOL2=['Speaker 2','Car kit','Band 2','Tag 2','Scale','Lock','Camera 2','Pen 2'];
+const PC={1:{c:[280,290],r:235,rr:168,pri:'Laptop'},2:{c:[765,290],r:205,rr:142,pri:'Phone'}};
+let bt,bSlot=-1,bBusy=false;
+function btInit(){bt={1:{act:['Mouse','Keyboard'],park:[],pool:POOL1.slice()},2:{act:['Earbuds','Watch'],park:[],pool:POOL2.slice()},bridge:false};bSlot=-1}
+function bAngle(i){return(-90+i*360/7)*Math.PI/180}
+function bPos(p,i){const {c,rr}=PC[p];const a=bAngle(i);return [c[0]+rr*Math.cos(a),c[1]+rr*Math.sin(a)]}
+function bSched(n){const S=bt[1].act;if(!S.length)return null;const sec=S[Math.floor(n/2)%S.length];return n%2?{from:sec,to:'Laptop',sec}:{from:'Laptop',to:sec,sec}}
+function bCh(n){return (n*23+11)%79}
+function bActCount(p){return bt[p].act.length+(p===2&&bt.bridge?1:0)}
+function bDraw(hotSec){
+ let s='';
+ [1,2].forEach(p=>{const {c,r}=PC[p];s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${r}" class="cell-e"/><text x="${c[0]}" y="${c[1]-r+30}" text-anchor="middle" style="fill:var(--c2)">Piconet ${p}</text>`;
+  const n=bActCount(p);s+=`<text x="${c[0]}" y="${c[1]+r-34}" text-anchor="middle" class="sm">${n} of 7 active · ${bt[p].park.length} parked</text>`;
+  bt[p].act.forEach((d,i)=>{const [x,y]=bPos(p,i);s+=`<line class="lk${p===1&&hotSec===d?' hot':''}" x1="${c[0]}" y1="${c[1]}" x2="${x}" y2="${y}"/>`})});
+ if(bt.bridge){s+=`<line class="lk br" x1="${PC[1].c[0]+62}" y1="${PC[1].c[1]}" x2="${PC[2].c[0]-56}" y2="${PC[2].c[1]}"/><text x="${(PC[1].c[0]+PC[2].c[0])/2+8}" y="${PC[1].c[1]-18}" text-anchor="middle" class="halo" style="fill:var(--c1);font-size:17px">bridge</text>`;
+  s+=`<text x="520" y="30" text-anchor="middle" style="fill:var(--c1)">Scatternet: piconet 1 + piconet 2</text>`}
+ [1,2].forEach(p=>{const {c,pri}=PC[p];s+=node(c[0],c[1],124,56,pri+(p===1&&bt.bridge?' ★':''),'pri',`id="bpri${p}"`);s+=`<text x="${c[0]}" y="${c[1]+46}" text-anchor="middle" class="sm halo">primary</text>`;
+  bt[p].act.forEach((d,i)=>{const [x,y]=bPos(p,i);s+=node(x,y,112,42,d,(p===1&&hotSec===d)?'on':'',`data-p="${p}" data-d="${d}"`)})});
+ $('#bsv .base').innerHTML=s;
+ [1,2].forEach(p=>{$('#bpark'+p).innerHTML=bt[p].park.length?bt[p].park.map(d=>`<button type="button" data-p="${p}" data-d="${d}" title="Make ${d} active">${d}</button>`).join(''):'<span class="hint">none</span>'});
+ $('#bbridge').textContent=bt.bridge?'Remove the bridge':'Make the laptop a bridge';
+ $('#badd1').disabled=!bt[1].pool.length;$('#badd2').disabled=!bt[2].pool.length;
+ bSlots()}
+function bSlots(){
+ const n=Math.max(0,bSlot);
+ $('#bwork').innerHTML=`Slot time = 1 ÷ 1600 s = <b>625 µs</b>. `+(bSlot>=0?`Slot ${bSlot} starts at ${bSlot} × 625 = <b>${bSlot*625} µs</b>.`:'The primary sends in even slots; the secondary it addressed replies in the next odd slot.');
+ let h='';const start=bSlot>7?bSlot-7:0;
+ for(let k=start;k<start+8;k++){const q=bSched(k);const cl=(k===bSlot?' on':k<bSlot?' done':'')+(k%2?' od':' ev');
+  h+=`<div class="slot${cl}"><b>Slot ${k}</b> · ${k*625} µs<br><span class="dir">${q?q.from+' → '+q.to:'no active secondary'}</span><br>channel ${bCh(k)}</div>`}
+ $('#bslots').innerHTML=h}
+async function bStep(){if(bBusy)return;if(!bt[1].act.length){$('#bstatus').innerHTML='<span class="no">Piconet 1 has no active secondary, so the primary has no one to talk to.</span>';return}
+ bBusy=true;bSlot++;const q=bSched(bSlot);bDraw(q.sec);
+ const i=bt[1].act.indexOf(q.sec),a=PC[1].c,b=bPos(1,i);
+ $('#bstatus').innerHTML=bSlot%2?`<span class="ok">Slot ${bSlot} (odd): ${q.sec} replies to the laptop</span>, because the laptop addressed it in slot ${bSlot-1}.`:`<span class="ok">Slot ${bSlot} (even): the laptop (primary) sends to ${q.sec}.</span> Channel ${bCh(bSlot)}.`;
+ await travel($('#bsv'),bSlot%2?[b,a]:[a,b],700);Lab.done('bt');bBusy=false}
+async function bRun(){for(let k=0;k<8;k++){await bStep();await sleep(250)}}
+function bAdd(p){if(bBusy)return;const P=bt[p];if(!P.pool.length)return;const d=P.pool.shift();
+ if(bActCount(p)<7){P.act.push(d);$('#bstatus').innerHTML=`<span class="ok">${d} joined piconet ${p} as an active secondary.</span> Active secondaries: ${bActCount(p)} of 7.`}
+ else{P.park.push(d);$('#bstatus').innerHTML=`<span class="no">Piconet ${p} already has 7 active secondaries (8 active stations with the primary).</span> ${d} joins as a parked station.`}
+ bSlot=-1;bDraw();Lab.done('bt')}
+function bToggle(p,d){if(bBusy)return;const P=bt[p];
+ if(P.act.includes(d)){P.act=P.act.filter(x=>x!==d);P.park.push(d);$('#bstatus').innerHTML=`${d} is now parked: it stays synchronised but cannot send until it is made active again.`}
+ else if(bActCount(p)<7){P.park=P.park.filter(x=>x!==d);P.act.push(d);$('#bstatus').innerHTML=`<span class="ok">${d} is active again.</span> Active secondaries: ${bActCount(p)} of 7.`}
+ else{$('#bstatus').innerHTML=`<span class="no">Cannot activate ${d}: piconet ${p} already has 7 active secondaries.</span> Park one first.`;return}
+ bSlot=-1;bDraw()}
+function bBridge(){if(bBusy)return;
+ if(bt.bridge){bt.bridge=false;$('#bstatus').textContent='The bridge is removed: two separate piconets again.';bDraw();return}
+ if(bActCount(2)>=7){$('#bstatus').innerHTML='<span class="no">Piconet 2 already has 7 active secondaries, so the laptop cannot join it.</span> Park one device first.';return}
+ bt.bridge=true;$('#bstatus').innerHTML='<span class="ok">Scatternet formed.</span> The laptop is the primary of piconet 1 and also a secondary in piconet 2. It is active in only one piconet at a time.';bDraw();Lab.done('bt')}
+$('#badd1').onclick=()=>bAdd(1);$('#badd2').onclick=()=>bAdd(2);$('#bbridge').onclick=bBridge;
+$('#bnext').onclick=bStep;$('#brun').onclick=bRun;$('#bclr').onclick=()=>{if(!bBusy){bSlot=-1;bDraw();$('#bstatus').textContent=''}};
+$('#bsv').addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(g)bToggle(+g.dataset.p,g.dataset.d)});
+$('#bpark1').addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(g)bToggle(1,g.dataset.d)});
+$('#bpark2').addEventListener('click',e=>{const g=e.target.closest('[data-d]');if(g)bToggle(2,g.dataset.d)});
+function bResetAll(){btInit();$('#bstatus').textContent='';bDraw()}
+$('#breset').onclick=()=>{if(!bBusy)bResetAll()};
+btInit();bDraw();
+
+/* ================= QUIZ ================= */
+Lab.quiz($('#quiz'),[
+ ['IEEE 802 splits the data link layer into two sublayers. Which ones?',['LLC and MAC','IP and TCP','Radio and baseband','BSS and ESS'],0,'LLC (802.2) on top, common to all 802 LANs; MAC below, different for each LAN.'],
+ ['Six PCs are connected to a switch with full-duplex links. How many collision domains are there?',['1','3','6','0'],2,'Each switch port is its own collision domain, so six. With full duplex no collisions actually happen.'],
+ ['A BSS without an access point is called…',['an ESS','an ad hoc network','a distribution system','a scatternet'],1,'A BSS with no AP is an ad hoc network; with an AP it is an infrastructure network.'],
+ ['A station sends a frame to its AP. What are To DS and From DS?',['0, 0','0, 1','1, 0','1, 1'],2,'Going to the distribution system: To DS = 1, From DS = 0. Address 1 is the AP.'],
+ ['Which case uses all four address fields?',['0, 0','0, 1','1, 0','1, 1'],3,'1, 1: the frame goes from AP to AP over a wireless distribution system.'],
+ ['What is the largest number of active secondaries in one piconet?',['1','7','8','255'],1,'One primary plus up to seven active secondaries: eight active stations. Others can be parked.'],
+ ['Bluetooth hops 1600 times a second. How long is one time slot?',['1600 µs','625 µs','1 ms','79 µs'],1,'1 ÷ 1600 s = 0.000625 s = 625 µs.'],
+ ['A Bluetooth headset call uses which kind of link?',['ACL','SCO','PCF','DCF'],1,'SCO reserves slots at regular intervals and does not retransmit: right for real-time voice.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-ieee-standards');
+
+/* ================= VIDEO MODE + DEMO API ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function press(el,svgClick){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');
+ if(svgClick)el.dispatchEvent(new MouseEvent('click',{bubbles:true}));else el.click();await sleep(250)}
+const btn=(id,v)=>$(id).querySelector(`[data-v="${v}"]`);
+function show(t){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===t))}
+if(VIDEO)show('map');
+window.demo={
+ sleep,
+ show(t){show(t);ptr.style.opacity=0},
+ point:el=>press(el),
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;$('#cap').classList.remove('on')},
+ /* map */
+ async pick(s){await press(btn('#mstd',s))},
+ async layer(r){await press(`#mgrid [data-row="${r}"]`)},
+ mapReset(){mStd='all';mRow=null;mapPaint()},
+ /* ethernet */
+ async eMode(v){await press(btn('#emode',v))},
+ async eDup(v){await press(btn('#edup',v))},
+ async eFrom(v){await press(btn('#efrom',v))},
+ async eTo(v){await press(btn('#eto',v))},
+ async eSend(){await press('#esend');while(eBusy)await sleep(80)},
+ async eBoth(){await press('#eboth');while(eBusy)await sleep(80)},
+ eReset(){eMode='hub';eDup='half';eResetAll()},
+ /* wifi */
+ async wMode(v){await press(btn('#wmode',v))},
+ async wDs(v){await press(btn('#wds',v))},
+ async wFrom(v){await press(btn('#wfrom',v))},
+ async wTo(v){await press(btn('#wto',v))},
+ async wSend(){await press('#wsend');while(wBusy)await sleep(80)},
+ async roam(k){await press('#wst'+k,true)},
+ wReset(){wResetAll()},
+ /* bluetooth */
+ async bAdd(p){await press('#badd'+p)},
+ async bAddN(p,n){for(let i=0;i<n;i++){await press('#badd'+p);await sleep(150)}},
+ async bTap(p,d){const el=document.querySelector(`#bsv [data-p="${p}"][data-d="${d}"]`)||document.querySelector(`#bpark${p} [data-d="${d}"]`);await press(el,el.tagName!=='BUTTON')},
+ async bBridge(){await press('#bbridge')},
+ async bNext(){await press('#bnext');while(bBusy)await sleep(80)},
+ async bSlots(n){for(let k=0;k<n;k++){await demo.bNext();await sleep(200)}},
+ bReset(){bResetAll()},
+ init(t){show(t);ptr.style.opacity=0;$('#cap').classList.remove('on');
+  if(t==='map'){mStd='all';mRow=null;mapPaint()}if(t==='eth'){eMode='hub';eDup='half';eResetAll()}if(t==='wifi')wResetAll();if(t==='bt')bResetAll()}
+};
+</script>
+</body>
+</html>

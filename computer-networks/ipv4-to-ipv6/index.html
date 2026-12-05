@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transition from IPv4 to IPv6 · Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.t4{color:var(--c2)}.t6{color:var(--c3)}
+.tag{display:inline-block;font:800 13px "Red Hat Text",sans-serif;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor;vertical-align:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.mode{display:none}.mode.on{display:block}
+.note{padding:12px 16px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-size:16px}
+.note b.kk{color:var(--accent)}
+.lbl{font:800 14px "Red Hat Display",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+
+/* ---------- dual stack ---------- */
+.dgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.2fr);gap:18px;align-items:start;margin-top:14px}
+.vseg{display:flex;flex-direction:column;gap:8px}
+.vseg button{text-align:left;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:700;min-height:44px}
+.vseg button small{display:block;font-weight:500;color:var(--muted);font-size:14px}
+.vseg button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.stack{position:relative;display:flex;flex-direction:column;gap:8px}
+.ly{border:2px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center;font-weight:700;background:var(--panel);transition:background-color 250ms ease,border-color 250ms ease,opacity 250ms ease}
+.ly small{display:block;font:500 14px "Red Hat Mono",monospace;color:var(--muted)}
+.ly2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ly.ip4{border-color:color-mix(in srgb,var(--c2) 55%,var(--line))}.ly.ip6{border-color:color-mix(in srgb,var(--c3) 55%,var(--line))}
+.ly.act{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.ly.use{box-shadow:0 0 0 3px var(--accent)}
+.ly.idle{opacity:.45}
+.ly .st{display:block;font:800 13px "Red Hat Text",sans-serif;margin-top:2px}
+.dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--accent);left:0;top:0;opacity:0;transition:transform 520ms var(--ease-io),opacity 200ms;pointer-events:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.log{font:500 15px/1.7 "Red Hat Mono",monospace;min-height:250px}
+.log div{animation:fadeIn 300ms ease both}
+.dpk{display:flex;gap:8px;align-items:stretch;min-height:64px;flex-wrap:wrap}
+.dpk>div{border-radius:12px;padding:10px 14px;font-weight:700;display:flex;flex-direction:column;justify-content:center}
+.dpk .h4{background:color-mix(in srgb,var(--c2) 16%,var(--panel));border:2px solid var(--c2)}
+.dpk .h6{background:color-mix(in srgb,var(--c3) 16%,var(--panel));border:2px solid var(--c3)}
+.dpk .sg{border:2px dashed var(--line);color:var(--muted);flex:1}
+.dpk .none{border:2px dashed var(--bad);color:var(--bad);flex:1}
+.dpk small{font:500 15px "Red Hat Mono",monospace}
+.dpk .wait{border:2px dashed var(--line);color:var(--muted);flex:1}
+.toggle{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700}
+
+/* ---------- tunnelling ---------- */
+.tsvg{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow-x:auto;margin-top:14px}
+.tsvg svg{display:block;width:100%;min-width:760px;height:auto}
+.tsvg text{font:700 17px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.tsvg text.sm{font:500 15px "Red Hat Mono",monospace;fill:var(--muted)}
+.tsvg text.rg{font:800 16px "Red Hat Display",sans-serif}
+.pkt{margin-top:14px}
+.po{border:3px solid var(--c2);border-radius:16px;padding:10px;background:color-mix(in srgb,var(--c2) 7%,var(--panel));transition:padding 400ms var(--ease-out),border-color 400ms ease,background-color 400ms ease}
+.po.bare{border-color:transparent;background:transparent;padding:0}
+.ph{border-radius:12px;padding:8px 12px}
+.ph>b{display:block;font:800 15px "Red Hat Display",sans-serif;margin-bottom:6px}
+.ph.v4{background:color-mix(in srgb,var(--c2) 16%,var(--panel));border:2px solid var(--c2);margin-bottom:8px;animation:pop 350ms var(--ease-out) both}
+.ph.v4>b{color:var(--c2)}
+.pi{border:3px solid var(--c3);border-radius:14px;padding:8px;background:color-mix(in srgb,var(--c3) 6%,var(--panel))}
+.ph.v6{background:color-mix(in srgb,var(--c3) 14%,var(--panel));border:2px solid var(--c3)}
+.ph.v6>b{color:var(--c3)}
+.pd{margin-top:8px;border:2px dashed var(--line);border-radius:12px;padding:8px 12px;font-weight:700;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:500 14px "Red Hat Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.chips span b{font-family:"Red Hat Text",sans-serif;font-weight:700}
+.chips span.chg{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.chips span.chg::after{content:" ← changed";font:800 12px "Red Hat Text",sans-serif;color:var(--accent)}
+.chips span.add{border:2px solid var(--c2)}
+.chips span.add::after{content:" ← added";font:800 12px "Red Hat Text",sans-serif;color:var(--c2)}
+.tsize{font:800 18px "Red Hat Display",sans-serif;margin-top:10px}
+
+/* ---------- translation ---------- */
+.trgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
+table.hf{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:15px}
+table.hf td{padding:6px 10px;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+table.hf td:first-child{border-left:4px solid var(--line);border-radius:8px 0 0 8px;font-weight:700}
+table.hf td:last-child{border-right:1px solid var(--line);border-radius:0 8px 8px 0;font-family:"Red Hat Mono",monospace;text-align:right;overflow-wrap:anywhere}
+table.hf.v6 td:first-child{border-left-color:var(--c3)}table.hf.v4 td:first-child{border-left-color:var(--c2)}
+table.hf tr.use td{background:color-mix(in srgb,var(--c4) 18%,var(--panel));border-color:var(--c4)}
+table.hf tr.drop td{text-decoration:line-through;color:var(--bad)}
+table.hf tr.drop td:last-child::after{content:"  dropped";text-decoration:none;display:inline-block;margin-left:6px;font:800 12px "Red Hat Text",sans-serif}
+table.hf tr.new td{background:color-mix(in srgb,var(--accent) 10%,var(--panel));border-color:var(--accent)}
+table.hf tr.new td:last-child::before{content:"new  ";font:800 12px "Red Hat Text",sans-serif;color:var(--accent)}
+table.hf tr.empty td:last-child{color:var(--muted)}
+.rule{border:2px solid var(--c4);border-radius:16px;padding:14px 16px;background:color-mix(in srgb,var(--c4) 8%,var(--panel))}
+.rule h3{color:var(--c4);margin-bottom:8px}
+.rule p{font-size:16px}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font:500 15px "Red Hat Mono",monospace;margin:8px 0}
+.wk span{background:var(--panel);border:1px solid var(--line);border-radius:6px;text-align:center;padding:2px 0}
+.wk span i{display:block;font:500 11px "Red Hat Text",sans-serif;color:var(--muted);font-style:normal}
+.ins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.ins label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+
+/* ---------- header compare ---------- */
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}
+.hd{display:grid;grid-template-columns:42px repeat(32,minmax(0,1fr));gap:4px;grid-auto-rows:minmax(44px,auto)}
+.hd .off{font:500 12px "Red Hat Mono",monospace;color:var(--muted);align-self:center;text-align:right;padding-right:4px}
+.hd .ruler{font:500 11px "Red Hat Mono",monospace;color:var(--muted);align-self:end}
+.hd button.f{border-radius:8px;border:2px solid var(--line);background:var(--panel);font:700 13px/1.15 "Red Hat Text",sans-serif;padding:3px 4px;text-align:center;overflow:hidden;transition:background-color 200ms ease,border-color 200ms ease,opacity 200ms ease,box-shadow 200ms ease}
+.hd.v4 button.f{border-color:color-mix(in srgb,var(--c2) 50%,var(--line));background:color-mix(in srgb,var(--c2) 5%,var(--panel))}
+.hd.v6 button.f{border-color:color-mix(in srgb,var(--c3) 50%,var(--line));background:color-mix(in srgb,var(--c3) 5%,var(--panel))}
+.hd button.f.opt{border-style:dashed}
+.hd button.f.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel));box-shadow:0 0 0 2px var(--accent)}
+.hd button.f.pair{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 22%,var(--panel));box-shadow:0 0 0 2px var(--c4)}
+.hd button.f.hl{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.hd button.f.hl::before{content:attr(data-mark) " ";color:var(--accent);font-weight:900}
+.hd button.f.dim{opacity:.35}
+.htot{font:800 17px "Red Hat Display",sans-serif;margin:10px 0 0}
+.info{margin-top:16px}
+.info h3{margin-bottom:6px}
+.info p{margin:6px 0 0}
+
+/* ---------- mapped converter ---------- */
+.bar{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-top:10px;font:700 13px "Red Hat Text",sans-serif;text-align:center}
+.bar div{padding:8px 4px}
+.bar .z{flex:80;background:var(--soft)}.bar .o{flex:16;background:color-mix(in srgb,var(--c4) 25%,var(--panel))}.bar .a{flex:32;background:color-mix(in srgb,var(--c2) 22%,var(--panel))}
+.big{font:800 24px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.oct{width:100%;border-collapse:collapse;font:500 15px "Red Hat Mono",monospace;margin-top:10px}
+.oct th,.oct td{border:1px solid var(--line);padding:6px;text-align:center}
+.oct th{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.res{display:grid;gap:8px;margin-top:12px}
+.res div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.res div span{color:var(--muted);font-weight:700;font-size:14px}
+.res div code{font-size:17px;font-weight:700}
+.err{color:var(--bad);font-weight:700}
+
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 24px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:38px;margin:0}
+.vhead span{font-size:19px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, sized for 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video section.vsec:not(.vshow){display:none!important}
+body.video section.vsec.vshow{position:fixed;inset:0;padding:22px 60px;background:var(--bg);overflow:hidden;display:block}
+body.video section.vsec .wrap{max-width:none}
+body.video .vhead{display:flex}
+body.video .seg button{font-size:22px;min-height:52px;padding:0 22px}
+body.video .btn{font-size:20px;min-height:52px}
+body.video .note{font-size:22px;padding:14px 20px}
+body.video .lbl{font-size:17px}
+body.video .vseg button{font-size:22px;padding:12px 18px}
+body.video .vseg button small{font-size:18px}
+body.video .ly{font-size:22px;padding:14px}
+body.video .ly small{font-size:18px}
+body.video .ly .st{font-size:17px}
+body.video .log{font-size:20px;min-height:330px}
+body.video .toggle{font-size:21px}
+body.video .dpk>div{font-size:22px;padding:14px 18px}
+body.video .dpk small{font-size:19px}
+body.video .dpk{min-height:90px}
+body.video .tsvg text{font-size:21px}
+body.video .tsvg text.sm{font-size:18px}
+body.video .tsvg text.rg{font-size:20px}
+body.video .ph>b{font-size:21px}
+body.video .chips span{font-size:19px;padding:4px 10px}
+body.video .chips span.chg::after,body.video .chips span.add::after{font-size:15px}
+body.video .pd{font-size:20px}
+body.video .tsize{font-size:24px}
+body.video table.hf{font-size:20px;border-spacing:0 6px}
+body.video table.hf td{padding:7px 12px}
+body.video table.hf tr.drop td:last-child::after,body.video table.hf tr.new td:last-child::before{font-size:15px}
+body.video .rule h3{font-size:27px}
+body.video .rule p{font-size:21px}
+body.video .wk{font-size:19px}
+body.video .wk span i{font-size:13px}
+body.video .hd{grid-template-columns:54px repeat(32,minmax(0,1fr));grid-auto-rows:minmax(54px,auto);gap:5px}
+body.video .hd button.f{font-size:18px}
+body.video .hd .off{font-size:15px}
+body.video .hd .ruler{font-size:13px}
+body.video .htot{font-size:22px}
+body.video .info{font-size:21px}
+body.video .info h3{font-size:27px}
+body.video .tag{font-size:16px}
+body.video .big{font-size:36px}
+body.video .oct{font-size:21px}
+body.video .oct th{font-size:17px}
+body.video .res div span{font-size:19px}
+body.video .res div code{font-size:24px}
+body.video .bar{font-size:18px}
+body.video .bar div{padding:12px 4px}
+body.video #map input{font-size:24px;min-height:54px}
+body.video #map h3{font-size:28px}
+body.video .ins{display:none}
+body.video .hint{font-size:19px}
+
+@media(max-width:1000px){.dgrid,.trgrid{grid-template-columns:minmax(0,1fr)}.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hd{grid-template-columns:30px repeat(32,minmax(0,1fr));gap:2px}.hd button.f{font-size:10.5px;padding:2px 1px;border-width:1.5px}.hd .ruler{font-size:9px}.ins{grid-template-columns:1fr 1fr}.big{font-size:19px}.wk{grid-template-columns:repeat(2,minmax(0,1fr))}.oct{font-size:11.5px}.oct th,.oct td{padding:4px 2px}.oct th{font-size:11px}.res div code{font-size:14px;overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 13</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Move a packet from IPv4 to IPv6, three ways</h1>
+  <p class="lead" style="margin-top:14px">Watch a dual-stack host choose a version from the DNS answer, wrap an IPv6 packet inside IPv4 to cross an IPv4-only region, and translate an IPv6 header into an IPv4 header field by field. Then compare the two headers and build IPv4-mapped IPv6 addresses. This is Module III, Chapter 13: transition from IPv4 to IPv6.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module III · Chapter 13</span></div>
+ </div>
+</header>
+
+<!-- ================= TRANSITION SIMULATOR ================= -->
+<section class="band vsec" id="sim" data-nav="Transition simulator">
+ <div class="wrap">
+  <div class="vhead"><h2 id="simTitle">Transition strategies</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Transition simulator</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a strategy. Each one is worked out live: the DNS decision, the packet sizes, the TTL and hop limit, and the IPv4 checksum are all computed, not typed in.</p>
+  <div class="seg" id="msel"></div>
+
+  <!-- dual stack -->
+  <div class="mode" id="mDual">
+   <div class="dgrid">
+    <div>
+     <div class="lbl">1. Choose a website</div>
+     <div class="vseg" id="sites"></div>
+     <div class="toggle"><span>Your network has IPv6:</span><div class="seg" id="v6net"></div></div>
+     <div class="row" style="margin-top:14px"><button class="btn primary" id="open">Open website</button></div>
+    </div>
+    <div>
+     <div class="lbl">2. The host's protocol stacks</div>
+     <div class="stack" id="stack">
+      <div class="ly" id="lApp">Application<small>web browser</small></div>
+      <div class="ly" id="lTr">Transport<small>TCP / UDP</small></div>
+      <div class="ly2"><div class="ly ip4" id="l4"><span class="t4">IPv4</span><small>192.168.1.10</small><span class="st" id="s4"></span></div><div class="ly ip6" id="l6"><span class="t6">IPv6</span><small>2001:db8:1::10</small><span class="st" id="s6"></span></div></div>
+      <div class="ly" id="lDl">Data link<small>Ethernet / Wi-Fi</small></div>
+      <div class="dot" id="dot"></div>
+     </div>
+    </div>
+    <div>
+     <div class="lbl">3. DNS answer and decision</div>
+     <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span>resolver</div><div class="term-b log" id="dlog"></div></div>
+    </div>
+    <div style="grid-column:1/-1">
+     <div class="lbl">4. Packet that leaves the host</div>
+     <div class="dpk" id="dpk" aria-live="polite"></div>
+    </div>
+   </div>
+  </div>
+
+  <!-- tunnelling -->
+  <div class="mode" id="mTun">
+   <div class="tsvg"><svg id="tsv" viewBox="0 0 1240 232" role="img" aria-label="Two IPv6 networks joined through an IPv4-only region"></svg></div>
+   <div class="row" style="justify-content:space-between;margin-top:12px">
+    <div class="row"><button class="btn" id="tBack">← Back</button><button class="btn primary" id="tNext">Next hop →</button><button class="btn" id="tReset">Reset</button><span class="hint" id="tStep"></span></div>
+    <div class="row not-video"><span class="hint">Data in the TCP segment:</span><div class="seg" id="tData"></div></div>
+   </div>
+   <p class="note" id="tNote" style="margin-top:12px"></p>
+   <div class="pkt"><div class="po" id="tpo"><div id="t4wrap"></div><div class="pi"><div class="ph v6"><b>IPv6 header · 40 bytes</b><div class="chips" id="t6"></div></div><div class="pd" id="tdata"></div></div></div></div>
+   <p class="tsize" id="tSize"></p>
+  </div>
+
+  <!-- header translation -->
+  <div class="mode" id="mTr">
+   <div class="ins not-video">
+    <label>IPv4 address of the receiver<input id="trDst" value="198.51.100.7" inputmode="decimal"></label>
+    <label>Payload length (bytes)<input id="trLen" type="number" min="8" max="65515" value="120"></label>
+    <label>Next header<select id="trNh"><option value="6">6 (TCP)</option><option value="17">17 (UDP)</option></select></label>
+    <label>Hop limit<input id="trHop" type="number" min="2" max="255" value="64"></label>
+   </div>
+   <div class="trgrid">
+    <div><div class="lbl t6">IPv6 header (arrives)</div><table class="hf v6" id="tr6"></table></div>
+    <div class="rule"><div class="row" style="margin-bottom:12px"><button class="btn" id="trBack">← Back</button><button class="btn primary" id="trNext">Next →</button><button class="btn" id="trReset">Reset</button><span class="hint" id="trStep"></span></div><h3 id="trH">Translator</h3><div id="trBody"></div></div>
+    <div><div class="lbl t4">IPv4 header (built)</div><table class="hf v4" id="tr4"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= HEADER COMPARISON ================= -->
+<section class="band alt vsec" id="hdr" data-nav="IPv4 vs IPv6 header">
+ <div class="wrap">
+  <div class="vhead"><h2>IPv4 header versus IPv6 header</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">IPv4 header versus IPv6 header</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Each row is 32 bits (4 bytes), drawn to scale. Click any field to see what it does and what happened to it in the other version.</p>
+  <div class="row"><span class="hint">Highlight:</span><div class="seg" id="hsel"></div></div>
+  <div class="hgrid">
+   <div>
+    <div class="lbl t4">IPv4 header</div>
+    <div class="hd v4" id="hd4"></div>
+    <p class="htot" id="tot4"></p>
+    <div class="panel info" id="hinfo" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="lbl t6">IPv6 base header</div>
+    <div class="hd v6" id="hd6"></div>
+    <p class="htot" id="tot6"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= MAPPED ADDRESS ================= -->
+<section class="band vsec" id="map" data-nav="Mapped address converter">
+ <div class="wrap">
+  <div class="vhead"><h2>IPv4-mapped IPv6 address</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">IPv4-mapped IPv6 address converter</h2>
+  <p class="hint not-video" style="margin-bottom:6px">An IPv4 address written inside an IPv6 address: 80 zero bits, then 16 one bits, then the 32 bits of the IPv4 address. Written ::ffff:a.b.c.d. Header translation uses it to find the IPv4 receiver.</p>
+  <div class="grid2" style="margin-top:14px">
+   <div class="panel">
+    <h3>IPv4 → IPv4-mapped IPv6</h3>
+    <label class="hint" for="m4">IPv4 address</label>
+    <input id="m4" value="198.51.100.7" style="width:100%" inputmode="decimal" autocomplete="off">
+    <div id="mOut" aria-live="polite"></div>
+   </div>
+   <div class="panel">
+    <h3>IPv6 → IPv4 (take the rightmost 32 bits)</h3>
+    <label class="hint" for="m6">IPv6 address</label>
+    <input id="m6" value="::ffff:c0a8:10a" style="width:100%" autocomplete="off">
+    <div id="rOut" aria-live="polite"></div>
+   </div>
+  </div>
+  <p class="note" style="margin-top:16px">128 bits = 80 zero bits + 16 one bits (ffff) + the 32 bits of the IPv4 address. In header translation, the translator reads the IPv4 receiver from these rightmost 32 bits. Older books also show IPv4-compatible addresses (::a.b.c.d); these are now deprecated.</p>
+ </div>
+</section>
+
+<section class="band alt not-video" id="explain" data-nav="Compare strategies" data-nocheck>
+ <div class="wrap">
+  <h2>The three strategies in one view</h2>
+  <div class="grid3">
+   <div class="card"><h3>Dual stack · speak both</h3><p>The host runs IPv4 and IPv6 together above one data link layer. It asks DNS: an AAAA record (IPv6 address) means it can use IPv6; with only an A record (IPv4 address) it uses IPv4. The packet is not changed.</p></div>
+   <div class="card"><h3>Tunnelling · wrap it</h3><p>Two IPv6 hosts talk across an IPv4-only region. The entry router puts the whole IPv6 packet inside an IPv4 packet with protocol 41; the exit router takes it out. Cost: 20 extra bytes, and the inner packet is hidden from simple filters.</p></div>
+   <div class="card"><h3>Header translation · translate it</h3><p>Sender and receiver use different versions. The header is rewritten at the boundary: addresses are mapped, lengths recalculated, a new IPv4 checksum computed. Fields with no match, such as the flow label, are lost.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> draw three small diagrams: two stacks side by side (dual stack), a packet inside a packet (tunnelling), and a converter box between an IPv6 and an IPv4 network (header translation). Add the comparison table.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024). All addresses on this page come from the ranges reserved for documentation (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32) or private use.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=Lab.esc;
+const hx=(n,w)=>n.toString(16).padStart(w,'0');
+
+/* ---------- address helpers ---------- */
+function v4parse(s){const m=String(s).trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);if(!m)return null;const o=m.slice(1).map(Number);return o.every(x=>x<=255)?o:null}
+function v6parse(str){let s=String(str).trim().toLowerCase();if(!s||/[^0-9a-f:.]/.test(s))return null;
+ let tail=[];
+ if(s.includes('.')){const i=s.lastIndexOf(':');if(i<0)return null;const v4=v4parse(s.slice(i+1));if(!v4)return null;
+  tail=[(v4[0]<<8)|v4[1],(v4[2]<<8)|v4[3]];s=s.slice(0,i+1);if(!s.endsWith('::'))s=s.slice(0,-1)}
+ const parts=s.split('::');if(parts.length>2)return null;
+ const g=x=>x===''?[]:x.split(':');const L=g(parts[0]),R=parts.length===2?g(parts[1]):[];
+ if([...L,...R].some(h=>!/^[0-9a-f]{1,4}$/.test(h)))return null;
+ const nums=a=>a.map(h=>parseInt(h,16));const need=8-tail.length;
+ if(parts.length===1)return L.length===need?[...nums(L),...tail]:null;
+ const fill=need-L.length-R.length;if(fill<1)return null;
+ return [...nums(L),...Array(fill).fill(0),...nums(R),...tail]}
+function v6fmt(g){let bs=-1,bl=0;for(let i=0;i<8;){if(g[i]===0){let j=i;while(j<8&&g[j]===0)j++;if(j-i>bl&&j-i>=2){bs=i;bl=j-i}i=j}else i++}
+ const h=g.map(x=>x.toString(16));if(bs<0)return h.join(':');return h.slice(0,bs).join(':')+'::'+h.slice(bs+bl).join(':')}
+const v6full=g=>g.map(x=>hx(x,4)).join(':');
+const isMapped=g=>g.slice(0,5).every(x=>x===0)&&g[5]===0xffff;
+
+/* ================= pointer / caption ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function press(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click()}
+
+/* ================= MODE SWITCH ================= */
+const MODES=['dual','tun','tr'],MNAME={dual:'Dual stack',tun:'Tunnelling',tr:'Header translation'},MID={dual:'#mDual',tun:'#mTun',tr:'#mTr'};
+let mode='dual';
+function setMode(m){mode=m;MODES.forEach(k=>$(MID[k]).classList.toggle('on',k===m));$('#simTitle').textContent='Transition strategy: '+MNAME[m];
+ $$('#msel button').forEach((b,i)=>b.setAttribute('aria-pressed',MODES[i]===m))}
+Lab.seg('#msel',MODES.map(k=>MNAME[k]),i=>setMode(MODES[i]),0);
+
+/* ================= DUAL STACK ================= */
+const SITES=[
+ {n:'college.example',d:'has A and AAAA records',a:'198.51.100.20',aaaa:'2001:db8:20::20'},
+ {n:'oldportal.example',d:'has only an A record',a:'203.0.113.30',aaaa:null},
+ {n:'v6lab.example',d:'has only an AAAA record',a:null,aaaa:'2001:db8:30::30'}];
+let site=0,v6ok=true,dsRun=0;
+$('#sites').innerHTML=SITES.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${s.n}<small>${s.d}</small></button>`).join('');
+$$('#sites button').forEach(b=>b.onclick=()=>{site=+b.dataset.i;$$('#sites button').forEach(x=>x.setAttribute('aria-pressed',x===b));dsClear()});
+Lab.seg('#v6net',['Yes','No'],i=>{v6ok=i===0;dsClear()},0);
+function dsDecide(){const s=SITES[site];
+ if(s.aaaa&&v6ok)return{v:6,why:'AAAA record found and the network has IPv6, so use IPv6.',dst:s.aaaa,src:'2001:db8:1::10'};
+ if(s.a)return{v:4,why:s.aaaa?'AAAA record found, but this network has no IPv6, so fall back to IPv4.':'No AAAA record, so use IPv4 with the A record.',dst:s.a,src:'192.168.1.10'};
+ return{v:0,why:'Only an AAAA record, and this network has no IPv6. No common version: the site cannot be reached.'}}
+function dsClear(){dsRun++;$('#dlog').innerHTML='<div class="c"># press Open website</div>';['lApp','lTr','l4','l6','lDl'].forEach(id=>$('#'+id).classList.remove('act','use','idle'));
+ $('#s4').textContent='';$('#s6').textContent=v6ok?'':'no IPv6 on this network';$('#dot').style.opacity=0;$('#dpk').innerHTML='<div class="wait">Nothing sent yet. Press Open website.</div>'}
+function dotTo(el){const S=$('#stack').getBoundingClientRect(),r=el.getBoundingClientRect();$('#dot').style.opacity=1;$('#dot').style.transform=`translate(${r.left-S.left+r.width/2}px,${r.top-S.top+r.height/2}px)`}
+function logl(h,cls=''){const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=h;$('#dlog').appendChild(d)}
+async function dsOpen(){dsClear();const my=dsRun,s=SITES[site],ok=()=>my===dsRun;
+ $('#dlog').innerHTML='';const D=dsDecide();
+ $('#lApp').classList.add('act');logl(`<span class="p">$</span> open http://${s.n}`);await sleep(600);if(!ok())return;
+ logl(`<span class="c"># ask DNS for both record types</span>`);await sleep(500);if(!ok())return;
+ logl(`A     ${s.n} → ${s.a?'<span class="y">'+s.a+'</span>':'<span class="e">no record</span>'}`);await sleep(500);if(!ok())return;
+ logl(`AAAA  ${s.n} → ${s.aaaa?'<span class="p">'+s.aaaa+'</span>':'<span class="e">no record</span>'}`);await sleep(600);if(!ok())return;
+ logl(`<span class="${D.v?'y':'e'}">Decision:</span> ${D.why}`);await sleep(400);if(!ok())return;
+ if(!D.v){$('#l4').classList.add('idle');$('#l6').classList.add('idle');$('#s4').textContent='site has no IPv4';$('#s6').textContent='no IPv6 on this network';$('#lApp').classList.remove('act');logl('<span class="e">Connection failed.</span>');$('#dpk').innerHTML='<div class="none">No packet can be sent: the site has only IPv6 and this network has only IPv4.</div>';Lab.done('sim');return}
+ const ipEl=$(D.v===6?'#l6':'#l4'),other=$(D.v===6?'#l4':'#l6');
+ dotTo($('#lApp'));await sleep(450);if(!ok())return;
+ for(const el of [$('#lTr'),ipEl,$('#lDl')]){dotTo(el);await sleep(560);if(!ok())return;el.classList.add('act')}
+ ipEl.classList.add('use');other.classList.add('idle');
+ $(D.v===6?'#s6':'#s4').textContent='✓ used for this site';$(D.v===6?'#s4':'#s6').textContent=D.v===6?'not used':(v6ok?'not used':'no IPv6 on this network');
+ logl(`Packet sent: <span class="${D.v===6?'p':'y'}">IPv${D.v}</span>  ${D.src} → ${D.dst}`);
+ $('#dpk').innerHTML=`<div class="h${D.v}">IPv${D.v} header · ${D.v===6?40:20} bytes<small>version ${D.v} · source ${D.src} · destination ${D.dst}</small></div><div class="sg">TCP segment: request for ${s.n}</div>`;
+ $('#dot').style.opacity=0;Lab.done('sim')}
+$('#open').onclick=()=>dsOpen();
+dsClear();
+
+/* ================= TUNNELLING ================= */
+const TN=[{id:'A',x:90,a:'Host A (IPv6)',b:'2001:db8:a::1',k:'h'},{id:'R1',x:310,a:'R1 tunnel entry',b:'IPv4 203.0.113.1',k:'r'},
+ {id:'X',x:530,a:'Router X',b:'IPv4 only',k:'r4'},{id:'Y',x:750,a:'Router Y',b:'IPv4 only',k:'r4'},
+ {id:'R2',x:970,a:'R2 tunnel exit',b:'IPv4 198.51.100.2',k:'r'},{id:'B',x:1150,a:'Host B (IPv6)',b:'2001:db8:b::1',k:'h'}];
+const LY=112;let tpos=0,tdata=100,tAnim=0;
+const TS=[
+ 'Host A builds an ordinary IPv6 packet for host B. Its hop limit starts at 64.',
+ 'R1 is the tunnel entry. It forwards the IPv6 packet (hop limit 64 → 63) and wraps the whole packet inside a new IPv4 packet. Protocol 41 means “an IPv6 packet is inside”. Source R1, destination R2.',
+ 'Router X knows only IPv4. It reads only the outer IPv4 header, reduces TTL 64 → 63 and forwards it. It never looks inside.',
+ 'Router Y does the same: TTL 63 → 62. The IPv6 packet inside is not changed at all.',
+ 'R2 is the tunnel exit. It sees protocol 41, removes the IPv4 header and forwards the original IPv6 packet to B (hop limit 63 → 62).',
+ 'Host B receives an ordinary IPv6 packet. It cannot tell that the packet crossed an IPv4-only region.'];
+function tSvgBase(){let s='';
+ s+=`<rect x="8" y="8" width="302" height="${LY+36}" rx="14" style="fill:color-mix(in srgb,var(--c3) 12%,transparent);stroke:var(--c3);stroke-width:1.5"/>`;
+ s+=`<rect x="310" y="8" width="660" height="${LY+36}" rx="0" style="fill:color-mix(in srgb,var(--c2) 10%,transparent);stroke:var(--c2);stroke-width:1.5"/>`;
+ s+=`<rect x="970" y="8" width="262" height="${LY+36}" rx="14" style="fill:color-mix(in srgb,var(--c3) 12%,transparent);stroke:var(--c3);stroke-width:1.5"/>`;
+ s+=`<text class="rg" x="160" y="34" text-anchor="middle" style="fill:var(--c3)">IPv6 network</text><text class="rg" x="640" y="34" text-anchor="middle" style="fill:var(--c2)">IPv4-only region (the tunnel)</text><text class="rg" x="1101" y="34" text-anchor="middle" style="fill:var(--c3)">IPv6 network</text>`;
+ s+=`<rect x="310" y="${LY-22}" width="660" height="44" rx="22" style="fill:none;stroke:var(--c2);stroke-width:2.5;stroke-dasharray:9 7"/>`;
+ for(let i=0;i<TN.length-1;i++)s+=`<line x1="${TN[i].x}" y1="${LY}" x2="${TN[i+1].x}" y2="${LY}" style="stroke:var(--muted);stroke-width:3"/>`;
+ TN.forEach(n=>{const c=n.k==='h'?'var(--c3)':n.k==='r4'?'var(--c2)':'var(--c1)';
+  s+=n.k==='h'?`<rect x="${n.x-34}" y="${LY-20}" width="68" height="40" rx="8" style="fill:var(--panel);stroke:${c};stroke-width:3"/>`:`<circle cx="${n.x}" cy="${LY}" r="22" style="fill:var(--panel);stroke:${c};stroke-width:3"/>`;
+  s+=`<text x="${n.x}" y="${LY+5}" text-anchor="middle" style="font-size:15px">${n.id}</text><text x="${n.x}" y="${LY+78}" text-anchor="middle">${n.a}</text><text class="sm" x="${n.x}" y="${LY+106}" text-anchor="middle">${n.b}</text>`});
+ return s}
+function pktSvg(x,wrapped){const y=LY-58;
+ if(wrapped)return `<g id="pk" transform="translate(${x},${y})"><rect x="-74" y="-21" width="148" height="42" rx="9" style="fill:color-mix(in srgb,var(--c2) 25%,var(--panel));stroke:var(--c2);stroke-width:3"/><text x="-44" y="6" text-anchor="middle" style="font-size:14px;fill:var(--c2)">IPv4</text><rect x="-12" y="-14" width="80" height="28" rx="6" style="fill:color-mix(in srgb,var(--c3) 30%,var(--panel));stroke:var(--c3);stroke-width:2.5"/><text x="28" y="5" text-anchor="middle" style="font-size:14px">IPv6</text></g>`;
+ return `<g id="pk" transform="translate(${x},${y})"><rect x="-44" y="-17" width="88" height="34" rx="8" style="fill:color-mix(in srgb,var(--c3) 30%,var(--panel));stroke:var(--c3);stroke-width:3"/><text x="0" y="5" text-anchor="middle" style="font-size:15px">IPv6</text></g>`}
+const wrappedAt=p=>p>=1&&p<=3;
+function tVals(p){const tcp=20+tdata,v6=40+tcp,v4=20+v6;return{tcp,v6,v4,hop:64-(p>=1?1:0)-(p>=4?1:0),ttl:64-(p-1),wr:wrappedAt(p)}}
+function tRender(p,animFrom){const V=tVals(p);
+ $('#tsv').innerHTML=tSvgBase()+pktSvg(TN[animFrom==null?p:animFrom].x,wrappedAt(animFrom==null?p:animFrom));
+ const chg4=p===1?['all']:p===2||p===3?['ttl']:[],chg6=(p===1||p===4)?['hop']:[];
+ const c=(k,arr)=>arr.includes('all')?' class="add"':arr.includes(k)?' class="chg"':'';
+ $('#t4wrap').innerHTML=V.wr?`<div class="ph v4"><b>Outer IPv4 header · 20 bytes (added by R1)</b><div class="chips"><span${c('v',chg4)}><b>Version</b> 4</span><span${c('p',chg4)}><b>Protocol</b> 41 = IPv6 inside</span><span${c('ttl',chg4)}><b>TTL</b> ${V.ttl}</span><span${c('s',chg4)}><b>Source</b> 203.0.113.1 (R1)</span><span${c('d',chg4)}><b>Destination</b> 198.51.100.2 (R2)</span><span${c('l',chg4)}><b>Total length</b> ${V.v4}</span></div></div>`:'';
+ $('#tpo').classList.toggle('bare',!V.wr);
+ $('#t6').innerHTML=`<span><b>Version</b> 6</span><span><b>Next header</b> 6 (TCP)</span><span${c('hop',chg6)}><b>Hop limit</b> ${V.hop}</span><span><b>Source</b> 2001:db8:a::1 (A)</span><span><b>Destination</b> 2001:db8:b::1 (B)</span><span><b>Payload length</b> ${V.tcp}</span>`;
+ $('#tdata').textContent=`TCP segment · ${V.tcp} bytes (20-byte TCP header + ${tdata} bytes of data)`;
+ $('#tNote').innerHTML=`<b class="kk">At ${TN[p].a}:</b> `+esc(TS[p]);
+ $('#tSize').innerHTML=V.wr?`Packet size now: <span class="t4">IPv4 header 20</span> + <span class="t6">IPv6 packet ${V.v6}</span> = ${V.v4} bytes <span class="hint">(20 bytes of tunnel overhead)</span>`:`Packet size now: <span class="t6">IPv6 header 40</span> + TCP segment ${V.tcp} = ${V.v6} bytes`;
+ $('#tStep').textContent=`Position ${p+1} of ${TN.length}`;$('#tBack').disabled=p===0;$('#tNext').disabled=p===TN.length-1}
+async function tGo(p){p=Math.max(0,Math.min(TN.length-1,p));const from=tpos;tpos=p;const my=++tAnim;
+ if(p===from+1&&!Lab.reduce){tRender(p,from);const g=$('#pk'),x0=TN[from].x,x1=TN[p].x,t0=performance.now(),D=1100;
+  await new Promise(res=>{const f=t=>{if(my!==tAnim)return res();const k=Math.min(1,(t-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;g.setAttribute('transform',`translate(${x0+(x1-x0)*e},${LY-58})`);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  if(my!==tAnim)return}
+ tRender(p);if(p===TN.length-1)Lab.done('sim')}
+$('#tNext').onclick=()=>tGo(tpos+1);$('#tBack').onclick=()=>tGo(tpos-1);$('#tReset').onclick=()=>tGo(0);
+Lab.seg('#tData',['100 bytes','500 bytes','1000 bytes'],i=>{tdata=[100,500,1000][i];tRender(tpos)},0);
+tRender(0);
+
+/* ================= HEADER TRANSLATION ================= */
+const FLOW=0x3b2c1,SRC6='2001:db8:a::25',XLAT4=[203,0,113,5];
+let trI=0;
+function trCalc(){const dst=v4parse($('#trDst').value);const plen=Math.round(+$('#trLen').value),nh=+$('#trNh').value,hop=Math.round(+$('#trHop').value);
+ const err=!dst?'Type a valid IPv4 address for the receiver (four numbers 0 to 255).':!(plen>=8&&plen<=65515)?'Payload length must be 8 to 65515 bytes (the IPv4 total length cannot pass 65535).':!(hop>=2&&hop<=255)?'Hop limit must be 2 to 255 (at 1 the translator would have to discard the packet).':'';
+ if(err)return{err};
+ const tl=plen+20,ttl=hop-1;
+ const w=[0x4500,tl,0,0,(ttl<<8)|nh,0,(XLAT4[0]<<8)|XLAT4[1],(XLAT4[2]<<8)|XLAT4[3],(dst[0]<<8)|dst[1],(dst[2]<<8)|dst[3]];
+ const raw=w.reduce((a,b)=>a+b,0);let s=raw;const folds=[];while(s>0xffff){const n=(s&0xffff)+(s>>>16);folds.push([s,n]);s=n}
+ const cs=(~s)&0xffff;
+ return{dst,plen,nh,hop,tl,ttl,w,raw,folds,sum:s,cs,dstStr:dst.join('.'),g:[hx(w[8],4),hx(w[9],4)]}}
+const NHN={6:'TCP',17:'UDP'};
+const TRN=7;
+function trRender(){const C=trCalc();const i=trI;
+ if(C.err){$('#trBody').innerHTML=`<p class="err">${esc(C.err)}</p>`;return}
+ const g6=v6parse('::ffff:'+C.dstStr);
+ const R6=[['ver','Version','6'],['tc','Traffic class','0'],['flow','Flow label','0x'+FLOW.toString(16)],['plen','Payload length',C.plen],['nh','Next header',C.nh+' ('+NHN[C.nh]+')'],['hop','Hop limit',C.hop],['src','Source address',SRC6],['dst','Destination address','::ffff:'+C.dstStr]];
+ const use6={1:['ver','tc'],2:['plen'],3:['nh','hop'],4:['src','dst']}[i]||[];
+ $('#tr6').innerHTML=R6.map(([k,n,v])=>`<tr class="${k==='flow'&&i>=1?'drop':use6.includes(k)?'use':''}"><td>${n}</td><td>${esc(String(v))}</td></tr>`).join('');
+ const R4=[['ver','Version','4',1],['ihl','Header length (IHL)','5 (20 bytes)',2],['tos','Type of service','0',1],['tl','Total length',C.tl,2],['id','Identification','0',5],['fl','Flags','0',5],['fo','Fragment offset','0',5],
+  ['ttl','Time to live',C.ttl,3],['pr','Protocol',C.nh+' ('+NHN[C.nh]+')',3],['cs','Header checksum','0x'+hx(C.cs,4),6],['src','Source address',XLAT4.join('.'),4],['dst','Destination address',C.dstStr,4]];
+ $('#tr4').innerHTML=R4.map(([k,n,v,st])=>`<tr class="${st===i?'new':st>i?'empty':''}"><td>${n}</td><td>${st<=i?esc(String(v)):'?'}</td></tr>`).join('');
+ const H=['IPv6 packet arrives','Version, traffic class, flow label','Header length and total length','Protocol and time to live','Addresses','Fragmentation fields','Header checksum'];
+ let b='';
+ if(i===0)b=`<p>The receiver understands only IPv4, so the translator must build a new IPv4 header, field by field, from the IPv6 header on the left. Press <b>Next</b>.</p>`;
+ if(i===1)b=`<p><b>Version:</b> 6 becomes 4.</p><p><b>Traffic class:</b> not carried over; type of service is set to the default, 0.</p><p><b>Flow label</b> 0x${FLOW.toString(16)}: IPv4 has no such field, so it is <b>dropped</b>. This information is lost.</p>`;
+ if(i===2)b=`<p><b>Header length:</b> no options, so IHL = 5 words of 4 bytes = 20 bytes.</p><p><b>Total length</b> = payload length + IPv4 header = ${C.plen} + 20 = <b>${C.tl}</b> bytes.</p>`;
+ if(i===3)b=`<p><b>Protocol</b> = next header = ${C.nh} (${NHN[C.nh]}).</p><p><b>Time to live</b> = hop limit − 1 = ${C.hop} − 1 = <b>${C.ttl}</b>, because the translator forwards the packet like a router.</p>`;
+ if(i===4)b=`<p><b>Destination</b> ::ffff:${C.dstStr} is an IPv4-mapped address. Its rightmost 32 bits (${C.g[0]}:${C.g[1]}) are the IPv4 address <b>${C.dstStr}</b>.</p><p><b>Source</b> ${SRC6} is not mapped, so the translator uses its own IPv4 address <b>${XLAT4.join('.')}</b> and remembers the pair, to translate replies back.</p>`;
+ if(i===5)b=`<p><b>Identification, flags, fragment offset:</b> the IPv6 base header has no such fields. This packet is not a fragment, so in this example all three are 0.</p>`;
+ if(i===6){b=`<p>Add the ten 16-bit words of the new header (checksum field taken as 0):</p><div class="wk">${C.w.map((x,k)=>`<span>${hx(x,4)}<i>${['ver·IHL·ToS','total len','ident','flags·offset','TTL·proto','checksum','source hi','source lo','dest hi','dest lo'][k]}</i></span>`).join('')}</div>`;
+  b+=`<p>Sum = 0x${C.raw.toString(16)}`+C.folds.map(([a,n])=>`; add the carry: 0x${hx(a&0xffff,4)} + 0x${(a>>>16).toString(16)} = 0x${n.toString(16)}`).join('')+`.</p><p>Checksum = one's complement of 0x${hx(C.sum,4)} = <b>0x${hx(C.cs,4)}</b>.</p>`}
+ $('#trH').textContent='Translator · '+H[i];$('#trBody').innerHTML=b;
+ $('#trStep').textContent=`Step ${i} of ${TRN-1}`;$('#trBack').disabled=i===0;$('#trNext').disabled=i===TRN-1;
+ if(i===TRN-1)Lab.done('sim')}
+function trGo(k){trI=Math.max(0,Math.min(TRN-1,k));trRender()}
+$('#trNext').onclick=()=>trGo(trI+1);$('#trBack').onclick=()=>trGo(trI-1);$('#trReset').onclick=()=>trGo(0);
+['#trDst','#trLen','#trNh','#trHop'].forEach(s=>$(s).addEventListener('input',()=>trRender()));
+trRender();
+setMode('dual');
+
+/* ================= HEADER COMPARISON ================= */
+// id, short label, bits, row, start bit, rows, optional?
+const F4=[['ver4','Version',4,0,0],['ihl','IHL',4,0,4],['tos','Type of service',8,0,8],['tlen','Total length',16,0,16],
+ ['ident','Identification',16,1,0],['flags','Flags',3,1,16],['frag','Fragment offset',13,1,19],
+ ['ttl','Time to live',8,2,0],['proto','Protocol',8,2,8],['csum','Header checksum',16,2,16],
+ ['src4','Source address (32 bits)',32,3,0],['dst4','Destination address (32 bits)',32,4,0],['opt','Options (0 to 40 bytes)',32,5,0,1,1]];
+const F6=[['ver6','Version',4,0,0],['tc','Traffic class',8,0,4],['flow','Flow label',20,0,12],
+ ['plen','Payload length',16,1,0],['nh','Next header',8,1,16],['hop','Hop limit',8,1,24],
+ ['src6','Source address (128 bits)',32,2,0,4],['dst6','Destination address (128 bits)',32,6,0,4],['ext','Extension headers (optional, after the 40 bytes)',32,10,0,1,1]];
+const NM={ver4:'Version',ihl:'Header length (IHL)',tos:'Type of service',tlen:'Total length',ident:'Identification',flags:'Flags',frag:'Fragment offset',ttl:'Time to live (TTL)',proto:'Protocol',csum:'Header checksum',src4:'Source address',dst4:'Destination address',opt:'Options',
+ ver6:'Version',tc:'Traffic class',flow:'Flow label',plen:'Payload length',nh:'Next header',hop:'Hop limit',src6:'Source address',dst6:'Destination address',ext:'Extension headers'};
+const INFO={
+ ver4:['Kept','4 bits. Value 4. Tells every router which version of IP the packet uses.',['ver6'],'IPv6 keeps it, with the value 6.'],
+ ihl:['Removed','4 bits. Length of the header in 4-byte words: 5 to 15, so 20 to 60 bytes. Needed because options change the header size.',[],'Not needed in IPv6: the base header is always 40 bytes.'],
+ tos:['Renamed','8 bits. Asks for a class of service (priority) for the packet.',['tc'],'Called Traffic class in IPv6.'],
+ tlen:['Changed','16 bits. Length of the whole packet, header plus data, in bytes.',['plen'],'IPv6 uses Payload length, which counts only what comes after the 40-byte base header.'],
+ ident:['Moved','16 bits. The same number is put on every fragment of one packet, so the receiver can join the pieces.',['ext'],'In IPv6 it travels in a Fragment extension header, used only when the sender fragments.'],
+ flags:['Moved','3 bits. A reserved bit, Do not fragment (D) and More fragments (M).',['ext'],'IPv6 routers never fragment, so there is no D bit; M travels in the Fragment extension header.'],
+ frag:['Moved','13 bits. Position of this fragment in the original data, in units of 8 bytes.',['ext'],'In IPv6 it travels in the Fragment extension header.'],
+ ttl:['Renamed','8 bits. Each router reduces it by 1; at 0 the packet is discarded, so it cannot loop forever.',['hop'],'Called Hop limit in IPv6: same job, clearer name.'],
+ proto:['Renamed','8 bits. Which protocol is carried inside: 1 = ICMP, 6 = TCP, 17 = UDP, 41 = an IPv6 packet (tunnelling).',['nh'],'Called Next header in IPv6; it can also point to an extension header.'],
+ csum:['Removed','16 bits. Checks the header for errors. Every router must recompute it, because the TTL changes at every hop.',[],'Removed in IPv6. Error checking is left to the data link layer and to TCP and UDP, so routers work faster.'],
+ src4:['Bigger','32 bits, written in dotted decimal, for example 192.168.1.10.',['src6'],'128 bits in IPv6, written in hex colon notation.'],
+ dst4:['Bigger','32 bits. Address of the final receiver.',['dst6'],'128 bits in IPv6.'],
+ opt:['Moved','0 to 40 bytes of optional information, for example record route. Options make the IPv4 header vary from 20 to 60 bytes.',['ext'],'Replaced by extension headers in IPv6, placed after the fixed 40-byte header.'],
+ ver6:['Kept','4 bits. Value 6.',['ver4'],'Same field as in IPv4.'],
+ tc:['Renamed','8 bits. Class or priority of the packet.',['tos'],'Same job as Type of service in IPv4.'],
+ flow:['New','20 bits. Marks packets that belong to one flow, such as a video call, so routers can give the whole flow the same special handling.',[],'IPv4 has no such field. It is dropped when IPv6 is translated to IPv4.'],
+ plen:['Changed','16 bits. Length of everything after the 40-byte base header, in bytes.',['tlen'],'IPv4 Total length also counts the header.'],
+ nh:['Renamed','8 bits. Type of the header that comes next: an extension header, or the upper-layer protocol (6 = TCP, 17 = UDP, 58 = ICMPv6).',['proto'],'Same job as Protocol in IPv4.'],
+ hop:['Renamed','8 bits. Reduced by 1 at every router; the packet is discarded at 0.',['ttl'],'Called Time to live in IPv4.'],
+ src6:['Bigger','128 bits, written as eight groups of hex digits, for example 2001:db8:a::1.',['src4'],'Only 32 bits in IPv4.'],
+ dst6:['Bigger','128 bits. Address of the final receiver.',['dst4'],'Only 32 bits in IPv4.'],
+ ext:['Optional','Extra headers placed after the base header only when needed: hop-by-hop options, routing, fragment, authentication (AH), encrypted security payload (ESP), destination options.',['opt','ident','flags','frag'],'They take the place of IPv4 options and of the fragmentation fields.']};
+const HL={removed:{ids:['ihl','ident','flags','frag','csum','opt'],m:'✕',txt:n=>`${n} IPv4 parts have no place in the IPv6 base header: removed, or moved to extension headers.`},
+ renamed:{ids:['ver4','tos','tlen','ttl','proto','src4','dst4','ver6','tc','plen','nh','hop','src6','dst6'],m:'↔',txt:()=>'7 fields exist in both headers: kept, renamed, or made bigger.'},
+ new:{ids:['flow','ext'],m:'+',txt:()=>'New in IPv6: the flow label, and extension headers in place of options.'}};
+function hdGrid(el,F,rows,base){let h='<span></span>';for(let b=0;b<32;b++)h+=`<span class="ruler" style="grid-column:${b+2}">${b%8===0?b:''}</span>`;
+ for(let r=0;r<rows;r++)h+=`<span class="off" style="grid-row:${r+2};grid-column:1">${r*4}</span>`;
+ F.forEach(([id,lab,bits,row,start,span,opt])=>{h+=`<button type="button" class="f${opt?' opt':''}" data-f="${id}" style="grid-column:${start+2}/span ${bits};grid-row:${row+2}/span ${span||1}">${lab}</button>`});
+ el.innerHTML=h}
+hdGrid($('#hd4'),F4,6);hdGrid($('#hd6'),F6,11);
+$('#tot4').innerHTML=`<span class="t4">IPv4:</span> ${F4.length-1} fields + options · 5 rows × 4 bytes = 20 bytes, up to 60 with options`;
+$('#tot6').innerHTML=`<span class="t6">IPv6:</span> ${F6.length-1} fields · 10 rows × 4 bytes = ${10*4} bytes, always`;
+let hsel=null,hmode='none';
+function hPaint(){$$('.hd button.f').forEach(b=>{const id=b.dataset.f;b.classList.remove('sel','pair','hl','dim');b.removeAttribute('data-mark')});
+ if(hmode!=='none'){const H=HL[hmode];$$('.hd button.f').forEach(b=>{if(H.ids.includes(b.dataset.f)){b.classList.add('hl');b.dataset.mark=H.m}else b.classList.add('dim')})}
+ if(hsel){const I=INFO[hsel];$$('.hd button.f').forEach(b=>{const id=b.dataset.f;if(id===hsel){b.classList.add('sel');b.classList.remove('dim')}else if(I[2].includes(id)){b.classList.add('pair');b.classList.remove('dim')}})}
+ const box=$('#hinfo');
+ if(hsel){const I=INFO[hsel],v=F4.some(f=>f[0]===hsel)?4:6,o=v===4?6:4;
+  box.innerHTML=`<h3><span class="t${v}">IPv${v}</span> · ${NM[hsel]} <span class="tag" style="color:var(--accent)">${I[0]}</span></h3><p>${esc(I[1])}</p><p><b class="t${o}">In IPv${o}:</b> ${esc(I[3])}${I[2].length?' <span class="hint">(outlined in amber)</span>':''}</p>`}
+ else if(hmode!=='none'){const H=HL[hmode];box.innerHTML=`<h3>Highlighted: ${H.m} ${hmode==='removed'?'removed or moved':hmode==='renamed'?'kept or renamed':'new in IPv6'}</h3><p>${esc(H.txt(H.ids.length))}</p>`}
+ else box.innerHTML='<h3>Click a field</h3><p>Pick any box in either header to see what it does and what happened to it in the other version.</p>'}
+$('.hgrid').addEventListener('click',e=>{const b=e.target.closest('button.f');if(!b)return;hsel=hsel===b.dataset.f?null:b.dataset.f;hPaint();Lab.done('hdr')});
+const HM=['none','removed','renamed','new'];
+Lab.seg('#hsel',['None','Removed in IPv6','Kept / renamed','New in IPv6'],i=>{hmode=HM[i];hsel=null;hPaint();Lab.done('hdr')},0);
+hPaint();
+
+/* ================= MAPPED CONVERTER ================= */
+function mRender(){const o=v4parse($('#m4').value),out=$('#mOut');
+ if(!o){out.innerHTML='<p class="err" style="margin-top:12px">Type an IPv4 address: four numbers from 0 to 255 separated by dots.</p>';return}
+ const g=[0,0,0,0,0,0xffff,(o[0]<<8)|o[1],(o[2]<<8)|o[3]];
+ out.innerHTML=`<table class="oct"><tr><th>Octet</th>${o.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr><tr><th>Decimal</th>${o.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>Binary</th>${o.map(x=>`<td>${x.toString(2).padStart(8,'0')}</td>`).join('')}</tr><tr><th>Hex</th>${o.map(x=>`<td>${hx(x,2)}</td>`).join('')}</tr><tr><th>Group</th><td colspan="2">${hx(g[6],4)}</td><td colspan="2">${hx(g[7],4)}</td></tr></table>
+ <div class="bar" aria-hidden="true"><div class="z">80 zero bits</div><div class="o">ffff</div><div class="a">${o.join('.')}</div></div>
+ <div class="res"><div><span>Mapped (dotted form)</span><code>::ffff:${o.join('.')}</code></div><div><span>Mapped (hex form)</span><code>${v6fmt(g)}</code></div><div><span>Full 128 bits</span><code>${v6full(g)}</code></div></div>`}
+function rRender(){const g=v6parse($('#m6').value),out=$('#rOut');
+ if(!g){out.innerHTML='<p class="err" style="margin-top:12px">That is not a valid IPv6 address. Example: ::ffff:c0a8:10a or ::ffff:192.168.1.10</p>';return}
+ const full=v6full(g);
+ if(!isMapped(g)){out.innerHTML=`<div class="res"><div><span>Full 128 bits</span><code>${full}</code></div></div><p class="err" style="margin-top:10px">Not IPv4-mapped: the first 80 bits must be 0 and the next 16 bits ffff.</p>`;return}
+ const o=[g[6]>>8,g[6]&255,g[7]>>8,g[7]&255];
+ out.innerHTML=`<div class="res"><div><span>Full 128 bits</span><code>${full}</code></div><div><span>First 96 bits</span><code>0000:…:0000:ffff ✓ mapped</code></div><div><span>Last 32 bits</span><code>${hx(g[6],4)} ${hx(g[7],4)}</code></div><div><span>Split into bytes</span><code>${o.map(x=>hx(x,2)).join(' ')}</code></div><div><span>Each byte in decimal</span><code>${o.join(' ')}</code></div></div><p class="big" style="margin-top:12px">IPv4: ${o.join('.')}</p>`}
+$('#m4').addEventListener('input',()=>{mRender();Lab.done('map')});$('#m6').addEventListener('input',()=>{rRender();Lab.done('map')});
+mRender();rRender();
+
+/* ================= QUIZ ================= */
+const QZ=[
+ ['An IPv4 router receives a packet whose protocol field is 41. What is inside it?',['A TCP segment','A UDP datagram','An IPv6 packet','An ICMP message'],2,'Protocol 41 means a whole IPv6 packet is carried inside the IPv4 packet: this is tunnelling.'],
+ ['A dual-stack host asks DNS and gets only an A record. Which version does it use?',['IPv6','IPv4','Both at once','It cannot connect'],1,'An A record holds an IPv4 address. With no AAAA record, the host uses IPv4.'],
+ ['Two IPv6 networks must talk across a region that has only IPv4 routers. Which strategy fits?',['Dual stack','Tunnelling','Header translation','Broadcasting'],1,'Tunnelling wraps the IPv6 packet in an IPv4 packet to cross the IPv4-only region.'],
+ ['Which IPv6 header field has no match in IPv4 and is dropped in header translation?',['Hop limit','Next header','Flow label','Payload length'],2,'IPv4 has no flow label, so the information is lost.'],
+ ['What is the IPv4-mapped IPv6 form of 10.1.2.3?',['::ffff:a01:203','::a01:203','ffff::10.1.2.3','::ffff:10:1:2:3'],0,'10 = 0a and 1 = 01 give 0a01; 2 = 02 and 3 = 03 give 0203. So ::ffff:a01:203, also written ::ffff:10.1.2.3.'],
+ ['How long is the IPv6 base header?',['20 bytes','20 to 60 bytes','40 bytes','128 bytes'],2,'The IPv6 base header is always 40 bytes; optional information goes in extension headers.'],
+ ['Which field was removed from the IPv6 base header?',['Version','Header checksum','Source address','Hop limit'],1,'The header checksum was removed; other layers check for errors, so routers work faster.'],
+ ['In tunnelling, which header do the IPv4-only routers in the middle read?',['The inner IPv6 header','The outer IPv4 header','Both headers','The TCP header'],1,'They forward by the outer IPv4 header only and never look inside.']];
+Lab.quiz($('#quiz'),QZ,{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-ipv4-to-ipv6');
+
+/* ================= VIDEO MODE + demo API ================= */
+if(new URLSearchParams(location.search).has('video'))document.body.classList.add('video');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){const sec=k==='hdr'?'#hdr':k==='map'?'#map':'#sim';$$('section.vsec').forEach(s=>s.classList.toggle('vshow',s===$(sec)));
+  if(MODES.includes(k))setMode(k);ptr.style.opacity=0},
+ async mode(m){await press($$('#msel button')[MODES.indexOf(m)])},
+ /* dual stack */
+ async site(i){await press($$('#sites button')[i]);await sleep(200)},
+ async v6(on){await press($$('#v6net button')[on?0:1]);await sleep(200)},
+ async open(){await press('#open');await dsOpen()},
+ /* tunnelling */
+ async tnext(){moveTo($('#tNext'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await tGo(tpos+1)},
+ treset(){tpos=0;tAnim++;tRender(0)},
+ /* translation */
+ async trnext(n=1){for(let k=0;k<n;k++){await press('#trNext');await sleep(500)}},
+ trreset(){trGo(0)},
+ /* header compare */
+ async field(id){await press(`.hd button[data-f="${id}"]`);await sleep(200)},
+ async hl(kind){await press($$('#hsel button')[HM.indexOf(kind)]);await sleep(200)},
+ hreset(){hsel=null;hmode='none';$$('#hsel button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));hPaint()},
+ /* mapped converter */
+ async type(sel,text){const el=$(sel);moveTo(el);await sleep(700);el.focus();el.value='';el.dispatchEvent(new Event('input'));
+  for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(90)}await sleep(300)},
+ init(k){demo.show(k);site=0;v6ok=true;$$('#sites button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));$$('#v6net button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));dsClear();demo.treset();trGo(0);demo.hreset();ptr.style.opacity=0}
+};
+</script>
+</body>
+</html>

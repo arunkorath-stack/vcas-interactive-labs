@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networking and Internetworking Devices · Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.dstage{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.dstage svg{display:block;width:100%;height:auto}
+.dstage text{font:700 15px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.dstage text.sm{font-size:13px;font-weight:500;fill:var(--muted)}
+.dstage text.mono{font-family:"Red Hat Mono",monospace}
+.dstage .wire{stroke:var(--muted);stroke-width:3;fill:none;stroke-linecap:round}
+.dstage .node rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.dstage .node.dev rect{fill:color-mix(in srgb,var(--c1) 14%,var(--panel));stroke:var(--c1)}
+.dstage .node.here rect{stroke:var(--accent);stroke-width:4.5}
+.dstage .pkt{fill:var(--accent)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}
+@media(max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+#journey .tgrid,#bridge .tgrid{grid-template-columns:minmax(0,1fr)}
+@media(min-width:901px){#journey .jright{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;align-items:start}#journey .jk{margin-top:0!important}
+ #bridge .bpanel{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px}#bridge .bk{margin-top:0!important}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.panel h3{font-size:19px;margin-bottom:6px}
+.big{font:900 22px "Red Hat Display",system-ui,sans-serif}
+.verdict{font:800 20px "Red Hat Display",system-ui,sans-serif;margin:10px 0 0;min-height:1.4em}
+.verdict .ok{color:var(--good)}.verdict .no{color:var(--bad)}
+/* message strip (journey) */
+.strip{display:grid;gap:6px}
+.strip .ly{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font-size:15px;transition:border-color 200ms ease,background-color 200ms ease}
+.strip .ly b{font-size:14px}
+.strip .ly code{font-size:14px}
+.strip .ly .tag{font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;visibility:hidden}
+.strip .ly.read{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.strip .ly.read .tag.r{visibility:visible;background:var(--accent);color:#fff}
+.strip .ly.chg .tag.c{visibility:visible;background:var(--c4);color:#fff}
+.strip .ly.read.chg .tag.r{display:none}
+@media(max-width:600px){.strip .ly{grid-template-columns:minmax(0,1fr) auto}.strip .ly code{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){.dstage.wide{overflow-x:auto}.dstage.wide svg{min-width:740px}.dstage.mid{overflow-x:auto}.dstage.mid svg{min-width:500px}}
+/* signal bench */
+.sig text{font-size:15px}
+.sig .tr{fill:none;stroke-width:2.2;stroke-linejoin:round}
+.sig .axis{stroke:var(--line);stroke-width:1.5}
+/* bridge bench */
+.cd{fill:color-mix(in srgb,var(--c3) 9%,transparent);stroke:var(--c3);stroke-width:2;stroke-dasharray:8 6}
+.st rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.st.src rect{fill:color-mix(in srgb,var(--c4) 24%,var(--panel));stroke:var(--c4);stroke-width:3.5}
+.st.acc rect{fill:color-mix(in srgb,var(--good) 18%,var(--panel));stroke:var(--good);stroke-width:3.5}
+.st.ign rect{fill:color-mix(in srgb,var(--muted) 14%,var(--panel));stroke:var(--muted);stroke-dasharray:5 4}
+.xmark{stroke:var(--bad);stroke-width:7;stroke-linecap:round}
+table.t.mac td,table.t.mac th{padding:6px 8px}
+table.t tr.new td{background:color-mix(in srgb,var(--c4) 20%,transparent)}
+.log{margin:6px 0 0;padding-left:22px;font-size:15px;max-height:190px;overflow:auto}
+.log li{margin-bottom:3px}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+/* router + firewall tables */
+table.t.rt tr.cur td{background:color-mix(in srgb,var(--c2) 14%,transparent)}
+table.t.rt tr.m td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+table.t.rt tr.win td{background:color-mix(in srgb,var(--good) 30%,transparent);font-weight:700}
+table.t.rt tr.x td{color:var(--muted)}
+table.t.fw tr.deny td{background:color-mix(in srgb,var(--bad) 18%,transparent);font-weight:700}
+.bits{font:500 15px/1.5 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.bits .on{background:color-mix(in srgb,var(--c3) 26%,transparent);border-radius:3px}
+.bits .bad{background:color-mix(in srgb,var(--bad) 26%,transparent);border-radius:3px}
+.fwrow select,.fwrow input{min-height:36px;padding:4px 6px;font-size:15px}
+.fwrow input.src{width:150px}.fwrow input.port{width:70px}
+.fwrow .btn.sm{min-height:34px;padding:0 9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .btn.sm{font-size:14px}
+.inl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inl label{font-weight:700;font-size:15px}
+.layertab td:first-child{font-weight:700}
+/* pointer + caption for the lecture video */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video section.band{display:none!important}
+body.video section.band.vshow{display:flex!important;position:fixed;inset:0;padding:22px 52px;flex-direction:column;background:var(--bg)}
+body.video .vshow>.wrap{max-width:none;width:100%;flex:1;display:flex;flex-direction:column;min-height:0}
+body.video .vhead{display:flex}
+body.video .tgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px}
+body.video .seg button{font-size:20px;min-height:48px;padding:0 18px}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .btn.sm{font-size:18px;min-height:44px}
+body.video .panel{padding:16px 20px}
+body.video .panel h3{font-size:25px}
+body.video .panel p,body.video .log,body.video table.t{font-size:19px}
+body.video .verdict,body.video .big{font-size:27px}
+body.video .strip .ly{font-size:19px;grid-template-columns:150px minmax(0,1fr) auto;padding:9px 12px}
+body.video .strip .ly b,body.video .strip .ly code{font-size:18px}
+body.video .strip .ly .tag{font-size:15px}
+body.video .bits{font-size:19px}
+body.video .fwrow select,body.video .fwrow input{font-size:18px;min-height:40px}
+body.video .fwrow input.src{width:180px}
+body.video .inl label{font-size:19px}
+body.video .inl input,body.video .inl select{font-size:19px}
+body.video .hint{font-size:18px}
+body.video .log{max-height:none}
+body.video #journey .tgrid{grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+body.video #journey .jright{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}
+body.video #journey .jk{margin-top:0!important}
+body.video #journey .dstage svg{max-height:560px;width:auto;max-width:100%;margin:0 auto}
+body.video table.t thead th{font-size:17px}
+body.video table.t.fw td{padding:11px 8px}
+body.video #bridge .tgrid{grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+body.video #bridge .dstage svg{max-height:520px;width:auto;max-width:100%;margin:0 auto}
+body.video #bridge .bpanel{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:28px}
+body.video #bridge .bk{margin-top:0!important;font-size:18px}
+body.video #bridge .verdict{margin-top:4px}
+body.video #signal .dstage svg{max-height:850px;width:auto;max-width:100%;margin:0 auto}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 11</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Repeaters, bridges, routers, gateways and firewalls: watch each one decide</h1>
+  <p class="lead" style="margin-top:14px">Follow one message through every device and see which layer each one opens. Then clean up a weak signal with a repeater, teach a bridge its MAC table, make a router pick the longest match, and write firewall rules that are checked top to bottom. This is Module III, Chapter 11: networking and internetworking devices.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module III · Chapter 11</span></div>
+ </div>
+</header>
+
+<!-- 1. Journey -->
+<section class="band" id="journey" data-nav="Device journey">
+ <div class="wrap">
+  <div class="vhead"><h2>One message through many devices</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">One message through many devices</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Choose a message, then press <b>Next hop</b>. Under each device, the coloured layers are the ones it works in. On the right, the parts of the message the device reads are marked <b>reads</b>; parts it rewrites are marked <b>changed</b>.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="jsel"></div>
+   <div class="row"><button class="btn" id="jback">◀ Back</button><button class="btn primary" id="jnext">Next hop ▶</button><button class="btn" id="jreset">Reset</button></div>
+  </div>
+  <div class="tgrid">
+   <div class="dstage wide"><svg id="jsv" viewBox="0 0 1200 380" role="img" aria-label="Devices on the path with the layers each one uses"></svg></div>
+   <div class="jright">
+    <div class="panel"><h3 id="jtitle"></h3><p id="jtext" style="margin:0"></p></div>
+    <div><div class="k jk" style="margin-top:12px">The message as it travels</div>
+    <div class="strip" id="jstrip"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 2. Signal -->
+<section class="band alt" id="signal" data-nav="Repeater bench">
+ <div class="wrap">
+  <div class="vhead"><h2>Repeater or amplifier? Clean up a weak signal</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Repeater or amplifier? Clean up a weak signal</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A digital signal (high = 1, low = 0) crosses two long cable sections. Each section makes it weaker and adds noise. Put nothing, an amplifier or a repeater at the joint and press <b>Send bits</b>. The receiver reads each bit at the middle of the bit: above the centre line is 1, below is 0.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="ssel"></div>
+   <div class="row"><button class="btn primary" id="ssend">Send bits</button><button class="btn" id="snoise">New noise</button></div>
+  </div>
+  <div class="row not-video" style="margin-top:10px"><label for="sbits" style="font-weight:700">Bits to send</label><input id="sbits" class="mono" value="101100111000101101001110" maxlength="32" style="flex:1;min-width:200px;max-width:420px"><span class="hint" id="sbitsmsg">4 to 32 bits of 0 and 1</span></div>
+  <p class="verdict" id="sverdict" aria-live="polite"></p>
+  <div class="dstage sig wide" style="margin-top:8px"><svg id="ssv" viewBox="0 0 1200 640" role="img" aria-label="Signal at four points along the cable"></svg></div>
+ </div>
+</section>
+
+<!-- 3. Bridge -->
+<section class="band" id="bridge" data-nav="Bridge bench">
+ <div class="wrap">
+  <div class="vhead"><h2>Hub or learning bridge? Who hears the frame</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Hub or learning bridge? Who hears the frame</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Two LAN segments: A and B on port 1, C and D on port 2. Pick the device in the middle, choose who sends to whom, and press <b>Send frame</b>. The bridge learns from the <b>source</b> address of every frame. Dashed boxes are collision domains.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="bsel"></div>
+   <div class="row"><button class="btn primary" id="bsend">Send frame</button><button class="btn" id="bclear">Clear table</button></div>
+  </div>
+  <div class="row" style="margin-top:10px;gap:18px">
+   <div class="inl"><span style="font-weight:700">From</span><div class="seg" id="bfrom"></div></div>
+   <div class="inl"><span style="font-weight:700">To</span><div class="seg" id="bto"></div></div>
+  </div>
+  <div class="tgrid">
+   <div>
+    <div class="dstage wide"><svg id="bsv" viewBox="0 56 1200 330" role="img" aria-label="Two LAN segments joined by a hub or a bridge"></svg></div>
+    <p class="verdict" id="bverdict" aria-live="polite"></p>
+   </div>
+   <div class="panel bpanel">
+    <div><h3 id="bth">Bridge MAC table</h3>
+    <table class="t mac"><thead><tr><th>Station (MAC)</th><th>Port</th></tr></thead><tbody id="btab"></tbody></table></div>
+    <div><div class="k bk" style="margin-top:12px">What happened</div>
+    <ol class="log" id="blog"></ol></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 4. Router -->
+<section class="band alt" id="router" data-nav="Router bench">
+ <div class="wrap">
+  <div class="vhead"><h2>Router: find the longest matching route</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Router: find the longest matching route</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Type a destination IP address and press <b>Forward packet</b>. The router checks every row: it keeps the first <i>prefix</i> bits of the destination (destination AND mask) and compares them with the network. Of all matching rows, the one with the longest prefix wins.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="inl"><label for="rdst">Destination IP</label><input id="rdst" class="mono" value="192.168.2.25" style="width:190px"><button class="btn primary" id="rgo">Forward packet</button></div>
+   <div class="chips not-video" id="rchips"></div>
+  </div>
+  <div class="tgrid">
+   <div>
+    <div class="panel" style="padding:8px 10px">
+     <div class="scroll"><table class="t rt"><thead><tr><th>#</th><th>Network / prefix</th><th>Next hop</th><th>Interface</th><th>Dest AND mask</th><th>Match?</th><th class="not-video"></th></tr></thead><tbody id="rtab"></tbody></table></div>
+     <div class="row not-video" style="margin-top:8px">
+      <input id="rnnet" class="mono" placeholder="10.0.0.0/8" style="width:150px" aria-label="New network and prefix">
+      <input id="rnhop" class="mono" placeholder="direct or next hop" style="width:170px" aria-label="Next hop">
+      <select id="rnif" aria-label="Interface"><option>eth0</option><option>eth1</option><option>eth2</option></select>
+      <button class="btn sm" id="radd">Add route</button><button class="btn sm" id="rpre">Add the two 10.x example routes</button><button class="btn sm" id="rrst">Reset table</button>
+     </div>
+     <p class="hint" id="rmsg" style="margin-top:6px"></p>
+    </div>
+    <div class="panel" style="margin-top:12px"><div class="k">Checking this row in binary</div><div class="bits" id="rbits">Press Forward packet.</div></div>
+   </div>
+   <div>
+    <div class="dstage mid"><svg id="rsv" viewBox="0 0 620 400" role="img" aria-label="Router with three interfaces"></svg></div>
+    <p class="verdict" id="rverdict" aria-live="polite"></p>
+    <div class="panel" style="margin-top:8px"><div class="k">New frame on every hop</div><p id="rframe" style="margin:0">The IP addresses stay the same from source to destination. The MAC addresses change at every router.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 5. Firewall -->
+<section class="band" id="firewall" data-nav="Firewall bench">
+ <div class="wrap">
+  <div class="vhead"><h2>Packet-filter firewall: first match wins</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Packet-filter firewall: first match wins</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Edit the rules, move them up or down, then fire a test packet. The firewall goes down the list from rule 1 and stops at the <b>first</b> rule whose direction, source and port all match. Source can be <code>any</code>, an address, or a network like <code>198.51.100.0/24</code>.</p>
+  <div class="tgrid">
+   <div>
+    <div class="panel" style="padding:8px 10px">
+     <div class="scroll"><table class="t fw rt"><thead><tr><th>#</th><th>Dir</th><th>Source</th><th>Port</th><th>Action</th><th>Check</th><th></th></tr></thead><tbody id="ftab"></tbody></table></div>
+     <div class="row" style="margin-top:8px"><button class="btn sm" id="fadd">+ Add rule above the last rule</button><button class="btn sm not-video" id="frst">Reset rules</button><span class="hint" id="fmsg"></span></div>
+    </div>
+   </div>
+   <div>
+    <div class="panel">
+     <div class="k">Test packets</div>
+     <div class="chips" id="fchips"></div>
+     <div class="inl not-video" style="margin-top:10px">
+      <select id="fdir" aria-label="Direction"><option value="In">In</option><option value="Out">Out</option></select>
+      <input id="fsrc" class="mono" value="198.51.100.7" style="width:150px" aria-label="Source IP">
+      <input id="fport" class="mono" value="22" style="width:80px" aria-label="Destination port">
+      <button class="btn sm primary" id="fgo">Check packet</button>
+     </div>
+    </div>
+    <div class="dstage" style="margin-top:10px"><svg id="fsv" viewBox="0 0 620 210" role="img" aria-label="Internet, firewall and college LAN"></svg></div>
+    <p class="verdict" id="fverdict" aria-live="polite"></p>
+    <ol class="log" id="flog"></ol>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="layers" data-nav="Layer map">
+ <div class="wrap">
+  <h2>Devices and the layers they work in</h2>
+  <div class="scroll" style="margin-top:14px"><table class="t layertab"><thead><tr><th>Device</th><th>Highest layer</th><th>Works with</th><th>Main job</th></tr></thead><tbody>
+   <tr><td>Repeater (hub)</td><td>Physical (1)</td><td>Signals, bits</td><td>Regenerate and extend; a hub is a multiport repeater</td></tr>
+   <tr><td>Bridge (layer-2 switch)</td><td>Data link (2)</td><td>Frames, MAC addresses</td><td>Filter and forward frames using a MAC table</td></tr>
+   <tr><td>Router</td><td>Network (3)</td><td>Packets, IP addresses</td><td>Route between networks using a routing table</td></tr>
+   <tr><td>Gateway</td><td>Up to application (all)</td><td>Whole messages</td><td>Translate between different protocols</td></tr>
+   <tr><td>Firewall</td><td>Network to application</td><td>Packets or messages</td><td>Allow or block traffic by a security policy</td></tr>
+  </tbody></table></div>
+  <div class="tip"><b>Exam tip:</b> write "Repeater 1, Bridge 2, Router 3, Gateway all" in the margin, then draw the five-layer stack once and mark where each device stops.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024), Chapter 11.</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=Lab.esc;
+/* move a dot along points [[x,y],...] inside an svg */
+function travel(svg,pts,ms,cls='pkt',r=11){return new Promise(res=>{const c=document.createElementNS(NS,'circle');c.setAttribute('r',r);c.setAttribute('class',cls);svg.appendChild(c);
+ const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}
+ const t0=performance.now();const f=t=>{let k=Math.max(0,Math.min(1,(t-t0)/ms)),d=k*tot,i=0;while(i<L.length-1&&d>L[i]){d-=L[i];i++}const q=L[i]?d/L[i]:1;
+  c.setAttribute('cx',pts[i][0]+(pts[i+1][0]-pts[i][0])*q);c.setAttribute('cy',pts[i][1]+(pts[i+1][1]-pts[i][1])*q);if(k<1)requestAnimationFrame(f);else{c.remove();res()}};
+ if(pts.length<2){c.remove();res();return}requestAnimationFrame(f)})}
+
+/* ============ 1. JOURNEY ============ */
+const JL=['Application','Transport','Network','Data link','Physical'];
+const JCOL=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--accent)'];
+const WEB0=['GET /index.html (ask for a web page)','TCP, to port 443 (HTTPS)','IP: from 192.168.1.10 to 203.0.113.5','Frame: from MAC-L to MAC-R1 (router)','0110 1001 1100 0101 …'];
+const WEB1=WEB0.slice();WEB1[3]='Frame: from MAC-R2 to MAC-NH (next hop)';
+const CALL0=['Voice call to a landline number (VoIP app)','UDP, voice packets','IP: from 192.168.1.10 to 203.0.113.9 (gateway)','Frame: from MAC-L to MAC-R1 (router)','1010 0111 0010 1101 …'];
+const CALL1=CALL0.slice();CALL1[3]='Frame: from MAC-R2 to MAC-G (gateway)';
+const CALL2=['Voice + dialled number in telephone-network format','not used','not used (no IP addresses)','not used (no MAC addresses)','Telephone line signal'];
+const JS={
+ web:{label:'Web page request',nodes:[['Laptop','host',[1,1,1,1,1]],['Hub','repeater',[0,0,0,0,1]],['Switch','bridge',[0,0,0,1,1]],['Router','',[0,0,1,1,1]],['Firewall','packet filter',[0,1,1,1,1]],['Web server','host',[1,1,1,1,1]]],
+  steps:[
+   ['At the laptop: the message is built','The browser asks for a web page. Going down the layers, each layer adds its part: the request, port 443, the IP addresses, and a frame addressed to the router’s MAC address. The physical layer sends it as bits.',[],[0,1,2,3,4],WEB0],
+   ['Hub: layer 1 only','The hub sees only a signal. It regenerates the bits and repeats them out of every port. It cannot read any address.',[4],[],WEB0],
+   ['Switch (bridge): layers 1 and 2','The switch reads the destination MAC address, MAC-R1. Its MAC table says which port leads to the router, so it forwards the frame on that port only.',[3],[],WEB0],
+   ['Router: layers 1 to 3','The router reads the destination IP, 203.0.113.5. It is not a local network, so the default route sends it towards the ISP. The router builds a new frame with new MAC addresses. The IP addresses do not change.',[2],[3],WEB1],
+   ['Firewall: checks the policy','A packet filter reads the IP addresses (layer 3) and the port (layer 4). The college policy allows outgoing web traffic on port 443, so the packet passes. A proxy firewall would go up to the application layer.',[1,2],[],WEB1],
+   ['Web server: all five layers','The server unwraps every header and reads the request. End hosts work in all layers; among the connecting devices, only a gateway does.',[0],[],WEB1]]},
+ call:{label:'Internet call to a landline',nodes:[['Laptop','host',[1,1,1,1,1]],['Hub','repeater',[0,0,0,0,1]],['Switch','bridge',[0,0,0,1,1]],['Router','',[0,0,1,1,1]],['VoIP gateway','gateway',[1,1,1,1,1]],['Landline','phone',null]],
+  steps:[
+   ['At the laptop: the call is packed','The calling app packs the voice into small packets. Each layer adds its part: UDP, the IP address of the gateway, and a frame addressed to the router’s MAC address.',[],[0,1,2,3,4],CALL0],
+   ['Hub: layer 1 only','Exactly as before: the hub regenerates the bits and repeats them out of every port. It reads no addresses.',[4],[],CALL0],
+   ['Switch (bridge): layers 1 and 2','The switch reads the destination MAC, MAC-R1, and forwards the frame only towards the router.',[3],[],CALL0],
+   ['Router: layers 1 to 3','The router reads the destination IP of the gateway and forwards the packet. It builds a new frame addressed to the gateway.',[2],[3],CALL1],
+   ['VoIP gateway: all layers','The gateway takes the packets apart right up to the application layer and translates the call into the telephone network’s format. This is protocol translation, not just forwarding.',[0,1,2,3,4],[0,1,2,3,4],CALL2],
+   ['Landline phone','The phone receives an ordinary telephone call. It never sees an IP or a MAC address. The gateway joined two networks that use different protocols.',[0],[],CALL2]]}
+};
+let jscene='web',jat=0;
+const JX=[100,300,500,700,900,1100];
+function jrender(anim){const S=JS[jscene];let s='';
+ for(let i=0;i<5;i++)s+=`<line class="wire" x1="${JX[i]+70}" y1="52" x2="${JX[i+1]-70}" y2="52"/>`;
+ S.nodes.forEach(([nm,sub,use],i)=>{const x=JX[i],here=i===jat;
+  s+=`<g class="node${i>0&&i<5?' dev':''}${here?' here':''}"><rect x="${x-72}" y="18" width="144" height="68" rx="12"/><text x="${x}" y="${sub?46:56}" text-anchor="middle">${nm}</text>${sub?`<text class="sm" x="${x}" y="68" text-anchor="middle">${sub}</text>`:''}</g>`;
+  if(!use){s+=`<rect x="${x-68}" y="112" width="136" height="214" rx="8" style="fill:var(--panel);stroke:var(--line);stroke-width:2;stroke-dasharray:6 5"/><text class="sm" x="${x}" y="200" text-anchor="middle">Telephone</text><text class="sm" x="${x}" y="220" text-anchor="middle">network:</text><text class="sm" x="${x}" y="240" text-anchor="middle">no TCP/IP</text><text class="sm" x="${x}" y="260" text-anchor="middle">layers</text>`;return}
+  JL.forEach((l,k)=>{const y=112+k*43,on=use[k];
+   s+=`<rect x="${x-68}" y="${y}" width="136" height="37" rx="7" style="fill:${on?`color-mix(in srgb,${JCOL[k]} ${here?40:24}%,var(--panel))`:'var(--panel)'};stroke:${on?JCOL[k]:'var(--line)'};stroke-width:${on?2.5:1.5};${on?'':'stroke-dasharray:5 4'}"/><text x="${x}" y="${y+24}" text-anchor="middle" style="font-size:13.5px;${on?'':'fill:var(--muted);font-weight:500'}">${l}</text>`})});
+ s+=`<text class="sm" x="600" y="362" text-anchor="middle">Coloured = layers the device works in. Dashed = layers it never opens.</text>`;
+ $('#jsv').innerHTML=s;
+ const st=S.steps[jat];$('#jtitle').textContent=`Step ${jat+1} of 6 · ${st[0]}`;$('#jtext').textContent=st[1];
+ $('#jstrip').innerHTML=JL.map((l,k)=>`<div class="ly${st[2].includes(k)?' read':''}${st[3].includes(k)&&jat>0?' chg':''}" style="border-left:8px solid ${JCOL[k]}"><b>${l}</b><code>${esc(st[4][k])}</code><span><span class="tag r">reads</span><span class="tag c">changed</span></span></div>`).join('');
+ $('#jback').disabled=jat===0;$('#jnext').disabled=jat===5;
+ if(anim&&jat>0)return travel($('#jsv'),[[JX[jat-1]+72,52],[JX[jat]-72,52]],700);
+ return Promise.resolve()}
+Lab.seg('#jsel',['Web page request','Internet call to a landline'],i=>{jscene=i?'call':'web';jat=0;jrender()},0);
+$('#jnext').onclick=async()=>{if(jat<5){jat++;await jrender(true);Lab.done('journey')}};
+$('#jback').onclick=()=>{if(jat>0){jat--;jrender()}};
+$('#jreset').onclick=()=>{jat=0;jrender()};
+jrender();
+
+/* ============ 2. SIGNAL ============ */
+const SPB=12,ATT=0.3,NOISE=0.25;let smode='rep',sseed=3;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function scompute(){const bits=$('#sbits').value.trim().split('').map(Number);const r=rng(sseed),n=bits.length*SPB;
+ const n1=[],n2=[];for(let i=0;i<n;i++){n1.push((r()*2-1)*NOISE);n2.push((r()*2-1)*NOISE)}
+ const x0=[];bits.forEach(b=>{for(let k=0;k<SPB;k++)x0.push(b?1:-1)});
+ const y1=x0.map((v,i)=>ATT*v+n1[i]);
+ const mid=k=>k*SPB+SPB/2;let rb=null,x2;
+ if(smode==='none')x2=y1.slice();
+ else if(smode==='amp')x2=y1.map(v=>v/ATT);
+ else{rb=bits.map((_,k)=>y1[mid(k)]>0?1:0);x2=[];rb.forEach(b=>{for(let k=0;k<SPB;k++)x2.push(b?1:-1)})}
+ const y2=x2.map((v,i)=>ATT*v+n2[i]);
+ const out=bits.map((_,k)=>y2[mid(k)]>0?1:0);
+ return{bits,x0,y1,x2,y2,rb,out,err:out.filter((b,k)=>b!==bits[k]).length,mid}}
+const SROW=['1. Sent by the PC','2. After cable section 1','3. Out of the joint','4. At the receiver'];
+const SDEV={none:'No device',amp:'Amplifier',rep:'Repeater'};
+function srender(reveal){const v=$('#sbits').value.trim();if(!/^[01]{4,32}$/.test(v)){$('#sbitsmsg').textContent='Use 4 to 32 bits of 0 and 1 only.';return Promise.resolve()}$('#sbitsmsg').textContent='4 to 32 bits of 0 and 1';
+ const D=scompute(),N=D.bits.length,X0=210,W=970,bw=W/N,sc=40;
+ const lab3={none:'3. Joint: no device',amp:'3. Out of the amplifier',rep:'3. Out of the repeater'}[smode];
+ let s=`<defs>${[0,1,2,3].map(i=>`<clipPath id="sc${i}"><rect id="scr${i}" x="${X0}" y="0" width="${reveal?0:W}" height="640"/></clipPath>`).join('')}</defs>`;
+ // top diagram
+ s+=`<g><rect x="20" y="14" width="110" height="44" rx="9" style="fill:var(--panel);stroke:var(--c2);stroke-width:2.5"/><text x="75" y="42" text-anchor="middle">Sender</text>
+  <line class="wire" x1="130" y1="36" x2="510" y2="36"/><text class="sm" x="320" y="28" text-anchor="middle">cable section 1</text>
+  <rect x="510" y="10" width="180" height="52" rx="10" style="fill:${smode==='none'?'var(--panel)':'color-mix(in srgb,var(--c1) 16%,var(--panel))'};stroke:${smode==='none'?'var(--line)':'var(--c1)'};stroke-width:2.5;${smode==='none'?'stroke-dasharray:6 5':''}"/><text x="600" y="42" text-anchor="middle">${SDEV[smode]}</text>
+  <line class="wire" x1="690" y1="36" x2="1070" y2="36"/><text class="sm" x="880" y="28" text-anchor="middle">cable section 2</text>
+  <rect x="1070" y="14" width="110" height="44" rx="9" style="fill:var(--panel);stroke:var(--c2);stroke-width:2.5"/><text x="1125" y="42" text-anchor="middle">Receiver</text></g>`;
+ const rows=[D.x0,D.y1,D.x2,D.y2],cols=['var(--c2)','var(--c4)','var(--c1)','var(--c3)'];
+ rows.forEach((arr,i)=>{const cy=140+i*112;
+  s+=`<text x="16" y="${cy-6}" style="font-size:15px">${i===2?lab3:SROW[i]}</text>`;
+  if(i===1)s+=`<text class="sm" x="16" y="${cy+16}">weaker + noise</text>`;
+  if(i===3)s+=`<text class="sm" x="16" y="${cy+16}">weaker + more noise</text>`;
+  if(i===2&&smode==='none')s+=`<text class="sm" x="16" y="${cy+16}">same as row 2</text>`;
+  if(i===2&&smode==='amp')s+=`<text class="sm" x="16" y="${cy+16}">boosted: signal + noise</text>`;
+  if(i===2&&smode==='rep')s+=`<text class="sm" x="16" y="${cy+16}">rebuilt from the bits</text>`;
+  s+=`<line class="axis" x1="${X0}" y1="${cy}" x2="${X0+W}" y2="${cy}"/>`;
+  for(let k=0;k<=N;k++)s+=`<line x1="${X0+k*bw}" y1="${cy-sc-8}" x2="${X0+k*bw}" y2="${cy+sc+8}" style="stroke:var(--line);stroke-width:1"/>`;
+  const pts=arr.map((v,j)=>`${(X0+(j+0.5)*W/arr.length).toFixed(1)},${(cy-v*sc).toFixed(1)}`).join(' ');
+  s+=`<polyline class="tr" clip-path="url(#sc${i})" points="${pts}" style="stroke:${cols[i]}"/>`;
+  if(i===0)D.bits.forEach((b,k)=>s+=`<text class="mono" x="${X0+(k+.5)*bw}" y="${cy-sc-14}" text-anchor="middle" style="font-size:15px">${b}</text>`);
+ });
+ if(D.rb){const cy=140+2*112;D.rb.forEach((b,k)=>s+=`<text class="mono" clip-path="url(#sc2)" x="${X0+(k+.5)*bw}" y="${cy-sc-14}" text-anchor="middle" style="font-size:14px;fill:var(--c1)">${b}</text>`)}
+ // decoded row
+ const dy=600;s+=`<text x="16" y="${dy}" style="font-size:15px">Bits read</text>`;
+ D.out.forEach((b,k)=>{const ok=b===D.bits[k];const cy=140+3*112;
+  s+=`<circle clip-path="url(#sc3)" cx="${X0+(k+.5)*bw}" cy="${cy-D.y2[D.mid(k)]*sc}" r="4.5" style="fill:${ok?'var(--good)':'var(--bad)'}"/>`;
+  s+=`<g clip-path="url(#sc3)"><rect x="${X0+k*bw+3}" y="${dy-22}" width="${bw-6}" height="30" rx="5" style="fill:${ok?'color-mix(in srgb,var(--good) 16%,var(--panel))':'color-mix(in srgb,var(--bad) 22%,var(--panel))'};stroke:${ok?'var(--good)':'var(--bad)'}"/><text class="mono" x="${X0+(k+.5)*bw}" y="${dy-1}" text-anchor="middle" style="font-size:16px;${ok?'':'fill:var(--bad)'}">${ok?b:'✗'}</text></g>`});
+ $('#ssv').innerHTML=s;
+ const msg={none:'Without a device the signal is too weak by the end, and the noise flips bits.',amp:'The amplifier boosts the noise together with the signal, and cable section 2 adds more noise.',rep:'The repeater read the bits at the joint and sent a brand-new clean signal, so the noise of section 1 is gone.'}[smode];
+ const show=()=>{$('#sverdict').innerHTML=`<span class="${D.err?'no':'ok'}">${SDEV[smode]}: ${D.err} bit error${D.err===1?'':'s'} out of ${N}</span> <span style="font-weight:500;color:var(--muted);font-size:.8em">· ${msg}</span>`};
+ if(!reveal){show();return Promise.resolve()}
+ $('#sverdict').textContent='Sending…';
+ return (async()=>{for(let i=0;i<4;i++){const r=$('#scr'+i),t0=performance.now();await new Promise(res=>{const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/650));r.setAttribute('width',W*k);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)})}show()})()}
+Lab.seg('#ssel',['No device','Amplifier','Repeater'],i=>{smode=['none','amp','rep'][i];srender()},2);
+$('#ssend').onclick=async()=>{await srender(true);Lab.done('signal')};
+$('#snoise').onclick=()=>{sseed++;srender()};
+$('#sbits').oninput=()=>srender();
+srender();
+
+/* ============ 3. BRIDGE ============ */
+const BST={A:[170,1],B:[400,1],C:[800,2],D:[1030,2]};let bmode='bridge',bfrom='A',bto='D',btab={},bnew=null,bstate={},bbusy=false,bcount=0;
+function brender(){let s='';const two=bmode==='bridge';
+ if(two)s+=`<rect class="cd" x="40" y="70" width="470" height="300" rx="16"/><rect class="cd" x="690" y="70" width="470" height="300" rx="16"/><text x="60" y="98" style="fill:var(--c3)">Collision domain 1</text><text x="710" y="98" style="fill:var(--c3)">Collision domain 2</text>`;
+ else s+=`<rect class="cd" x="40" y="70" width="1120" height="300" rx="16"/><text x="60" y="98" style="fill:var(--c3)">One collision domain: everyone shares it</text>`;
+ s+=`<line class="wire" x1="70" y1="300" x2="530" y2="300" style="stroke-width:6"/><line class="wire" x1="670" y1="300" x2="1130" y2="300" style="stroke-width:6"/>`;
+ s+=`<text class="sm" x="80" y="335">Segment 1</text><text class="sm" x="1120" y="335" text-anchor="end">Segment 2</text>`;
+ Object.entries(BST).forEach(([n,[x]])=>{const st=bstate[n]||'';s+=`<line class="wire" x1="${x}" y1="196" x2="${x}" y2="300"/><circle cx="${x}" cy="300" r="6" style="fill:var(--muted)"/>
+  <g class="st ${st}" id="bst${n}"><rect x="${x-62}" y="128" width="124" height="68" rx="12"/><text x="${x}" y="158" text-anchor="middle">Station ${n}</text><text class="sm" x="${x}" y="180" text-anchor="middle">${st==='src'?'sender':st==='acc'?'accepted':st==='ign'?'heard, ignored':'MAC '+n}</text></g>`});
+ s+=`<g class="node dev"><rect x="530" y="252" width="140" height="96" rx="12"/><text x="600" y="292" text-anchor="middle">${two?'Bridge':'Hub'}</text><text class="sm" x="600" y="316" text-anchor="middle">${two?'layer 2':'repeater, layer 1'}</text></g>`;
+ s+=`<text class="sm" x="522" y="288" text-anchor="end">port 1</text><text class="sm" x="678" y="288">port 2</text><g id="bx"></g>`;
+ $('#bsv').innerHTML=s;
+ const rows=Object.entries(btab);$('#btab').innerHTML=two?(rows.length?rows.map(([m,p])=>`<tr${m===bnew?' class="new"':''}><td>${m}</td><td>${p}</td></tr>`).join(''):'<tr><td colspan="2" class="hint">Empty: the bridge has learnt nothing yet</td></tr>'):'<tr><td colspan="2" class="hint">A hub has no table. It repeats every signal to every port.</td></tr>';
+ $("#bclear").disabled=!two;$("#bth").textContent=two?"Bridge MAC table":"Hub: no MAC table"}
+function bsetFrom(n){bfrom=n;$$('#bfrom button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===n))}
+function bsetTo(n){bto=n;$$('#bto button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===n))}
+async function bsend(){if(bbusy)return;if(bfrom===bto){$('#bverdict').innerHTML='<span class="no">Pick a different sender and receiver.</span>';return}bbusy=true;
+ const src=bfrom,dst=bto,inP=BST[src][1],outP=3-inP,sv=$('#bsv');bstate={};bstate[src]='src';bnew=null;brender();bcount++;
+ const tx=n=>BST[n][0],same=Object.keys(BST).filter(n=>BST[n][1]===inP&&n!==src),other=Object.keys(BST).filter(n=>BST[n][1]===outP);
+ const portX=inP===1?530:670,outX=inP===1?670:530;
+ // 1. on the source segment everyone hears it
+ await Promise.all([...same.map(n=>travel(sv,[[tx(src),196],[tx(src),300],[tx(n),300],[tx(n),196]],1100)),travel(sv,[[tx(src),196],[tx(src),300],[portX,300]],1100)]);
+ same.forEach(n=>bstate[n]=(dst===n||dst==='All')?'acc':'ign');
+ let pass=true,why='';const label=`${src} → ${dst==='All'?'all (broadcast)':dst}`;
+ if(bmode==='hub'){why=`${label}: the hub repeats the signal out of port ${outP}. Every station hears it.`}
+ else{let learnt='';if(btab[src]!==inP){btab[src]=inP;bnew=src;learnt=`learn ${src} = port ${inP}; `}else learnt=`${src} already known; `;
+  if(dst==='All')why=`${label}: ${learnt}broadcast, so forward to port ${outP}.`;
+  else if(!(dst in btab))why=`${label}: ${learnt}${dst} unknown, so flood to port ${outP}.`;
+  else if(btab[dst]===inP){pass=false;why=`${label}: ${learnt}${dst} is on port ${inP}, the same port, so filter (drop).`}
+  else why=`${label}: ${learnt}${dst} is on port ${btab[dst]}, so forward to port ${btab[dst]}.`}
+ brender();
+ if(pass){await Promise.all(other.map(n=>travel(sv,[[outX,300],[tx(n),300],[tx(n),196]],1000)));other.forEach(n=>bstate[n]=(dst===n||dst==='All')?'acc':'ign')}
+ else{$('#bx').innerHTML=`<line class="xmark" x1="${outX-22}" y1="226" x2="${outX+22}" y2="270"/><line class="xmark" x1="${outX+22}" y1="226" x2="${outX-22}" y2="270"/>`}
+ const keep=$('#bx').innerHTML;brender();$('#bx').innerHTML=keep;
+ const heard=Object.keys(bstate).filter(n=>n!==src).sort();
+ $('#bverdict').innerHTML=`<span class="${pass?'ok':'no'}">${pass?(bmode==='hub'?'Repeated to every port':'Passed to segment '+outP):'Filtered: segment '+outP+' stays quiet'}</span> <span style="font-weight:500;color:var(--muted);font-size:.8em">· stations that heard it: ${heard.join(', ')}</span>`;
+ const li=document.createElement('li');li.textContent=why;$('#blog').appendChild(li);$('#blog').scrollTop=1e5;bbusy=false;Lab.done('bridge')}
+Lab.seg('#bsel',['Hub (repeater)','Learning bridge'],i=>{bmode=i?'bridge':'hub';bstate={};bnew=null;$('#bverdict').textContent='';brender()},1);
+Lab.seg('#bfrom',['A','B','C','D'],(i,b)=>bsetFrom(b.textContent),0);
+Lab.seg('#bto',['A','B','C','D','All'],(i,b)=>bsetTo(b.textContent),3);
+$('#bsend').onclick=bsend;
+$('#bclear').onclick=()=>{btab={};bnew=null;bstate={};$('#blog').innerHTML='';$('#bverdict').textContent='';brender()};
+brender();
+
+/* ============ 4. ROUTER ============ */
+const RT0=[['192.168.1.0/24','direct','eth0'],['192.168.2.0/24','direct','eth1'],['0.0.0.0/0','10.0.0.1','eth2']];
+let rt=RT0.map(r=>r.slice()),rbusy=false,rres={};
+const ip2n=s=>{const p=s.trim().split('.');if(p.length!==4||p.some(x=>!/^\d{1,3}$/.test(x)||+x>255))return null;return p.reduce((a,x)=>a*256+ +x,0)};
+const n2ip=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255].join('.');
+const maskOf=p=>p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+const pnet=s=>{const m=s.trim().match(/^([\d.]+)\/(\d{1,2})$/);if(!m)return null;const n=ip2n(m[1]),p=+m[2];if(n===null||p>32)return null;return{n,p}};
+const bin=n=>n.toString(2).padStart(32,'0');
+function binHtml(n,p,cls){const b=bin(n);let o='';for(let i=0;i<32;i++){if(i&&i%8===0)o+='.';o+=i<p?`<span class="${cls}">${b[i]}</span>`:b[i]}return o}
+function rrender(){$('#rtab').innerHTML=rt.map((r,i)=>{const z=rres[i]||{};return `<tr class="${z.cls||''}"><td>${i+1}</td><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td class="mono">${r[2]}</td><td class="mono">${z.and||''}</td><td>${z.m||''}</td><td class="not-video"><button class="btn sm" data-del="${i}" aria-label="Delete route ${i+1}">✕</button></td></tr>`}).join('');rdraw()}
+function rdraw(hl){const by={eth0:[],eth1:[],eth2:[]};rt.forEach(r=>by[r[2]].push(r[1]==='direct'?r[0]:r[0]+' via '+r[1]));
+ const P={eth0:[95,250],eth1:[525,250],eth2:[310,62]};let s='';
+ Object.entries(P).forEach(([e,[x,y]])=>{s+=`<line class="wire" x1="310" y1="250" x2="${x}" y2="${y}" style="${hl===e?'stroke:var(--good);stroke-width:6':''}"/>`});
+ s+=`<g class="node dev"><rect x="250" y="215" width="120" height="70" rx="14"/><text x="310" y="256" text-anchor="middle">Router</text></g>`;
+ Object.entries(P).forEach(([e,[x,y]])=>{const L=by[e];s+=`<g class="node"><rect x="${x-90}" y="${y-30}" width="180" height="60" rx="12" style="${hl===e?'stroke:var(--good);stroke-width:4':''}"/><text x="${x}" y="${y-4}" text-anchor="middle">${e}</text><text class="sm" x="${x}" y="${y+17}" text-anchor="middle">${L.length?esc(L[0]).slice(0,26):'nothing'}</text></g>`;
+  if(L.length>1){const t='+ '+esc(L.slice(1).join(', ')).slice(0,40);s+=e==='eth2'?`<text class="sm" x="${x}" y="${y-40}" text-anchor="middle">${t}</text>`:e==='eth1'?`<text class="sm" x="612" y="${y+50}" text-anchor="end">${t}</text>`:`<text class="sm" x="8" y="${y+50}">${t}</text>`}});
+ s+=`<text class="sm" x="40" y="380">Packet arrives from PC 192.168.1.10 on eth0</text>`;
+ $('#rsv').innerHTML=s}
+async function rforward(){if(rbusy)return;const d=ip2n($('#rdst').value);if(d===null){$('#rverdict').innerHTML='<span class="no">Type a valid IPv4 address, like 192.168.2.25</span>';return}
+ rbusy=true;rres={};rrender();$('#rverdict').textContent='Checking the table row by row…';let best=-1,bp=-1;const matches=[];
+ for(let i=0;i<rt.length;i++){const q=pnet(rt[i][0]);const mk=maskOf(q.p),and=(d&mk)>>>0,ok=and===q.n;
+  rres[i]={cls:'cur',and:n2ip(and)+'/'+q.p,m:''};rrender();
+  $('#rbits').innerHTML=`Row ${i+1}: keep the first ${q.p} bit${q.p===1?'':'s'}<br>Destination ${n2ip(d)}<br>${binHtml(d,q.p,ok?'on':'bad')}<br>Network ${n2ip(q.n)}<br>${binHtml(q.n,q.p,ok?'on':'bad')}<br><b class="${ok?'ok':'no'}">${q.p===0?'A /0 route compares no bits, so it matches every address.':ok?'The first '+q.p+' bits are equal: match, prefix length '+q.p+'.':'The first '+q.p+' bits differ: no match.'}</b>`;
+  await sleep(1500);rres[i]={cls:ok?'m':'x',and:n2ip(and),m:ok?'Yes, /'+q.p:'No'};if(ok){matches.push(i);if(q.p>bp){bp=q.p;best=i}}rrender()}
+ if(best<0){$('#rverdict').innerHTML='<span class="no">No route matches: the packet is dropped</span> <span style="font-weight:500;color:var(--muted);font-size:.8em">· the router reports the error back with ICMP. A default route would have caught it.</span>';$('#rframe').textContent='No frame is sent out, because the router has nowhere to send the packet.';rbusy=false;return}
+ rres[best].cls='win';rrender();const r=rt[best];rdraw(r[2]);
+ const P={eth0:[95,250],eth1:[525,250],eth2:[310,62]};await travel($('#rsv'),[[40,250],[310,250],P[r[2]]],1300,'pkt',12);rdraw(r[2]);
+ const direct=r[1]==='direct';
+ $('#rverdict').innerHTML=`<span class="ok">Out of ${r[2]}${direct?', delivered directly to '+n2ip(d):', to next hop '+esc(r[1])}</span> <span style="font-weight:500;color:var(--muted);font-size:.8em">· ${matches.length>1?matches.length+' rows matched; /'+bp+' is the longest, so row '+(best+1)+' wins.':'only row '+(best+1)+' matched.'}</span>`;
+ $('#rframe').innerHTML=`Frame in on eth0: from <code>MAC-PC</code> to <code>MAC-eth0</code>.<br>Frame out on ${r[2]}: from <code>MAC-${r[2]}</code> to <code>${direct?'MAC of '+n2ip(d):'MAC of '+esc(r[1])}</code>.<br>IP header: still from 192.168.1.10 to ${n2ip(d)}.`;
+ rbusy=false;Lab.done('router')}
+$('#rgo').onclick=rforward;$('#rdst').addEventListener('keydown',e=>{if(e.key==='Enter')rforward()});
+$('#rtab').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||rbusy)return;rt.splice(+b.dataset.del,1);rres={};rrender()});
+$('#radd').onclick=()=>{const q=pnet($('#rnnet').value),h=$('#rnhop').value.trim()||'direct';if(!q){$('#rmsg').textContent='Write the network like 10.0.0.0/8.';return}
+ if(((q.n&maskOf(q.p))>>>0)!==q.n){$('#rmsg').textContent=`Host bits must be zero: for /${q.p} the network is ${n2ip((q.n&maskOf(q.p))>>>0)}.`;return}
+ if(h!=='direct'&&ip2n(h)===null){$('#rmsg').textContent='Next hop must be "direct" or an IP address.';return}
+ rt.push([n2ip(q.n)+'/'+q.p,h,$('#rnif').value]);$('#rmsg').textContent='Route added. Order does not matter for a router: the longest match wins.';rres={};rrender()};
+$('#rpre').onclick=()=>{if(!rt.some(r=>r[0]==='10.0.0.0/8'))rt.push(['10.0.0.0/8','192.168.2.254','eth1']);if(!rt.some(r=>r[0]==='10.1.2.0/24'))rt.push(['10.1.2.0/24','10.0.0.1','eth2']);$('#rmsg').textContent='Added 10.0.0.0/8 via eth1 and 10.1.2.0/24 via eth2 (example next hops). Now try 10.1.2.7.';rres={};rrender()};
+$('#rrst').onclick=()=>{rt=RT0.map(r=>r.slice());rres={};$('#rmsg').textContent='';rrender()};
+$('#rchips').innerHTML=['192.168.2.25','8.8.8.8','10.1.2.7','10.9.9.9','192.168.1.40'].map(x=>`<button class="btn sm" data-ip="${x}">${x}</button>`).join('');
+$('#rchips').addEventListener('click',e=>{const b=e.target.closest('[data-ip]');if(!b)return;$('#rdst').value=b.dataset.ip;rforward()});
+rrender();
+
+/* ============ 5. FIREWALL ============ */
+const FW0=[['In','any','23','Deny'],['In','any','443','Allow'],['Out','any','53','Allow'],['Out','any','80','Allow'],['any','any','any','Deny']];
+let fw=FW0.map(r=>r.slice()),fres={},fbusy=false;
+const FP=[['In','198.51.100.7','23','Incoming Telnet (23)'],['In','198.51.100.7','443','Incoming HTTPS (443)'],['Out','192.168.1.10','53','Outgoing DNS (53)'],['Out','192.168.1.10','80','Outgoing web (80)'],['In','198.51.100.7','22','Incoming SSH (22)']];
+function srcOk(rule,ip){rule=rule.trim();if(rule==='any')return true;const n=ip2n(ip);if(rule.includes('/')){const q=pnet(rule);return !!q&&((n&maskOf(q.p))>>>0)===((q.n&maskOf(q.p))>>>0)}return ip2n(rule)===n}
+function validSrc(v){v=v.trim();return v==='any'||ip2n(v)!==null||!!pnet(v)}
+function validPort(v){v=v.trim();return v==='any'||(/^\d{1,5}$/.test(v)&&+v<=65535)}
+function frender(){$('#ftab').innerHTML=fw.map((r,i)=>{const z=fres[i]||{};return `<tr class="fwrow ${z.cls||''}"><td>${i+1}</td>
+ <td><select data-i="${i}" data-k="0" aria-label="Direction of rule ${i+1}">${['In','Out','any'].map(o=>`<option${o===r[0]?' selected':''}>${o}</option>`).join('')}</select></td>
+ <td><input class="src mono" data-i="${i}" data-k="1" value="${esc(r[1])}" aria-label="Source of rule ${i+1}"></td>
+ <td><input class="port mono" data-i="${i}" data-k="2" value="${esc(r[2])}" aria-label="Port of rule ${i+1}"></td>
+ <td><select data-i="${i}" data-k="3" aria-label="Action of rule ${i+1}">${['Allow','Deny'].map(o=>`<option${o===r[3]?' selected':''}>${o}</option>`).join('')}</select></td>
+ <td style="min-width:120px">${z.why||''}</td>
+ <td style="white-space:nowrap"><button class="btn sm" data-mv="${i}" data-d="-1" aria-label="Move rule ${i+1} up"${i===0?' disabled':''}>↑</button> <button class="btn sm" data-mv="${i}" data-d="1" aria-label="Move rule ${i+1} down"${i===fw.length-1?' disabled':''}>↓</button> <button class="btn sm" data-del="${i}" aria-label="Delete rule ${i+1}">✕</button></td></tr>`}).join('')}
+function fdraw(pk,state){const out=pk&&pk[0]==='Out';let s=`<rect x="14" y="40" width="150" height="110" rx="40" style="fill:var(--panel);stroke:var(--c2);stroke-width:2.5"/><text x="89" y="100" text-anchor="middle">Internet</text>
+ <rect x="286" y="20" width="48" height="160" rx="8" style="fill:color-mix(in srgb,var(--bad) 16%,var(--panel));stroke:var(--bad);stroke-width:2.5"/><text x="310" y="200" text-anchor="middle" class="sm">firewall</text>
+ <rect x="456" y="40" width="150" height="110" rx="14" style="fill:var(--panel);stroke:var(--c3);stroke-width:2.5"/><text x="531" y="92" text-anchor="middle">College LAN</text><text class="sm" x="531" y="114" text-anchor="middle">192.168.1.0/24</text>`;
+ if(pk)s+=`<text class="sm" x="310" y="14" text-anchor="middle" style="font-weight:700">${out?'Out: LAN → Internet':'In: Internet → LAN'}</text>`;
+ if(state==='deny'){const x=out?352:268;s+=`<line class="xmark" x1="${x-16}" y1="80" x2="${x+16}" y2="112"/><line class="xmark" x1="${x+16}" y1="80" x2="${x-16}" y2="112"/>`}
+ $('#fsv').innerHTML=s}
+async function fcheck(dir,src,port,name){if(fbusy)return;if(ip2n(src)===null||!/^\d{1,5}$/.test(String(port))){$('#fverdict').innerHTML='<span class="no">Give a valid source IP and port number.</span>';return}
+ const bad=fw.findIndex(r=>!validSrc(r[1])||!validPort(r[2]));if(bad>=0){$('#fverdict').innerHTML=`<span class="no">Fix rule ${bad+1} first: source must be any, an IP or a network; port must be any or a number.</span>`;return}
+ fbusy=true;fres={};frender();fdraw([dir]);const label=name||`${dir} from ${src} to port ${port}`;$('#fverdict').textContent='Checking '+label+'…';let hit=-1;
+ for(let i=0;i<fw.length;i++){const r=fw[i];const dOk=r[0]==='any'||r[0]===dir,sOk=srcOk(r[1],src),pOk=r[2].trim()==='any'||+r[2]===+port;
+  fres[i]={cls:'cur',why:'checking…'};frender();await sleep(650);
+  if(dOk&&sOk&&pOk){hit=i;fres[i]={cls:r[3]==='Allow'?'win':'deny',why:'✓ match'};frender();break}
+  fres[i]={cls:'x',why:'✗ '+(!dOk?`dir is ${dir}`:!pOk?`port ${port} ≠ ${r[2]}`:'source differs')};frender()}
+ const out=dir==='Out';let res;
+ if(hit<0){res='Deny';$('#fverdict').innerHTML=`<span class="no">No rule matched → blocked by default</span>`}
+ else res=fw[hit][3];
+ const pts=out?[[456,95],[res==='Allow'?164:352,95]]:[[164,95],[res==='Allow'?456:268,95]];
+ await travel($('#fsv'),pts,900,'pkt',12);fdraw([dir],res==='Allow'?'':'deny');
+ if(hit>=0)$('#fverdict').innerHTML=`<span class="${res==='Allow'?'ok':'no'}">Rule ${hit+1} matches first → ${res.toUpperCase()}</span> <span style="font-weight:500;color:var(--muted);font-size:.8em">· ${res==='Allow'?'packet passes':'packet blocked'}${hit<fw.length-1?'; later rules are not checked':''}</span>`;
+ const li=document.createElement('li');li.textContent=`${label}: ${hit>=0?'rule '+(hit+1):'no rule'} → ${res}`;$('#flog').appendChild(li);
+ while($('#flog').children.length>5)$('#flog').firstChild.remove();fbusy=false;Lab.done('firewall')}
+$('#ftab').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;fw[+t.dataset.i][+t.dataset.k]=t.value;fres={};
+ $('#fmsg').textContent=(+t.dataset.k===1&&!validSrc(t.value))?'Source must be any, an IP like 198.51.100.7, or a network like 198.51.100.0/24.':(+t.dataset.k===2&&!validPort(t.value))?'Port must be any or a number from 0 to 65535.':'';frender()});
+$('#ftab').addEventListener('click',e=>{if(fbusy)return;const m=e.target.closest('[data-mv]'),d=e.target.closest('[data-del]');
+ if(m){const i=+m.dataset.mv,j=i+ +m.dataset.d;[fw[i],fw[j]]=[fw[j],fw[i]];fres={};frender()}
+ else if(d){fw.splice(+d.dataset.del,1);fres={};frender()}});
+$('#fadd').onclick=()=>{const last=fw[fw.length-1];const catchAll=last&&last[0]==='any'&&last[1]==='any'&&last[2]==='any';fw.splice(catchAll?fw.length-1:fw.length,0,['In','any','22','Allow']);fres={};frender();$('#fmsg').textContent='New rule added. Change its fields, then test.'};
+$('#frst').onclick=()=>{fw=FW0.map(r=>r.slice());fres={};$('#flog').innerHTML='';$('#fverdict').textContent='';$('#fmsg').textContent='';frender();fdraw()};
+$('#fchips').innerHTML=FP.map((p,i)=>`<button class="btn sm" data-fp="${i}">${p[3]}</button>`).join('');
+$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fp]');if(!b)return;const p=FP[+b.dataset.fp];fcheck(p[0],p[1],p[2],p[3])});
+$('#fgo').onclick=()=>fcheck($('#fdir').value,$('#fsrc').value.trim(),$('#fport').value.trim());
+frender();fdraw();
+
+/* ============ QUIZ ============ */
+Lab.quiz($('#quiz'),[
+ ['In which layer does a repeater work?',['Physical','Data link','Network','Application'],0,'A repeater only regenerates signals and bits, so it works in the physical layer.'],
+ ['Why is a repeater better than an amplifier for a digital signal?',['It is cheaper','It rebuilds the original bits, so noise is removed','It amplifies the noise less','It reads IP addresses'],1,'An amplifier boosts the signal and the noise together. A repeater reads the bits and sends a fresh, clean signal.'],
+ ['A learning bridge receives a frame from A (port 1) to D. D is not in its table. What does it do?',['Drops the frame','Floods it to the other ports','Sends it back to A','Asks the router'],1,'An unknown destination is flooded. The bridge also learns A = port 1 from the source address.'],
+ ['B and A are both on port 1 of a bridge that knows them. B sends to A. The bridge…',['forwards to port 2','floods the frame','filters (drops) the frame','changes the MAC address'],2,'Source and destination are on the same port, so there is no need to pass the frame on.'],
+ ['A router has 10.0.0.0/8 via eth1 and 10.1.2.0/24 via eth2. A packet goes to 10.1.2.7. Which interface?',['eth1','eth2','Both','Neither'],1,'Both rows match, but /24 is the longer (more specific) prefix, so eth2 wins.'],
+ ['Which device separates broadcast domains?',['Hub','Repeater','Bridge','Router'],3,'A router does not forward broadcasts, so each of its interfaces is a separate broadcast domain.'],
+ ['A firewall has: 1 In any 23 Deny, 2 In any 443 Allow, 5 any any any Deny. An incoming packet to port 22 is…',['allowed by rule 2','denied by rule 1','denied by rule 5','allowed by default'],2,'Rules 1 and 2 do not match port 22, so the final deny-all rule (rule 5) blocks it.'],
+ ['Which device can translate an Internet call into a normal telephone call?',['Bridge','Gateway','Repeater','Hub'],1,'A gateway works up to the application layer and translates between different protocols.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-network-devices');
+
+/* ============ VIDEO MODE + DEMO API (used to record the lecture video) ============ */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function press(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click()}
+async function typeIn(el,txt){if(typeof el==='string')el=$(el);moveTo(el);await sleep(600);el.focus();el.value='';for(const ch of txt){el.value+=ch;await sleep(70)}el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}
+const segBtn=(sel,txt)=>[...document.querySelectorAll(sel+' button')].find(b=>b.textContent===txt);
+const video=new URLSearchParams(location.search).has('video');
+if(video)document.body.classList.add('video');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;$('#cap').classList.remove('on')},
+ show(id){$$('section.band').forEach(s=>s.classList.toggle('vshow',s.id===id));ptr.style.opacity=0},
+ /* journey */
+ async jscene(s){await press(segBtn('#jsel',s==='call'?'Internet call to a landline':'Web page request'))},
+ async jnext(){moveTo($('#jnext'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');if(jat<5){jat++;await jrender(true)}},
+ async jreset(){jat=0;jrender()},
+ /* signal */
+ async smode(m){await press(segBtn('#ssel',SDEV[m]))},
+ async ssend(){moveTo($('#ssend'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await srender(true)},
+ sinit(m,seed){smode=m;sseed=seed||3;$$('#ssel button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===SDEV[m]));srender()},
+ /* bridge */
+ async bmode(m){await press(segBtn('#bsel',m==='hub'?'Hub (repeater)':'Learning bridge'))},
+ async bsend(f,t){await press(segBtn('#bfrom',f));await sleep(150);await press(segBtn('#bto',t));await sleep(150);moveTo($('#bsend'));await sleep(650);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await bsend()},
+ async bclear(){await press('#bclear')},
+ binit(m){bmode=m;btab={};bnew=null;bstate={};$('#blog').innerHTML='';$('#bverdict').textContent='';$$('#bsel button').forEach((b,i)=>b.setAttribute('aria-pressed',(i===1)===(m==='bridge')));brender()},
+ /* router */
+ async rdest(ip){await typeIn('#rdst',ip)},
+ async rgo(){moveTo($('#rgo'));await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await rforward()},
+ async rpreset(){$('#rpre').click()},
+ rinit(extra){rt=RT0.map(r=>r.slice());if(extra){rt.push(['10.0.0.0/8','192.168.2.254','eth1']);rt.push(['10.1.2.0/24','10.0.0.1','eth2'])}rres={};$('#rverdict').textContent='';$('#rbits').textContent='Press Forward packet.';$('#rframe').textContent='The IP addresses stay the same from source to destination. The MAC addresses change at every router.';rrender()},
+ /* firewall */
+ async fwtest(i){const b=$(`[data-fp="${i}"]`);moveTo(b);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');const p=FP[i];await fcheck(p[0],p[1],p[2],p[3])},
+ async fwmove(i,d){await press(`[data-mv="${i}"][data-d="${d}"]`);await sleep(300)},
+ async fwset(i,k,v){const el=$(`#ftab [data-i="${i}"][data-k="${k}"]`);if(el.tagName==='SELECT'){await demo.point(el);el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))}else await typeIn(el,v);await sleep(200)},
+ async fwadd(){await press('#fadd');await sleep(300)},
+ finit(){fw=FW0.map(r=>r.slice());fres={};$('#flog').innerHTML='';$('#fverdict').textContent='';$('#fmsg').textContent='';frender();fdraw()}
+};
+if(video)demo.show('journey');
+</script>
+</body>
+</html>

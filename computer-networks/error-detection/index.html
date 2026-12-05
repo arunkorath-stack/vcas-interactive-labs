@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error Detection and Correction Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+:root{--cw:40px;--ch:42px;--bitf:20px}
+.tool .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tool .panel h3{font-size:19px;margin-bottom:8px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.ctrl label{font-weight:700;font-size:15px}
+.ctrl input[type=text]{font-family:"Red Hat Mono",monospace;font-size:16px;min-width:0;flex:1 1 220px;max-width:460px}
+.msg{font-size:14px;color:var(--bad);font-weight:700;min-height:1em;margin:0}
+.bit{display:inline-grid;place-items:center;width:var(--cw);height:var(--ch);border-radius:9px;border:2px solid var(--line);background:var(--panel);font:700 var(--bitf) "Red Hat Mono",monospace;color:var(--ink);padding:0;position:relative;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms var(--ease-out)}
+button.bit{cursor:pointer}
+button.bit:hover{border-color:var(--accent)}
+button.bit:active{transform:scale(.94)}
+.bit.pb{background:color-mix(in srgb,var(--c1) 14%,var(--panel));border-color:var(--c1)}
+.bit.chg{background:color-mix(in srgb,var(--bad) 20%,var(--panel));border-color:var(--bad);color:var(--bad)}
+.bit.chg::after{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:3px;border-radius:2px;background:var(--bad)}
+.bit.hl{box-shadow:0 0 0 3px var(--c4)}
+.bit.loc{box-shadow:0 0 0 4px var(--accent)}
+.bit.dim{opacity:.35}
+.bitrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gap{width:10px}
+/* parity tables */
+table.bt{border-collapse:separate;border-spacing:4px;font-size:15px}
+table.bt th{font-weight:800;color:var(--muted);font-size:13px;text-align:center;padding:0 4px;white-space:nowrap}
+table.bt th.rl{text-align:right}
+table.bt td{text-align:center;padding:0}
+table.bt td.cnt{font:700 14px "Red Hat Mono",monospace;color:var(--muted);min-width:2.2em}
+table.bt td.ck{font-weight:800;font-size:14px;white-space:nowrap;text-align:left;padding-left:4px}
+table.bt tr.lrc td .bit{border-style:solid}
+.pass{color:var(--good)}.fail{color:var(--bad)}
+.stream{display:flex;flex-wrap:wrap;gap:3px;font:700 18px "Red Hat Mono",monospace;margin-top:6px}
+.stream span{display:inline-grid;place-items:center;width:1.35em;height:1.7em;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.stream span.p{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 50%,var(--line))}
+.stream span.in{background:color-mix(in srgb,var(--bad) 9%,var(--soft))}
+.stream span.chg{background:color-mix(in srgb,var(--bad) 24%,var(--panel));color:var(--bad);border-color:var(--bad);text-decoration:underline 3px}
+.stream i{width:8px}
+.verdicts{display:grid;gap:8px;margin-top:12px}
+.vd{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:16px}
+.vd b.tag{flex:none;min-width:5.6em;font-family:"Red Hat Display",sans-serif}
+.badge{display:inline-block;font:800 13px "Red Hat Display",sans-serif;padding:2px 9px;border-radius:999px;margin-left:6px;border:2px solid;white-space:nowrap}
+.badge.det{color:var(--good);border-color:var(--good)}
+.badge.miss{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.badge.ok{color:var(--muted);border-color:var(--line)}
+/* long division */
+.ldiv{display:grid;gap:2px 0;font:700 var(--bitf) "Red Hat Mono",monospace;align-items:center;overflow-x:auto;padding-bottom:4px}
+.ldiv .lab{font:700 13px "Red Hat Text",sans-serif;color:var(--muted);text-align:right;padding-right:10px;white-space:nowrap}
+.ldiv .c{display:grid;place-items:center;height:calc(var(--ch) * .78)}
+.ldiv .q{color:var(--muted);font-size:.8em}
+.ldiv .z{color:var(--c1)}
+.ldiv .sub{border-bottom:2px solid var(--ink);color:var(--c2)}
+.ldiv .sub.zero{color:var(--muted)}
+.ldiv .down{color:var(--c4)}
+.ldiv .rem{background:color-mix(in srgb,var(--c3) 20%,transparent);color:var(--ink);border-radius:5px}
+.ldiv .rem.bad{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.ldiv .cur{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.ldiv .chg{color:var(--bad);text-decoration:underline 3px}
+.explain-step{font-size:16px;min-height:3em;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c2) 8%,transparent);border:1px solid color-mix(in srgb,var(--c2) 30%,var(--line))}
+.result{font:800 18px "Red Hat Display",sans-serif;margin:10px 0 0}
+.mono{font-family:"Red Hat Mono",monospace}
+/* checksum table */
+table.cs{border-collapse:collapse;font-size:15px;width:100%}
+table.cs td,table.cs th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.cs th{font-size:13px;color:var(--muted)}
+table.cs td.b{font:700 17px "Red Hat Mono",monospace;white-space:nowrap}
+table.cs td.d{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+table.cs tr.tot td{font-weight:800;border-bottom:2px solid var(--ink)}
+table.cs tr.ck td{background:color-mix(in srgb,var(--c1) 10%,transparent)}
+table.cs .wrap{color:var(--c4);font-size:.9em}
+.wgrid{display:flex;flex-wrap:wrap;gap:6px 18px}.wblk .lbl{display:block;font-weight:800;font-size:13px;color:var(--muted);margin-bottom:2px}
+
+/* hamming */
+.hcells{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 6px}
+.hcol{display:flex;flex-direction:column;align-items:center;gap:3px}
+.hcol .nm{font:800 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.hcol .nm.p{color:var(--c1)}
+.hcol .ps{font:700 12px "Red Hat Mono",monospace;color:var(--muted)}
+.plines{display:grid;gap:6px;margin-top:8px}
+.pline{text-align:left;font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);min-height:40px}
+.pline[aria-pressed=true]{border-color:var(--c4);box-shadow:0 0 0 2px var(--c4) inset}
+.pline .mono{font-weight:700}
+.syn{font:800 20px "Red Hat Display",sans-serif;margin-top:10px}
+.trials{font-size:15px;color:var(--muted)}
+.trials b{color:var(--ink)}
+/* video helpers */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:6px}
+.vhead h2{font-size:36px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+body.video{overflow:hidden;background:var(--bg);--cw:62px;--ch:60px;--bitf:30px;font-size:21px}
+body.video nav.top,body.video .not-video,body.video .tool{display:none!important}
+body.video .tool.vshow{display:flex!important;position:fixed;inset:0;padding:22px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool.vshow>.wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .tool .panel h3{font-size:26px}
+body.video .ctrl label,body.video .ctrl input[type=text]{font-size:20px}
+body.video .btn{font-size:20px;min-height:50px}
+body.video .seg button{font-size:20px;min-height:46px;padding:0 16px}
+body.video .vd{font-size:22px}
+body.video .badge{font-size:18px}
+body.video table.bt th{font-size:18px}
+body.video table.bt td.cnt,body.video table.bt td.ck{font-size:22px}
+body.video .stream{font-size:26px}
+body.video .ldiv .lab{font-size:18px}
+body.video .explain-step{font-size:22px}
+body.video .result{font-size:26px}
+body.video table.cs{font-size:20px}
+body.video table.cs th{font-size:17px}
+body.video table.cs td.b{font-size:25px}
+body.video table.cs td,body.video table.cs th{padding:4px 10px}
+body.video .wblk .lbl{font-size:17px}body.video #csum table.cs td,body.video #csum table.cs th{padding:2px 10px}body.video #csum .vd{padding:6px 12px}
+body.video .hcol .nm{font-size:18px}
+body.video .hcol .ps{font-size:16px}
+body.video .pline{font-size:20px;min-height:46px;padding:6px 12px}
+body.video .syn{font-size:28px}
+body.video .trials{font-size:20px}
+body.video .msg{font-size:18px}
+body.video .tool .grid2{margin-top:10px;gap:28px}
+body.video #crc .ldiv{--ch:54px}
+body.video #csum{--cw:50px;--ch:50px;--bitf:26px}
+body.video #ham{--cw:60px;--ch:58px}
+@media(max-width:600px){:root{--cw:25px;--ch:32px;--bitf:15px}.bit{border-radius:6px;border-width:1.5px}.tool .panel{padding:12px 10px}.wd{display:none}table.bt th{font-size:11px;padding:0 1px}table.bt td.ck,table.bt td.cnt{font-size:12px}table.bt{border-spacing:2px}.stream{font-size:14px}.ldiv .lab{font-size:11px;padding-right:4px}.vd{flex-direction:column;gap:2px}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 6</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Flip a bit on the wire and see who catches it</h1>
+  <p class="lead" style="margin-top:14px">Send real data through four error-detection and correction methods. Click any bit on the wire to damage it, then watch parity (VRC and LRC), CRC, checksum and Hamming code check what arrived. Every number on this page is calculated live from your bits. This is Module II, Chapter 6: data link layer services and error detection.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module II · Chapter 6</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: parity -->
+<section class="band tool" id="parity" data-nav="VRC and LRC">
+ <div class="wrap">
+  <div class="vhead"><h2>Parity check: VRC and LRC</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Parity check: VRC and LRC</h2>
+  <p class="hint not-video">Type one or more data units (same length, 2 to 8 bits each, up to 6 units). The sender adds a VRC bit to each unit (row) and, for 2 or more units, an LRC row of column parities. Click data bits on the receiver side to flip them on the wire.</p>
+  <div class="ctrl">
+   <label for="pin">Data units</label><input type="text" id="pin" value="11100111 11011101 00111001 10101001" spellcheck="false" autocomplete="off">
+   <div class="seg" id="ppre"></div>
+  </div>
+  <div class="ctrl"><span style="font-weight:700">Parity</span><div class="seg" id="ppar"></div><button class="btn" id="preset">Repair the wire</button></div>
+  <p class="msg" id="pmsg"></p>
+  <div class="grid2">
+   <div class="panel"><h3>Sender adds parity bits</h3><div class="scroll" id="psend"></div></div>
+   <div class="panel"><h3>Receiver checks what arrived <span class="hint">(click a data bit to flip it)</span></h3><div class="scroll" id="precv"></div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><div class="k">On the wire (sent in this order, purple = parity bits)</div><div class="stream" id="pstream"></div>
+   <div class="verdicts" id="pverd"></div></div>
+ </div>
+</section>
+
+<!-- TOOL 2: CRC -->
+<section class="band alt tool" id="crc" data-nav="CRC division">
+ <div class="wrap">
+  <div class="vhead"><h2>Cyclic redundancy check: modulo-2 division</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">CRC: modulo-2 long division, step by step</h2>
+  <p class="hint not-video">Type the data, choose a generator (divisor). Press Step to do one XOR line at a time. When the remainder (the CRC) is ready, the codeword goes on the wire: click its bits to flip them and the receiver divides again.</p>
+  <div class="ctrl">
+   <label for="cdata">Data</label><input type="text" id="cdata" value="1001" spellcheck="false" autocomplete="off" style="max-width:240px">
+   <label for="cgen">Generator</label><input type="text" id="cgen" value="1011" spellcheck="false" autocomplete="off" style="max-width:200px">
+   <div class="seg" id="cpre"></div>
+  </div>
+  <p class="msg" id="cmsg"></p>
+  <div class="grid2">
+   <div class="panel"><h3>Sender: <span id="ctitle"></span></h3>
+    <div class="row"><button class="btn" id="cback">← Back</button><button class="btn primary" id="cstep">Step →</button><button class="btn" id="call">Show all</button><span class="hint" id="cstat"></span></div>
+    <div class="ldiv" id="csend" style="margin-top:10px"></div>
+    <p class="explain-step" id="cexp" aria-live="polite"></p>
+    <p class="result" id="cres"></p>
+   </div>
+   <div class="panel"><h3>Wire and receiver</h3>
+    <div id="cwire"></div>
+    <div class="ldiv" id="crecv" style="margin-top:10px"></div>
+    <div class="verdicts" id="cverd"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: checksum -->
+<section class="band tool" id="csum" data-nav="Checksum">
+ <div class="wrap">
+  <div class="vhead"><h2>Checksum: one's complement sum</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Checksum: one's complement addition</h2>
+  <p class="hint not-video">Type the segments in binary (exactly the segment size) or in decimal. Any carry out of the top bit is wrapped around and added. The checksum is the complement of the sum. Click bits on the wire to damage them.</p>
+  <div class="ctrl">
+   <label for="sin">Segments</label><input type="text" id="sin" value="10101001 00111001" spellcheck="false" autocomplete="off">
+   <span style="font-weight:700">Size</span><div class="seg" id="ssize"></div><div class="seg" id="spre"></div>
+  </div>
+  <p class="msg" id="smsg"></p>
+  <div class="grid2">
+   <div class="panel"><h3>Sender</h3><div class="scroll" id="ssend"></div><p class="hint" id="snote" style="margin-top:8px"></p></div>
+   <div class="panel"><h3>Wire and receiver <span class="hint">(click a bit to flip it)</span></h3><div id="swire"></div><div class="scroll" id="srecv" style="margin-top:8px"></div><div class="verdicts" id="sverd"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: Hamming -->
+<section class="band alt tool" id="ham" data-nav="Hamming code">
+ <div class="wrap">
+  <div class="vhead"><h2>Hamming code: find and correct a single-bit error</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Hamming code builder and corrector</h2>
+  <p class="hint not-video">Type 1 to 11 data bits. Parity bits go at positions 1, 2, 4, 8. Click a parity line to see the positions it checks. Then flip a bit on the wire: the receiver's checks spell out the position of the bad bit.</p>
+  <div class="ctrl">
+   <label for="hin">Data bits</label><input type="text" id="hin" value="1001101" spellcheck="false" autocomplete="off" style="max-width:260px">
+   <div class="seg" id="hpre"></div><span style="font-weight:700">Parity</span><div class="seg" id="hpar"></div>
+  </div>
+  <p class="msg" id="hmsg"></p>
+  <div class="grid2">
+   <div class="panel"><h3>Sender builds the codeword</h3>
+    <p class="trials" id="htr"></p>
+    <div class="hcells" id="hsend"></div>
+    <div class="plines" id="hlines"></div>
+   </div>
+   <div class="panel"><h3>Receiver <span class="hint">(click a bit to flip it)</span></h3>
+    <div class="hcells" id="hrecv"></div>
+    <div class="plines" id="hchecks"></div>
+    <p class="syn" id="hsyn" aria-live="polite"></p>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="hfix">Correct the bit</button><button class="btn" id="hclr">Repair the wire</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="compare" data-nav="Compare methods">
+ <div class="wrap">
+  <h2>What you saw in the lab</h2>
+  <div class="grid3">
+   <div class="card"><h3>VRC (parity check)</h3><p>One parity bit per data unit. Catches every single-bit error and any odd number of changed bits in a unit. Two changed bits in the same unit cancel out and are missed.</p></div>
+   <div class="card"><h3>LRC (2-D parity)</h3><p>A row of column parities after a block. Catches many burst errors. Missed when two bits in one row and the same two columns in another row change. With VRC it can even locate a single bad bit.</p></div>
+   <div class="card"><h3>CRC</h3><p>Data plus r zeros divided by a generator of degree r, using XOR. The remainder is sent. The receiver's remainder must be 0. Catches all burst errors up to r bits long (generator ending in 1). Used in Ethernet and Wi-Fi frames.</p></div>
+   <div class="card"><h3>Checksum</h3><p>One's complement sum of segments, with carries wrapped around; the complement is sent. The receiver's total must be all 1s. Used in IP, TCP and UDP. Changes that cancel in the sum are missed.</p></div>
+   <div class="card"><h3>Hamming code</h3><p>r parity bits at positions 1, 2, 4, 8 … with 2<sup>r</sup> ≥ m + r + 1. The receiver's checks, read as c8 c4 c2 c1, give the position of a single bad bit, which is then flipped back.</p></div>
+   <div class="card"><h3>Detection is not security</h3><p>These codes catch accidental noise. An attacker who changes data can simply recompute a CRC or checksum. Protecting integrity against attackers needs keys: HMAC or digital signatures.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> in a CRC or Hamming problem, write every step: each XOR line of the division, or the positions each parity bit checks. Marks are given for the steps, not only the final answer.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score" id="qscore"><span id="qs"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=Lab.esc;
+const bitsOf=s=>s.replace(/[^01]/g,'').split('').map(Number);
+const str=a=>a.join('');
+const ones=a=>a.reduce((x,y)=>x+y,0);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const anim=()=>!Lab.reduce;
+
+/* error description over a transmitted stream (arrays of bits, same length) */
+function errInfo(sent,recv){const ch=[];sent.forEach((b,i)=>{if(b!==recv[i])ch.push(i)});
+ if(!ch.length)return{n:0,ch,text:'No bits changed on the wire.'};
+ if(ch.length===1)return{n:1,ch,L:1,text:`Single-bit error: bit ${ch[0]+1} of the stream changed.`};
+ const L=ch[ch.length-1]-ch[0]+1;
+ return{n:ch.length,ch,L,text:`Burst error: ${ch.length} bits changed, burst length ${L} (from bit ${ch[0]+1} to bit ${ch[ch.length-1]+1}).`}}
+function badge(changed,detected){return detected?'<span class="badge det">✓ Error detected</span>':(changed?'<span class="badge miss">✗ Missed! Error not detected</span>':'<span class="badge ok">Accepted (no error)</span>')}
+
+/* ================= TOOL 1: VRC / LRC ================= */
+const P={units:[],even:true,flips:new Set()};
+const parOf=c=>P.even?c%2:1-c%2;
+function pLoad(){const raw=$('#pin').value.trim().split(/[\s,]+/).filter(Boolean);let m='';
+ if(!raw.length)m='Type at least one data unit.';
+ else if(raw.some(t=>/[^01]/.test(t)))m='Use only 0 and 1.';
+ else if(raw.length>6)m='Use at most 6 units.';
+ else if(new Set(raw.map(t=>t.length)).size>1)m='All units must have the same length.';
+ else if(raw[0].length<2||raw[0].length>8)m='Each unit must be 2 to 8 bits.';
+ $('#pmsg').textContent=m;if(m)return false;
+ P.units=raw.map(bitsOf);P.flips.clear();return true}
+function pCalc(){const U=P.units,R=U.length,W=U[0].length,useL=R>=2;
+ const vrc=U.map(r=>parOf(ones(r)));
+ const colCnt=[...Array(W)].map((_,c)=>ones(U.map(r=>r[c])));
+ const lrc=colCnt.map(parOf);
+ const rx=U.map((r,i)=>r.map((b,c)=>P.flips.has(i+','+c)?1-b:b));
+ /* receiver check: total 1s including parity bit must be even (even parity) or odd (odd parity) */
+ const rowTot=rx.map((r,i)=>ones(r)+vrc[i]);const want=P.even?0:1;
+ const rowPass=rowTot.map(t=>t%2===want);
+ const colTot=[...Array(W)].map((_,c)=>ones(rx.map(r=>r[c]))+lrc[c]);const colPass=colTot.map(t=>t%2===want);
+ const sent=[],recv=[],isP=[];U.forEach((r,i)=>{r.forEach((b,c)=>{sent.push(b);recv.push(rx[i][c]);isP.push(0)});sent.push(vrc[i]);recv.push(vrc[i]);isP.push(1)});
+ if(useL)lrc.forEach(b=>{sent.push(b);recv.push(b);isP.push(1)});
+ return{U,R,W,useL,vrc,colCnt,lrc,rx,rowTot,rowPass,colTot,colPass,sent,recv,isP}}
+function pRender(){const K=pCalc(),{U,R,W,useL}=K;
+ const hdr='<tr><th></th>'+[...Array(W)].map((_,c)=>`<th>c${c+1}</th>`).join('');
+ let s='<table class="bt">'+hdr+'<th>VRC</th><th>1s</th></tr>';
+ U.forEach((r,i)=>{s+=`<tr><th class="rl">Unit ${i+1}</th>`+r.map(b=>`<td><span class="bit">${b}</span></td>`).join('')+`<td><span class="bit pb">${K.vrc[i]}</span></td><td class="cnt">${ones(r)}</td></tr>`});
+ if(useL){s+=`<tr><th class="rl">1s</th>`+K.colCnt.map(n=>`<td class="cnt">${n}</td>`).join('')+'<td></td><td></td></tr>';
+  s+=`<tr class="lrc"><th class="rl">LRC</th>`+K.lrc.map(b=>`<td><span class="bit pb">${b}</span></td>`).join('')+'<td></td><td></td></tr>'}
+ $('#psend').innerHTML=s+'</table>';
+ let t='<table class="bt">'+hdr+'<th>VRC</th><th>row<span class="wd"> check</span></th></tr>';
+ K.rx.forEach((r,i)=>{t+=`<tr><th class="rl">Unit ${i+1}</th>`+r.map((b,c)=>`<td><button type="button" class="bit${P.flips.has(i+','+c)?' chg':''}" data-pr="${i}" data-pc="${c}" aria-label="Unit ${i+1} bit ${c+1}, value ${b}. Click to flip">${b}</button></td>`).join('')+
+  `<td><span class="bit pb" title="Parity bits are locked so you can focus on the data">${K.vrc[i]}</span></td><td class="ck ${K.rowPass[i]?'pass':'fail'}">${K.rowPass[i]?'✓':'✗'} ${K.rowTot[i]}<span class="wd"> ones</span></td></tr>`});
+ if(useL){t+=`<tr class="lrc"><th class="rl">LRC</th>`+K.lrc.map(b=>`<td><span class="bit pb">${b}</span></td>`).join('')+'<td></td><td></td></tr>';
+  t+=`<tr><th class="rl">column</th>`+K.colPass.map(ok=>`<td class="ck ${ok?'pass':'fail'}" style="text-align:center;padding:0">${ok?'✓':'✗'}</td>`).join('')+'<td></td><td></td></tr>'}
+ $('#precv').innerHTML=t+'</table>';
+ const E=errInfo(K.sent,K.recv);const lo=E.n?E.ch[0]:-1,hi=E.n?E.ch[E.ch.length-1]:-1;
+ let st='',k=0;U.forEach((r,i)=>{for(let j=0;j<=W;j++,k++)st+=sp(k);st+='<i></i>'});if(useL)for(let j=0;j<W;j++,k++)st+=sp(k);
+ function sp(k){const c=K.recv[k]!==K.sent[k];return `<span class="${K.isP[k]?'p':''}${c?' chg':(k>lo&&k<hi?' in':'')}">${K.recv[k]}</span>`}
+ $('#pstream').innerHTML=st;
+ const failR=K.rowPass.map((p,i)=>p?-1:i).filter(i=>i>=0),failC=K.colPass.map((p,c)=>p?-1:c).filter(c=>c>=0);
+ let v=`<div class="vd"><b class="tag">Wire</b><span>${E.text}</span></div>`;
+ v+=`<div class="vd"><b class="tag">VRC</b><span>${failR.length?`Row check fails for unit ${failR.map(i=>i+1).join(', ')}.`:'Every unit has the right number of 1s.'} ${badge(E.n>0,failR.length>0)}</span></div>`;
+ if(useL)v+=`<div class="vd"><b class="tag">LRC</b><span>${failC.length?`Column check fails for column ${failC.map(c=>'c'+(c+1)).join(', ')}.`:'Every column has the right number of 1s.'} ${badge(E.n>0,failC.length>0)}</span></div>`;
+ else v+=`<div class="vd"><b class="tag">LRC</b><span class="hint" style="font-size:inherit">LRC needs a block of 2 or more units.</span></div>`;
+ if(useL&&failR.length===1&&failC.length===1)v+=`<div class="vd"><b class="tag">Locate</b><span>Unit ${failR[0]+1} and column c${failC[0]+1} cross at one bit: that bit is wrong. <button class="btn sm primary" id="pfix" data-r="${failR[0]}" data-c="${failC[0]}">Correct it</button></span></div>`;
+ else if(useL&&(failR.length||failC.length))v+=`<div class="vd"><b class="tag">Locate</b><span>More than one row or column fails, so the bad bit cannot be pinned down. The block must be sent again.</span></div>`;
+ $('#pverd').innerHTML=v;
+ document.querySelectorAll('#precv .bit').forEach(b=>b.classList.remove('loc'));
+ if(useL&&failR.length===1&&failC.length===1){const b=document.querySelector(`[data-pr="${failR[0]}"][data-pc="${failC[0]}"]`);if(b)b.classList.add('loc')}
+}
+function pFlip(r,c){const k=r+','+c;P.flips.has(k)?P.flips.delete(k):P.flips.add(k);pRender();Lab.done('parity')}
+$('#precv').addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(b)pFlip(+b.dataset.pr,+b.dataset.pc)});
+$('#pverd').addEventListener('click',e=>{const b=e.target.closest('#pfix');if(b)pFlip(+b.dataset.r,+b.dataset.c)});
+const PPRE=[['Letter a (1 unit)','1100001'],['Block of 4 units','11100111 11011101 00111001 10101001']];
+Lab.seg('#ppre',PPRE.map(x=>x[0]),i=>{$('#pin').value=PPRE[i][1];if(pLoad())pRender()},1);
+Lab.seg('#ppar',['Even','Odd'],i=>{P.even=i===0;pRender()},0);
+$('#pin').addEventListener('input',()=>{if(pLoad())pRender()});
+$('#preset').onclick=()=>{P.flips.clear();pRender()};
+pLoad();pRender();
+
+/* ================= TOOL 2: CRC ================= */
+const C={data:[],gen:[],shown:0,flips:new Set(),rshown:0,busy:0};
+function crcDivide(div,gen){const n=gen.length,k=div.length-n+1;let cur=div.slice(0,n);const steps=[];
+ for(let i=0;i<k;i++){const lead=cur[0],sub=lead?gen.slice():gen.map(()=>0),x=cur.map((b,j)=>b^sub[j]),rest=x.slice(1),down=i+n<div.length?div[i+n]:null;
+  steps.push({i,cur:cur.slice(),lead,sub,x,rest,down});cur=down===null?rest:rest.concat([down])}
+ return{steps,rem:cur}}
+const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+function poly(g){const d=g.length-1;const t=[];g.forEach((b,i)=>{const p=d-i;if(b)t.push(p===0?'1':p===1?'x':'x'+String(p).split('').map(c=>SUP[c]).join(''))});return t.join(' + ')}
+function divHTML(div,gen,shown,o={}){const{steps,rem}=crcDivide(div,gen),L=div.length,n=gen.length;
+ const cell=(t,cls)=>`<span class="c ${cls||''}">${t}</span>`;
+ const row=(lab,arr)=>`<span class="lab">${lab}</span>`+arr.map(x=>x?cell(x.t,x.cls):'<span class="c"></span>').join('');
+ const blank=()=>Array(L).fill(null);let h='';
+ const q=blank();steps.forEach((s,i)=>{if(i<shown)q[i+n-1]={t:s.lead,cls:'q'}});h+=row('quotient',q);
+ h+=row(o.label||'dividend',div.map((b,j)=>({t:b,cls:(j>=o.zeroFrom?'z':'')+(o.chg&&o.chg.has(j)?' chg':'')})));
+ for(let i=0;i<shown;i++){const s=steps[i],last=i===steps.length-1,cur=i===shown-1;
+  const a=blank();s.sub.forEach((b,j)=>a[i+j]={t:b,cls:'sub'+(s.lead?'':' zero')+(cur?' cur':'')});h+=row(s.lead?'XOR '+str(gen):'XOR '+'0'.repeat(n),a);
+  const r=blank();s.rest.forEach((b,j)=>r[i+1+j]={t:b,cls:(last?'rem'+(o.bad?' bad':''):'')+(cur?' cur':'')});if(s.down!==null)r[i+n]={t:s.down,cls:'down'+(cur?' cur':'')};
+  h+=row(last?'remainder':'bring down',r)}
+ return{html:h,cols:L,steps,rem}}
+function cLoad(){const d=$('#cdata').value.trim(),g=$('#cgen').value.trim();let m='';
+ if(!/^[01]{1,16}$/.test(d))m='Data: 1 to 16 bits of 0 and 1.';else if(!/^1[01]{1,8}$/.test(g))m='Generator: 2 to 9 bits, starting with 1.';
+ $('#cmsg').textContent=m;if(m)return false;C.data=bitsOf(d);C.gen=bitsOf(g);C.shown=0;C.flips.clear();C.rshown=0;
+ document.querySelectorAll('#cpre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));return true}
+function cDiv(){const r=C.gen.length-1;return C.data.concat(Array(r).fill(0))}
+function cRender(){const r=C.gen.length-1,div=cDiv(),D=divHTML(div,C.gen,C.shown,{zeroFrom:C.data.length,label:'dividend'}),k=D.steps.length;
+ $('#ctitle').textContent=`${str(C.data)} ÷ ${str(C.gen)}`;
+ const box=$('#csend');box.style.gridTemplateColumns=`auto repeat(${D.cols},var(--cw))`;box.innerHTML=D.html;
+ $('#cstat').textContent=`Step ${C.shown} of ${k}`;$('#cback').disabled=C.shown===0;$('#cstep').disabled=C.shown===k;$('#call').disabled=C.shown===k;
+ let ex;if(C.shown===0)ex=`Generator ${str(C.gen)} = ${poly(C.gen)}, degree ${r}. Append ${r} zero${r>1?'s':''} to the data: dividend = <b class="mono">${str(div)}</b>. Press Step.`;
+ else{const s=D.steps[C.shown-1];ex=`Step ${C.shown} of ${k}: leftmost bit is ${s.lead}, so XOR with ${s.lead?'the divisor '+str(C.gen):'0'.repeat(C.gen.length)}: <b class="mono">${str(s.cur)} XOR ${str(s.sub)} = ${str(s.rest)}</b>`+(s.down!==null?`, bring down ${s.down} → <b class="mono">${str(s.rest)}${s.down}</b>.`:`. No bits left: the remainder is <b class="mono">${str(s.rest)}</b>.`)}
+ $('#cexp').innerHTML=ex;
+ if(C.shown===k){$('#cres').innerHTML=`CRC = ${str(D.rem)} · codeword sent = <span class="mono">${str(C.data)} <span style="color:var(--c1)">${str(D.rem)}</span></span>`}else $('#cres').textContent='';
+ cRecv()}
+function cCode(){return C.data.concat(crcDivide(cDiv(),C.gen).rem)}
+function cRecv(){const k=C.data.length;
+ if(C.shown<k){$('#cwire').innerHTML='<p class="hint" style="font-size:inherit">Finish the division to get the codeword.</p>';$('#crecv').innerHTML='';$('#cverd').innerHTML='';return}
+ const code=cCode(),rx=code.map((b,i)=>C.flips.has(i)?1-b:b);
+ $('#cwire').innerHTML='<div class="k">Codeword on the wire (purple = CRC bits)</div><div class="bitrow">'+rx.map((b,i)=>`<button type="button" class="bit${i>=C.data.length?' pb':''}${C.flips.has(i)?' chg':''}" data-cb="${i}" aria-label="Codeword bit ${i+1}, value ${b}. Click to flip">${b}</button>`).join('')+'</div>';
+ const D=divHTML(rx,C.gen,C.rshown,{zeroFrom:C.data.length,label:'received',chg:C.flips,bad:crcDivide(rx,C.gen).rem.some(x=>x)}),kk=D.steps.length;
+ const box=$('#crecv');box.style.gridTemplateColumns=`auto repeat(${D.cols},var(--cw))`;box.innerHTML=D.html;
+ const E=errInfo(code,rx);let v=`<div class="vd"><b class="tag">Wire</b><span>${E.text}</span></div>`;
+ if(C.rshown<kk)v+=`<div class="vd"><b class="tag">Receiver</b><span>Dividing the received word by ${str(C.gen)} …</span></div>`;
+ else{const z=!D.rem.some(x=>x);v+=`<div class="vd"><b class="tag">Receiver</b><span>Remainder = <b class="mono">${str(D.rem)}</b>: ${z?'zero, so the frame is accepted.':'not zero, so the frame is rejected.'} ${badge(E.n>0,!z)}</span></div>`}
+ $('#cverd').innerHTML=v}
+async function cAnimRecv(){const id=++C.busy;const kk=C.data.length;C.rshown=0;cRecv();
+ if(!anim()){C.rshown=kk;cRecv();return}
+ for(let i=1;i<=kk;i++){await sleep(kk>8?260:420);if(id!==C.busy)return;C.rshown=i;cRecv()}}
+$('#cwire').addEventListener('click',e=>{const b=e.target.closest('[data-cb]');if(!b)return;const i=+b.dataset.cb;C.flips.has(i)?C.flips.delete(i):C.flips.add(i);Lab.done('crc');cAnimRecv()});
+$('#cstep').onclick=()=>{C.shown++;if(C.shown===C.data.length)C.rshown=C.data.length;cRender()};
+$('#cback').onclick=()=>{C.shown--;cRender()};
+$('#call').onclick=()=>{C.shown=C.data.length;C.rshown=C.data.length;cRender()};
+const CPRE=[['1011','x³+x+1'],['1101','x³+x²+1'],['10011','x⁴+x+1'],['100000111','CRC-8']];
+$('#cpre').innerHTML=CPRE.map(([g,l])=>`<button type="button" data-g="${g}" aria-pressed="false">${g} <span class="hint" style="font-size:.85em">${l}</span></button>`).join('');
+$('#cpre').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;$('#cgen').value=b.dataset.g;if(cLoad())cRender()});
+['#cdata','#cgen'].forEach(s=>$(s).addEventListener('input',()=>{if(cLoad())cRender()}));
+cLoad();cRender();
+
+/* ================= TOOL 3: checksum ================= */
+const S={n:8,words:[],flips:new Set()};
+const bin=(v,n)=>v.toString(2).padStart(n,'0');
+function onesSum(words,n){const M=(1<<n)-1;let s=0;const steps=[];
+ words.forEach((w,i)=>{const raw=s+w,carry=raw>>n,res=(raw&M)+carry;steps.push({i,w,prev:s,raw,carry,res});s=res});return{steps,sum:s,M}}
+function sLoad(){const t=$('#sin').value.trim().split(/[\s,]+/).filter(Boolean),n=S.n,M=(1<<n)-1;let m='';const w=[];
+ for(const x of t){if(x.length===n&&/^[01]+$/.test(x))w.push(parseInt(x,2));else if(/^\d+$/.test(x)&&+x<=M)w.push(+x);else{m=`"${x}" is not a ${n}-bit binary value or a decimal from 0 to ${M}.`;break}}
+ if(!m&&w.length<2)m='Type at least 2 segments.';if(!m&&w.length>6)m='Use at most 6 segments.';
+ $('#smsg').textContent=m;if(m)return false;S.words=w;S.flips.clear();return true}
+function sTable(words,n,names,final){const{steps,sum,M}=onesSum(words,n);let h='<table class="cs"><tr><th></th><th>Binary</th><th style="text-align:right">Decimal</th></tr>';
+ steps.forEach((s,i)=>{if(i===0){h+=`<tr><td>${names[0]}</td><td class="b">${bin(s.w,n)}</td><td class="d">${s.w}</td></tr>`;return}
+  h+=`<tr><td>+ ${names[i]}</td><td class="b">${bin(s.w,n)}</td><td class="d">${s.w}</td></tr>`;
+  if(s.carry)h+=`<tr><td class="wrap">sum, wrap carry</td><td class="b"><span class="wrap">1</span> ${bin(s.raw&M,n)} → ${bin(s.res,n)}</td><td class="d">${s.res}</td></tr>`;
+  else h+=`<tr><td class="hint" style="font-size:inherit">running sum</td><td class="b">${bin(s.res,n)}</td><td class="d">${s.res}</td></tr>`});
+ h+=`<tr class="tot"><td>Sum</td><td class="b">${bin(sum,n)}</td><td class="d">${sum}</td></tr>`;
+ h+=`<tr class="ck"><td>${final}</td><td class="b">${bin(M-sum,n)}</td><td class="d">${M-sum}</td></tr></table>`;return{h,sum,M}}
+function sRender(){const n=S.n,names=S.words.map((_,i)=>'Segment '+(i+1));
+ const T=sTable(S.words,n,names,'Checksum = complement');$('#ssend').innerHTML=T.h;const ck=T.M-T.sum;
+ const tot=S.words.reduce((a,b)=>a+b,0);let note=`In decimal: total = ${S.words.join(' + ')} = ${tot}.`;
+ if(tot>T.M){let x=tot,ch=[];while(x>T.M){const hi=x>>n,lo=x&T.M;ch.push(`${x.toString(2)} → ${bin(lo,n)} + ${hi.toString(2)} = ${bin(lo+hi,n)}`);x=lo+hi}note+=` It does not fit in ${n} bits, so wrap: ${ch.join('; ')} (${x}).`}
+ note+=` Checksum = ${T.M} − ${T.sum} = ${ck}.`;$('#snote').textContent=note;
+ const all=S.words.concat([ck]),rx=all.map((w,i)=>{let v=w;for(let b=0;b<n;b++)if(S.flips.has(i+','+b))v^=1<<(n-1-b);return v});
+ const rn=names.concat(['Checksum']);
+ $('#swire').innerHTML='<div class="wgrid">'+rx.map((w,i)=>`<div class="wblk"><span class="lbl">${rn[i]}</span><div class="bitrow" style="gap:3px">`+bin(w,n).split('').map((b,j)=>`<button type="button" class="bit${i===all.length-1?' pb':''}${S.flips.has(i+','+j)?' chg':''}" data-sw="${i}" data-sb="${j}" aria-label="${rn[i]} bit ${j+1}, value ${b}. Click to flip">${b}</button>`).join('')+'</div></div>').join('')+'</div>';
+ const R=sTable(rx,n,rn,'Complement');$('#srecv').innerHTML=R.h;const ok=R.M-R.sum===0;
+ const sent=all.flatMap(w=>bin(w,n).split('').map(Number)),got=rx.flatMap(w=>bin(w,n).split('').map(Number));const E=errInfo(sent,got);
+ $('#sverd').innerHTML=`<div class="vd"><b class="tag">Wire</b><span>${E.text}</span></div><div class="vd"><b class="tag">Receiver</b><span>Sum = <b class="mono">${bin(R.sum,n)}</b>, complement = <b class="mono">${bin(R.M-R.sum,n)}</b>: ${ok?'all 0s, so the data is accepted.':'not 0, so the data is rejected.'} ${badge(E.n>0,!ok)}${E.n>0&&ok?' The changes cancelled out in the sum.':''}</span></div>`}
+$('#swire').addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw+','+b.dataset.sb;S.flips.has(k)?S.flips.delete(k):S.flips.add(k);sRender();Lab.done('csum')});
+const SIZES=[4,8,16];
+const sizeSeg=Lab.seg('#ssize',['4-bit','8-bit','16-bit'],i=>{S.n=SIZES[i];if(sLoad())sRender()},1);
+const SPRE=[['10101001 + 00111001',8,'10101001 00111001'],['7, 11, 12, 0, 6 (4-bit)',4,'7 11 12 0 6'],['11110000 + 00110001',8,'11110000 00110001']];
+Lab.seg('#spre',SPRE.map(x=>x[0]),i=>{S.n=SPRE[i][1];sizeSeg.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',SIZES[j]===S.n));$('#sin').value=SPRE[i][2];if(sLoad())sRender()},0);
+$('#sin').addEventListener('input',()=>{if(sLoad())sRender()});
+sLoad();sRender();
+
+/* ================= TOOL 4: Hamming ================= */
+const H={data:[],even:true,flips:new Set(),sel:0};
+function hamR(m){let r=0;const tr=[];for(;;){r++;const ok=(1<<r)>=m+r+1;tr.push({r,p:1<<r,need:m+r+1,ok});if(ok)return{r,tr}}}
+const isPow=q=>(q&(q-1))===0;
+function hamBuild(data,even){const m=data.length,{r,tr}=hamR(m),n=m+r,w={};
+ const dpos=[];for(let q=n;q>=1;q--)if(!isPow(q))dpos.push(q);dpos.forEach((q,i)=>w[q]=data[i]);
+ const lines=[];for(let j=0;j<r;j++){const p=1<<j,grp=[];for(let q=1;q<=n;q++)if(q&p&&q!==p)grp.push(q);const c=ones(grp.map(q=>w[q]));const v=even?c%2:1-c%2;w[p]=v;lines.push({p,grp,vals:grp.map(q=>w[q]),c,v})}
+ return{m,r,n,tr,w,lines}}
+function hamCheck(w,n,r,even){const ch=[];let syn=0;for(let j=0;j<r;j++){const p=1<<j,grp=[];for(let q=1;q<=n;q++)if(q&p)grp.push(q);const c=ones(grp.map(q=>w[q]));const bad=even?c%2===1:c%2===0;if(bad)syn+=p;ch.push({p,grp,c,bad})}return{ch,syn}}
+function hLoad(){const d=$('#hin').value.trim();let m='';if(!/^[01]{1,11}$/.test(d))m='Type 1 to 11 data bits (0 and 1 only).';$('#hmsg').textContent=m;if(m)return false;H.data=bitsOf(d);H.flips.clear();H.sel=0;return true}
+function hcol(q,b,isP,cls,btn){const nm=(isP?'r':'d')+q,ps=q.toString(2).padStart(4,'0');
+ const inner=btn?`<button type="button" class="bit${isP?' pb':''} ${cls}" data-hq="${q}" aria-label="Position ${q} (${nm}), value ${b}. Click to flip">${b}</button>`:`<span class="bit${isP?' pb':''} ${cls}">${b}</span>`;
+ return `<div class="hcol"><span class="nm${isP?' p':''}">${nm}</span>${inner}<span class="ps">${q}</span></div>`}
+function hRender(){const B=hamBuild(H.data,H.even),{n,r,w}=B;
+ $('#htr').innerHTML=`m = ${B.m} data bits. Need 2<sup>r</sup> ≥ m + r + 1: `+B.tr.map(t=>`r = ${t.r}: ${t.p} ${t.ok?'≥':'<'} ${t.need}`).join('; ')+`. So <b>r = ${r}</b>, codeword = ${n} bits.`;
+ const grp=H.sel?B.lines.find(l=>l.p===H.sel):null;const inG=q=>!grp||q===grp.p||grp.grp.includes(q);
+ let s='';for(let q=n;q>=1;q--)s+=hcol(q,w[q],isPow(q),(grp&&q===grp.p?'hl':'')+(grp&&!inG(q)?' dim':''),false);$('#hsend').innerHTML=s;
+ $('#hlines').innerHTML=B.lines.map(l=>`<button type="button" class="pline" data-hp="${l.p}" aria-pressed="${H.sel===l.p}"><b>r${l.p}</b> checks ${[l.p].concat(l.grp).join(', ')}: data ${l.vals.join(',')||'none'} has ${l.c} one${l.c===1?'':'s'} → <span class="mono">r${l.p} = ${l.v}</span></button>`).join('');
+ const rw={};for(let q=1;q<=n;q++)rw[q]=H.flips.has(q)?1-w[q]:w[q];
+ const K=hamCheck(rw,n,r,H.even),valid=K.syn>=1&&K.syn<=n;
+ let t='';for(let q=n;q>=1;q--)t+=hcol(q,rw[q],isPow(q),(H.flips.has(q)?'chg':'')+(valid&&q===K.syn?' loc':''),true);$('#hrecv').innerHTML=t;
+ $('#hchecks').innerHTML=[...K.ch].reverse().map(c=>`<div class="pline" style="background:var(--panel)"><b>c${c.p}</b> = positions ${c.grp.join(', ')}: ${c.c} ones → <b class="${c.bad?'fail':'pass'}">${c.bad?'✗ fails, c'+c.p+' = 1':'✓ passes, c'+c.p+' = 0'}</b></div>`).join('');
+ const sb=K.ch.map(c=>c.bad?1:0).reverse().join(''),lab=K.ch.map(c=>'c'+c.p).reverse().join(' ');
+ let y=`${lab} = ${sb} = ${K.syn}: `;const nf=H.flips.size;
+ if(K.syn===0)y+=nf?'<span class="fail">no error seen, but bits did change (missed)</span>':'<span class="pass">no error, accept the word</span>';
+ else if(!valid)y+=`<span class="fail">there is no bit ${K.syn}: error detected but it cannot be corrected</span>`;
+ else y+=`bit ${K.syn} is wrong`+(nf>1?` <span class="fail">(but ${nf} bits changed: Hamming code corrects only a single-bit error, so this "correction" would be wrong)</span>`:'');
+ $('#hsyn').innerHTML=y;$('#hfix').disabled=!valid;$('#hfix').textContent=valid?`Correct bit ${K.syn}`:'Correct the bit';H.syn=valid?K.syn:0}
+function hFlip(q){H.flips.has(q)?H.flips.delete(q):H.flips.add(q);hRender();Lab.done('ham')}
+$('#hrecv').addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(b)hFlip(+b.dataset.hq)});
+$('#hlines').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;const p=+b.dataset.hp;H.sel=H.sel===p?0:p;hRender()});
+$('#hfix').onclick=()=>{if(H.syn)hFlip(H.syn)};$('#hclr').onclick=()=>{H.flips.clear();hRender()};
+const HPRE=[['1011 (7,4)','1011'],['1001101 (ASCII)','1001101']];
+Lab.seg('#hpre',HPRE.map(x=>x[0]),i=>{$('#hin').value=HPRE[i][1];if(hLoad())hRender()},1);
+Lab.seg('#hpar',['Even','Odd'],i=>{H.even=i===0;hRender()},0);
+$('#hin').addEventListener('input',()=>{if(hLoad())hRender()});
+hLoad();hRender();
+
+/* ================= quiz ================= */
+const QZ=[
+ ['Data 1100001 is sent with even parity (VRC). What is the parity bit?',['0','1','2','7'],1,'1100001 has three 1s, an odd count, so the parity bit is 1 to make four 1s.'],
+ ['Noise lasting 1/100 s hits a 1 kbps line. How many bits can it damage?',['1','10','100','1000'],1,'1000 bits per second × 1/100 s = 10 bits: a burst error.'],
+ ['Which error does a single VRC parity bit miss?',['One bit changes','Three bits change in one unit','Two bits change in one unit','Any single-bit error'],2,'Two changes keep the count of 1s even, so parity still looks right.'],
+ ['CRC: data 1001, generator 1011. What is the CRC?',['011','101','110','000'],2,'1001000 ÷ 1011 by modulo-2 division leaves remainder 110, so the codeword is 1001110.'],
+ ['The generator is x³ + x + 1. How many zeros are appended to the data?',['1','2','3','4'],2,'The degree is 3 (generator 1011 has 4 bits), so 3 zeros are appended and the CRC has 3 bits.'],
+ ['4-bit checksum of 7, 11, 12, 0, 6?',['6','9','15','36'],1,'Sum 36 wraps to 6 in 4 bits; the checksum is the complement, 15 − 6 = 9.'],
+ ['At the receiver, the one\'s complement sum of all segments and the checksum is 1111. What happens?',['Reject','Accept','Ask for the checksum again','Correct bit 15'],1,'All 1s means its complement is 0, so the data is accepted.'],
+ ['How many redundant bits does Hamming code need for 7 data bits?',['3','4','5','7'],1,'r = 3 gives 8 < 11; r = 4 gives 16 ≥ 12, so r = 4 and the codeword has 11 bits.'],
+ ['In Hamming (7,4), the receiver gets c4 c2 c1 = 110. What does it do?',['Accepts the word','Flips bit 6','Flips bit 3','Asks for a resend'],1,'110 in binary is 6, so bit 6 is wrong and is flipped back.'],
+ ['Which method do Ethernet frames carry in their trailer?',['VRC','Checksum','CRC-32','Hamming code'],2,'The Ethernet frame check sequence is a 32-bit CRC.']
+];
+Lab.quiz($('#quiz'),QZ,{scoreEl:$('#qs'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-error-detection');
+
+/* ================= video mode helpers ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const[x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function show(id){document.querySelectorAll('.tool').forEach(s=>s.classList.toggle('vshow',s.id===id))}
+if(new URLSearchParams(location.search).has('video')){document.body.classList.add('video');show('parity')}
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(id){show(id);ptr.style.opacity=0},
+ /* parity */
+ async pPreset(i){await tap(document.querySelectorAll('#ppre button')[i])},
+ async pParity(odd){await tap(document.querySelectorAll('#ppar button')[odd?1:0])},
+ async pFlip(r,c){await tap(`[data-pr="${r-1}"][data-pc="${c-1}"]`)},
+ async pFix(){await tap('#pfix')},
+ async pRepair(){await tap('#preset')},
+ /* crc */
+ async cSet(data,gen){C.busy++;$('#cdata').value=data;$('#cgen').value=gen;cLoad();cRender()},
+ async cStep(){await tap('#cstep')},
+ async cAll(){await tap('#call')},
+ async cFlip(i){await tap(`[data-cb="${i-1}"]`);const kk=C.data.length;await sleep(anim()?(kk>8?260:420)*kk+200:100)},
+ /* checksum */
+ async sPreset(i){await tap(document.querySelectorAll('#spre button')[i])},
+ async sFlip(seg,b){await tap(`[data-sw="${seg-1}"][data-sb="${b-1}"]`)},
+ /* hamming */
+ async hPreset(i){await tap(document.querySelectorAll('#hpre button')[i])},
+ async hLine(p){await tap(`[data-hp="${p}"]`)},
+ async hFlip(q){await tap(`[data-hq="${q}"]`)},
+ async hFix(){await tap('#hfix')},
+ async hRepair(){await tap('#hclr')},
+ init(){P.flips.clear();pRender();C.busy++;cLoad();cRender();S.flips.clear();sRender();H.flips.clear();H.sel=0;hRender()}
+};
+/* pure functions exposed for self-checks */
+window.ED={crcDivide,onesSum,hamBuild,hamCheck,errInfo};
+</script>
+</body>
+</html>

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error Correction and ARQ Lab · Computer Networks · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ---------- ARQ simulator ---------- */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:6px 0 14px}
+.ctl label{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+.ctl select{min-height:40px}
+.simgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.simgrid{grid-template-columns:minmax(0,1fr)}}
+.tlbox{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow-x:auto;position:relative}
+#tl{display:block}
+#tl text{font-family:"Red Hat Text",system-ui,sans-serif;font-weight:700;fill:var(--ink)}
+#tl .halo{paint-order:stroke;stroke:var(--soft);stroke-width:5px;stroke-linejoin:round}
+#tl .ax{stroke:var(--ink);stroke-width:3}
+#tl .now{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 6}
+#tl .fr{stroke:var(--c2)} #tl .fr-t{fill:var(--c2)!important}
+#tl .rs{stroke:var(--c4)} #tl .rs-t{fill:var(--c4)!important}
+#tl .ak{stroke:var(--good)} #tl .ak-t{fill:var(--good)!important}
+#tl .nk{stroke:var(--c1)} #tl .nk-t{fill:var(--c1)!important}
+#tl .bad{stroke:var(--bad)!important;stroke-dasharray:7 5} #tl .bad-t{fill:var(--bad)!important}
+#tl .late{stroke-dasharray:3 5}
+#tl .mk-s{fill:var(--ink)} #tl .mk-ok{fill:var(--good)!important} #tl .mk-no{fill:var(--bad)!important} #tl .mk-to{fill:var(--c4)!important} #tl .mk-st{fill:var(--c1)!important}
+#tl .tmr{stroke:var(--c4);stroke-width:4;stroke-linecap:round;opacity:.75}
+.side{display:flex;flex-direction:column;gap:10px}
+.side .k{margin:4px 0 0}
+.info{font:800 17px "Red Hat Display",system-ui,sans-serif;margin:0}
+.warn{display:none;padding:10px 12px;border-radius:12px;border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);font-weight:700;font-size:15px}
+.warn.on{display:block}
+.strip{position:relative;padding:10px 0 22px;overflow-x:auto}
+.cells{display:flex;gap:4px;position:relative;width:max-content}
+.cell{width:var(--cw,44px);height:calc(var(--cw,44px)*1.1);border-radius:9px;border:2px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;position:relative}
+.cell b{font:800 calc(var(--cw,44px)*.42) "Red Hat Display",sans-serif}
+.cell small{font-size:calc(var(--cw,44px)*.24);color:var(--muted);font-weight:700}
+.cell.acked{background:color-mix(in srgb,var(--good) 18%,var(--panel));border-color:var(--good)}
+.cell.out{background:color-mix(in srgb,var(--c4) 22%,var(--panel));border-color:var(--c4)}
+.cell.ready{border-style:dashed;border-color:var(--c2)}
+.cell.wait{opacity:.45}
+.cell.dlv{background:color-mix(in srgb,var(--good) 18%,var(--panel));border-color:var(--good)}
+.cell.buf{background:color-mix(in srgb,var(--c1) 18%,var(--panel));border-color:var(--c1)}
+.cell.wrong{background:color-mix(in srgb,var(--bad) 22%,var(--panel));border-color:var(--bad)}
+.cell.exp{border-color:var(--c2);border-width:3px}
+.cell i{position:absolute;top:1px;right:4px;font-style:normal;font-size:calc(var(--cw,44px)*.26);font-weight:800}
+.brk{position:absolute;top:-6px;bottom:-6px;border:3px solid var(--accent);border-radius:12px;pointer-events:none;transition:left 300ms var(--ease-out),width 300ms var(--ease-out)}
+.ptrs{position:absolute;left:0;bottom:0;height:18px;width:100%}
+.ptrs span{position:absolute;font:800 13px "Red Hat Mono",monospace;color:var(--accent);transform:translateX(-50%);white-space:nowrap}
+.cnts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cnt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cnt b{display:block;font:900 28px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.cnt span{font-size:13px;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip2{min-height:44px;min-width:58px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:14px;line-height:1.1;padding:3px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.chip2 small{font-size:11px;color:var(--muted);font-weight:700}
+.chip2[data-s=lost],.chip2[data-s=dmg]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+.chip2[data-s=late]{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.chip2 em{font-style:normal;font-size:11px;font-weight:800}
+.chip2[data-s=lost] em,.chip2[data-s=dmg] em{color:var(--bad)} .chip2[data-s=late] em{color:var(--c4)}
+.chip2:disabled{opacity:.5;cursor:default}
+.log{background:var(--term);color:#d6def5;border-radius:12px;padding:8px 12px;font:500 13px/1.55 "Red Hat Mono",monospace;height:150px;overflow:auto}
+.log div{white-space:pre-wrap}.log .s{color:#9ec1ff}.log .r{color:#7ee0c3}.log .x{color:#ff8a95}.log .t{color:#ffd479}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);font-weight:700}
+.legend2 i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.legend2 i.sq{width:13px;height:13px;border:2px solid;border-radius:3px;vertical-align:-2px}
+/* ---------- FEC ---------- */
+.bits{display:flex;flex-wrap:wrap;gap:5px}
+.bit{width:46px;min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font:800 22px "Red Hat Mono",monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px 0}
+.bit small{font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.bit.p{background:color-mix(in srgb,var(--c3) 14%,var(--panel));border-color:var(--c3)}
+.bit.fl{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--panel))}
+.bit.fx{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--panel))}
+.work{font:500 15px/1.7 "Red Hat Mono",monospace;margin:8px 0}
+.work b{color:var(--accent)}
+.verdict{font:800 18px "Red Hat Display",sans-serif;margin-top:8px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.mx{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:4px;align-items:center;margin-top:8px}
+.mx .h{font-size:12px;color:var(--muted);font-weight:700;text-align:center}
+.mx .rl{font:800 15px "Red Hat Display",sans-serif;padding-right:4px}
+.mx .c{position:relative;border-radius:8px;border:2px solid var(--line);background:var(--panel);text-align:center;font:800 18px "Red Hat Mono",monospace;padding:6px 0 4px}
+.mx .c sup{position:absolute;left:3px;top:1px;font:700 10px "Red Hat Text",sans-serif;color:var(--muted)}
+.mx .c.hit{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,var(--panel))}
+.mx .res{font-size:13px;font-weight:800;padding-left:6px;white-space:nowrap}
+.mx .res.ok{color:var(--good)}.mx .res.no{color:var(--bad)}
+.stream{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.stream span{width:24px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:800 13px "Red Hat Mono",monospace;color:#fff}
+.stream span.hit{outline:3px solid var(--bad);outline-offset:1px;background:var(--bad)!important}
+.rA{background:var(--c2)}.rB{background:var(--c3)}.rC{background:var(--c1)}.rD{background:var(--c4)}
+/* ---------- calculator ---------- */
+.calcin{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.calcin label{font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.big{font:900 34px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+/* ---------- video mode ---------- */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:80%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video section.band,body.video header,body.video footer{display:none!important}
+body.video section.band.vshow{display:flex!important;position:fixed;inset:0;padding:22px 44px;flex-direction:column;background:var(--bg)}
+body.video .vshow > .wrap{max-width:none;width:100%;flex:1;display:flex;flex-direction:column;min-height:0}
+body.video .vhead{display:flex}
+body.video #sim .simgrid{flex:1;min-height:0;grid-template-columns:1000px minmax(0,1fr);gap:26px}
+body.video #sim .simgrid{grid-template-rows:minmax(0,1fr)}
+body.video #sim .tlbox{height:100%;overflow:hidden}
+body.video #sim .side{min-height:0;height:100%;overflow:hidden}
+body.video #sim .side > *{flex-shrink:0}
+body.video #sim .side > .log{flex:1 1 auto;height:auto;min-height:0}
+body.video #sim .ctl label{font-size:20px}
+body.video #sim .ctl select{font-size:20px;min-height:46px}
+body.video .seg button{font-size:20px;min-height:46px;padding:0 18px}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .info{font-size:21px}
+body.video .side .k{font-size:17px}
+body.video .cnt b{font-size:34px}
+body.video .cnt span{font-size:15px}
+body.video .chip2{font-size:17px;min-width:66px;min-height:50px}
+body.video .chip2 small,body.video .chip2 em{font-size:13px}
+body.video .log{font-size:17px}
+body.video .warn{font-size:19px}
+body.video .ptrs span{font-size:16px}
+body.video .legend2{font-size:16px}
+body.video .side{gap:8px}
+body.video #fec .grid2{margin-top:6px;gap:34px;flex:1}
+body.video #fec .card{padding:22px}
+body.video #fec h3{font-size:28px}
+body.video #fec .hint{font-size:19px}
+body.video .bit{width:72px;min-height:76px;font-size:32px}
+body.video .bit small{font-size:14px}
+body.video .work{font-size:22px}
+body.video .verdict{font-size:24px}
+body.video .mx .c{font-size:28px;padding:12px 0 9px}
+body.video .mx .c sup{font-size:12px}
+body.video .mx .rl{font-size:20px}
+body.video .mx .h{font-size:15px}
+body.video .mx .res{font-size:17px}
+body.video .stream span{width:34px;height:40px;font-size:17px}
+body.video #fec label{font-size:19px}
+body.video #fec select{font-size:19px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 7</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Lose a frame, then watch the protocol recover it</h1>
+  <p class="lead" style="margin-top:14px">Run Stop-and-Wait, Go-Back-N and Selective Repeat on a real time-line. Lose or damage any frame or acknowledgement, and count how many frames each protocol has to send. Then repair bit errors yourself with a Hamming code and interleaving. This is Module II, Chapter 7: error correction and error recovery protocols.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module II · Chapter 7</span></div>
+ </div>
+</header>
+
+<section class="band" id="sim" data-nav="ARQ simulator">
+ <div class="wrap">
+  <div class="vhead"><h2>ARQ simulator</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">ARQ simulator</h2>
+  <p class="hint not-video" style="margin-bottom:10px">Choose a protocol. Click a frame or ACK chip to lose or damage its <b>first</b> copy, then press <b>Play</b> or <b>Step</b>. The time-line is drawn the way the exam wants it: sender on the left, receiver on the right, time going down. Each frame takes 3 time units to cross the link, and the sender can put one frame on the link per time unit.</p>
+  <div class="ctl">
+   <div class="seg" id="psel" aria-label="Protocol"></div>
+   <label for="msel">m bits <select id="msel"><option value="2">m = 2 (0–3)</option><option value="3">m = 3 (0–7)</option></select></label>
+   <label for="wsel">Window <select id="wsel"></select></label>
+   <label for="ksel">Frames <select id="ksel"></select></label>
+   <div class="seg" id="spd" aria-label="Speed"></div>
+  </div>
+  <div class="simgrid">
+   <div class="tlbox" id="tlbox"><svg id="tl" role="img" aria-label="Time-line diagram of frames and acknowledgements"></svg></div>
+   <div class="side">
+    <p class="info" id="info"></p>
+    <div class="warn" id="warn" role="alert"></div>
+    <div class="k">Sender window (Sf = first outstanding, Sn = next to send)</div>
+    <div class="strip" id="sst"></div>
+    <div class="k" id="rlab">Receiver (Rn = next frame expected)</div>
+    <div class="strip" id="rst"></div>
+    <div class="cnts" id="cnts"></div>
+    <div class="k">Frames (first copy only): click to cycle OK → Lost → Damaged</div>
+    <div class="chips" id="fch"></div>
+    <div class="k">Acknowledgements (first copy only): OK → Lost → Late</div>
+    <div class="chips" id="ach"></div>
+    <div class="row"><button class="btn primary" id="play">▶ Play</button><button class="btn" id="step">Step ▸</button><button class="btn" id="rew">⟲ Restart</button><button class="btn" id="clr">Clear faults</button></div>
+    <div class="legend2"><span><i style="border-color:var(--c2)"></i>Frame</span><span><i style="border-color:var(--c4)"></i>↻ Resent frame</span><span><i style="border-color:var(--good)"></i>ACK</span><span><i style="border-color:var(--c1)"></i>NAK</span><span><i style="border-color:var(--bad);border-top-style:dashed"></i>✕ Lost / damaged</span><span><i style="border-color:var(--c4);border-top-width:5px"></i>Timer running</span></div>
+    <div class="log" id="log" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="fec" data-nav="Hamming and interleaving">
+ <div class="wrap">
+  <div class="vhead"><h2>Forward error correction: Hamming code and interleaving</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Correct errors without asking for a resend</h2>
+  <p class="lead not-video">A Hamming (7,4) codeword carries 4 data bits and 3 parity bits. The receiver checks the parity bits and the result (the syndrome) points to the wrong bit. Flip bits in the channel and watch it work, then see why bursts need interleaving.</p>
+  <div class="grid2">
+   <div class="card" id="ham">
+    <h3>1 · Hamming code corrects one bit</h3>
+    <p class="hint">Data bits (click to change):</p>
+    <div class="bits" id="hd"></div>
+    <p class="hint" style="margin-top:8px">Codeword sent (parity bits in teal at positions 1, 2 and 4):</p>
+    <div class="bits" id="hc"></div>
+    <div class="work" id="hpw"></div>
+    <p class="hint">Received: click a bit to flip it in the channel.</p>
+    <div class="bits" id="hr"></div>
+    <div class="work" id="hcw"></div>
+    <div class="verdict" id="hv" aria-live="polite"></div>
+   </div>
+   <div class="card" id="intl">
+    <h3>2 · Burst errors and interleaving</h3>
+    <div class="row" style="margin:6px 0"><div class="seg" id="imode"></div></div>
+    <div class="row" style="margin:6px 0">
+     <label for="bst" style="font-weight:700">Burst starts at bit <select id="bst"></select></label>
+     <label for="bln" style="font-weight:700">Burst length <select id="bln"></select></label>
+    </div>
+    <p class="hint">Bits in the order they are sent (colour = codeword A, B, C, D; red = hit by noise):</p>
+    <div class="stream" id="istr"></div>
+    <p class="hint" style="margin-top:8px">Receiver rebuilds the four codewords (small number = order sent):</p>
+    <div class="mx" id="imx"></div>
+    <div class="verdict" id="iv" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="calc" data-nav="Window and efficiency">
+ <div class="wrap">
+  <h2>Window size and link utilisation calculator</h2>
+  <p class="lead">This uses the textbook method: the bandwidth-delay product is how many bits fit in one round trip; utilisation is the bits sent before the first ACK returns, divided by that product (at most 100%).</p>
+  <div class="calcin" style="margin-top:16px">
+   <label for="cb">Bandwidth (Mbps)<input id="cb" type="number" min="0.001" step="any" value="1"></label>
+   <label for="cr">Round-trip time (ms)<input id="cr" type="number" min="0.001" step="any" value="20"></label>
+   <label for="cf">Frame size (bits)<input id="cf" type="number" min="1" step="1" value="1000"></label>
+   <label for="cm">Sequence bits m<select id="cm"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label>
+  </div>
+  <div class="grid3" id="cout"></div>
+  <div class="tip"><b>Exam tip:</b> write the working in three lines: bandwidth-delay product, bits sent before the first ACK, then the division. With the default values you get the textbook answers: 5% for Stop-and-Wait and 75% for a window of 15 frames.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="explain" data-nav="Compare protocols" data-nocheck>
+ <div class="wrap">
+  <h2>What the simulator shows</h2>
+  <div class="grid3">
+   <div class="card"><h3>Stop-and-Wait</h3><p>One frame at a time. The sender keeps a copy and starts a timer. Frames are numbered 0, 1, 0, 1. The ACK carries the number of the next frame expected. A duplicate frame is discarded but acknowledged again.</p></div>
+   <div class="card"><h3>Go-Back-N</h3><p>Up to 2<sup>m</sup> − 1 frames outstanding, one timer. The receiver window is 1: it accepts only the expected frame and discards the rest. ACKs are cumulative. On timeout the sender resends every outstanding frame.</p></div>
+   <div class="card"><h3>Selective Repeat</h3><p>Sender and receiver windows of up to 2<sup>m−1</sup>. The receiver stores good frames that arrive out of order and sends a NAK for the missing one. Only that frame is resent; then the stored frames are delivered in order.</p></div>
+   <div class="card"><h3>Why the window limits?</h3><p>If the window is too large, an old resent frame can carry the same number as a new frame the receiver is waiting for, and it is wrongly accepted. Try Go-Back-N with m = 2 and window 4, and lose all four ACKs.</p></div>
+   <div class="card"><h3>About the timers here</h3><p>Stop-and-Wait and Go-Back-N use a timeout of 8 time units (one round trip of 6, plus a margin). Selective Repeat uses 14, because buffered frames are acknowledged only after the missing frame arrives.</p></div>
+   <div class="card"><h3>Hamming and interleaving</h3><p>A Hamming (7,4) code corrects one bit per codeword. Sending four codewords column by column spreads a burst of up to 4 bits over four codewords, so each one has only one bad bit to correct.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <p class="hint" id="qscore" style="margin-bottom:10px"></p>
+  <div class="quiz" id="quiz"></div>
+  <button class="btn" id="qreset" style="margin-top:12px">Try again</button>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO){document.body.classList.add('video');document.getElementById('sim').classList.add('vshow')}
+
+/* =====================================================================
+   ARQ simulation engine (discrete events, computed once per setting)
+   Protocol rules follow Forouzan:
+   - Stop-and-Wait: numbers mod 2, ACK = next frame expected, damaged frame
+     discarded silently, duplicate frame discarded but ACKed again.
+   - Go-Back-N: sender window <= 2^m-1, one timer, receiver window 1,
+     cumulative ACK, timeout resends all outstanding frames.
+   - Selective Repeat: windows <= 2^(m-1), receiver buffers in-window
+     frames, NAK for the expected frame (once), only that frame resent,
+     a timer per frame, cumulative ACK after in-order delivery.
+   The receiver sees ONLY sequence numbers; the hidden frame index is used
+   by the lab to detect an old frame wrongly accepted as new.
+   ===================================================================== */
+const DLY=3, LATE=12.5;
+const TOUT=p=>p==='sr'?14:8;
+function simulate(cfg){
+ const proto=cfg.proto, K=cfg.K, m=proto==='sw'?1:cfg.m, N=2**m, W=proto==='sw'?1:cfg.W, Rw=proto==='sr'?W:1, TO=TOUT(proto);
+ const fF=cfg.ff||{}, fA=cfg.fa||{};
+ const q=[];let ord=0;
+ const push=(t,pri,type,d)=>q.push({t,pri,o:ord++,type,d});
+ const pop=()=>{q.sort((a,b)=>a.t-b.t||a.pri-b.pri||a.o-b.o);return q.shift()};
+ let Sf=0,Sn=0,linkFree=0,resQ=[],timer=null,timers={},tStart=null,tStarts={};
+ const firstSent=new Set(),ackUsed=new Set();
+ let Rn=0,c=0,marked={},nakSent=false;
+ const tx=[],marks=[],snaps=[],logs=[],dl=[],tmr=[],errAcc=[];let lastProg=0;
+ const cnt={sent:0,resent:0,useful:0,wrong:0,acks:0,naks:0};
+ const sq=a=>a%N;
+ const mark=(t,side,text,cls,sh)=>marks.push({t,side,text,cls,sh:sh||text});
+ const lg=(t,side,text)=>logs.push({t,side,text});
+ const snap=t=>snaps.push({t,Sf,Sn,Rn,c,marked:{...marked},dl:dl.length,cnt:{...cnt},resQ:[...resQ]});
+ function startTimer(t,abs){
+  if(proto==='sr'){timers[abs]=t+TO;tStarts[abs]=t;push(t+TO,2,'to',{abs,exp:t+TO})}
+  else{timer=t+TO;tStart=t;push(t+TO,2,'to',{exp:t+TO})}
+ }
+ function stopTimer(t,abs,expired){
+  if(proto==='sr'){if(timers[abs]!=null){tmr.push({a:tStarts[abs],b:t,lane:abs,exp:expired});timers[abs]=null}}
+  else if(timer!=null){tmr.push({a:tStart,b:t,lane:0,exp:expired});timer=null}
+ }
+ function sendAck(t,kind,a,rep){
+  let fate='ok';
+  if(kind==='ACK'&&!ackUsed.has(c)){ackUsed.add(c);fate=fA[c]||'ok'}
+  const t1=fate==='late'?t+LATE:t+DLY;
+  tx.push({k:kind,seq:a,key:c,t0:t,t1,fate,rep:!!rep});
+  if(kind==='ACK')cnt.acks++;else cnt.naks++;
+  lg(t,'r',`${kind} ${a} sent${fate==='lost'?' (will be lost)':fate==='late'?' (will be late)':''}`);
+  if(fate!=='lost')push(t1,0,'aarr',{kind,a,late:fate==='late'});
+ }
+ function trySend(t){
+  if(t<linkFree-1e-9){return}
+  resQ=resQ.filter(a=>a>=Sf&&a<Sn);
+  let abs,res=false;
+  if(resQ.length){abs=resQ.shift();res=true}
+  else if(Sn<K&&Sn-Sf<W){abs=Sn++}
+  else return;
+  let fate='ok';
+  if(!res&&!firstSent.has(abs)){firstSent.add(abs);fate=fF[abs]||'ok'}
+  tx.push({k:'F',seq:sq(abs),abs,t0:t,t1:t+DLY,fate,res});
+  cnt.sent++;if(res)cnt.resent++;
+  lg(t,'s',`${res?'resend':'send'} F${sq(abs)} (#${abs})${fate==='lost'?' (will be lost)':fate==='dmg'?' (will be damaged)':''}`);
+  if(fate!=='lost')push(t+DLY,1,'farr',{abs,seq:sq(abs),dmg:fate==='dmg'});
+  if(proto==='sr'){if(timers[abs]!=null)stopTimer(t,abs,false);startTimer(t,abs)}
+  else if(timer==null)startTimer(t);
+  linkFree=t+1;push(t+1,3,'send',{});
+ }
+ function deliver(t,p){const wrong=p!==c;dl.push({p,wrong,t,i:c});if(wrong){cnt.wrong++;if(proto!=='sr')errAcc.push(t)}else cnt.useful++;c++;lastProg=t;return wrong}
+ push(0,3,'send',{});
+ let t=0;
+ while(q.length){
+  const e=pop();t=e.t;
+  if(Sf<K&&t-lastProg>2*TO+2*DLY){mark(lastProg+2*TO+2*DLY,'s','stopped: no progress','mk-no','stopped');lg(lastProg+2*TO+2*DLY,'x','STOPPED: sender and receiver no longer agree on frame numbers');break}
+  if(t>220)break;
+  const d=e.d;
+  if(e.type==='send'){trySend(t)}
+  else if(e.type==='to'){
+   if(proto==='sr'){
+    if(timers[d.abs]!==d.exp||d.abs<Sf||d.abs>=Sn){continue}
+    stopTimer(t,d.abs,true);
+    if(!resQ.includes(d.abs))resQ.push(d.abs);
+    mark(t,'s',`⏱ timeout: resend F${sq(d.abs)}`,'mk-to','⏱ timeout');lg(t,'t',`timer of F${sq(d.abs)} expired`);
+    trySend(t);
+   }else{
+    if(timer!==d.exp)continue;
+    stopTimer(t,0,true);
+    if(Sf<Sn){
+     resQ=[];for(let a=Sf;a<Sn;a++)resQ.push(a);
+     const l=resQ.map(sq);
+     mark(t,'s',`⏱ timeout: resend ${l.length>2?'F'+l[0]+' to F'+l[l.length-1]:l.map(x=>'F'+x).join(', ')}`,'mk-to','⏱ timeout');
+     lg(t,'t',proto==='sw'?`timer expired: resend F${sq(Sf)} from the copy`:`timer expired: go back to F${sq(Sf)}`);
+     startTimer(t);
+     trySend(t);
+    }
+   }
+  }
+  else if(e.type==='aarr'){
+   const out=Sn-Sf, k=((d.a-sq(Sf))%N+N)%N;
+   if(d.kind==='ACK'){
+    if(k>=1&&k<=out){
+     const old=Sf;Sf+=k;lastProg=t;
+     if(proto==='sr'){for(let a=old;a<Sf;a++)stopTimer(t,a,false)}
+     else{stopTimer(t,0,false);if(Sf<Sn)startTimer(t)}
+     resQ=resQ.filter(a=>a>=Sf);
+     mark(t,'s',`ACK ${d.a} ✓ ${proto==='sw'?'send next':'window slides'}`,'mk-ok',`ACK ${d.a} ✓`);
+     lg(t,'s',`ACK ${d.a}${d.late?' (late)':''} accepted: `+(Sf>=K?'all frames acknowledged':`Sf = F${sq(Sf)}`));
+     trySend(t);
+    }else{
+     mark(t,'s',`ACK ${d.a} ignored`,'mk-s');lg(t,'s',`ACK ${d.a}${d.late?' (late)':''} ignored (not waiting for it)`);
+    }
+   }else{ // NAK
+    if(k<out){
+     const abs=Sf+k;
+     if(!resQ.includes(abs))resQ.unshift(abs);
+     stopTimer(t,abs,false);
+     mark(t,'s',`NAK ${d.a}: resend F${d.a} only`,'mk-st',`NAK ${d.a}`);lg(t,'s',`NAK ${d.a}: resend only F${d.a}`);
+     trySend(t);
+    }else{mark(t,'s',`NAK ${d.a} ignored`,'mk-s');lg(t,'s',`NAK ${d.a} ignored`)}
+   }
+  }
+  else if(e.type==='farr'){
+   const s=d.seq;
+   if(proto!=='sr'){
+    if(d.dmg){mark(t,'r',`F${s} damaged: discarded`,'mk-no',`F${s} damaged`);lg(t,'x',`F${s} damaged: discarded, no ACK`)}
+    else if(s===Rn){
+     const w=deliver(t,d.abs);Rn=(Rn+1)%N;
+     if(w){mark(t,'r',`⚠ old F${s} taken as new!`,'mk-no',`⚠ old F${s}!`);lg(t,'x',`ERROR: old frame F${s} accepted as new data`)}
+     else{mark(t,'r',`F${s} accepted ✓`,'mk-ok',`F${s} ✓`);lg(t,'r',`F${s} accepted and delivered`)}
+     sendAck(t,'ACK',Rn);
+    }else{
+     const why=proto==='sw'?'duplicate':'not expected';
+     mark(t,'r',`F${s} ${why}: discarded`,'mk-no',`F${s} ✕`);lg(t,'x',`F${s} ${why} (expects F${Rn}): discarded`);
+     sendAck(t,'ACK',Rn,true);
+    }
+   }else{
+    if(d.dmg){
+     mark(t,'r',`F${s} damaged: discarded`,'mk-no',`F${s} damaged`);lg(t,'x',`F${s} damaged: discarded`);
+     if(!nakSent){nakSent=true;sendAck(t,'NAK',Rn)}
+    }else{
+     const dd=((s-Rn)%N+N)%N;
+     if(dd>=Rw){mark(t,'r',`F${s} old copy: discarded`,'mk-no',`F${s} ✕`);lg(t,'x',`F${s} outside window (old copy): discarded`);sendAck(t,'ACK',Rn,true)}
+     else if(marked[s]!==undefined){mark(t,'r',`F${s} duplicate: discarded`,'mk-no',`F${s} ✕`);lg(t,'x',`F${s} already stored: discarded`)}
+     else{
+      marked[s]=d.abs;lastProg=t;
+      const wr=d.abs!==c+dd;if(wr){errAcc.push(t)}
+      if(s!==Rn&&!nakSent){nakSent=true;sendAck(t,'NAK',Rn)}
+      if(s!==Rn){if(wr){mark(t,'r',`⚠ old F${s} taken as new!`,'mk-no',`⚠ old F${s}!`);lg(t,'x',`ERROR: old frame F${s} stored as a new frame`)}else{mark(t,'r',`F${s} stored (waits for F${Rn})`,'mk-st',`F${s} stored`);lg(t,'r',`F${s} stored in the buffer`)}}
+      const got=[];let bad=false;
+      while(marked[Rn]!==undefined){const p=marked[Rn];delete marked[Rn];if(deliver(t,p))bad=true;got.push(Rn);Rn=(Rn+1)%N}
+      if(got.length){
+       if(bad&&s===Rn&&got.length===1){mark(t,'r',`⚠ old F${s} taken as new!`,'mk-no',`⚠ old F${s}!`);lg(t,'x',`ERROR: old frame F${s} accepted as new data`);errAcc.push(t)}
+       else if(bad){mark(t,'r',`F${got.join(' F')} delivered ⚠`,'mk-no',`F${got.join(' F')} ⚠`);lg(t,'x',`delivered F${got.join(', F')}, including wrong old data`)}
+       else{mark(t,'r',got.length>1?`F${got.join(' F')} delivered ✓`:`F${got[0]} accepted ✓`,'mk-ok',`F${got.join(' F')} ✓`);lg(t,'r',`delivered F${got.join(', F')} in order`)}
+       sendAck(t,'ACK',Rn);nakSent=false;
+      }
+     }
+    }
+   }
+  }
+  snap(t);
+ }
+ // close running timers for drawing
+ if(timer!=null)stopTimer(t,0,false);
+ for(const a in timers)if(timers[a]!=null)stopTimer(t,+a,false);
+ let end=0;tx.forEach(x=>{end=Math.max(end,x.fate==='lost'?x.t0+0.55*(x.t1-x.t0):x.t1)});marks.forEach(x=>end=Math.max(end,x.t));
+ const times=new Set([0]);
+ tx.forEach(x=>{times.add(x.t0);times.add(x.fate==='lost'?x.t0+0.55*(x.t1-x.t0):x.t1)});marks.forEach(x=>times.add(x.t));
+ return {cfg:{proto,K,m,N,W,Rw,TO},tx,marks,snaps,logs,dl,tmr,errAcc,end,times:[...times].sort((a,b)=>a-b)};
+}
+
+/* ===================== simulator UI ===================== */
+const PN={sw:'Stop-and-Wait',gbn:'Go-Back-N',sr:'Selective Repeat'},PO=['sw','gbn','sr'];
+const S={proto:'gbn',m:3,W:7,K:6,ff:{2:'lost'},fa:{}};
+let TR=null,T=0,playing=false,stopAt=null,raf=0,msU=650,waiters=[];
+const maxW=()=>S.proto==='sw'?1:S.proto==='gbn'?2**S.m-1:2**(S.m-1);
+function fillW(){
+ const sel=$('#wsel');const top=S.proto==='sw'?1:2**S.m;
+ sel.innerHTML='';for(let w=1;w<=top;w++){const o=document.createElement('option');o.value=w;o.textContent=w+(w>maxW()?' (too big)':'');sel.appendChild(o)}
+ if(S.W>top)S.W=maxW();sel.value=S.proto==='sw'?1:S.W;
+ sel.disabled=S.proto==='sw';$('#msel').disabled=S.proto==='sw';
+}
+function rebuild(keepT){
+ for(const k in S.ff)if(+k>=S.K)delete S.ff[k];for(const k in S.fa)if(+k>S.K)delete S.fa[k];
+ TR=simulate(S);if(!keepT)T=0;T=Math.min(T,TR.end);draw();
+}
+function stateAt(t){let s=null;for(const x of TR.snaps){if(x.t<=t+1e-9)s=x;else break}
+ return s||{t:0,Sf:0,Sn:0,Rn:0,c:0,marked:{},dl:0,cnt:{sent:0,resent:0,useful:0,wrong:0,acks:0,naks:0},resQ:[]}}
+function lostPoint(x){return x.t0+0.55*(x.t1-x.t0)}
+
+function drawTL(){
+ const box=$('#tlbox'),sv=$('#tl');const cw=Math.max(box.clientWidth-2,300);const narrow=cw<560;
+ const Tm=Math.max(TR.end,10);const top=VIDEO?78:62,bot=26;let H,u;
+ if(VIDEO){H=Math.max(300,box.clientHeight-2);u=(H-top-bot)/Tm}else{u=cw<640?17:20;H=top+bot+Tm*u}
+ const fs=VIDEO?(u<22?17:19):narrow?11:13, ls=VIDEO?fs:narrow?11:12;
+ const Xs=Math.round(cw*(VIDEO?0.33:narrow?0.27:0.34)),Xr=Math.round(cw*(VIDEO?0.67:narrow?0.73:0.66));
+ const y=t=>top+t*u;
+ sv.setAttribute('width',cw);sv.setAttribute('height',H);sv.setAttribute('viewBox',`0 0 ${cw} ${H}`);
+ let s=`<defs>${['fr','rs','ak','nk','bad'].map(k=>`<marker id="m-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${VIDEO?6:5}" markerHeight="${VIDEO?6:5}" orient="auto"><path d="M0 0L10 5L0 10z" class="${k}-t"/></marker>`).join('')}</defs>`;
+ s+=`<text x="${Xs}" y="${top-34}" text-anchor="middle" style="font-size:${fs+3}px">Sender</text><text x="${Xr}" y="${top-34}" text-anchor="middle" style="font-size:${fs+3}px">Receiver</text>`;
+ s+=`<text x="10" y="${top-34}" style="font-size:${fs-2}px;fill:var(--muted)">time ↓</text>`;
+ s+=`<line class="ax" x1="${Xs}" y1="${top-16}" x2="${Xs}" y2="${H-8}"/><line class="ax" x1="${Xr}" y1="${top-16}" x2="${Xr}" y2="${H-8}"/>`;
+ // timers
+ TR.tmr.forEach(tm=>{if(tm.a>T)return;const lane=TR.cfg.proto==='sr'?(tm.lane%4):0;const x=Xs-8-lane*6;s+=`<line class="tmr" x1="${x}" y1="${y(tm.a)}" x2="${x}" y2="${y(Math.min(tm.b,T))}"/>`});
+ // running timers not yet closed are already closed at end of sim; nothing else to draw
+ // arrows
+ TR.tx.forEach(x=>{
+  if(x.t0>T+1e-9)return;
+  const isF=x.k==='F';const x0=isF?Xs:Xr,x1=isF?Xr:Xs;
+  const tEnd=x.fate==='lost'?lostPoint(x):x.t1;const tt=Math.min(T,tEnd);
+  const k=(tt-x.t0)/(x.t1-x.t0);const px=x0+(x1-x0)*k,py=y(x.t0)+(y(x.t1)-y(x.t0))*k;
+  let cls=isF?(x.res?'rs':'fr'):(x.k==='ACK'?'ak':'nk');
+  const bad=x.fate==='lost'||x.fate==='dmg';
+  const done=T>=tEnd-1e-9;
+  const mk=done&&x.fate!=='lost'?`marker-end="url(#m-${bad?'bad':cls})"`:'';
+  s+=`<line class="${cls}${bad?' bad':''}${x.fate==='late'?' late':''}" x1="${x0}" y1="${y(x.t0)}" x2="${px}" y2="${py}" stroke-width="${VIDEO?3.2:2.4}" ${mk}/>`;
+  const lab=isF?(x.res?'↻F':'F')+x.seq:x.k+' '+x.seq+(x.fate==='late'?' (late)':'');
+  if(isF){s+=`<text class="halo ${cls}-t" x="${Xs+8}" y="${y(x.t0)-4}" text-anchor="start" style="font-size:${ls}px">${lab}</text>`}
+  else if(T>=x.t0+0.3*(x.t1-x.t0)){const f=0.3,ax=Xr+(Xs-Xr)*f,ay=y(x.t0)+(y(x.t1)-y(x.t0))*f;s+=`<text class="halo ${cls}-t" x="${ax}" y="${ay-6}" text-anchor="middle" style="font-size:${ls}px">${lab}</text>`}
+  if(x.fate==='lost'&&done){const r=VIDEO?9:7;s+=`<path d="M${px-r} ${py-r}L${px+r} ${py+r}M${px+r} ${py-r}L${px-r} ${py+r}" style="stroke:var(--bad);stroke-width:3.5"/><text class="halo bad-t" x="${px}" y="${py+r+fs}" text-anchor="middle" style="font-size:${fs-2}px">lost</text>`}
+  if(x.fate==='dmg'&&done){s+=`<text class="halo bad-t" x="${x1-10}" y="${y(x.t1)+fs+2}" text-anchor="end" style="font-size:${fs-2}px">✕ damaged</text>`}
+  if(!done){const w=(VIDEO?16:11)*(lab.length>4?lab.length*0.62:2.6);s+=`<rect x="${px-w/2}" y="${py-(VIDEO?15:11)}" width="${w}" height="${VIDEO?30:22}" rx="7" style="fill:var(--panel);stroke-width:2.5" class="${cls}"/><text x="${px}" y="${py+(VIDEO?6:4)}" text-anchor="middle" class="${cls}-t" style="font-size:${ls}px">${lab}</text>`}
+ });
+ // marks
+ TR.marks.forEach(mk=>{if(mk.t>T+1e-9)return;const sx=mk.side==='s';
+  const lanes=TR.cfg.proto==='sr'?4:1;
+  s+=`<text class="halo ${mk.cls}" x="${sx?Xs-16-lanes*6:Xr+12}" y="${y(mk.t)+fs*0.35}" text-anchor="${sx?'end':'start'}" style="font-size:${fs}px">${narrow?mk.sh:mk.text}</text>`});
+ // now line
+ s+=`<line class="now" x1="0" y1="${y(T)}" x2="${cw}" y2="${y(T)}"/><text x="${cw-8}" y="${y(T)-5}" text-anchor="end" style="font-size:${fs-3}px;fill:var(--accent)">t = ${(+T.toFixed(1))}</text>`;
+ sv.innerHTML=s;
+}
+
+function strip(el,cells,brk,ptrs){
+ const n=cells.length;const avail=el.clientWidth||600;const cw=Math.max(26,Math.min(VIDEO?64:48,Math.floor(avail/n)-4));
+ el.style.setProperty('--cw',cw+'px');
+ const P=i=>i*(cw+4);
+ let h=`<div class="cells">${cells.map(c=>`<div class="cell ${c.cls}" title="${c.title||''}"><b>${c.n}</b><small>#${c.i}</small>${c.mark?`<i>${c.mark}</i>`:''}</div>`).join('')}`;
+ if(brk&&brk[1]>0){const a=Math.max(0,brk[0]),b=Math.min(n,brk[0]+brk[1]);if(b>a)h+=`<div class="brk" style="left:${P(a)-4}px;width:${P(b)-P(a)+4}px"></div>`}
+ h+=`</div><div class="ptrs">${ptrs.map(([i,t])=>`<span style="left:${P(i)+cw/2}px">▲${t}</span>`).join('')}</div>`;
+ el.innerHTML=h;
+}
+function drawSide(){
+ const st=stateAt(T),C=TR.cfg;
+ const tos=C.proto==='sw'?'numbers 0, 1':`m = ${C.m}: numbers 0–${C.N-1}`;
+ $('#info').textContent=`${PN[C.proto]} · ${tos} · sender window ${C.W} · receiver window ${C.Rw} · timeout ${C.TO}`;
+ // warning
+ const mw=maxW();let wtxt='';
+ if(C.proto!=='sw'&&C.W>mw)wtxt=`Window ${C.W} is too big: ${PN[C.proto]} needs a window of at most ${C.proto==='gbn'?'2^m − 1':'2^(m−1)'} = ${mw}. `;
+ const wrongNow=TR.errAcc.filter(x=>x<=T+1e-9).length;
+ if(wrongNow)wtxt+=`ERROR: the receiver accepted ${wrongNow} old frame${wrongNow>1?'s':''} as new data.`;
+ $('#warn').textContent=wtxt;$('#warn').classList.toggle('on',!!wtxt);
+ // sender strip
+ const sc=[];for(let i=0;i<C.K;i++){let cls='wait',mark='';
+  if(i<st.Sf){cls='acked';mark='✓'}else if(i<st.Sn){cls='out'}else if(i<st.Sf+C.W){cls='ready'}
+  sc.push({n:i%C.N,i,cls,mark})}
+ const sp=st.Sf===st.Sn?[[st.Sf,'Sf=Sn']]:[[st.Sf,'Sf'],[st.Sn,'Sn']];
+ strip($('#sst'),sc,[st.Sf,C.W],st.Sf>=C.K?[[C.K,'done']]:sp);
+ // receiver strip
+ const len=Math.max(C.K,st.c+C.Rw);const rc=[];const dl=TR.dl.slice(0,st.dl);
+ const bufIdx={};for(const s in st.marked){bufIdx[st.c+(((+s-st.Rn)%C.N)+C.N)%C.N]=st.marked[s]}
+ for(let i=0;i<len;i++){let cls='',mark='';
+  if(i<st.c){cls=dl[i]&&dl[i].wrong?'wrong':'dlv';mark=dl[i]&&dl[i].wrong?'⚠':'✓'}
+  else if(bufIdx[i]!=null){const w=bufIdx[i]!==i;cls=w?'wrong':'buf';mark=w?'⚠':'▣'}
+  else if(i===st.c)cls='exp';
+  else if(i>=C.K)cls='wait';
+  rc.push({n:i%C.N,i,cls,mark})}
+ strip($('#rst'),rc,[st.c,C.Rw],[[st.c,'Rn']]);
+ $('#rlab').textContent=C.proto==='sr'?'Receiver window (Rn = next frame expected; ▣ = stored, waiting)':'Receiver (Rn = next frame expected; window of 1)';
+ // counters
+ const k=st.cnt,eff=k.sent?Math.round(100*k.useful/k.sent):0;
+ $('#cnts').innerHTML=`<div class="cnt"><b>${k.sent}</b><span>frames sent</span></div><div class="cnt"><b style="color:var(--good)">${k.useful}</b><span>useful frames delivered</span></div><div class="cnt"><b style="color:var(--c4)">${k.resent}</b><span>frames resent</span></div><div class="cnt"><b>${eff}%</b><span>useful ÷ sent</span></div>`;
+ // chips
+ const lockF=i=>T>1e-9&&TR.tx.some(x=>x.k==='F'&&x.abs===i&&!x.res&&x.t0<=T+1e-9);
+ const lockA=n=>T>1e-9&&TR.tx.some(x=>x.k==='ACK'&&x.key===n&&x.t0<=T+1e-9);
+ const FS={ok:'OK',lost:'lost',dmg:'damaged'},AS={ok:'OK',lost:'lost',late:'late'};
+ let f='';for(let i=0;i<C.K;i++){const v=S.ff[i]||'ok';f+=`<button class="chip2" data-f="${i}" data-s="${v}" ${lockF(i)?'disabled':''} aria-label="Frame number ${i}, sequence ${i%C.N}: ${FS[v]}">F${i%C.N}<small>#${i}</small><em>${FS[v]}</em></button>`}
+ $('#fch').innerHTML=f;
+ let a='';for(let n=1;n<=C.K;n++){const v=S.fa[n]||'ok';a+=`<button class="chip2" data-a="${n}" data-s="${v}" ${lockA(n)?'disabled':''} aria-label="ACK after frame ${n-1}: ${AS[v]}">ACK ${n%C.N}<small>after #${n-1}</small><em>${AS[v]}</em></button>`}
+ $('#ach').innerHTML=a;
+ // log
+ const L=TR.logs.filter(x=>x.t<=T+1e-9);const lg=$('#log');
+ lg.innerHTML=L.map(x=>`<div class="${x.side}">t=${(+x.t.toFixed(1)).toString().padStart(4)}  ${x.side==='s'||x.side==='t'?'Sender  ':'Receiver'}  ${x.text}</div>`).join('')||'<div class="t">Press Play or Step to start.</div>';
+ lg.scrollTop=lg.scrollHeight;
+ $('#play').textContent=playing?'❚❚ Pause':(T>=TR.end-1e-9?'▶ Play again':'▶ Play');
+ $('#step').disabled=T>=TR.end-1e-9;
+}
+function draw(){drawTL();drawSide()}
+
+function tick(prev){
+ raf=requestAnimationFrame(now=>{
+  if(!playing)return;
+  const dt=Math.min(100,now-prev);T+=dt/msU;
+  let lim=stopAt!=null?Math.min(stopAt,TR.end):TR.end;
+  if(T>=lim){T=lim;playing=false;stopAt=null;draw();flush();if(T>=TR.end-1e-9)Lab.done('sim');return}
+  draw();tick(now)});
+}
+function flush(){const w=waiters;waiters=[];w.forEach(f=>f())}
+function play(to){if(T>=TR.end-1e-9&&to==null)T=0;stopAt=to==null?null:to;playing=true;drawSide();tick(performance.now())}
+function pause(){playing=false;stopAt=null;cancelAnimationFrame(raf);draw();flush()}
+function stepNext(){const nx=TR.times.find(x=>x>T+1e-6);if(nx==null)return;play(nx)}
+$('#play').onclick=()=>{playing?pause():play()};
+$('#step').onclick=()=>{if(playing)pause();stepNext()};
+$('#rew').onclick=()=>{pause();T=0;draw()};
+$('#clr').onclick=()=>{pause();S.ff={};S.fa={};T=0;rebuild()};
+$('#fch').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const i=+b.dataset.f,o=['ok','lost','dmg'];S.ff[i]=o[(o.indexOf(S.ff[i]||'ok')+1)%3];if(S.ff[i]==='ok')delete S.ff[i];rebuild(true)});
+$('#ach').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=+b.dataset.a,o=['ok','lost','late'];S.fa[i]=o[(o.indexOf(S.fa[i]||'ok')+1)%3];if(S.fa[i]==='ok')delete S.fa[i];rebuild(true)});
+Lab.seg('#psel',PO.map(p=>PN[p]),i=>{pause();S.proto=PO[i];if(S.proto==='sw'){S.K=Math.min(S.K,5)}else S.W=maxW();fillK();fillW();rebuild()},PO.indexOf(S.proto));
+$('#msel').value=S.m;$('#msel').onchange=()=>{pause();S.m=+$('#msel').value;S.W=maxW();fillW();rebuild()};
+$('#wsel').onchange=()=>{pause();S.W=+$('#wsel').value;fillW();rebuild()};
+function fillK(){const sel=$('#ksel');sel.innerHTML='';for(let k=2;k<=10;k++){const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o)}sel.value=S.K}
+$('#ksel').onchange=()=>{pause();S.K=+$('#ksel').value;rebuild()};
+const SPD=[['Slow',1100],['Normal',650],['Fast',320]];
+Lab.seg('#spd',SPD.map(x=>x[0]),i=>{msU=SPD[i][1]},1);
+fillK();fillW();rebuild();
+let rto;addEventListener('resize',()=>{clearTimeout(rto);rto=setTimeout(draw,120)});
+
+/* ===================== Hamming (7,4) ===================== */
+let HD=[1,0,1,1],HF=new Set();
+const ROLE=['p1','p2','d1','p4','d2','d3','d4'];
+function encode(d){const [d1,d2,d3,d4]=d;const p1=d1^d2^d4,p2=d1^d3^d4,p4=d2^d3^d4;return [p1,p2,d1,p4,d2,d3,d4]}
+function syndrome(b){const c1=b[0]^b[2]^b[4]^b[6],c2=b[1]^b[2]^b[5]^b[6],c4=b[3]^b[4]^b[5]^b[6];return {c1,c2,c4,pos:c4*4+c2*2+c1}}
+function correct(b){const s=syndrome(b);const r=[...b];if(s.pos)r[s.pos-1]^=1;return {s,r}}
+function drawHam(){
+ const cw=encode(HD);const [d1,d2,d3,d4]=HD;
+ $('#hd').innerHTML=HD.map((b,i)=>`<button class="bit" data-d="${i}" aria-label="Data bit d${i+1} = ${b}">${b}<small>d${i+1}</small></button>`).join('');
+ $('#hc').innerHTML=cw.map((b,i)=>`<div class="bit ${ROLE[i][0]==='p'?'p':''}">${b}<small>${i+1}·${ROLE[i]}</small></div>`).join('');
+ $('#hpw').innerHTML=`p1 = d1⊕d2⊕d4 = ${d1}⊕${d2}⊕${d4} = <b>${cw[0]}</b><br>p2 = d1⊕d3⊕d4 = ${d1}⊕${d3}⊕${d4} = <b>${cw[1]}</b><br>p4 = d2⊕d3⊕d4 = ${d2}⊕${d3}⊕${d4} = <b>${cw[3]}</b>`;
+ const rx=cw.map((b,i)=>HF.has(i)?b^1:b);
+ $('#hr').innerHTML=rx.map((b,i)=>`<button class="bit ${HF.has(i)?'fl':''}" data-r="${i}" aria-label="Received bit ${i+1} = ${b}${HF.has(i)?', flipped':''}">${b}<small>${i+1}${HF.has(i)?' ✕':''}</small></button>`).join('');
+ const {s,r}=correct(rx);const b=rx;
+ $('#hcw').innerHTML=`c1 = b1⊕b3⊕b5⊕b7 = ${b[0]}⊕${b[2]}⊕${b[4]}⊕${b[6]} = <b>${s.c1}</b><br>c2 = b2⊕b3⊕b6⊕b7 = ${b[1]}⊕${b[2]}⊕${b[5]}⊕${b[6]} = <b>${s.c2}</b><br>c4 = b4⊕b5⊕b6⊕b7 = ${b[3]}⊕${b[4]}⊕${b[5]}⊕${b[6]} = <b>${s.c4}</b><br>syndrome c4 c2 c1 = ${s.c4}${s.c2}${s.c1} = <b>${s.pos}</b>${s.pos?` → flip bit ${s.pos}`:' → no error found'}`;
+ const okw=r.every((x,i)=>x===cw[i]);const data=[r[2],r[4],r[5],r[6]].join('');
+ let v,cl;
+ if(HF.size===0){v=`No bits flipped. Data received: ${data} ✓`;cl='ok'}
+ else if(okw){v=`${HF.size} bit flipped at position ${[...HF][0]+1}; the syndrome found it. Corrected data: ${data} ✓`;cl='ok'}
+ else{v=`${HF.size} bits flipped. ${s.pos?`The syndrome points to bit ${s.pos}, so the receiver "corrects" the wrong bit.`:'The syndrome is 0, so the receiver thinks the word is fine.'} Data ${data} is still wrong ✗ (Hamming corrects only one bit).`;cl='no'}
+ $('#hv').textContent=v;$('#hv').className='verdict '+cl;
+}
+$('#hd').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;HD[+b.dataset.d]^=1;drawHam();Lab.done('fec')});
+$('#hr').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r;HF.has(i)?HF.delete(i):HF.add(i);drawHam();Lab.done('fec')});
+drawHam();
+
+/* ===================== interleaving ===================== */
+const IDATA=[[1,0,1,1],[0,1,1,0],[1,1,0,0],[0,1,0,1]],RN=['A','B','C','D'];
+let IMODE=0,BST=8,BLN=0;
+function order(s){return IMODE?{r:s%4,c:Math.floor(s/4)}:{r:Math.floor(s/7),c:s%7}}
+function drawInt(){
+ const CW=IDATA.map(encode);const hit=new Set();for(let k=0;k<BLN;k++){const s=BST-1+k;if(s<28)hit.add(s)}
+ const sentIdx={};let str='';
+ for(let s=0;s<28;s++){const {r,c}=order(s);sentIdx[r+','+c]=s;const b=CW[r][c]^(hit.has(s)?1:0);str+=`<span class="r${RN[r]}${hit.has(s)?' hit':''}" title="Bit ${s+1}: codeword ${RN[r]}, position ${c+1}">${b}</span>`}
+ $('#istr').innerHTML=str;
+ let mx='<div></div>'+ROLE.map((x,i)=>`<div class="h">${i+1}</div>`).join('')+'<div></div>';let fixed=0;
+ for(let r=0;r<4;r++){
+  const rx=CW[r].map((b,c)=>b^(hit.has(sentIdx[r+','+c])?1:0));const nh=CW[r].filter((b,c)=>hit.has(sentIdx[r+','+c])).length;
+  const {r:cr}=correct(rx);const ok=cr.every((x,i)=>x===CW[r][i]);if(ok)fixed++;
+  mx+=`<div class="rl">${RN[r]}</div>`+rx.map((b,c)=>`<div class="c${hit.has(sentIdx[r+','+c])?' hit':''}"><sup>${sentIdx[r+','+c]+1}</sup>${b}</div>`).join('')+
+   `<div class="res ${ok?'ok':'no'}">${nh===0?'no error ✓':nh===1?'1 bad bit → fixed ✓':nh+' bad bits → still wrong ✗'}</div>`;
+ }
+ $('#imx').innerHTML=mx;
+ $('#iv').textContent=BLN===0?'Choose a burst length to add noise.':`Codewords fully corrected: ${fixed} of 4 ${fixed===4?'✓':'✗'}`;
+ $('#iv').className='verdict '+(BLN===0?'':fixed===4?'ok':'no');
+}
+Lab.seg('#imode',['Send row by row','Interleave: send column by column'],i=>{IMODE=i;drawInt();Lab.done('fec')},0);
+(()=>{const a=$('#bst'),b=$('#bln');for(let i=1;i<=28;i++)a.add(new Option(i,i));for(let i=0;i<=6;i++)b.add(new Option(i===0?'0 (no noise)':i+' bits',i));a.value=BST;b.value=BLN;
+ a.onchange=()=>{BST=+a.value;drawInt()};b.onchange=()=>{BLN=+b.value;drawInt();Lab.done('fec')}})();
+drawInt();
+
+/* ===================== calculator ===================== */
+function fmt(x){return (Math.round(x*1000)/1000).toLocaleString('en-IN')}
+function calc(){
+ const B=+$('#cb').value,R=+$('#cr').value,L=+$('#cf').value,m=+$('#cm').value;
+ if(!(B>0&&R>0&&L>0)){$('#cout').innerHTML='<div class="card">Enter positive numbers.</div>';return}
+ const bd=B*1e6*R/1000,fit=bd/L,Ns=2**m,wg=Ns-1,ws=2**(m-1);
+ const u=w=>Math.min(1,w*L/bd);
+ const pc=x=>(Math.round(x*10000)/100)+'%';
+ $('#cout').innerHTML=`
+ <div class="card"><div class="k">Bandwidth-delay product</div><div class="big">${fmt(bd)} bits</div><p class="hint">${fmt(B*1e6)} bits/s × ${fmt(R/1000)} s = ${fmt(bd)} bits. That is ${fmt(fit)} frames of ${fmt(L)} bits in one round trip.</p></div>
+ <div class="card"><div class="k">Sequence numbers with m = ${m}</div><div class="big">0 to ${Ns-1}</div><p class="hint">2^${m} = ${Ns} numbers. Go-Back-N window ≤ 2^${m} − 1 = ${wg}. Selective Repeat window ≤ 2^(${m}−1) = ${ws}.</p></div>
+ <div class="card"><div class="k">Stop-and-Wait utilisation</div><div class="big">${pc(u(1))}</div><p class="hint">${fmt(L)} ÷ ${fmt(bd)}${L>bd?' (more than one round trip, so 100%)':''}</p></div>
+ <div class="card"><div class="k">Go-Back-N, window ${wg}</div><div class="big">${pc(u(wg))}</div><p class="hint">${wg} × ${fmt(L)} = ${fmt(wg*L)} bits; ${fmt(wg*L)} ÷ ${fmt(bd)}${wg*L>bd?' → capped at 100%':''}</p></div>
+ <div class="card"><div class="k">Selective Repeat, window ${ws}</div><div class="big">${pc(u(ws))}</div><p class="hint">${ws} × ${fmt(L)} = ${fmt(ws*L)} bits; ${fmt(ws*L)} ÷ ${fmt(bd)}${ws*L>bd?' → capped at 100%':''}</p></div>`;
+}
+['#cb','#cr','#cf','#cm'].forEach(s=>$(s).addEventListener('input',()=>{calc();Lab.done('calc')}));calc();
+
+/* ===================== quiz ===================== */
+Lab.quiz($('#quiz'),[
+ ['In Stop-and-Wait ARQ, frames are numbered…',['0, 1, 2, 3 … without end','0 and 1, alternately','only 1','they are not numbered'],1,'One bit is enough: only the current frame and the next one can be confused.'],
+ ['With m = 3, the largest Go-Back-N sender window is…',['3','4','7','8'],2,'2^m − 1 = 8 − 1 = 7.'],
+ ['With m = 3, the largest Selective Repeat window is…',['2','4','7','8'],1,'2^(m−1) = 2^2 = 4, for the sender and for the receiver.'],
+ ['Go-Back-N: frames 0 to 4 are sent and frame 2 is lost. After the timeout, the sender resends…',['only frame 2','frames 2, 3 and 4','frames 0 to 4','nothing'],1,'The receiver discarded 3 and 4 because they were out of order, so the sender goes back to 2.'],
+ ['Stop-and-Wait: the receiver sent ACK 1, but frame 0 arrives again. The receiver…',['delivers it again','discards it and sends ACK 1 again','sends NAK 0','stops working'],1,'It is a duplicate (the ACK was lost), so it is dropped, but ACK 1 is repeated so the sender can move on.'],
+ ['Which method lets the receiver repair errors without asking the sender?',['ARQ','Forward error correction','Piggybacking','Flow control'],1,'FEC adds enough redundant bits, for example a Hamming code, to correct errors at the receiver.'],
+ ['1 Mbps link, 20 ms round trip, 1000-bit frames. Stop-and-Wait utilisation is…',['1%','5%','20%','50%'],1,'1,000,000 × 0.020 = 20,000 bits; 1000 ÷ 20,000 = 5%.'],
+ ['Four Hamming (7,4) codewords are interleaved. They can be repaired after a burst of up to…',['1 bit','4 bits','7 bits','28 bits'],1,'A burst of up to 4 bits touches 4 different codewords, one bit each.'],
+ ['Carrying an ACK inside an outgoing data frame is called…',['pipelining','piggybacking','interleaving','windowing'],1,'Piggybacking saves sending separate ACK frames when data flows both ways.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-error-recovery');
+
+/* ===================== video / demo helpers ===================== */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const untilIdle=()=>new Promise(r=>{if(!playing)r();else waiters.push(r)});
+window.demo={
+ sleep:ms=>new Promise(r=>setTimeout(r,ms)),
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await demo.sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await demo.sleep(250)},
+ async click(el){if(typeof el==='string')el=document.querySelector(el);await demo.point(el);el.click();await demo.sleep(200)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0},
+ show(id){$$('section.band').forEach(s=>s.classList.toggle('vshow',s.id===id));if(id==='sim')draw()},
+ /* sync setup used before recording */
+ init(o){pause();Object.assign(S,{proto:'gbn',m:3,K:6,ff:{},fa:{}},o||{});if(!o||o.W==null)S.W=maxW();
+  $$('#psel button').forEach((b,i)=>b.setAttribute('aria-pressed',PO[i]===S.proto));$('#msel').value=S.m;fillK();fillW();T=0;rebuild();demo.show('sim')},
+ speed(ms){msU=ms},
+ async proto(p){await demo.click($$('#psel button')[PO.indexOf(p)])},
+ async sel(id,v){const el=$(id);await demo.point(el);el.value=v;el.dispatchEvent(new Event('change'));await demo.sleep(300)},
+ async fault(kind,i,state){const sel=kind==='F'?`[data-f="${i}"]`:`[data-a="${i}"]`;let n=0;
+  await demo.point(sel);
+  while(n++<3){const b=$(sel);if(b.dataset.s===state)break;b.click();await demo.sleep(260)}},
+ async play(){await demo.point('#play');play();await untilIdle()},
+ async playTo(t){await demo.point('#play');play(t);await untilIdle()},
+ async step(){await demo.point('#step');pause();stepNext();await untilIdle()},
+ async restart(){await demo.click('#rew')},
+ /* FEC */
+ async flip(i){await demo.click(`[data-r="${i}"]`)},
+ async dbit(i){await demo.click(`[data-d="${i}"]`)},
+ async imode(i){await demo.click($$('#imode button')[i])},
+ async burst(start,len){await demo.sel('#bst',start);BST=start;await demo.sel('#bln',len);BLN=len;drawInt()},
+ fecInit(){HD=[1,0,1,1];HF=new Set();IMODE=0;BST=8;BLN=0;$('#bst').value=8;$('#bln').value=0;$$('#imode button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));drawHam();drawInt();demo.show('fec')},
+ get T(){return T},get trace(){return TR}
+};
+if(VIDEO)demo.show('sim');
+</script>
+</body>
+</html>

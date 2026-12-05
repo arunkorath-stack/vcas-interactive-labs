@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTP, WWW and HTTP Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.lbl{font-size:14px;font-weight:800;color:var(--muted)}
+.ctl{gap:10px 18px;margin:6px 0 10px}
+.cmds{gap:8px;margin-bottom:12px}
+.cmds .btn{font-family:"Red Hat Mono",monospace;font-weight:700}
+.cmds select{min-height:44px}
+.tool-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.hgrid{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}
+@media(max-width:1000px){.tool-grid,.hgrid{grid-template-columns:minmax(0,1fr)}}
+.ftp-stage svg text{font:700 19px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.ftp-stage svg .sm{font-size:16px;font-weight:500;fill:var(--muted)}
+.ftp-stage svg .port{font:700 16px "Red Hat Mono",monospace;fill:var(--ink)}
+.ftp-stage .host{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.ftp-stage .ln{stroke:var(--muted);stroke-width:4;stroke-dasharray:9 8;stroke-linecap:round;transition:stroke 300ms}
+.ftp-stage .ln.on{stroke-dasharray:none;stroke-width:7}
+.ftp-stage #ctlLine.on{stroke:var(--c2)}
+.ftp-stage #dataLine.on{stroke:var(--good)}
+.ftp-stage .msg rect{stroke-width:2}
+.ftp-stage .msg.c rect{fill:color-mix(in srgb,var(--accent) 14%,var(--panel));stroke:var(--accent)}
+.ftp-stage .msg.s rect{fill:color-mix(in srgb,var(--c2) 14%,var(--panel));stroke:var(--c2)}
+.ftp-stage .msg.d rect{fill:color-mix(in srgb,var(--good) 18%,var(--panel));stroke:var(--good)}
+.ftp-stage .msg text{font:700 17px "Red Hat Mono",monospace}
+.term-b .g{color:#8a9bcc;font-style:italic}
+.term-b .warn{color:#ff8a95;font-weight:700}
+#flog,#hreq,#hres{min-height:120px}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.files .card{padding:12px 14px}
+.files ul{list-style:none;margin:4px 0 0;padding:0;font:500 15px "Red Hat Mono",monospace}
+.files li.new{color:var(--good);font-weight:700}
+.bytes{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.bytes span{font:700 14px "Red Hat Mono",monospace;padding:3px 5px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.bytes span.ch{background:color-mix(in srgb,var(--bad) 20%,var(--panel));border-color:var(--bad);text-decoration:underline}
+.verdict{font-weight:800}
+.calcline{font:700 15px "Red Hat Mono",monospace;background:var(--soft);border-radius:8px;padding:6px 10px;margin-top:6px}
+/* URL */
+.urlbar{display:flex;gap:8px;flex-wrap:wrap}
+.urlbar input{flex:1;min-width:220px;font-family:"Red Hat Mono",monospace;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{font:500 13px "Red Hat Mono",monospace;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:34px}
+.urlshow{font:700 clamp(16px,2.2vw,26px) "Red Hat Mono",monospace;padding:18px 16px 8px;background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere;line-height:2.3}
+.urlshow span{border-bottom:5px solid;padding:0 1px;position:relative}
+.urlshow span small{position:absolute;left:0;top:100%;font:800 12px "Red Hat Text",sans-serif;white-space:nowrap;line-height:1.4;margin-top:2px}
+.p-scheme{border-color:var(--c1)!important;color:var(--c1)}.p-user{border-color:var(--bad)!important;color:var(--bad)}.p-host{border-color:var(--c2)!important;color:var(--c2)}
+.p-port{border-color:var(--c4)!important;color:var(--c4)}.p-path{border-color:var(--c3)!important;color:var(--c3)}.p-query{border-color:var(--accent)!important;color:var(--accent)}.p-frag{border-color:var(--muted)!important;color:var(--muted)}
+.urlshow .sep{border:0;color:var(--muted)}
+table.t td code{font-size:15px;overflow-wrap:normal;white-space:nowrap}
+.owner{margin-top:12px;padding:12px 14px;border-radius:14px;border:2px solid var(--c2);background:color-mix(in srgb,var(--c2) 7%,transparent)}
+.owner.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+/* HTTP */
+.hform .k{margin-top:10px}
+.hform select{width:100%}
+.hform textarea{width:100%;min-height:60px}
+.classes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.classes div{border:2px solid var(--line);border-radius:12px;padding:8px;font-size:13px;line-height:1.3;color:var(--muted);background:var(--panel)}
+.classes div b{display:block;font:900 18px "Red Hat Display",sans-serif;color:var(--ink)}
+.classes div.on{border-width:4px;color:var(--ink);background:color-mix(in srgb,var(--cc) 14%,var(--panel));border-color:var(--cc)}
+.classes div.on::after{content:"▲ this response";display:block;font-weight:800;color:var(--ink);margin-top:3px}
+@media(max-width:600px){.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.files{grid-template-columns:1fr}}
+.term-b .sl{color:#ffd479;font-weight:700}
+.jar{font:500 14px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+/* RTT */
+.rctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:8px 0}
+.rctl input[type=range]{width:200px;min-height:auto}
+.rctl input[type=number]{width:96px}
+#rtab tr.on td{background:color-mix(in srgb,var(--accent) 9%,transparent);font-weight:700}
+.tl{background:var(--soft);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.tl svg{display:block;width:100%;height:auto}
+.tl text{font:700 13px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.tl .tcp{fill:color-mix(in srgb,var(--c2) 30%,var(--panel));stroke:var(--c2);stroke-width:1.5}
+.tl .obj{fill:color-mix(in srgb,var(--accent) 26%,var(--panel));stroke:var(--accent);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:2px solid}
+/* pointer, caption and video mode */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:30px;margin:0}
+.vhead span{font-size:15px;color:var(--muted);font-weight:700}
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video footer,body.video section.band{display:none!important}
+body.video section.band.vsel{display:block!important;position:fixed;inset:0;zoom:1.35;padding:18px 40px;overflow:hidden;background:var(--bg)}
+body.video .vsel .wrap{max-width:none}
+body.video .vhead{display:flex}
+body.video .term-b{max-height:none}
+body.video #ftp .term-b{height:420px}
+body.video #fexp{padding:12px 16px;font-size:16px}
+body.video #fexp .bytes{margin:2px 0 4px}
+body.video #rtt table.t td,body.video #rtt table.t th{padding:4px 8px}
+body.video .tl svg{height:390px}
+body.video .rctl{margin:2px 0}
+body.video #http .term-b{height:auto;max-height:250px}
+body.video .ftp-stage svg{max-height:300px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 20</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Run an FTP session, take a URL apart and talk HTTP</h1>
+  <p class="lead" style="margin-top:14px">Send real FTP commands and watch the control and data connections open and close. Dissect any URL. Build an HTTP request, see the raw text the browser sends and the raw response it gets back. Then count how many round trips a web page costs with and without persistent connections. This is Module IV, Chapter 20: FTP, WWW and HTTP.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 20</span><span>FTP 21 / 20 · HTTP 80 · HTTPS 443</span></div>
+ </div>
+</header>
+
+<!-- 1. FTP -->
+<section class="band" id="ftp" data-nav="FTP session">
+ <div class="wrap">
+  <div class="vhead"><h2>FTP: one control connection, a new data connection for each transfer</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">FTP session simulator</h2>
+  <p class="lead not-video" style="margin-bottom:12px">Press the commands in order: <b>Connect</b>, <b>USER</b>, <b>PASS</b>, then <b>LIST</b>, <b>RETR</b> or <b>STOR</b>, and finally <b>QUIT</b>. Commands and 3-digit replies travel on the control connection (blue). Files and directory lists travel on a separate data connection (green) that is opened for one transfer and then closed.</p>
+  <div class="row ctl">
+   <span class="lbl">Data connection</span><div class="seg" id="fmode"></div>
+   <span class="lbl">Log in as</span><div class="seg" id="fuser"></div>
+  </div>
+  <div class="row cmds" id="fcmds">
+   <button class="btn primary" data-c="connect">Connect</button>
+   <button class="btn" data-c="user" id="bUser">USER student</button>
+   <button class="btn" data-c="pass">PASS</button>
+   <button class="btn" data-c="typeA">TYPE A</button>
+   <button class="btn" data-c="typeI">TYPE I</button>
+   <button class="btn" data-c="list">LIST</button>
+   <button class="btn" data-c="retr">RETR</button>
+   <label class="sr" for="ffile" style="position:absolute;left:-9999px">File to download</label>
+   <select id="ffile"><option>notes.txt</option><option>timetable.pdf</option><option>logo.png</option></select>
+   <button class="btn" data-c="stor">STOR report.txt</button>
+   <button class="btn" data-c="quit">QUIT</button>
+   <button class="btn sm" id="freset">Reset</button>
+  </div>
+  <div class="tool-grid">
+   <div>
+    <div class="stage ftp-stage"><svg id="fsv" viewBox="0 0 1000 330" role="img" aria-label="FTP client and server with control and data connections"></svg></div>
+    <div class="explain" id="fexp" style="margin-top:10px"></div>
+   </div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span>Control connection to port 21: all plain text</div><div class="term-b" id="flog" aria-live="polite"></div></div>
+    <div class="files">
+     <div class="card"><div class="k">Server folder /pub (ftp.example.com)</div><ul id="fsrv"></ul></div>
+     <div class="card"><div class="k">Client folder (your PC)</div><ul id="fcli"></ul></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 2. URL -->
+<section class="band alt" id="url" data-nav="URL dissector">
+ <div class="wrap">
+  <div class="vhead"><h2>Parts of a URL: protocol://host:port/path?query</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">URL dissector</h2>
+  <p class="lead not-video" style="margin-bottom:12px">Type or paste any web address and press <b>Dissect</b>. The lab splits it into scheme, host, port, path, query and fragment, fills in the default port, and tells you which domain really owns the host.</p>
+  <div class="urlbar"><label for="uin" style="position:absolute;left:-9999px">URL</label><input id="uin" spellcheck="false" autocomplete="off" value="https://www.example.in:443/admission/fees"><button class="btn primary" id="ugo">Dissect</button></div>
+  <div class="chips" id="uchips"></div>
+  <div class="urlshow" id="ushow" aria-live="polite"></div>
+  <div class="tool-grid" style="margin-top:14px">
+   <div class="scroll"><table class="t" id="utab"></table></div>
+   <div><div class="owner" id="uown"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- 3. HTTP -->
+<section class="band" id="http" data-nav="HTTP builder">
+ <div class="wrap">
+  <div class="vhead"><h2>HTTP: a request message and a response message</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">HTTP request and response builder</h2>
+  <p class="lead not-video" style="margin-bottom:12px">Pick a method and a page on the practice server <b>www.example.com</b>, then press <b>Send request</b>. You see the exact text the browser sends and the text the server sends back: status line, headers, a blank line, then the body.</p>
+  <div class="tool-grid hgrid">
+   <div class="card hform">
+    <div class="k" style="margin-top:0">Method</div><div class="seg" id="hmeth"></div>
+    <div class="k"><label for="hpath">Page (path on www.example.com)</label></div>
+    <select id="hpath"></select>
+    <div class="k">Connection header</div><div class="seg" id="hconn"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="hck" checked style="min-height:auto;width:20px;height:20px"> Send stored cookies</label>
+    <div class="k"><label for="hbody">Body (sent only with POST and PUT)</label></div>
+    <textarea id="hbody" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="hsend">Send request</button><button class="btn" id="hfollow" hidden>Follow redirect</button><button class="btn sm" id="hreset">Reset</button></div>
+    <div class="k">Cookie jar (stored by the browser)</div><div class="jar" id="hjar"></div>
+    <div class="k">TCP connections</div><div id="htcp" style="font-size:15px"></div>
+   </div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span>Request: browser → www.example.com, TCP port 80</div><div class="term-b" id="hreq"></div></div>
+    <div class="term" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span>Response: www.example.com → browser</div><div class="term-b" id="hres" aria-live="polite"></div></div>
+   </div>
+  </div>
+  <div class="classes" id="hclass"></div>
+  <p id="hexp" style="margin-top:10px;font-size:16px"></p>
+ </div>
+</section>
+
+<!-- 4. RTT -->
+<section class="band alt" id="rtt" data-nav="Persistent vs non-persistent">
+ <div class="wrap">
+  <div class="vhead"><h2>Non-persistent vs persistent HTTP: counting round trips</h2><span>VCAS Interactive Labs · CYS4CJ205</span></div>
+  <h2 class="not-video">How many round trips does one web page cost?</h2>
+  <p class="lead not-video" style="margin-bottom:12px">A page is one HTML file plus the objects it refers to (images, CSS, scripts). Opening a TCP connection costs one round-trip time (RTT); each request and its response cost one more RTT. Choose the number of objects and the connection style, then press <b>Play</b>.</p>
+  <div class="rctl">
+   <label for="rn"><b>Images on the page:</b> <span id="rnv">10</span></label><input type="range" id="rn" min="0" max="15" value="10">
+   <label for="rk"><b>Parallel connections k:</b></label><select id="rk"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select>
+   <label for="rr"><b>RTT (ms):</b></label><input type="number" id="rr" min="1" max="2000" value="100">
+  </div>
+  <div class="row" style="justify-content:space-between"><div class="seg" id="rmode"></div><button class="btn primary" id="rplay">▶ Play</button></div>
+  <div class="scroll" style="margin-top:12px"><table class="t" id="rtab"></table></div>
+  <div class="tl"><svg id="rsv" viewBox="0 0 1000 300" role="img" aria-label="Timeline of TCP connections and requests"></svg></div>
+  <div class="legend"><span><i style="background:color-mix(in srgb,var(--c2) 30%,var(--panel));border-color:var(--c2)"></i>TCP connection set-up (1 RTT)</span><span><i style="background:color-mix(in srgb,var(--accent) 26%,var(--panel));border-color:var(--accent)"></i>Request and response for an object (1 RTT)</span><span>Transmission time of the files is ignored, as in the textbook formulas.</span></div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="not-video"><div class="wrap">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024). The servers here are simulated in your browser; nothing is sent over the network.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hex=b=>b.toString(16).toUpperCase().padStart(2,'0');
+const bytesOf=s=>[...new TextEncoder().encode(s)];
+
+/* ================= 1. FTP ================= */
+const CLI_IP='192.168.1.20',SRV_IP='203.0.113.10',CTL_PORT=49731;
+const SRVFILES0={
+ 'notes.txt':{bin:false,b:bytesOf('FTP\nport 21\n')},
+ 'timetable.pdf':{bin:true,b:[0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x37,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A]},
+ 'logo.png':{bin:true,b:[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52]}
+};
+const CLIFILE={bin:false,b:bytesOf('Lab report\r\n')};
+const MEANING={1:'1xx: positive preliminary. The action has started; expect another reply.',2:'2xx: positive completion. The command was carried out.',
+ 3:'3xx: positive intermediate. Accepted so far; send more information.',4:'4xx: transient negative. It failed this time; try again later.',5:'5xx: permanent negative. It failed; do not repeat it unchanged.'};
+let F;
+function ftpReset(){F={conn:false,user:null,logged:false,type:'A',mode:F?F.mode:'active',uname:F?F.uname:'student',aport:50112,pport:50200,cport:51001,
+ srv:JSON.parse(JSON.stringify(SRVFILES0)),cli:{'report.txt':CLIFILE},newS:null,newC:null,data:null,busy:false};
+ $('#flog').innerHTML='<span class="g">Not connected. Press Connect.</span>\n';drawFtp();files();
+ $('#fexp').innerHTML='<div class="k">Last reply explained</div><p class="hint">Replies are 3-digit codes. The first digit says how things went.</p>'}
+function drawFtp(){
+ const d=F.data;
+ let s=`<rect class="host" x="20" y="40" width="230" height="250" rx="16"/><text x="135" y="82" text-anchor="middle">Client</text><text class="sm" x="135" y="110" text-anchor="middle">your PC</text><text class="sm" x="135" y="136" text-anchor="middle">${CLI_IP}</text>
+ <rect class="host" x="750" y="40" width="230" height="250" rx="16"/><text x="865" y="82" text-anchor="middle">Server</text><text class="sm" x="865" y="110" text-anchor="middle">ftp.example.com</text><text class="sm" x="865" y="136" text-anchor="middle">${SRV_IP}</text>
+ <line id="ctlLine" class="ln${F.conn?' on':''}" x1="250" y1="170" x2="750" y2="170"/>
+ <line id="dataLine" class="ln${d?' on':''}" x1="250" y1="262" x2="750" y2="262"/>
+ <text class="port" x="258" y="160">${F.conn?'port '+CTL_PORT:''}</text><text class="port" x="742" y="160" text-anchor="end">port 21</text>
+ <text x="500" y="200" text-anchor="middle" style="fill:${F.conn?'var(--c2)':'var(--muted)'}">Control connection: ${F.conn?'open for the whole session':'closed'}</text>
+ <text class="port" x="258" y="252">${d?'port '+d.cp:''}</text><text class="port" x="742" y="252" text-anchor="end">${d?'port '+d.sp:(F.mode==='active'?'port 20':'')}</text>
+ <text x="500" y="300" text-anchor="middle" style="fill:${d?'var(--good)':'var(--muted)'}">Data connection: ${d?'open, '+d.by:'closed'}</text>
+ <g id="fmsg"></g>`;
+ $('#fsv').innerHTML=s}
+function files(){
+ $('#fsrv').innerHTML=Object.keys(F.srv).map(n=>`<li class="${n===F.newS?'new':''}">${n}${n===F.newS?'  (uploaded)':''}</li>`).join('');
+ $('#fcli').innerHTML=Object.keys(F.cli).map(n=>`<li class="${n===F.newC?'new':''}">${n}${n===F.newC?'  (downloaded)':''}</li>`).join('')}
+function logl(h){const l=$('#flog');l.innerHTML+=h+'\n';l.scrollTop=l.scrollHeight}
+async function fly(kind,text,y){ // kind c: client->server, s: server->client, d+dir
+ const g=$('#fmsg');const w=Math.min(470,Math.max(70,text.length*10.6+26));const ltr=kind==='c'||kind==='dc';
+ const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','msg '+(kind[0]==='d'?'d':kind));
+ el.innerHTML=`<rect x="0" y="-19" width="${w}" height="38" rx="10"/><text x="${w/2}" y="1" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`;g.appendChild(el);
+ const x0=ltr?255:745-w,x1=ltr?745-w:255,D=Lab.reduce?200:900,t0=performance.now();
+ await new Promise(res=>{const f=t=>{const k=Math.min(1,(t-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;el.setAttribute('transform',`translate(${x0+(x1-x0)*e},${y})`);k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+ await sleep(120);el.remove()}
+async function C(t,shown){logl(`<span class="y">C: ${esc(shown||t)}</span>`+(t.startsWith('PASS')?'  <span class="warn">← password readable by anyone sniffing</span>':''));await fly('c',shown||t,128)}
+async function S(code,txt){await fly('s',code+' '+txt.replace(/\s*\(.*\)\.?$/,'').slice(0,34),128);logl(`<span class="p">S: ${code} ${esc(txt)}</span>`);explain(code,txt)}
+function explain(code,txt,extra=''){const d=String(code)[0];
+ $('#fexp').innerHTML=`<div class="k">Last reply explained</div><p style="margin:0"><b style="font-size:20px">${code}</b> ${esc(txt)}</p><p style="margin:6px 0 0">First digit ${d} = ${MEANING[d]}</p>${F.calc||''}${extra}`}
+async function dataSetup(){F.calc='';
+ if(F.mode==='active'){const p=F.aport++,p1=Math.floor(p/256),p2=p%256;
+  await C(`PORT ${CLI_IP.replace(/\./g,',')},${p1},${p2}`);await S(200,'Command okay.');
+  F.pend={cp:p,sp:20,by:'opened by the server from port 20 (active)'};
+  F.calc=`<div class="calcline">PORT …,${p1},${p2} → ${p1} × 256 + ${p2} = ${p}<br>The client listens on port ${p}; the server will connect to it from port 20.</div>`;$('#fexp').innerHTML+=F.calc}
+ else{const p=F.pport++,p1=Math.floor(p/256),p2=p%256;
+  await C('PASV');await S(227,`Entering Passive Mode (${SRV_IP.replace(/\./g,',')},${p1},${p2}).`);
+  F.pend={cp:F.cport++,sp:p,by:'opened by the client (passive)'};
+  F.calc=`<div class="calcline">(…,${p1},${p2}) → ${p1} × 256 + ${p2} = ${p}<br>The server listens on port ${p}; the client connects to it.</div>`;$('#fexp').innerHTML+=F.calc}}
+async function dataOpen(){F.data=F.pend;drawFtp();logl(`<span class="g">-- data connection opened: ${F.mode==='active'?`server port 20 → client port ${F.data.cp}`:`client port ${F.data.cp} → server port ${F.data.sp}`}</span>`);await sleep(500)}
+async function dataClose(){F.data=null;drawFtp();logl('<span class="g">-- data connection closed</span>');await sleep(350)}
+function conv(bytes,dir){ // ASCII mode line-end conversion. down: server LF -> client CR LF. up: client CR LF -> server LF
+ const out=[],src=bytes.map(v=>({v}));
+ if(dir==='down'){bytes.forEach(v=>{if(v===0x0A)out.push({v:0x0D,ch:1});out.push({v})})}
+ else{for(let i=0;i<bytes.length;i++){if(bytes[i]===0x0D&&bytes[i+1]===0x0A){src[i].ch=1;continue}out.push({v:bytes[i]})}}
+ return{src,out}}
+function bytesHtml(a){return '<div class="bytes">'+a.map(x=>`<span class="${x.ch?'ch':''}">${hex(x.v)}</span>`).join('')+'</div>'}
+function transferReport(name,file,dir){
+ let r;if(F.type==='I')r={src:file.b.map(v=>({v})),out:file.b.map(v=>({v}))};else r=conv(file.b,dir);
+ const changed=r.src.some(x=>x.ch)||r.out.some(x=>x.ch);let v;
+ if(!changed)v=`<span class="verdict ok">Exact copy: all ${file.b.length} bytes arrived unchanged.</span>`;
+ else if(file.bin)v=`<span class="verdict no">Corrupted! A binary file was sent in ASCII mode (TYPE A), so line-end bytes were changed (${file.b.length} bytes became ${r.out.length}). Use TYPE I (image / binary).</span>`;
+ else v=`<span class="verdict ok">Line ends converted to suit the receiving computer: correct for a text file.</span>`;
+ const from=dir==='down'?'On the server':'On the client',to=dir==='down'?'Arrived at the client':'Arrived at the server';
+ return `<div class="k" style="margin-top:10px">${esc(name)} in ${F.type==='I'?'binary (TYPE I)':'ASCII (TYPE A)'} mode · ${file.bin?'binary file':'text file'}</div>
+ <div class="hint">${from} (${dir==='down'?'line ends stored as LF, 0A':'line ends stored as CR LF, 0D 0A'})</div>${bytesHtml(r.src)}<div class="hint">${to} (changed bytes are red and underlined)</div>${bytesHtml(r.out)}${v}`}
+async function ftp(cmd){
+ if(F.busy)return;F.busy=true;F.calc='';$$('#fcmds button').forEach(b=>b.disabled=true);
+ try{
+ const need=async()=>{if(!F.conn){logl('<span class="g">-- not connected: press Connect first</span>');return false}if(!F.logged){await C(cmd.toUpperCase().replace('TYPEA','TYPE A').replace('TYPEI','TYPE I'));await S(530,'Not logged in.');return false}return true};
+ if(cmd==='connect'){if(F.conn)logl('<span class="g">-- already connected</span>');else{logl(`<span class="g">-- TCP control connection: client port ${CTL_PORT} → ${SRV_IP} port 21</span>`);F.conn=true;drawFtp();await sleep(450);await S(220,'Service ready for new user.')}}
+ else if(cmd==='user'){if(!F.conn){logl('<span class="g">-- not connected: press Connect first</span>')}else{await C('USER '+F.uname);F.user=F.uname;F.logged=false;await S(331,F.uname==='anonymous'?'Guest login okay, send your e-mail address as password.':'User name okay, need password.')}}
+ else if(cmd==='pass'){if(!F.conn){logl('<span class="g">-- not connected: press Connect first</span>')}else{const pw=F.user==='anonymous'?'guest@example.com':'kerala@123';await C('PASS '+pw);
+  if(!F.user)await S(503,'Bad sequence of commands.');else{F.logged=true;await S(230,'User logged in, proceed.');
+   $('#fexp').innerHTML+=`<p class="no" style="margin:8px 0 0"><b>Security:</b> the password went across as plain text. Anyone capturing this traffic can read it. Use SFTP or FTPS instead.</p>`}}}
+ else if(cmd==='typeA'||cmd==='typeI'){if(await need()){const t=cmd==='typeA'?'A':'I';await C('TYPE '+t);F.type=t;await S(200,`Type set to ${t}.`);
+  $('#fexp').innerHTML+=`<p style="margin:6px 0 0">${t==='A'?'A = ASCII: text, line ends converted for the receiver.':'I = image (binary): every byte copied exactly.'}</p>`}}
+ else if(cmd==='list'){if(await need()){await dataSetup();await C('LIST');await S(150,'File status okay; about to open data connection.');
+  await dataOpen();{const nm=Object.keys(F.srv).join('  ');await fly('d',nm.length>36?Object.keys(F.srv).length+' file names':nm,228)};logl(`<span class="g">-- listing on the data connection: ${Object.keys(F.srv).join(', ')}</span>`);await dataClose();await S(226,'Closing data connection. Requested file action successful.')}}
+ else if(cmd==='retr'){if(await need()){const n=$('#ffile').value,f=F.srv[n];await dataSetup();await C('RETR '+n);
+  if(!f){await S(550,'Requested action not taken. File unavailable.')}else{await S(150,'File status okay; about to open data connection.');
+  await dataOpen();await fly('d',n,228);F.cli[n]=f;F.newC=n;F.newS=null;files();await dataClose();await S(226,'Closing data connection. Requested file action successful.');$('#fexp').innerHTML+=transferReport(n,f,'down')}}}
+ else if(cmd==='stor'){if(await need()){await dataSetup();await C('STOR report.txt');
+  if(F.user==='anonymous'){F.calc='';await S(550,'Requested action not taken. Permission denied.');$('#fexp').innerHTML+='<p style="margin:6px 0 0">Anonymous users may only download from public folders; uploads are refused.</p>';F.pend=null}
+  else{await S(150,'File status okay; about to open data connection.');await dataOpen();await fly('dc','report.txt',228);F.srv['report.txt']=CLIFILE;F.newS='report.txt';F.newC=null;files();await dataClose();await S(226,'Closing data connection. Requested file action successful.');$('#fexp').innerHTML+=transferReport('report.txt',CLIFILE,'up')}}}
+ else if(cmd==='quit'){if(!F.conn)logl('<span class="g">-- not connected</span>');else{await C('QUIT');await S(221,'Service closing control connection.');F.conn=false;F.logged=false;F.user=null;drawFtp();logl('<span class="g">-- control connection closed. Session over.</span>')}}
+ }finally{F.busy=false;$$('#fcmds button').forEach(b=>b.disabled=false);Lab.done('ftp')}}
+$('#fcmds').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)ftp(b.dataset.c)});
+Lab.seg('#fmode',['Active (PORT)','Passive (PASV)'],i=>{F.mode=i?'passive':'active';drawFtp()},0);
+Lab.seg('#fuser',['student','anonymous'],i=>{F.uname=i?'anonymous':'student';$('#bUser').textContent='USER '+F.uname},0);
+$('#freset').onclick=()=>{if(!F.busy)ftpReset()};
+ftpReset();
+
+/* ================= 2. URL ================= */
+const DEFPORT={'http:':80,'https:':443,'ftp:':21,'ws:':80,'wss:':443};
+const SL2=['co.in','ac.in','gov.in','org.in','net.in','edu.in','res.in','nic.in','co.uk','ac.uk','org.uk','gov.uk','com.au','edu.au'];
+const PRESETS=['https://www.example.in:443/admission/fees','http://www.example.com/search?q=ftp&page=2#results','ftp://ftp.example.com/pub/notes.txt',
+ 'https://www.example.in.login-check.example/portal','https://www.example.in/login-check','https://www.example.in@login-check.example/portal','http://203.0.113.10:8080/admin'];
+$('#uchips').innerHTML=PRESETS.map((u,i)=>`<button type="button" data-u="${i}">${esc(u)}</button>`).join('');
+$('#uchips').onclick=e=>{const b=e.target.closest('[data-u]');if(b){$('#uin').value=PRESETS[+b.dataset.u];dissect()}};
+function regDomain(h){if(/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.startsWith('['))return null;const p=h.split('.');if(p.length<=2)return h;
+ const last2=p.slice(-2).join('.');return SL2.includes(last2)&&p.length>=3?p.slice(-3).join('.'):last2}
+function dissect(){
+ let raw=$('#uin').value.trim(),note='';if(!raw)return;
+ if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)){raw='http://'+raw;note='No scheme was typed, so the browser assumes http://. '}
+ let u;try{u=new URL(raw)}catch(e){$('#ushow').innerHTML='<span class="no" style="border:0">That is not a valid URL. Check the spelling.</span>';$('#utab').innerHTML='';$('#uown').innerHTML='';return}
+ const auth=(raw.match(/^[a-z][a-z0-9+.-]*:\/\/([^\/?#]*)/i)||[])[1]||'',typed=((auth.slice(auth.lastIndexOf('@')+1)).match(/:(\d+)$/)||[])[1]||'';
+ const dp=DEFPORT[u.protocol],port=typed?+typed:dp,user=u.username?decodeURIComponent(u.username)+(u.password?':'+u.password:''):'';
+ const part=(cls,txt,lab)=>`<span class="${cls}">${esc(txt)}<small>${lab}</small></span>`;
+ let h=part('p-scheme',u.protocol.slice(0,-1),'scheme')+'<span class="sep">://</span>';
+ if(user)h+=part('p-user',user,'user info')+'<span class="sep">@</span>';
+ h+=part('p-host',u.hostname,'host');if(typed)h+='<span class="sep">:</span>'+part('p-port',typed,'port');
+ h+=part('p-path',u.pathname,'path');if(u.search)h+='<span class="sep">?</span>'+part('p-query',u.search.slice(1),'query');if(u.hash)h+='<span class="sep">#</span>'+part('p-frag',u.hash.slice(1),'fragment');
+ $('#ushow').innerHTML=h;
+ const rows=[['Scheme (protocol)',u.protocol.slice(0,-1),{'http:':'HTTP: plain text, not encrypted','https:':'HTTP over TLS: encrypted','ftp:':'File Transfer Protocol'}[u.protocol]||'Another protocol']];
+ if(user)rows.push(['User info',user,'Text before @ is NOT the host. It is a classic trick in phishing links.']);
+ rows.push(['Host',u.hostname,/^\d/.test(u.hostname)?'An IP address typed directly: no domain name':'Found with DNS, which gives the server\'s IP address']);
+ rows.push(['Port',port==null?'(none)':String(port),typed?`Written in the URL${dp&&+typed===dp?' (it is the default, so it could be left out)':(dp?` (the default for ${u.protocol.slice(0,-1)} is ${dp})`:'')}`:(dp?`Not written, so the default for ${u.protocol.slice(0,-1)} is used`:'No default known')]);
+ rows.push(['Path',u.pathname,u.pathname==='/'?'The root (home) of the site':'Which file or page on that server']);
+ if(u.search)rows.push(['Query',u.search.slice(1),'Data for a dynamic page: '+[...u.searchParams].map(([k,v])=>`${k} = ${v}`).join(', ')]);
+ if(u.hash)rows.push(['Fragment',u.hash.slice(1),'A place inside the page. It is never sent to the server.']);
+ $('#utab').innerHTML='<thead><tr><th>Part</th><th>Value</th><th>What it means</th></tr></thead><tbody>'+rows.map(r=>`<tr><td><b>${r[0]}</b></td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')+'</tbody>';
+ const rd=regDomain(u.hostname),lab=$('#uown');
+ const looks=(u.hostname+user).match(/example\.(in|com)/)&&rd&&!/^example\.(in|com)$/.test(rd);
+ lab.className='owner'+((looks||user)?' bad':'');
+ lab.innerHTML=`<div class="k">Who really owns this host?</div>`+(rd?`<p style="margin:0">Read the host from the right: <code>${esc(u.hostname)}</code> belongs to the domain <b style="font-size:20px">${esc(rd)}</b>.</p>`:`<p style="margin:0">The host is an IP address, so there is no domain name to check. Be careful with such links.</p>`)+
+  ((looks||user)?`<p class="no" style="margin:6px 0 0"><b>Warning:</b> ${user?`the part before @ (<code>${esc(user)}</code>) only looks like a site name. The browser goes to <code>${esc(u.hostname)}</code>.`:`the words "example.in" appear in the address, but the site is owned by ${esc(rd)}. This is how look-alike phishing links work.`}</p>`:'')+
+  (note?`<p class="hint" style="margin-top:6px">${note}</p>`:'')+'<p class="hint" style="margin-top:6px">Simplified check: it knows common two-part endings such as .ac.in and .co.in.</p>';
+ Lab.done('url')}
+$('#ugo').onclick=dissect;$('#uin').addEventListener('keydown',e=>{if(e.key==='Enter')dissect()});dissect();
+
+/* ================= 3. HTTP ================= */
+const METHODS=['GET','HEAD','POST','PUT','DELETE'];
+const PATHS=[['/index.html','home page (static)'],['/old-page.html','a page that has moved'],['/result?reg=1234','result page (dynamic)'],['/login','login page (POST to log in)'],
+ ['/profile','profile (uses the cookie)'],['/admin/','staff-only area'],['/missing.html','a page that does not exist'],['/notes.txt','a file (try PUT and DELETE)'],['/broken.php','a buggy server program']];
+const REASON={200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',500:'Internal Server Error'};
+const CLS=[['1xx','Information','request received, carry on','var(--muted)'],['2xx','Success','the request worked','var(--good)'],['3xx','Redirection','look somewhere else','var(--c2)'],['4xx','Client error','the request is wrong or not allowed','var(--c4)'],['5xx','Server error','the server failed','var(--bad)']];
+const EXPL={200:'200 OK: the request worked and the document is in the body.',201:'201 Created: the server stored the uploaded document as a new file.',204:'204 No Content: done, and there is nothing to send back, so there is no body.',
+ 301:'301 Moved Permanently: the page has a new address, given in the Location header. The browser sends a new request to it.',403:'403 Forbidden: the server understood, but you are not allowed to see this.',
+ 404:'404 Not Found: there is no document with this path on the server.',405:'405 Method Not Allowed: this page does not accept that method. The Allow header lists the methods it does accept.',500:'500 Internal Server Error: the program on the server crashed. Not your fault: it is a server-side error.'};
+let H;
+function hReset(){H={jar:null,notes:false,open:false,conns:0,reqs:0,meth:'GET',conn:'keep-alive'};$('#hreq').innerHTML='<span class="g">Press Send request.</span>';$('#hres').innerHTML='';$('#hexp').textContent='';$('#hfollow').hidden=true;
+ Lab.seg('#hmeth',METHODS,i=>{H.meth=METHODS[i];defBody()},0);Lab.seg('#hconn',['keep-alive (persistent)','close (non-persistent)'],i=>{H.conn=i?'close':'keep-alive'},0);
+ $('#hpath').value='/index.html';defBody();hstate();classes(0)}
+$('#hpath').innerHTML=PATHS.map(([p,d])=>`<option value="${p}">${p}   · ${d}</option>`).join('');
+function defBody(){const b=$('#hbody');b.disabled=!['POST','PUT'].includes(H.meth);b.value=H.meth==='POST'?'user=anu&pass=kerala123':H.meth==='PUT'?'Notes on HTTP methods':''}
+function hstate(){$('#hjar').innerHTML=H.jar?`session=${H.jar}`:'<span class="hint">empty</span>';
+ $('#htcp').innerHTML=`Opened so far: <b>${H.conns}</b> · requests sent: <b>${H.reqs}</b> · now: <b class="${H.open?'ok':''}">${H.open?'open (kept alive)':'closed'}</b>`}
+function classes(code){$('#hclass').innerHTML=CLS.map((c,i)=>`<div class="${code&&String(code)[0]==i+1?'on':''}" style="--cc:${c[3]}"><b>${c[0]}</b>${c[1]}: ${c[2]}</div>`).join('')}
+function page(t){return `<html><body>${t}</body></html>`}
+function serve(m,path,cookie,body){
+ const [p,q]=path.split('?'),hd={},ok=b=>({code:200,ct:'text/html',body:b});
+ const na=allow=>({code:405,ct:'text/html',body:page('<h1>405 Method Not Allowed</h1>'),allow});
+ const params=new URLSearchParams(q||'');
+ switch(p){
+  case '/index.html':return ['GET','HEAD'].includes(m)?ok(page('<h1>Welcome to Example College</h1>')):na('GET, HEAD');
+  case '/old-page.html':return ['GET','HEAD'].includes(m)?{code:301,ct:'text/html',loc:'http://www.example.com/index.html',body:page('Moved to /index.html')}:na('GET, HEAD');
+  case '/result':{if(!['GET','HEAD'].includes(m))return na('GET, HEAD');const t=new Date().toTimeString().slice(0,8);return ok(page(`<p>Result page for register number ${esc(params.get('reg')||'?')}</p><p>Built by the server at ${t}</p>`))}
+  case '/login':if(m==='POST'){const f=new URLSearchParams(body);const u=f.get('user'),pw=f.get('pass');if(u&&pw){const sid=[...crypto.getRandomValues(new Uint8Array(4))].map(hex).join('').toLowerCase();return{code:200,ct:'text/html',body:page(`<p>Logged in as ${esc(u)}</p>`),setc:sid,who:u}}return ok(page('<p>Login failed: user and pass are needed</p>'))}
+   return ['GET','HEAD'].includes(m)?ok(page('<form method="POST" action="/login">...</form>')):na('GET, HEAD, POST');
+  case '/profile':if(!['GET','HEAD'].includes(m))return na('GET, HEAD');return ok(page(cookie&&H.jar&&cookie===H.jar?`<p>Hello, ${esc(H.who||'user')}. You are logged in.</p>`:'<p>Hello, guest. Please log in first.</p>'));
+  case '/admin/':return{code:403,ct:'text/html',body:page('<h1>403 Forbidden</h1>')};
+  case '/notes.txt':if(m==='PUT'){const was=H.notes;H.notes=body;return was!==false?{code:204}:{code:201,ct:'text/html',loc:'http://www.example.com/notes.txt',body:page('Created /notes.txt')}}
+   if(m==='DELETE'){if(H.notes===false)return{code:404,ct:'text/html',body:page('<h1>404 Not Found</h1>')};H.notes=false;return{code:204}}
+   if(m==='POST')return na('GET, HEAD, PUT, DELETE');return H.notes===false?{code:404,ct:'text/html',body:page('<h1>404 Not Found</h1>')}:{code:200,ct:'text/plain',body:H.notes};
+  case '/broken.php':return{code:500,ct:'text/html',body:page('<h1>500 Internal Server Error</h1>')};
+  default:return{code:404,ct:'text/html',body:page('<h1>404 Not Found</h1>')};
+ }}
+async function lines(el,arr,first){el.innerHTML='';for(let i=0;i<arr.length;i++){el.innerHTML+=(i===0&&first?`<span class="sl">${esc(arr[i])}</span>`:esc(arr[i])||'<span class="g">(blank line)</span>')+'\n';el.scrollTop=el.scrollHeight;await sleep(Lab.reduce?0:110)}}
+let hbusy=false;
+async function hsend(){
+ if(hbusy)return;hbusy=true;$('#hsend').disabled=true;$('#hfollow').hidden=true;
+ try{
+ const m=H.meth,path=$('#hpath').value,send=['POST','PUT'].includes(m),body=send?$('#hbody').value:'';
+ const ck=$('#hck').checked&&H.jar?H.jar:null;
+ const req=[`${m} ${path} HTTP/1.1`,'Host: www.example.com','User-Agent: Mozilla/5.0 (VCAS lab browser)','Accept: text/html',`Connection: ${H.conn}`];
+ if(ck)req.push('Cookie: session='+ck);
+ if(send){req.push('Content-Type: '+(m==='POST'?'application/x-www-form-urlencoded':'text/plain'));req.push('Content-Length: '+bytesOf(body).length)}
+ req.push('');if(send)req.push(body);
+ let newc=false;if(!H.open){H.conns++;H.open=true;newc=true}H.reqs++;hstate();
+ $('#hres').innerHTML=newc?'<span class="g">Opening a new TCP connection to port 80 (three-way handshake)…</span>':'<span class="g">Re-using the open TCP connection…</span>';
+ await lines($('#hreq'),req,true);await sleep(450);
+ const r=serve(m,path,ck,body);if(r.setc){H.jar=r.setc;H.who=r.who}
+ const rb=r.body||'',head=m==='HEAD';
+ const res=[`HTTP/1.1 ${r.code} ${REASON[r.code]}`,'Date: '+new Date().toUTCString(),'Server: example-server'];
+ if(r.loc)res.push('Location: '+r.loc);if(r.allow)res.push('Allow: '+r.allow);if(r.setc)res.push(`Set-Cookie: session=${r.setc}; HttpOnly`);
+ if(r.code!==204){res.push(`Content-Type: ${r.ct}${r.ct==='text/plain'?'; charset=utf-8':''}`);res.push('Content-Length: '+bytesOf(rb).length)}
+ res.push(`Connection: ${H.conn}`);res.push('');if(!head&&r.code!==204)res.push(rb);
+ await lines($('#hres'),res,true);
+ if(H.conn==='close'){H.open=false;$('#hres').innerHTML+='<span class="g">-- server closed the TCP connection (non-persistent)</span>\n'}
+ else $('#hres').innerHTML+='<span class="g">-- TCP connection stays open for the next request (persistent)</span>\n';
+ hstate();classes(r.code);
+ let x=EXPL[r.code];if(head)x+=' HEAD: same status line and headers as GET, but no body (Content-Length still tells the size).';
+ if(r.setc)x+=' The Set-Cookie header asks the browser to store a session ID. Later requests carry it in a Cookie header, so this stateless server can tell who you are.';
+ if(path.startsWith('/result'))x+=' This is a dynamic document: the server program built it for the register number in the query, at the time shown.';
+ if(path==='/profile')x+=ck?' The Cookie header told the server who you are.':' No cookie was sent, so to the server you are a stranger. HTTP itself is stateless.';
+ $('#hexp').textContent=x;if(r.code===301)$('#hfollow').hidden=false;
+ }finally{hbusy=false;$('#hsend').disabled=false;Lab.done('http')}}
+$('#hsend').onclick=hsend;$('#hfollow').onclick=()=>{$('#hpath').value='/index.html';hsend()};$('#hreset').onclick=()=>{if(!hbusy)hReset()};
+hReset();
+
+/* ================= 4. RTT ================= */
+const MODES=[['np','Non-persistent'],['par','Non-persistent, k parallel'],['p','Persistent'],['pp','Persistent + pipelining']];
+let rmode='np',rbusy=false;
+function rcalc(n,k){return{
+ np:{c:n+1,t:2*(n+1),w:`2 × (${n} + 1) = ${2*(n+1)}`},
+ par:{c:n+1,t:2+2*Math.ceil(n/k),w:`2 + 2 × ⌈${n} ÷ ${k}⌉ = 2 + 2 × ${Math.ceil(n/k)} = ${2+2*Math.ceil(n/k)}`},
+ p:{c:1,t:n+2,w:`2 + ${n} × 1 = ${n+2}`},
+ pp:{c:1,t:n?3:2,w:n?'2 + 1 = 3':'2 (no images)'}}}
+function rrows(m,n,k){const R=[];
+ if(m==='np')for(let i=0;i<=n;i++)R.push({l:i?`Conn ${i+1}: image ${i}`:'Conn 1: HTML',s:[[2*i,2*i+1,'tcp','TCP'],[2*i+1,2*i+2,'obj',i?'img '+i:'HTML']]});
+ if(m==='par'){R.push({l:'Conn 1: HTML',s:[[0,1,'tcp','TCP'],[1,2,'obj','HTML']]});for(let j=1;j<=n;j++){const g=Math.floor((j-1)/k),st=2+2*g;R.push({l:`Conn ${j+1}: image ${j}`,s:[[st,st+1,'tcp','TCP'],[st+1,st+2,'obj','img '+j]]})}}
+ if(m==='p'){const s=[[0,1,'tcp','TCP'],[1,2,'obj','HTML']];for(let j=1;j<=n;j++)s.push([1+j,2+j,'obj','img '+j]);R.push({l:'Conn 1: everything',s})}
+ if(m==='pp'){const s=[[0,1,'tcp','TCP'],[1,2,'obj','HTML']];if(n)s.push([2,3,'obj',n>1?`${n} img`:'img 1']);R.push({l:'Conn 1: everything',s})}
+ return R}
+function rdraw(prog=1){
+ const n=+$('#rn').value,k=+$('#rk').value,R=Math.max(1,+$('#rr').value||100),c=rcalc(n,k),T=Math.max(2,c.np.t),rows=rrows(rmode,n,k);
+ $('#rnv').textContent=n;
+ $('#rtab').innerHTML='<thead><tr><th>Connection style</th><th class="n">TCP connections</th><th>Time in RTTs (working)</th><th class="n">Time at '+R+' ms per RTT</th></tr></thead><tbody>'+
+  MODES.map(([id,nm])=>`<tr class="${id===rmode?'on':''}"><td>${id===rmode?'▶ ':''}${nm}</td><td class="n">${c[id].c}</td><td>${c[id].w} RTT</td><td class="n">${(c[id].t*R).toLocaleString('en-IN')} ms</td></tr>`).join('')+'</tbody>';
+ const X0=170,W=1000-X0-30,rh=rows.length>8?24:34,H0=34,Ht=H0+rows.length*rh+44,sx=W/T,x=t=>X0+t*sx;
+ let s=`<defs><clipPath id="rclip"><rect x="0" y="0" width="${X0+W*prog+2}" height="${Ht}"/></clipPath></defs>`;
+ const step=T>24?2:1;for(let t=0;t<=T;t+=step)s+=`<line x1="${x(t)}" y1="${H0-6}" x2="${x(t)}" y2="${H0+rows.length*rh}" style="stroke:var(--line)"/><text x="${x(t)}" y="${H0-12}" text-anchor="middle" style="font-size:12px;fill:var(--muted)">${t}</text>`;
+ s+=`<text x="${X0-10}" y="${H0-12}" text-anchor="end" style="font-size:12px;fill:var(--muted)">time (RTT) →</text><g clip-path="url(#rclip)">`;
+ rows.forEach((r,i)=>{const y=H0+i*rh+3,h=rh-6;s+=`<text x="${X0-10}" y="${y+h/2}" text-anchor="end" dominant-baseline="central" style="font-size:${rh>30?14:12}px">${r.l}</text>`;
+  r.s.forEach(([a,b,cl,lb])=>{const w=(b-a)*sx;s+=`<rect class="${cl}" x="${x(a)+1}" y="${y}" width="${w-2}" height="${h}" rx="4"/>`;{const fs=w>lb.length*6.5+4?12:(w>lb.length*5.4+2?10:0);if(fs)s+=`<text x="${x(a)+w/2}" y="${y+h/2}" text-anchor="middle" dominant-baseline="central" style="font-size:${fs}px">${lb}</text>`}})});
+ const tot=c[rmode].t;s+='</g>';
+ if(prog>=1)s+=`<line x1="${x(tot)}" y1="${H0-6}" x2="${x(tot)}" y2="${H0+rows.length*rh+8}" style="stroke:var(--accent);stroke-width:3"/><text x="${Math.min(x(tot)+6,1000-260)}" y="${H0+rows.length*rh+30}" style="fill:var(--accent);font-size:16px;font-weight:800">Page complete at ${tot} RTT = ${(tot*R).toLocaleString('en-IN')} ms</text>`;
+ else s+=`<line x1="${X0+W*prog}" y1="${H0-6}" x2="${X0+W*prog}" y2="${H0+rows.length*rh+8}" style="stroke:var(--accent);stroke-width:2;stroke-dasharray:4 4"/>`;
+ $('#rsv').setAttribute('viewBox',`0 0 1000 ${Ht}`);$('#rsv').innerHTML=s}
+async function rplay(){if(rbusy)return;rbusy=true;$('#rplay').disabled=true;
+ const n=+$('#rn').value,c=rcalc(n,+$('#rk').value),T=Math.max(2,c.np.t),fin=c[rmode].t/T,D=Lab.reduce?10:Math.max(1500,2600*fin+400),t0=performance.now();
+ await new Promise(res=>{const f=t=>{const k=Math.min(1,(t-t0)/D)*fin;rdraw(k>=fin?1:k);k<fin?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+ rbusy=false;$('#rplay').disabled=false;Lab.done('rtt')}
+Lab.seg('#rmode',MODES.map(m=>m[1]),i=>{rmode=MODES[i][0];rdraw()},0);
+['#rn','#rk','#rr'].forEach(id=>$(id).addEventListener('input',()=>{if(!rbusy)rdraw()}));$('#rplay').onclick=rplay;rdraw();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Which server port does the FTP control connection use?',['20','21','80','443'],1,'Commands and replies go on the control connection to port 21. Port 20 is for data in active mode.'],
+ ['How long does an FTP data connection stay open?',['For the whole session','For one file transfer or listing','Until QUIT','It is never opened'],1,'A new data connection is opened for each transfer and closed after it. The control connection lasts for the session.'],
+ ['An FTP reply starts with 2, for example 226. What does it mean?',['Positive completion','Need more information','Try again later','Permanent failure'],0,'2xx = positive completion. 226 = closing data connection, transfer done.'],
+ ['You download a PNG image with TYPE A (ASCII). What happens?',['It arrives exactly','Line-end bytes may change, corrupting it','FTP refuses','It is encrypted'],1,'ASCII mode converts line ends. That is right for text but breaks binary files. Use TYPE I.'],
+ ['In https://www.example.in.login-check.example/portal, who owns the host?',['example.in','login-check.example','www.example.in','portal'],1,'Read the host from the right: the domain is login-check.example.'],
+ ['Which method gets only the headers of a document?',['GET','POST','HEAD','PUT'],2,'HEAD returns the same status line and headers as GET, with no body.'],
+ ['Status 404 belongs to which class?',['2xx success','3xx redirection','4xx client error','5xx server error'],2,'404 Not Found is a client error: the requested path does not exist.'],
+ ['A page has 1 HTML file and 10 images. How many TCP connections does non-persistent HTTP open?',['1','10','11','20'],2,'One connection for each object: 1 + 10 = 11. Persistent HTTP can use one.'],
+ ['How does a website remember you are logged in, even though HTTP is stateless?',['IP address only','A cookie with a session ID','The URL fragment','FTP'],1,'The server sends Set-Cookie; the browser returns it in the Cookie header with every later request.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-ftp-www-http');
+
+/* ================= video mode helpers ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO){document.body.classList.add('video');$('#ftp').classList.add('vsel')}
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200)}
+window.demo={
+ sleep,
+ async point(el){await tap(el)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap()},
+ show(id){$$('section.band').forEach(s=>s.classList.toggle('vsel',s.id===id));ptr.style.opacity=0},
+ /* FTP */
+ ftpInit(mode='active',user='student'){ftpReset();const mi=mode==='passive'?1:0,ui=user==='anonymous'?1:0;$$('#fmode button')[mi].click();$$('#fuser button')[ui].click()},
+ async ftp(c,file){if(file)$('#ffile').value=file;const b=$(`#fcmds [data-c="${c}"]`);await tap(b);await ftp(c)},
+ async ftpMode(m){const b=$$('#fmode button')[m==='passive'?1:0];await tap(b);b.click()},
+ async ftpFile(f){await tap('#ffile');$('#ffile').value=f},
+ /* URL */
+ async url(t){const i=$('#uin');await tap(i);i.value='';for(const ch of t){i.value+=ch;await sleep(28)}await tap('#ugo');dissect()},
+ /* HTTP */
+ async method(m){const b=$$('#hmeth button')[METHODS.indexOf(m)];await tap(b);b.click()},
+ async path(p){await tap('#hpath');$('#hpath').value=p},
+ async conn(c){const b=$$('#hconn button')[c==='close'?1:0];await tap(b);b.click()},
+ async send(){await tap('#hsend');await hsend()},
+ async follow(){await tap('#hfollow');$('#hpath').value='/index.html';await hsend()},
+ httpInit(){hReset()},
+ /* RTT */
+ async rmode(m){const b=$$('#rmode button')[MODES.findIndex(x=>x[0]===m)];await tap(b);b.click()},
+ async rn(n){await tap('#rn');$('#rn').value=n;rdraw()},
+ async play(){await tap('#rplay');await rplay()},
+ rttInit(n=10){$('#rn').value=n;$('#rk').value='5';$('#rr').value='100';$$('#rmode button')[0].click()}
+};
+</script>
+</body>
+</html>

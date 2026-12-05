@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP Addressing Lab: IPv4, IPv6, NAT and the IP datagram · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.tool{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,22px)}
+.inrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.inrow input[type=text]{font:600 19px "Red Hat Mono",monospace;flex:1;min-width:200px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{font-size:14px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);min-height:36px}
+.chips button:hover{border-color:var(--c2)}
+.chips button{overflow-wrap:anywhere;text-align:left}
+.err{margin-top:12px;padding:10px 14px;border-radius:12px;border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel));font-weight:700;color:var(--bad)}
+.err::before{content:"✕ Not valid: "}
+.mono{font-family:"Red Hat Mono",monospace}
+/* IPv4 bits */
+.bits{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:16px}
+.byte{display:flex;flex-direction:column;align-items:center}
+.byte .pv,.byte .cells{display:grid;grid-template-columns:repeat(8,30px);gap:2px}
+.byte .pv span{font:500 10px "Red Hat Mono",monospace;color:var(--muted);text-align:center}
+.bit{width:30px;height:38px;border-radius:7px;border:2px solid var(--c2);background:color-mix(in srgb,var(--c2) 16%,var(--panel));font:700 18px "Red Hat Mono",monospace;padding:0;color:var(--ink);transition:background-color 200ms ease,border-color 200ms ease,transform 160ms var(--ease-out)}
+.bit:active{transform:scale(.94)}
+.bit.host{border:2px dashed var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.bit.first{box-shadow:-5px 0 0 -1px var(--accent)}
+.bit.flip{animation:pop 320ms var(--ease-out)}
+.byte .dec{font:800 20px "Red Hat Display",sans-serif;margin-top:4px}
+.ruler{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;font-weight:700}
+.ruler span{display:inline-flex;align-items:center;gap:6px}
+.ruler i{display:inline-block;width:26px;height:14px;border-radius:4px}
+.conv{margin-top:14px;font:500 15px/1.75 "Red Hat Mono",monospace}
+.conv b{color:var(--c2)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.res .card{padding:12px 14px;border-radius:14px}
+.res .card .k{margin-bottom:0}
+.res .v{font:800 21px "Red Hat Display",sans-serif;overflow-wrap:anywhere}
+.res .s{font-size:14px;color:var(--muted)}
+.work{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:500 15px/1.65 "Red Hat Mono",monospace}
+.work div{padding:2px 6px;border-radius:6px;transition:opacity 300ms ease,background-color 300ms ease}
+.work div.hid{opacity:0}
+.work div.on{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.hb{color:var(--c4);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sp{color:var(--accent);font-weight:700}
+.v4grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:980px){.v4grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.res{grid-template-columns:minmax(0,1fr)}.bit{width:27px;height:36px;font-size:16px}.byte .pv,.byte .cells{grid-template-columns:repeat(8,27px)}.conv,.work{font-size:13px}}
+/* NAT */
+.natstage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.7fr) minmax(0,1fr);gap:18px;align-items:center;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;min-height:330px}
+.zone{border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.zone .zt{font:800 15px "Red Hat Display",sans-serif;color:var(--muted)}
+.nd{border:2px solid var(--c2);border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--c2) 10%,var(--panel));display:flex;flex-direction:column;transition:box-shadow 250ms ease}
+.nd b{font:800 17px "Red Hat Display",sans-serif}.nd span{font:500 14px "Red Hat Mono",monospace;color:var(--muted)}
+.nd.srv{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 10%,var(--panel))}
+.nd.evil{border-color:var(--bad);border-style:dashed;background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.nd.rt{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,var(--panel));text-align:center;padding:14px 10px}
+.nd.glow{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 35%,transparent)}
+.nd .seen{font-size:13px;color:var(--ink);font-weight:700;margin-top:4px}
+.pkt{position:absolute;left:0;top:0;z-index:5;background:var(--band);color:#fff;border-radius:12px;padding:8px 12px;font:600 14px/1.45 "Red Hat Mono",monospace;box-shadow:0 14px 30px -12px rgba(0,0,0,.55);opacity:0;pointer-events:none;white-space:nowrap}
+.pkt .lb{font:800 12px "Red Hat Text",sans-serif;color:#ffd479;display:block}
+.pkt s{opacity:.6}.pkt .nw{background:#e0115f;padding:0 4px;border-radius:4px}
+.pkt.drop{background:var(--bad)}
+.natlog{margin-top:12px;font-weight:700;min-height:2.6em}
+table.nat{margin-top:8px;background:var(--panel);border-radius:12px;overflow:hidden}
+table.nat td,table.nat th{font-size:15px}
+table.nat td{font-family:"Red Hat Mono",monospace}
+table.nat tr.hl td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+table.nat tr.new td{animation:pop 400ms var(--ease-out)}
+@media(max-width:760px){.natstage{grid-template-columns:minmax(0,1fr)}.pkt{font-size:12px;white-space:normal;max-width:240px}}
+/* IPv6 */
+.tiles{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:8px 18px;margin-top:14px;align-items:stretch}
+.tile{position:relative;border:2px solid var(--c2);border-radius:12px;padding:8px 4px 6px;background:var(--panel);text-align:center;display:flex;flex-direction:column;justify-content:center;transition:all 300ms var(--ease-out)}
+.tile:not(.nc)::after{content:":";position:absolute;right:-14px;top:50%;transform:translateY(-55%);font:800 22px "Red Hat Mono",monospace;color:var(--muted)}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile .bn{display:none}.tile .g{font-size:18px}}
+.tile .g{font:800 22px "Red Hat Mono",monospace;letter-spacing:.5px}
+.tile .g .drop{opacity:.3;text-decoration:line-through}
+.tile .bn{font:500 10px "Red Hat Mono",monospace;color:var(--muted);margin-top:2px}
+.tile .tg{font:700 11px "Red Hat Text",sans-serif;color:var(--accent)}
+.tile.zr{border:3px dashed var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.tile.dc{background:var(--accent);border-color:var(--accent);color:#fff;min-width:60px}
+.tile.dc .g{color:#fff}
+.tile.fill{border-style:dotted;border-color:var(--c4)}
+.colon{align-self:center;font:800 22px "Red Hat Mono",monospace;color:var(--muted)}
+.big6{font:800 clamp(18px,2.6vw,28px) "Red Hat Mono",monospace;margin-top:12px;overflow-wrap:anywhere}
+.steps6{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.steps6 span{font-size:14px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.steps6 span.on{border-color:var(--accent);color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+/* header */
+.hdr{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;margin-top:10px}
+.hdr .bitno{font:500 10px "Red Hat Mono",monospace;color:var(--muted);text-align:center}
+.fld{border:2px solid var(--c2);border-radius:8px;padding:5px 6px;background:var(--panel);text-align:center;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-height:62px;transition:background-color 200ms ease,box-shadow 200ms ease}
+.fld .n{font:700 12px "Red Hat Text",sans-serif;color:var(--muted);line-height:1.2}
+.fld .x{font:800 17px "Red Hat Mono",monospace;overflow-wrap:anywhere;line-height:1.25}
+.fld .h{font:500 11px "Red Hat Mono",monospace;color:var(--muted)}
+.fld.sel{background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-color:var(--accent)}
+.fld.chg{animation:pop 400ms var(--ease-out)}
+.fld.ck{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.fld.op{border-style:dashed;border-color:var(--c4)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--muted);gap:3px}
+.form input,.form select{font-family:"Red Hat Mono",monospace;width:100%}
+.form .cb{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.form .cb input{width:22px;min-height:22px}
+.dump{font:500 15px/1.7 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;margin-top:10px;overflow-x:auto}
+.dump .ckb{color:#7ee0c3;font-weight:700}
+.info{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.fragbar{display:flex;height:54px;border-radius:10px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.fragbar div{display:flex;align-items:center;justify-content:center;font:800 15px "Red Hat Display",sans-serif;color:#fff;border-right:3px solid var(--bg);text-align:center;line-height:1.1;padding:0 4px}
+.fragbar div:last-child{border-right:0}
+@media(max-width:700px){.hdr .fld .x{font-size:12px}.hdr .fld .n{font-size:10px}.hdr .fld .h{display:none}.fld{padding:3px 2px;min-height:54px}}
+/* pointer, caption, video mode */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 24px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:36px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video header.hero,body.video footer,body.video .not-video{display:none!important}
+body.video section.band{display:none}
+body.video section.band.vsec{display:block;position:fixed;inset:0;padding:22px 50px;background:var(--bg);overflow:hidden}
+body.video section.band.vsec>.wrap{max-width:none}
+body.video .vpanel:not(.vshow){display:none}
+body.video .vhead{display:flex}
+body.video #p-ipv4 .vbody{zoom:1.2}
+body.video #p-nat .vbody{zoom:1.45}
+body.video #p-ipv6 .vbody{zoom:1.5}
+body.video #v4pre,body.video #v6pre{display:none}
+.opts button,.qz .qt{overflow-wrap:anywhere}
+body.video #p-header .vbody{zoom:1.2}
+body.video #hform{display:none}
+body.video #p-header .grid2{grid-template-columns:auto minmax(0,1fr)}
+body.video #p-frag .vbody{zoom:1.55}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 12</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Take an IP address apart</h1>
+  <p class="lead" style="margin-top:14px">Type any IPv4 address and watch it turn into 32 bits, find its class, its block, its first and last address. Shorten and expand IPv6 addresses. Send packets through a NAT router and watch the translation table fill up. Then open the IPv4 header, field by field, and fragment a datagram. Everything is calculated live, so you can check your own answers. This is Module III, Chapter 12: logical addressing, NAT and the Internet Protocol.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module III · Chapter 12</span></div>
+ </div>
+</header>
+
+<!-- ================= IPv4 ================= -->
+<section class="band" id="ipv4" data-nav="IPv4 explorer">
+ <div class="wrap">
+  <h2 class="not-video">IPv4 address explorer</h2>
+  <p class="lead not-video">Type an address in dotted decimal (205.16.37.39), with a prefix (205.16.37.39/28), or in binary (four groups of 8 bits). Click any bit to flip it. Drag the prefix slider to move the line between network and host bits.</p>
+  <div class="vpanel" id="p-ipv4" data-v="ipv4">
+   <div class="vhead"><h2>IPv4 address explorer</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="vbody">
+   <div class="tool">
+    <div class="v4grid">
+     <div>
+      <div class="inrow">
+       <label for="v4in" class="k" style="margin:0">Address</label>
+       <input type="text" id="v4in" value="205.16.37.39/28" spellcheck="false" autocomplete="off" aria-describedby="v4err">
+       <button class="btn primary" id="v4go">Explore</button>
+      </div>
+      <div class="chips" id="v4pre" aria-label="Examples"></div>
+      <div class="inrow" style="margin-top:12px">
+       <label for="v4n" style="font-weight:700">Prefix length: <span class="mono" id="v4nv">/28</span></label>
+       <input type="range" id="v4n" min="0" max="32" value="28" style="flex:1;min-width:160px">
+      </div>
+      <div id="v4err" class="err" hidden></div>
+      <div class="bits" id="v4bits" aria-label="The 32 bits of the address"></div>
+      <div class="ruler">
+       <span><i style="background:color-mix(in srgb,var(--c2) 16%,var(--panel));border:2px solid var(--c2)"></i>Network prefix: <span id="v4np"></span></span>
+       <span><i style="background:color-mix(in srgb,var(--c4) 16%,var(--panel));border:2px dashed var(--c4)"></i>Host suffix: <span id="v4hp"></span></span>
+      </div>
+      <div class="conv" id="v4conv"></div>
+     </div>
+     <div>
+      <div class="res" id="v4res"></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between"><b>Working: first and last address</b><button class="btn sm" id="v4step">Show step by step</button></div>
+      <div class="work" id="v4work" aria-live="polite"></div>
+     </div>
+    </div>
+   </div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> for a block problem, always write three answers: the number of addresses 2<sup>32−n</sup>, the first address (host bits all 0) and the last address (host bits all 1). Show the last byte in binary so the examiner can see your working.</div>
+ </div>
+</section>
+
+<!-- ================= NAT ================= -->
+<section class="band alt" id="nat" data-nav="NAT router">
+ <div class="wrap">
+  <h2 class="not-video">NAT router simulator</h2>
+  <p class="lead not-video">Three devices at home share one public address. Send packets out, let the server reply, and watch the router change the addresses and fill its translation table. Then let an outsider try to connect in.</p>
+  <div class="vpanel" id="p-nat" data-v="nat">
+   <div class="vhead"><h2>NAT router: one public address for many devices</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="vbody">
+    <div class="row" style="margin-bottom:12px">
+     <button class="btn primary" data-send="phone">Phone sends</button>
+     <button class="btn primary" data-send="laptop">Laptop sends</button>
+     <button class="btn primary" data-send="tv">Smart TV sends</button>
+     <button class="btn" id="natevil">Outsider tries to connect</button>
+     <button class="btn" id="natclear">Entries time out</button>
+     <button class="btn" id="natreset">Reset</button>
+    </div>
+    <div class="natstage" id="natstage">
+     <div class="zone"><div class="zt">Private network 192.168.1.0/24</div><div id="hosts" style="display:flex;flex-direction:column;gap:10px"></div></div>
+     <div class="nd rt" id="rtr"><b>NAT router</b><span>inside 192.168.1.1</span><span>public 203.0.113.5</span></div>
+     <div class="zone"><div class="zt">Internet</div>
+      <div class="nd srv" id="srv"><b>Web server</b><span>198.51.100.20 : 80</span><span class="seen" id="srvseen">Packets seen from: none yet</span></div>
+      <div class="nd evil" id="evil"><b>Outsider</b><span>198.51.100.66</span></div>
+     </div>
+     <div class="pkt" id="pkt" aria-hidden="true"></div>
+    </div>
+    <p class="natlog" id="natlog" aria-live="polite">Press a “sends” button to send a packet to the web server.</p>
+    <div class="scroll"><table class="t nat" id="nattab"><thead><tr><th>#</th><th>Private address : port</th><th>Public address : port</th><th>Remote server</th><th>Reply</th></tr></thead><tbody></tbody></table></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> in a NAT answer always draw the translation table. It shows how the reply finds its way back: the router looks up the public port and puts back the private address and port.</div>
+ </div>
+</section>
+
+<!-- ================= IPv6 ================= -->
+<section class="band" id="ipv6" data-nav="IPv6 shortener">
+ <div class="wrap">
+  <h2 class="not-video">IPv6 abbreviation: shorten and expand</h2>
+  <p class="lead not-video">Type an IPv6 address, full or short. The tool expands it to all 8 groups, then shortens it step by step: drop leading zeros, find the longest run of zero groups, replace it with :: (only once).</p>
+  <div class="vpanel" id="p-ipv6" data-v="ipv6">
+   <div class="vhead"><h2>IPv6 abbreviation: shorten and expand</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="vbody">
+   <div class="tool">
+    <div class="inrow">
+     <label for="v6in" class="k" style="margin:0">IPv6 address</label>
+     <input type="text" id="v6in" value="FDEC:0074:0000:0000:0000:B0FF:0000:FFF0" spellcheck="false" autocomplete="off">
+     <button class="btn primary" id="v6go">Apply</button>
+    </div>
+    <div class="chips" id="v6pre" aria-label="Examples"></div>
+    <div id="v6err" class="err" hidden></div>
+    <div id="v6exp" class="info" hidden></div>
+    <div class="steps6" id="v6steps"></div>
+    <div class="tiles" id="v6tiles" aria-label="Groups of the address"></div>
+    <div class="big6" id="v6out" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px">
+     <button class="btn" id="v6back">← Back</button><button class="btn primary" id="v6next">Next step →</button>
+     <span class="hint" id="v6type" style="font-size:15px"></span>
+    </div>
+   </div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> to expand, count the groups you can see; :: stands for 8 minus that many zero groups. :: may appear only once, otherwise nobody can tell how many zeros each one hides.</div>
+ </div>
+</section>
+
+<!-- ================= Header + fragmentation ================= -->
+<section class="band alt" id="header" data-nav="IPv4 header">
+ <div class="wrap">
+  <h2 class="not-video">Inside an IPv4 datagram header</h2>
+  <p class="lead not-video">Each row is 32 bits (4 bytes). Change any field and see the bytes and the header checksum change. Click a field to read what it does. Press “Pass through a router” to see TTL go down by one and the checksum recalculated.</p>
+  <div class="vpanel" id="p-header" data-v="header">
+   <div class="vhead"><h2>IPv4 datagram header viewer</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="vbody">
+   <div class="tool">
+    <div class="chips" id="hpre" aria-label="Examples" style="margin-top:0"></div>
+    <div class="hdr" id="hdr" aria-label="IPv4 header diagram"></div>
+    <div class="info" id="hinfo" aria-live="polite"></div>
+    <div class="grid2" style="margin-top:12px">
+     <div>
+      <div class="form" id="hform">
+       <label>HLEN (4-byte words)<select id="f-hlen"></select></label>
+       <label>Service type<input type="number" id="f-tos" min="0" max="255"></label>
+       <label>Total length (bytes)<input type="number" id="f-total" min="20" max="65535"></label>
+       <label>Identification<input type="number" id="f-id" min="0" max="65535"></label>
+       <label>Fragment offset<input type="number" id="f-off" min="0" max="8191"></label>
+       <label>TTL<input type="number" id="f-ttl" min="0" max="255"></label>
+       <label>Protocol<select id="f-proto"><option value="1">1 (ICMP)</option><option value="2">2 (IGMP)</option><option value="6">6 (TCP)</option><option value="17">17 (UDP)</option></select></label>
+       <label>Source address<input type="text" id="f-src"></label>
+       <label>Destination address<input type="text" id="f-dst"></label>
+       <label class="cb"><input type="checkbox" id="f-df">DF (do not fragment)</label>
+       <label class="cb"><input type="checkbox" id="f-mf">MF (more fragments)</label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="hhop">Pass through a router</button></div>
+     </div>
+     <div>
+      <div class="k">Lengths</div>
+      <div class="work" id="hlen" style="margin-top:0"></div>
+      <div class="k" style="margin-top:10px">Header checksum working (16-bit words)</div>
+      <div class="work" id="hck" style="margin-top:0"></div>
+     </div>
+    </div>
+    <div class="not-video"><div class="k" style="margin-top:12px">The header bytes in hexadecimal (one line = one 32-bit row)</div>
+    <div class="dump" id="hdump"></div></div>
+   </div>
+   </div>
+  </div>
+
+  <h3 class="not-video" style="margin-top:34px">Fragmentation: when a datagram is bigger than the MTU</h3>
+  <p class="not-video" style="color:var(--muted)">Each network has a maximum transfer unit (MTU). A router splits a bigger datagram into fragments; the data in every fragment except the last must be a multiple of 8 bytes, because the offset is counted in 8-byte units.</p>
+  <div class="vpanel" id="p-frag" data-v="frag">
+   <div class="vhead"><h2>Fragmenting an IPv4 datagram</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="vbody">
+   <div class="tool">
+    <div class="form" style="max-width:820px">
+     <label>Datagram total length (bytes)<input type="number" id="g-total" value="4000" min="21" max="65535"></label>
+     <label>Header length (bytes)<select id="g-hdr"></select></label>
+     <label>MTU of the next network (bytes)<input type="number" id="g-mtu" value="1500" min="68" max="65535"></label>
+     <label class="cb"><input type="checkbox" id="g-df">DF = 1 (do not fragment)</label>
+    </div>
+    <div class="work" id="gwork"></div>
+    <div class="fragbar" id="gbar" aria-hidden="true"></div>
+    <div class="scroll"><table class="t" id="gtab" style="margin-top:10px;background:var(--panel)"></table></div>
+   </div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> header length = HLEN × 4 bytes, data = total length − header length. Fragment offset = (position of the first data byte) ÷ 8. MF is 1 on every fragment except the last.</div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <p class="lead">Use the tools above to work out or check each answer.</p>
+  <div class="quiz" id="quiz"></div>
+  <div class="score" id="qscore"><span id="qs"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024). Addresses 198.51.100.x and 203.0.113.x are documentation ranges used as sample public addresses.</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=Lab.esc;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>n.toLocaleString('en-US');
+
+/* ================= IPv4 helpers (all values unsigned 32-bit) ================= */
+const toInt=b=>(((b[0]<<24)>>>0)+(b[1]<<16)+(b[2]<<8)+b[3])>>>0;
+const bytesOf=x=>[x>>>24,(x>>>16)&255,(x>>>8)&255,x&255];
+const dq=x=>bytesOf(x).join('.');
+const b8=v=>v.toString(2).padStart(8,'0');
+const bin32=x=>bytesOf(x).map(b8).join('.');
+const maskOf=n=>n===0?0:(0xFFFFFFFF<<(32-n))>>>0;
+function parse4(s){
+ s=s.trim();let n=null;
+ const m=s.match(/^(.*?)\s*\/\s*(\d{1,3})$/);
+ if(m){s=m[1].trim();n=+m[2];if(n>32)return{err:`/${n} is impossible: the prefix length must be 0 to 32.`}}
+ if(!s)return{err:'Type an address.'};
+ if(/^[01]{8}([ .]?[01]{8}){3}$/.test(s)){const bits=s.replace(/[ .]/g,'');return{ip:toInt([0,1,2,3].map(i=>parseInt(bits.slice(i*8,i*8+8),2))),n,bin:true}}
+ const p=s.split('.');
+ if(p.length!==4)return{err:p.length>4?`${s} has ${p.length} bytes; IPv4 has only 4.`:`${s} has only ${p.length} part${p.length>1?'s':''}; IPv4 needs 4 bytes.`};
+ for(const x of p){
+  if(x==='')return{err:'A byte is missing between two dots.'};
+  if(!/^\d+$/.test(x))return{err:`“${x}” is not a decimal number. Each byte is written in decimal, 0 to 255.`};
+  if(/^[01]{8}$/.test(x))return{err:`${x} looks like binary mixed with decimal. Write all four bytes the same way.`};
+  if(x.length>1&&x[0]==='0')return{err:`the leading zero in ${x} is not allowed in dotted-decimal notation.`};
+  if(+x>255)return{err:`${x} is more than 255. One byte can hold only 0 to 255.`};
+ }
+ return{ip:toInt(p.map(Number)),n};
+}
+function classOf(a){return a<128?['A','0 to 127','255.0.0.0 (/8)']:a<192?['B','128 to 191','255.255.0.0 (/16)']:a<224?['C','192 to 223','255.255.255.0 (/24)']:a<240?['D','224 to 239','none (multicast)']:['E','240 to 255','none (reserved)']}
+function kindOf(ip){const[a,b,c]=bytesOf(ip);
+ if(ip===0)return['This host','0.0.0.0 is used by a host at start-up, before it knows its address.'];
+ if(ip===0xFFFFFFFF)return['Limited broadcast','255.255.255.255 reaches every host on the local network only.'];
+ if(a===127)return['Loopback','127.0.0.0/8: the packet never leaves this computer.'];
+ if(a===10)return['Private','10.0.0.0/8 private block: not routed on the Internet.'];
+ if(a===172&&b>=16&&b<=31)return['Private','172.16.0.0/12 private block: not routed on the Internet.'];
+ if(a===192&&b===168)return['Private','192.168.0.0/16 private block: not routed on the Internet.'];
+ if(a===169&&b===254)return['Link-local','169.254.0.0/16: self-assigned when no DHCP server answers.'];
+ if((a===192&&b===0&&c===2)||(a===198&&b===51&&c===100)||(a===203&&b===0&&c===113))return['Documentation','Reserved for examples in books and manuals.'];
+ if(a===0)return['This network','0.0.0.0/8: used only as a source at start-up.'];
+ if(a>=224&&a<=239)return['Multicast','Class D: one sender, a group of receivers.'];
+ if(a>=240)return['Reserved','Class E: reserved, not used for hosts.'];
+ return['Public','Globally unique; can be routed on the Internet.'];
+}
+function weights(v){const w=[];for(let i=7;i>=0;i--)if(v&(1<<i))w.push(1<<i);return w}
+function binSplit(x,n){const s=bin32(x).replace(/\./g,'');let o='';for(let i=0;i<32;i++){if(i&&i%8===0)o+='.';if(i===n)o+='<span class="sp">|</span>';o+=i>=n?`<span class="hb">${s[i]}</span>`:s[i]}return o}
+
+const V4={ip:toInt([205,16,37,39]),n:28,bin:false};
+function v4render(flipIdx){
+ const {ip,n}=V4,mask=maskOf(n),first=(ip&mask)>>>0,last=(first|(~mask>>>0))>>>0,h=32-n,cnt=2**h;
+ const by=bytesOf(ip),bits=bin32(ip).replace(/\./g,'');
+ $('#v4nv').textContent='/'+n;$('#v4n').value=n;
+ let s='';
+ for(let k=0;k<4;k++){s+=`<div class="byte"><div class="pv" aria-hidden="true">${[128,64,32,16,8,4,2,1].map(v=>`<span>${v}</span>`).join('')}</div><div class="cells">`;
+  for(let j=0;j<8;j++){const i=k*8+j,hst=i>=n;s+=`<button class="bit${hst?' host':''}${i===n&&n<32?' first':''}${i===flipIdx?' flip':''}" data-bit="${i}" aria-label="Bit ${i+1}: ${bits[i]}, ${hst?'host':'network'} part. Click to flip.">${bits[i]}</button>`}
+  s+=`</div><div class="dec">${by[k]}</div></div>`}
+ $('#v4bits').innerHTML=s;
+ $('#v4np').textContent=`${n} bit${n===1?'':'s'}`;$('#v4hp').textContent=`${h} bit${h===1?'':'s'}`;
+ $('#v4conv').innerHTML=by.map(v=>{const w=weights(v);return V4.bin?`${b8(v)} = ${w.length?w.join(' + '):'0'} = <b>${v}</b>`:`${v} = ${w.length?w.join(' + '):'0'} = <b>${b8(v)}</b>`}).join('<br>')+
+  `<br>${V4.bin?'Dotted decimal':'Binary'}: <b>${V4.bin?dq(ip):bin32(ip).replace(/\./g,' ')}</b>`;
+ const [cl,rg,dm]=classOf(by[0]),[kd,kx]=kindOf(ip);
+ const usable=n<=30?fmt(cnt-2):n===31?'2':'1';
+ const usableS=n<=30?`${fmt(cnt)} − 2 (network and broadcast)`:n===31?'/31: point-to-point link, both usable':'/32: a single host';
+ let pos='';if(n<=30){if(ip===first)pos=' This is the network address itself.';else if(ip===last)pos=' This is the broadcast address of the block.'}
+ $('#v4res').innerHTML=[
+  ['Class (classful view)',`Class ${cl}`,`First byte ${by[0]} is ${rg}. Default mask ${dm}.`+(V4.auto?(cl<'D'?' No /n typed, so this default is used.':' No /n typed, so /32 is used.'):'')],
+  ['Address type',kd,kx+pos],
+  ['Subnet mask /'+n,dq(mask),`${n} ones, then ${h} zeros`],
+  ['Addresses in the block',fmt(cnt),`2^${h} = 2^(32 − ${n})`],
+  ['First address (network)',dq(first),'host bits all 0'],
+  ['Last address (broadcast)',dq(last),'host bits all 1'],
+  ['Usable host addresses',usable,usableS],
+  ['Host range',n<=30?`${dq(first+1)} – ${dq(last-1)}`:n===31?`${dq(first)} – ${dq(last)}`:dq(ip),'first usable to last usable']
+ ].map(([k,v,t])=>`<div class="card"><div class="k">${k}</div><div class="v mono">${v}</div><div class="s">${t}</div></div>`).join('');
+ $('#v4work').innerHTML=[
+  `n = ${n}, so host bits = 32 − ${n} = ${h}`,
+  `Addresses = 2^${h} = ${fmt(cnt)}`,
+  `Mask&nbsp;&nbsp;&nbsp;= ${binSplit(mask,n)}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= ${dq(mask)}`,
+  `Address= ${binSplit(ip,n)}`,
+  `First&nbsp;&nbsp;= ${binSplit(first,n)}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <b>${dq(first)}</b> (host bits → 0, same as address AND mask)`,
+  `Last&nbsp;&nbsp;&nbsp;= ${binSplit(last,n)}<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <b>${dq(last)}</b> (host bits → 1)`
+ ].map(l=>`<div>${l}</div>`).join('');
+}
+function v4apply(text,fromInput){
+ const r=parse4(text),e=$('#v4err');
+ if(r.err){e.hidden=false;e.textContent=r.err;$('#v4bits').style.opacity=.35;return false}
+ e.hidden=true;$('#v4bits').style.opacity=1;V4.ip=r.ip;V4.bin=!!r.bin;V4.auto=r.n===null;if(r.n!==null)V4.n=r.n;else{const a=r.ip>>>24;V4.n=a<128?8:a<192?16:a<224?24:32}v4render();Lab.done('ipv4');return true;
+}
+const V4PRE=['205.16.37.39/28','167.199.170.82/27','129.11.11.239','10000001 00001011 00001011 11101111','111.56.45.78','14.23.120.8','252.5.15.111','192.168.1.23/24','127.0.0.1/8','75.45.301.14','111.56.045.78','221.34.7.8.20','11100010.23.14.67'];
+$('#v4pre').innerHTML=V4PRE.map(p=>`<button type="button" data-p="${p}">${p}</button>`).join('');
+$('#v4pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#v4in').value=b.dataset.p;v4apply(b.dataset.p)});
+$('#v4go').onclick=()=>v4apply($('#v4in').value);
+$('#v4in').addEventListener('keydown',e=>{if(e.key==='Enter')v4apply($('#v4in').value)});
+let v4t;$('#v4in').addEventListener('input',()=>{clearTimeout(v4t);v4t=setTimeout(()=>v4apply($('#v4in').value),700)});
+$('#v4n').addEventListener('input',()=>{V4.n=+$('#v4n').value;V4.auto=false;syncV4In();v4render()});
+function syncV4In(){$('#v4in').value=(V4.bin?bin32(V4.ip).replace(/\./g,' '):dq(V4.ip))+'/'+V4.n;$('#v4err').hidden=true;$('#v4bits').style.opacity=1}
+$('#v4bits').addEventListener('click',e=>{const b=e.target.closest('[data-bit]');if(!b)return;const i=+b.dataset.bit;V4.ip=(V4.ip^((1<<(31-i))>>>0))>>>0;V4.auto=false;syncV4In();v4render(i);Lab.done('ipv4')});
+async function v4steps(){const L=$$('#v4work div');L.forEach(d=>d.classList.add('hid'));for(const d of L){await sleep(Lab.reduce?150:1100);L.forEach(x=>x.classList.remove('on'));d.classList.remove('hid');d.classList.add('on')}}
+$('#v4step').onclick=v4steps;
+v4render();
+
+/* ================= NAT ================= */
+const PUB='203.0.113.5',SRV='198.51.100.20:80';
+const HOSTS={phone:{name:'Phone',ip:'192.168.1.10',port:5000},laptop:{name:'Laptop',ip:'192.168.1.11',port:5000},tv:{name:'Smart TV',ip:'192.168.1.12',port:5000}};
+let natT=[],natNext=6001,natBusy=false,lastRow=-1,natPace=1;
+$('#hosts').innerHTML=Object.entries(HOSTS).map(([k,h])=>`<div class="nd" id="h-${k}"><b>${h.name}</b><span>${h.ip} : ${h.port}</span></div>`).join('');
+function natDraw(hl,isNew){
+ $('#nattab tbody').innerHTML=natT.length?natT.map((r,i)=>`<tr class="${i===hl?'hl':''}${i===hl&&isNew?' new':''}"><td>${i+1}</td><td>${r.priv}</td><td>${PUB}:${r.pub}</td><td>${SRV}</td><td><button class="btn sm" data-reply="${i}">Server replies</button></td></tr>`).join(''):'<tr><td colspan="5" style="font-family:inherit;color:var(--muted)">The table is empty. No inside device is talking to the Internet.</td></tr>';
+}
+function rel(el){const s=$('#natstage').getBoundingClientRect(),r=el.getBoundingClientRect();return[r.left-s.left+r.width/2,r.top-s.top+r.height/2]}
+const pkt=$('#pkt');
+function pktAt(el){const[x,y]=rel(el);pkt.style.transform=`translate(${x-pkt.offsetWidth/2}px,${y-pkt.offsetHeight/2}px)`}
+async function pktMove(el,ms=1100){const[x,y]=rel(el);const to=`translate(${x-pkt.offsetWidth/2}px,${y-pkt.offsetHeight/2}px)`;
+ const a=pkt.animate([{transform:pkt.style.transform},{transform:to}],{duration:Lab.reduce?10:ms,easing:'cubic-bezier(.65,0,.35,1)'});await a.finished;pkt.style.transform=to}
+function pktSet(src,dst,lb){pkt.innerHTML=`<span class="lb">${lb}</span>src ${src}<br>dst ${dst}`}
+function glow(el,on){el.classList.toggle('glow',on)}
+function natLog(t){$('#natlog').innerHTML=t}
+function natLock(on){natBusy=on;$$('#p-nat button').forEach(b=>b.disabled=on)}
+async function natSend(k){if(natBusy)return;natLock(true);const h=HOSTS[k],priv=`${h.ip}:${h.port}`,hel=$('#h-'+k);
+ let i=natT.findIndex(r=>r.priv===priv);
+ pkt.classList.remove('drop');pktSet(priv,SRV,'Outgoing packet');pktAt(hel);pkt.style.opacity=1;glow(hel,true);
+ natLog(`${h.name} sends a packet: source ${priv} (a private address), destination ${SRV}.`);
+ await sleep(500*natPace);glow(hel,false);await pktMove($('#rtr'),1100*natPace);glow($('#rtr'),true);
+ let isNew=false;if(i<0){natT.push({priv,pub:natNext++});i=natT.length-1;isNew=true}
+ const pub=`${PUB}:${natT[i].pub}`;natDraw(i,isNew);
+ pkt.innerHTML=`<span class="lb">Router rewrites the source</span>src <s>${priv}</s><br>&nbsp;&nbsp;&nbsp;→ <span class="nw">${pub}</span><br>dst ${SRV}`;
+ natLog(isNew?`Router: new connection. Source ${priv} becomes ${pub}. Saved as row ${i+1} of the table.`:`Router: row ${i+1} already exists, so ${priv} again becomes ${pub}.`);
+ await sleep(1600*natPace);pktSet(pub,SRV,'On the Internet');glow($('#rtr'),false);await pktMove($('#srv'),1100*natPace);glow($('#srv'),true);
+ const seen=[...new Set(natT.map(r=>`${PUB}:${r.pub}`))];$('#srvseen').textContent='Packets seen from: '+seen.join(', ');
+ natLog(`The server sees only the public address ${pub}. It never sees ${h.ip}.`);
+ await sleep(700*natPace);glow($('#srv'),false);pkt.style.opacity=0;lastRow=i;natLock(false);Lab.done('nat')}
+async function natReply(i){if(natBusy||!natT[i])return;natLock(true);const r=natT[i],pub=`${PUB}:${r.pub}`;
+ const k=Object.keys(HOSTS).find(k=>`${HOSTS[k].ip}:${HOSTS[k].port}`===r.priv);
+ pkt.classList.remove('drop');pktSet(SRV,pub,'Reply from the server');pktAt($('#srv'));pkt.style.opacity=1;glow($('#srv'),true);
+ natLog(`The server replies to ${pub}, the only address it knows.`);
+ await sleep(500*natPace);glow($('#srv'),false);await pktMove($('#rtr'),1100*natPace);glow($('#rtr'),true);natDraw(i);
+ pkt.innerHTML=`<span class="lb">Router looks up port ${r.pub}: row ${i+1}</span>src ${SRV}<br>dst <s>${pub}</s><br>&nbsp;&nbsp;&nbsp;→ <span class="nw">${r.priv}</span>`;
+ natLog(`Router: port ${r.pub} is in row ${i+1}, so the destination goes back to ${r.priv}.`);
+ await sleep(1600*natPace);pktSet(SRV,r.priv,'Delivered inside');glow($('#rtr'),false);await pktMove($('#h-'+k),1100*natPace);glow($('#h-'+k),true);
+ natLog(`The reply reaches the ${HOSTS[k].name} (${r.priv}). The port number told the router which device it was for.`);
+ await sleep(700*natPace);glow($('#h-'+k),false);pkt.style.opacity=0;natLock(false)}
+async function natEvil(){if(natBusy)return;natLock(true);const dst=`${PUB}:7000`;
+ pkt.classList.remove('drop');pktSet('198.51.100.66:4444',dst,'Unasked-for packet from outside');pktAt($('#evil'));pkt.style.opacity=1;glow($('#evil'),true);
+ natLog(`An outsider sends a packet to ${dst}, trying to reach a device inside.`);
+ await sleep(500*natPace);glow($('#evil'),false);await pktMove($('#rtr'),1100*natPace);glow($('#rtr'),true);natDraw(-1);
+ pkt.classList.add('drop');pkt.innerHTML=`<span class="lb" style="color:#fff">✕ No table entry for port 7000</span>src 198.51.100.66:4444<br>dst ${dst}<br>DROPPED`;pkt.classList.add('shake');
+ natLog('Router: no row in the table has public port 7000, so it does not know which inside device to send it to. The packet is dropped.');
+ await sleep(1700*natPace);pkt.classList.remove('shake');glow($('#rtr'),false);pkt.style.opacity=0;natLock(false)}
+function natClear(){natT=[];natDraw();natLog('All entries timed out. Replies to the old ports would now be dropped.')}
+function natReset(){natT=[];natNext=6001;natDraw();$('#srvseen').textContent='Packets seen from: none yet';pkt.style.opacity=0;natLog('Press a “sends” button to send a packet to the web server.')}
+$$('[data-send]').forEach(b=>b.onclick=()=>natSend(b.dataset.send));
+$('#natevil').onclick=natEvil;$('#natclear').onclick=natClear;$('#natreset').onclick=natReset;
+$('#nattab').addEventListener('click',e=>{const b=e.target.closest('[data-reply]');if(b)natReply(+b.dataset.reply)});
+natDraw();
+
+/* ================= IPv6 ================= */
+function parse6(s){
+ s=s.trim().toUpperCase();if(!s)return{err:'Type an IPv6 address.'};
+ if(s.includes('.'))return{err:'This tool takes hexadecimal groups only (no dotted IPv4 part).'};
+ if(/[^0-9A-F:]/.test(s))return{err:`“${s.match(/[^0-9A-F:]/)[0]}” is not a hexadecimal digit. Use 0 to 9 and A to F.`};
+ if(/:::/.test(s))return{err:'Three colons in a row are never allowed.'};
+ const dc=s.split('::').length-1;
+ if(dc>1)return{err:`:: is used ${dc} times. It may be used only once, otherwise nobody can tell how many zero groups each one stands for.`};
+ let L,R=[],fill=0;
+ if(dc===1){const[a,b]=s.split('::');L=a?a.split(':'):[];R=b?b.split(':'):[];fill=8-L.length-R.length;if(fill<1)return{err:`With :: you must show fewer than 8 groups; this shows ${L.length+R.length}.`}}
+ else{L=s.split(':');if(L.length!==8)return{err:`An IPv6 address has 8 groups; this one has ${L.length}. Use :: if zero groups were removed.`}}
+ for(const g of[...L,...R]){if(g==='')return{err:'A single colon is out of place (an empty group). Only :: may join two colons.'};if(g.length>4)return{err:`Group ${g} has ${g.length} hex digits; a group can have at most 4.`}}
+ const groups=[...L,...Array(fill).fill('0'),...R].map(g=>parseInt(g,16));
+ return{groups,shown:[...L,...R],fill,at:L.length,dc,typed:s};
+}
+function zeroRun(g){let best=-1,bl=0;for(let i=0;i<8;){if(g[i]===0){let j=i;while(j<8&&g[j]===0)j++;if(j-i>bl){best=i;bl=j-i}i=j}else i++}return bl>=2?[best,bl]:[-1,0]}
+function type6(g){const z=g.every(x=>x===0);
+ if(z)return'Unspecified address (::), used before a host has an address';
+ if(g.slice(0,7).every(x=>x===0)&&g[7]===1)return'Loopback (::1): this computer itself';
+ if((g[0]&0xFF00)===0xFF00)return'Multicast (FF00::/8): a group of interfaces';
+ if((g[0]&0xFFC0)===0xFE80)return'Link-local unicast (FE80::/10): valid only on one link';
+ if((g[0]&0xFE00)===0xFC00)return'Unique local unicast (FC00::/7): private use, like IPv4 private blocks';
+ if(g[0]===0x2001&&g[1]===0x0DB8)return'Documentation (2001:DB8::/32): for examples in books';
+ if((g[0]&0xE000)===0x2000)return'Global unicast (2000::/3): a public Internet address';
+ return'Reserved or unassigned block (used here only as an example)';}
+const V6={r:null,st:0};const H4=x=>x.toString(16).toUpperCase().padStart(4,'0'),HS=x=>x.toString(16).toUpperCase();
+const ST6=['1. Full form (8 groups × 4 hex digits)','2. Drop leading zeros','3. Find the longest run of zero groups','4. Replace that run with ::'];
+function v6render(){const r=V6.r;if(!r)return;const g=r.groups,st=V6.st,[zs,zl]=zeroRun(g);
+ $('#v6steps').innerHTML=ST6.map((t,i)=>`<span class="${i===st?'on':''}">${t}</span>`).join('');
+ const T=[];
+ for(let i=0;i<8;i++){
+  const inRun=zl&&i>=zs&&i<zs+zl,fromDC=r.dc&&i>=r.at&&i<r.at+r.fill;
+  if(st===3&&inRun){if(i===zs){if(T.length)T[T.length-1].nc=1;T.push({c:'dc',nc:1,h:`<div class="g">::</div><div class="tg" style="color:#fff">${zl} zero groups</div>`})}continue}
+  const full=H4(g[i]),sh=HS(g[i]),nd=4-sh.length;
+  const txt=st===0?full:st===1?`<span class="drop">${full.slice(0,nd)}</span>${sh}`:sh;
+  T.push({c:(st===2&&inRun?'zr':'')+(st===0&&fromDC?' fill':''),h:`<div class="g">${txt}</div>${st===0?`<div class="bn">${g[i].toString(2).padStart(16,'0').replace(/(.{4})(?!$)/g,'$1 ')}</div>`:''}${st===0&&fromDC?'<div class="tg">from ::</div>':''}${st===2&&inRun?'<div class="tg">zero run</div>':''}`})}
+ $('#v6tiles').style.setProperty('--n',T.length);
+ $('#v6tiles').innerHTML=T.map((x,i)=>`<div class="tile ${x.c}${x.nc||i===T.length-1?' nc':''}">${x.h}</div>`).join('');
+ const full=g.map(H4).join(':'),nolead=g.map(HS).join(':');
+ const comp=zl?g.slice(0,zs).map(HS).join(':')+'::'+g.slice(zs+zl).map(HS).join(':'):nolead;
+ $('#v6out').innerHTML=st===0?full:st===1?nolead:st===2?(zl?`${nolead}<div class="hint" style="font-size:16px;font-family:'Red Hat Text',system-ui,sans-serif">Longest run: ${zl} zero groups, starting at group ${zs+1}${(()=>{const o=[];for(let i=0;i<8;)if(g[i]===0){let j=i;while(j<8&&g[j]===0)j++;if(i!==zs)o.push(j-i);i=j}else i++;return o.length?(o.length>1?`. The other zero runs (${o.join(', ')} groups) stay as 0.`:`. The other zero run (${o[0]} group${o[0]>1?'s':''}) stays as 0${o[0]>1?'s':''}.`):'.'})()}</div>`:`${nolead}<div class="hint" style="font-size:16px;font-family:'Red Hat Text',system-ui,sans-serif">No run of two or more zero groups, so :: is not used.</div>`):comp;
+ $('#v6back').disabled=st===0;$('#v6next').disabled=st===3;
+ $('#v6type').textContent='Type: '+type6(g);
+}
+function v6apply(text,init){const r=parse6(text),e=$('#v6err');
+ if(r.err){e.hidden=false;e.textContent=r.err;$('#v6exp').hidden=true;$('#v6tiles').style.opacity=.35;return false}
+ e.hidden=true;$('#v6tiles').style.opacity=1;V6.r=r;V6.st=0;
+ const pad=r.shown.some(x=>x.length<4);
+ if(r.dc||pad){$('#v6exp').hidden=false;$('#v6exp').innerHTML=`<b>Expanding ${esc(r.typed)}:</b> `+(r.dc?`groups shown: ${r.shown.length?r.shown.join(', '):'none'} = ${r.shown.length} group${r.shown.length===1?'':'s'}, so :: stands for 8 − ${r.shown.length} = <b>${r.fill} zero group${r.fill>1?'s':''}</b>. `:'')+(pad?'Then pad every group with leading zeros to 4 hex digits.':'')}
+ else $('#v6exp').hidden=true;
+ v6render();if(!init)Lab.done('ipv6');return true}
+const V6PRE=['FDEC:0074:0000:0000:0000:B0FF:0000:FFF0','0:15::1:12:1213','::1','FE80::1:2','2001:0DB8:0000:0000:0001:0000:0000:0001','FF02::2','1::2::3'];
+$('#v6pre').innerHTML=V6PRE.map(p=>`<button type="button" data-p="${p}">${p}</button>`).join('');
+$('#v6pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#v6in').value=b.dataset.p;v6apply(b.dataset.p)});
+$('#v6go').onclick=()=>v6apply($('#v6in').value);
+$('#v6in').addEventListener('keydown',e=>{if(e.key==='Enter')v6apply($('#v6in').value)});
+$('#v6next').onclick=()=>{if(V6.st<3){V6.st++;v6render()}};$('#v6back').onclick=()=>{if(V6.st>0){V6.st--;v6render()}};
+v6apply($('#v6in').value,true);
+
+/* ================= IPv4 header ================= */
+const HD={hlen:5,tos:0,total:28,id:1,df:0,mf:0,off:0,ttl:4,proto:17,src:'10.12.14.5',dst:'12.6.7.9'};
+const PROTO={1:'ICMP',2:'IGMP',6:'TCP',17:'UDP'};
+const FINFO={
+ ver:'<b>Version (4 bits):</b> 4 for IPv4 (binary 0100). A router reads this first to know how to read the rest.',
+ hlen:'<b>HLEN (4 bits):</b> header length counted in 4-byte words. 5 means 5 × 4 = 20 bytes (no options); the largest, 15, means 60 bytes.',
+ tos:'<b>Service type (8 bits):</b> also called differentiated services. Marks the priority or class of service of the datagram.',
+ total:'<b>Total length (16 bits):</b> length of the whole datagram, header plus data, in bytes. The largest possible value is 65,535.',
+ id:'<b>Identification (16 bits):</b> every fragment of one datagram carries the same number, so the receiver knows which pieces belong together.',
+ flags:'<b>Flags (3 bits):</b> reserved bit, DF (do not fragment) and MF (more fragments follow).',
+ off:'<b>Fragment offset (13 bits):</b> where this fragment’s data belongs in the original datagram, counted in units of 8 bytes.',
+ ttl:'<b>Time to live (8 bits):</b> every router subtracts 1. When it reaches 0 the datagram is discarded, so a packet can never loop forever.',
+ proto:'<b>Protocol (8 bits):</b> which upper-layer protocol gets the data: ICMP 1, IGMP 2, TCP 6, UDP 17.',
+ ck:'<b>Header checksum (16 bits):</b> error check of the header only, not the data. Each router recalculates it, because TTL changes at every hop.',
+ src:'<b>Source address (32 bits):</b> IPv4 address of the original sender.',
+ dst:'<b>Destination address (32 bits):</b> IPv4 address of the final receiver.',
+ opt:'<b>Options and padding:</b> present only when HLEN is more than 5. They make the header up to 60 bytes long.'};
+let hSel='ttl',hPrev={};
+function hWords(ck){const s=parse4(HD.src).ip>>>0,d=parse4(HD.dst).ip>>>0;
+ const w=[(4<<12)|(HD.hlen<<8)|HD.tos,HD.total,HD.id,(HD.df<<14)|(HD.mf<<13)|HD.off,(HD.ttl<<8)|HD.proto,ck,s>>>16,s&0xFFFF,d>>>16,d&0xFFFF];
+ for(let i=5;i<HD.hlen;i++)w.push(0,0);return w}
+function checksum(){const w=hWords(0);let raw=w.reduce((a,b)=>a+b,0),s=raw;const folds=[];while(s>>>16){const n=(s&0xFFFF)+(s>>>16);folds.push([s,n]);s=n}return{w,raw,folds,sum:s,ck:(~s)&0xFFFF}}
+const hx=(v,d=4)=>v.toString(16).toUpperCase().padStart(d,'0');
+function hValid(){const e=[];if(parse4(HD.src).err)e.push('Source address: '+parse4(HD.src).err);if(parse4(HD.dst).err)e.push('Destination address: '+parse4(HD.dst).err);
+ if(HD.total<HD.hlen*4)e.push(`Total length ${HD.total} is smaller than the header (${HD.hlen*4} bytes).`);if(HD.total>65535)e.push('Total length cannot be more than 65,535.');return e}
+function hRender(){
+ const errs=hValid();
+ const ok=!errs.length,C=ok?checksum():null;
+ const flagBits=`0${HD.df}${HD.mf}`;
+ const F=[['ver','Version',4,'4',hx(4,1)],['hlen','HLEN',4,String(HD.hlen),hx(HD.hlen,1)],['tos','Service type',8,String(HD.tos),hx(HD.tos,2)],['total','Total length',16,String(HD.total),hx(HD.total)],
+  ['id','Identification',16,String(HD.id),hx(HD.id)],['flags','Flags',3,flagBits,`DF=${HD.df} MF=${HD.mf}`],['off','Fragment offset',13,String(HD.off),hx(HD.off)],
+  ['ttl','Time to live',8,String(HD.ttl),hx(HD.ttl,2)],['proto','Protocol',8,`${HD.proto} ${PROTO[HD.proto]}`,hx(HD.proto,2)],['ck','Header checksum',16,ok?hx(C.ck):'?',ok?'computed':''],
+  ['src','Source IP address',32,HD.src,ok?hx(parse4(HD.src).ip,8):''],['dst','Destination IP address',32,HD.dst,ok?hx(parse4(HD.dst).ip,8):'']];
+ if(HD.hlen>5)F.push(['opt',`Options + padding (${(HD.hlen-5)*4} bytes)`,32,'00…',`${HD.hlen-5} row${HD.hlen>6?'s':''}`]);
+ let s=`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(32,minmax(0,1fr))">${[0,4,8,16,19,24,31].map(i=>`<div class="bitno" style="grid-column:${i+1}">${i}</div>`).join('')}</div>`;
+ for(const[k,n,b,v,h]of F){const changed=hPrev[k]!==undefined&&hPrev[k]!==v;s+=`<button type="button" class="fld${k===hSel?' sel':''}${k==='ck'?' ck':''}${k==='opt'?' op':''}${changed?' chg':''}" style="grid-column:span ${b}" data-f="${k}" aria-label="${n}: ${v}. Show what this field does."><span class="n">${n}${b<32?` · ${b} bits`:''}</span><span class="x">${v}</span><span class="h">${h}</span></button>`;hPrev[k]=v}
+ $('#hdr').innerHTML=s;
+ $('#hinfo').innerHTML=ok?FINFO[hSel]:`<b class="no">✕ Not valid:</b> ${errs.map(esc).join(' ')}`;
+ const hl=HD.hlen*4;
+ $('#hlen').innerHTML=`<div>Header length = HLEN × 4 = ${HD.hlen} × 4 = <b>${hl} bytes</b>${hl>20?` (${hl-20} bytes of options)`:' (no options)'}</div><div>Data length = total length − header = ${HD.total} − ${hl} = <b>${HD.total-hl} bytes</b></div><div>Protocol ${HD.proto}: the data is handed to <b>${PROTO[HD.proto]}</b></div>`;
+ if(ok){const w=C.w;
+  $('#hck').innerHTML=`<div>Words (checksum field set to 0000):</div><div>${w.map(x=>hx(x)).join(' + ')}</div><div>Sum = ${hx(C.raw,4)}${C.folds.map(([a,b])=>` → wrap the carry: ${hx(a&0xFFFF)} + ${hx(a>>>16,1)} = ${hx(b)}`).join('')}</div><div>Checksum = one’s complement of ${hx(C.sum)} = <b>${hx(C.ck)}</b></div>`;
+  const all=hWords(C.ck),by=[];all.forEach(x=>by.push(x>>8,x&255));
+  let d='';for(let r=0;r<by.length;r+=4)d+=by.slice(r,r+4).map((b,j)=>(r+j===10||r+j===11)?`<span class="ckb">${hx(b,2)}</span>`:hx(b,2)).join(' ')+'<br>';
+  $('#hdump').innerHTML=d}else{$('#hck').innerHTML='<div>Fix the fields first.</div>';$('#hdump').innerHTML='—'}
+ $('#f-hlen').value=HD.hlen;$('#f-tos').value=HD.tos;$('#f-total').value=HD.total;$('#f-id').value=HD.id;$('#f-off').value=HD.off;$('#f-ttl').value=HD.ttl;$('#f-proto').value=HD.proto;
+ if(document.activeElement!==$('#f-src'))$('#f-src').value=HD.src;if(document.activeElement!==$('#f-dst'))$('#f-dst').value=HD.dst;$('#f-df').checked=!!HD.df;$('#f-mf').checked=!!HD.mf;
+}
+$('#f-hlen').innerHTML=Array.from({length:11},(_,i)=>`<option value="${i+5}">${i+5} (${(i+5)*4} bytes)</option>`).join('');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));
+[['f-hlen','hlen',5,15],['f-tos','tos',0,255],['f-total','total',0,65535],['f-id','id',0,65535],['f-off','off',0,8191],['f-ttl','ttl',0,255],['f-proto','proto',0,255]].forEach(([id,k,a,b])=>$('#'+id).addEventListener('change',e=>{HD[k]=clamp(e.target.value,a,b);hSel=k==='hlen'||k==='total'||k==='tos'||k==='id'||k==='off'||k==='ttl'||k==='proto'?k:hSel;hRender();Lab.done('header')}));
+['src','dst'].forEach(k=>$('#f-'+k).addEventListener('input',e=>{HD[k]=e.target.value.trim();hSel=k;hRender();Lab.done('header')}));
+$('#f-df').onchange=e=>{HD.df=e.target.checked?1:0;hSel='flags';hRender()};$('#f-mf').onchange=e=>{HD.mf=e.target.checked?1:0;hSel='flags';hRender()};
+$('#hdr').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;hSel=b.dataset.f;hRender()});
+function hHop(){if(hValid().length)return;const before=hx(checksum().ck);
+ if(HD.ttl<=1){HD.ttl=0;hSel='ttl';hRender();$('#hinfo').innerHTML='<b class="no">TTL is now 0:</b> the router discards this datagram and sends an ICMP “time exceeded” message back to the source.';return}
+ HD.ttl--;hSel='ttl';hRender();$('#hinfo').innerHTML=`<b>One router hop:</b> TTL went down by 1 to <b>${HD.ttl}</b>. Because the header changed, the router recalculated the checksum: ${before} → <b>${hx(checksum().ck)}</b>.`;Lab.done('header')}
+$('#hhop').onclick=hHop;
+const HPRE=[['Textbook checksum example',{hlen:5,tos:0,total:28,id:1,df:0,mf:0,off:0,ttl:4,proto:17,src:'10.12.14.5',dst:'12.6.7.9'}],
+ ['HLEN 5, total length 40 (TCP)',{hlen:5,tos:0,total:40,id:1,df:1,mf:0,off:0,ttl:64,proto:6,src:'192.168.1.10',dst:'198.51.100.20'}],
+ ['HLEN 8 (12 bytes of options)',{hlen:8,tos:0,total:40,id:1,df:0,mf:0,off:0,ttl:64,proto:6,src:'192.168.1.10',dst:'198.51.100.20'}],
+ ['Second fragment (offset 185)',{hlen:5,tos:0,total:1500,id:7,df:0,mf:1,off:185,ttl:64,proto:17,src:'192.168.1.10',dst:'198.51.100.20'}]];
+$('#hpre').innerHTML=HPRE.map((p,i)=>`<button type="button" data-h="${i}">${p[0]}</button>`).join('');
+$('#hpre').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;hPreset(+b.dataset.h)});
+function hPreset(i){Object.assign(HD,HPRE[i][1]);hPrev={};hSel=i===2?'opt':i===3?'off':'ck';hRender();Lab.done('header')}
+hRender();
+
+/* ================= Fragmentation ================= */
+$('#g-hdr').innerHTML=Array.from({length:11},(_,i)=>`<option value="${(i+5)*4}">${(i+5)*4}</option>`).join('');
+const FCOL=['var(--c2)','var(--c1)','var(--c3)','var(--c4)'];
+function gRender(){const T=clamp($('#g-total').value,0,65535),H=+$('#g-hdr').value,M=clamp($('#g-mtu').value,0,65535),DF=$('#g-df').checked;
+ const W=$('#gwork'),tab=$('#gtab'),bar=$('#gbar');
+ if(T<=H){W.innerHTML=`<div class="no">Total length must be more than the header length (${H} bytes).</div>`;tab.innerHTML='';bar.innerHTML='';return}
+ if(M<H+8){W.innerHTML=`<div class="no">The MTU must leave room for the ${H}-byte header and at least 8 bytes of data.</div>`;tab.innerHTML='';bar.innerHTML='';return}
+ const D=T-H;
+ if(T<=M){W.innerHTML=`<div>Data = ${T} − ${H} = ${D} bytes. The whole datagram (${T} bytes) fits in the MTU of ${M} bytes: <b>no fragmentation needed</b>.</div>`;tab.innerHTML='';bar.innerHTML=`<div style="flex:1;background:${FCOL[0]}">whole datagram: ${D} bytes of data</div>`;return}
+ if(DF){W.innerHTML=`<div>The datagram (${T} bytes) is bigger than the MTU (${M} bytes), but <b>DF = 1</b>.</div><div class="no">The router may not fragment it, so it discards the datagram and sends an ICMP error message to the source.</div>`;tab.innerHTML='';bar.innerHTML='';return}
+ const room=M-H,max=Math.floor(room/8)*8;const fr=[];let o=0;while(o<D){const n=Math.min(max,D-o);fr.push([o,n]);o+=n}
+ W.innerHTML=`<div>Data = total − header = ${T} − ${H} = <b>${D} bytes</b></div><div>Room for data in one fragment = MTU − header = ${M} − ${H} = ${room}${room!==max?`, rounded down to a multiple of 8 = <b>${max}</b>`:` (already a multiple of 8) → <b>${max}</b> bytes`}</div><div>${D} bytes ÷ ${max} → <b>${fr.length} fragments</b>: ${fr.map(f=>f[1]).join(' + ')} = ${D}</div>`;
+ tab.innerHTML=`<thead><tr><th>Fragment</th><th class="n">Data bytes</th><th>Bytes of original data</th><th class="n">Offset (÷ 8)</th><th class="n">MF</th><th class="n">Total length</th></tr></thead><tbody>`+fr.map(([s,n],i)=>`<tr><td>${i+1}</td><td class="n">${n}</td><td>${s} – ${s+n-1}</td><td class="n">${s} ÷ 8 = <b>${s/8}</b></td><td class="n">${i<fr.length-1?1:0}</td><td class="n">${n+H}</td></tr>`).join('')+'</tbody>';
+ bar.innerHTML=fr.map(([s,n],i)=>`<div style="flex:${n};background:${FCOL[i%4]}">${n}${n/D>.12?' bytes':''}</div>`).join('')}
+['g-total','g-mtu'].forEach(id=>$('#'+id).addEventListener('input',()=>{gRender();Lab.done('header')}));['g-hdr','g-df'].forEach(id=>$('#'+id).addEventListener('change',()=>{gRender();Lab.done('header')}));
+gRender();
+
+/* ================= Quiz ================= */
+const QZ=[
+ ['What is the class of 14.23.120.8?',['Class A','Class B','Class C','Class D'],0,'The first byte 14 is between 0 and 127, so it is class A.'],
+ ['10000001 00001011 00001011 11101111 in dotted decimal is…',['129.11.11.239','128.11.11.239','129.13.13.239','129.11.11.238'],0,'10000001 = 129, 00001011 = 11, 11101111 = 239.'],
+ ['An address in a block is 205.16.37.39/28. The first address of the block is…',['205.16.37.0','205.16.37.32','205.16.37.39','205.16.37.47'],1,'Set the last 4 bits of 39 (0010 0111) to 0: 0010 0000 = 32.'],
+ ['How many addresses are there in a /27 block?',['27','5','32','64'],2,'Host bits = 32 − 27 = 5, and 2^5 = 32.'],
+ ['The mask for /28 in dotted decimal is…',['255.255.255.0','255.255.255.240','255.255.255.248','255.255.240.0'],1,'28 ones then 4 zeros: the last byte is 11110000 = 240.'],
+ ['Which of these is a private address?',['172.20.5.1','172.32.0.1','192.169.1.1','11.0.0.1'],0,'172.16.0.0/12 covers 172.16.0.0 to 172.31.255.255, so 172.20.5.1 is private.'],
+ ['The shortest correct form of FDEC:0074:0000:0000:0000:B0FF:0000:FFF0 is…',['FDEC:74::B0FF::FFF0','FDEC:0074::B0FF:0:FFF0','FDEC:74::B0FF:0:FFF0','FDEC:74:0::B0FF:0:FFF0'],2,'Drop leading zeros, then replace the longest zero run (3 groups) with :: once.'],
+ ['In 0:15::1:12:1213, how many zero groups does :: stand for?',['1','2','3','5'],2,'5 groups are shown, so :: stands for 8 − 5 = 3 groups.'],
+ ['Host A 192.168.1.10:5000 → 203.0.113.5:6001 and host B 192.168.1.11:5000 → 203.0.113.5:6002. A reply arrives for port 6002. It goes to…',['192.168.1.10:5000','192.168.1.11:5000','Both hosts','Nobody'],1,'The NAT table maps public port 6002 back to 192.168.1.11:5000.'],
+ ['A datagram has HLEN = 6. How long is its header?',['6 bytes','20 bytes','24 bytes','60 bytes'],2,'Header length = HLEN × 4 = 6 × 4 = 24 bytes.'],
+ ['The protocol field of a datagram is 17. The data goes to…',['TCP','UDP','ICMP','IGMP'],1,'TCP is 6, UDP is 17, ICMP is 1, IGMP is 2.'],
+ ['IPv4 is described as…',['Reliable and connection-oriented','Connectionless and best-effort','Connection-oriented and best-effort','Reliable and connectionless'],1,'IP sends each datagram on its own and gives no delivery guarantee; reliability is left to TCP.']];
+Lab.quiz($('#quiz'),QZ,{scoreEl:$('#qs'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-ip-addressing');
+
+/* ================= video mode + demo API (used to record the lecture video) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const[x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const Q=x=>typeof x==='string'?document.querySelector(x):x;
+window.demo={
+ sleep,
+ async point(el){el=Q(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ async click(el){el=Q(el);await demo.point(el);el.click();await sleep(150)},
+ show(k){$$('.vpanel').forEach(p=>p.classList.toggle('vshow',p.dataset.v===k));$$('section.band').forEach(s=>s.classList.toggle('vsec',!!s.querySelector(`.vpanel[data-v="${k}"]`)));demo.cap()},
+ async type(el,text){el=Q(el);await demo.point(el);el.focus();el.value='';for(const ch of text){el.value+=ch;await sleep(55)}},
+ /* IPv4 */
+ async v4(text){await demo.type('#v4in',text);clearTimeout(v4t);await demo.click('#v4go')},
+ async v4pre(text){await demo.click(`#v4pre [data-p="${text}"]`)},
+ async prefix(n){await demo.point('#v4n');let c=V4.n;V4.auto=false;while(c!==n){c+=c<n?1:-1;V4.n=c;syncV4In();v4render();await sleep(160)}},
+ async flip(i){await demo.click(`#v4bits [data-bit="${i}"]`)},
+ async work(){await demo.point('#v4step');await v4steps()},
+ /* NAT */
+ async send(k,pace=1.7){natPace=pace;await demo.point(`[data-send="${k}"]`);await natSend(k);natPace=1},
+ async reply(i,pace=1.7){natPace=pace;await demo.point(`[data-reply="${i}"]`);await natReply(i);natPace=1},
+ async outsider(pace=1.7){natPace=pace;await demo.point('#natevil');await natEvil();natPace=1},
+ async timeout(){await demo.point('#natclear');natClear()},
+ natReset,
+ /* IPv6 */
+ async v6(text){await demo.type('#v6in',text);await demo.click('#v6go')},
+ async v6pre(text){await demo.click(`#v6pre [data-p="${text}"]`)},
+ async v6next(){await demo.click('#v6next')},
+ /* header */
+ async hpre(i){await demo.click(`#hpre [data-h="${i}"]`)},
+ async field(k){await demo.click(`#hdr [data-f="${k}"]`)},
+ async hop(){await demo.point('#hhop');hHop()},
+ async setH(id,v){const el=Q('#'+id);await demo.point(el);el.value=v;el.dispatchEvent(new Event('change'))},
+ /* fragmentation */
+ async frag(total,mtu){if(total!=null){await demo.type('#g-total',String(total));gRender()}if(mtu!=null){await demo.type('#g-mtu',String(mtu));gRender()}},
+ async fragDF(on){const el=$('#g-df');await demo.point(el);el.checked=on;gRender()},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap()},
+ reset(){$('#v4in').value='205.16.37.39/28';v4apply('205.16.37.39/28');natReset();$('#v6in').value=V6PRE[0];v6apply(V6PRE[0]);hPreset(0);$('#g-total').value=4000;$('#g-mtu').value=1500;$('#g-hdr').value=20;$('#g-df').checked=false;gRender()}
+};
+if(VIDEO)demo.show('ipv4');
+</script>
+</body>
+</html>

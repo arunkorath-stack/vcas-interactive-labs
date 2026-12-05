@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARP, ICMP, Multicasting and Delivery · Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.scrollx{overflow-x:auto;border-radius:16px}
+.sim{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative}
+.sim svg{display:block;width:100%;height:auto;min-width:560px}
+.sim text{font:700 16px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.sim text.mono{font:500 14px "Red Hat Mono",monospace;fill:var(--muted)}
+.sim text.sm{font:700 13px "Red Hat Text",sans-serif;fill:var(--muted)}
+.sim .ln{stroke:var(--muted);stroke-width:3;stroke-linecap:round}
+.sim .ln.pruned{stroke-dasharray:8 7;opacity:.55}
+.sim .nd rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.sim .nd.src rect{fill:color-mix(in srgb,var(--c4) 22%,var(--panel));stroke:var(--c4);stroke-width:3.5}
+.sim .nd.hit rect,.sim .nd.got rect{fill:color-mix(in srgb,var(--good) 18%,var(--panel));stroke:var(--good);stroke-width:3.5}
+.sim .nd.skip rect{fill:var(--soft);stroke:var(--line)}
+.sim .nd.att rect,.sim .nd.off rect,.sim .nd.drop rect{fill:color-mix(in srgb,var(--bad) 18%,var(--panel));stroke:var(--bad);stroke-width:3.5}
+.sim .nd.unw rect{fill:color-mix(in srgb,var(--c4) 18%,var(--panel));stroke:var(--c4);stroke-width:3}
+.sim .nd.dev rect{fill:color-mix(in srgb,var(--c1) 14%,var(--panel));stroke:var(--c1)}
+.sim .nd.dev.drop rect{fill:color-mix(in srgb,var(--bad) 18%,var(--panel));stroke:var(--bad)}
+.sim .pk rect{stroke-width:2}
+.sim .pk text{font:800 14px "Red Hat Text",sans-serif;fill:#fff}
+.sim .pk.req rect{fill:var(--c4);stroke:var(--c4)}
+.sim .pk.rep rect{fill:var(--good);stroke:var(--good)}
+.sim .pk.dat rect{fill:var(--c2);stroke:var(--c2)}
+.sim .pk.bad rect{fill:var(--bad);stroke:var(--bad)}
+.sim .pk.mc rect{fill:var(--accent);stroke:var(--accent)}
+.sim .pk.ig rect{fill:var(--c1);stroke:var(--c1)}
+.sim .pk.err rect{fill:var(--c4);stroke:var(--c4)}
+.sim .bub rect{fill:var(--ink)}
+.sim .bub text{font:800 14px "Red Hat Text",sans-serif;fill:var(--bg)}
+.sim .bub.ok rect{fill:var(--good)}.sim .bub.ok text{fill:#fff}
+.sim .bub.bad rect{fill:var(--bad)}.sim .bub.bad text{fill:#fff}
+.sim .bub.mid rect{fill:var(--c4)}.sim .bub.mid text{fill:#fff}
+.sim .cnt{font:900 16px "Red Hat Display",sans-serif;fill:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tool-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.side{display:grid;gap:12px}
+table.cache{width:100%;border-collapse:collapse;font:500 15px "Red Hat Mono",monospace}
+table.cache th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+table.cache td{padding:6px;border-bottom:1px solid var(--line)}
+table.cache tr.new td{background:color-mix(in srgb,var(--good) 16%,transparent)}
+table.cache tr.badrow td{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);font-weight:700}
+table.cache tr.hitrow td{background:color-mix(in srgb,var(--c2) 16%,transparent)}
+.insp{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+.insp b{color:var(--muted);font-weight:700}
+.insp span{font-family:"Red Hat Mono",monospace;overflow-wrap:anywhere}
+.insp .hd{grid-column:1/-1;font:800 13px "Red Hat Text",sans-serif;color:var(--accent);margin-top:4px}
+ol.log{margin:0;padding-left:22px;font-size:15px;display:grid;gap:5px}
+ol.log li.warn{color:var(--bad)}
+.term .term-b{min-height:150px}
+.big{font:900 32px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.mrow{display:flex;flex-wrap:wrap;gap:8px}
+.mrow .btn{min-height:40px;font-size:15px}
+.mrow .btn[aria-pressed=true]{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+.work{font:500 16px/1.7 "Red Hat Mono",monospace;overflow-x:auto;white-space:pre}
+.verdict{font:900 26px "Red Hat Display",sans-serif;margin:8px 0}
+.verdict.d{color:var(--good)}.verdict.i{color:var(--c2)}.verdict.e{color:var(--bad)}
+.tool-grid.one{grid-template-columns:minmax(0,1fr)}
+.fld{display:grid;gap:4px;font-weight:700;font-size:15px}
+.fld input,.fld select{font-family:"Red Hat Mono",monospace}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.tool-grid.ig2{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#isv{min-width:760px}
+@media(max-width:900px){.tool-grid,.tool-grid.ig2{grid-template-columns:minmax(0,1fr)}}
+/* video mode: one tool at a time, full screen at 1920x1080 */
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:36px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video .tool{display:none!important}
+body.video .tool.vis{display:block!important;position:fixed;inset:0;padding:22px 52px;background:var(--bg);overflow:hidden}
+body.video .tool.vis>.wrap{max-width:none;height:100%;display:flex;flex-direction:column}
+body.video .vhead{display:flex}
+body.video .tool-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;margin-top:10px}
+body.video .sim svg,body.video #isv{min-width:0}
+body.video .btn{font-size:20px;min-height:52px}
+body.video .seg button{font-size:20px;min-height:48px;padding:0 18px}
+body.video select,body.video input{font-size:20px;min-height:50px}
+body.video .panel{padding:14px 18px}
+body.video .k{font-size:18px}
+body.video table.cache{font-size:20px}
+body.video table.cache th{font-size:16px}
+body.video .insp{font-size:18px}
+body.video .insp .hd{font-size:16px}
+body.video ol.log{font-size:19px}
+body.video .term-b{font-size:20px;min-height:0;max-height:none}
+body.video .legend{font-size:17px}
+body.video .big{font-size:40px}
+body.video .mrow .btn{font-size:18px;min-height:46px}
+body.video .work{font-size:24px}
+body.video .verdict{font-size:36px}
+body.video .fld{font-size:19px}
+body.video .hint{font-size:18px}
+body.video #icmp .term-b{height:300px}
+body.video #icmp .sim svg{max-height:400px}
+body.video #deliv .tool-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+body.video #deliv .work{font-size:27px;line-height:1.55}
+body.video #deliv .verdict{font-size:44px}
+body.video #deliv #dnext{font-size:25px!important}
+body.video .btn.sm{font-size:20px;min-height:46px}
+body.video #deliv .fld input,body.video #deliv .fld select{font-size:24px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 14</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Who has 192.168.1.20? Watch ARP, ping, traceroute and multicast work</h1>
+  <p class="lead" style="margin-top:14px">Four small simulators for Module III, Chapter 14: address mapping with ARP (and an ARP spoofing attack), ICMP error reporting with ping and traceroute, multicasting with IGMP, and the direct or indirect delivery decision. Everything you see is worked out by the page from the addresses, step by step.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module III · Chapter 14</span></div>
+ </div>
+</header>
+
+<!-- ============ ARP ============ -->
+<section class="band tool" id="arp" data-nav="ARP simulator">
+ <div class="wrap">
+  <div class="vhead"><h2>ARP on a LAN: who has this IP address?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">ARP simulator</h2>
+  <p class="hint not-video" style="margin-bottom:12px">PC A (192.168.1.10/24, default router 192.168.1.1) wants to send an IP packet. Pick a destination and press <b>Send packet</b>. Watch PC A decide direct or indirect delivery, check its ARP cache, broadcast an ARP request, and get a unicast reply. Then try the attack in the security row.</p>
+  <div class="row">
+   <label for="adst" style="font-weight:700">PC A sends to</label>
+   <select id="adst">
+    <option value="192.168.1.20">192.168.1.20 (PC B)</option>
+    <option value="192.168.1.30">192.168.1.30 (PC C)</option>
+    <option value="192.168.1.40">192.168.1.40 (PC D)</option>
+    <option value="192.168.1.1">192.168.1.1 (Router)</option>
+    <option value="192.168.1.99">192.168.1.99 (no such host)</option>
+    <option value="172.16.5.9">172.16.5.9 (another network)</option>
+   </select>
+   <button class="btn primary" id="asend">Send packet</button>
+   <button class="btn" id="aclear">Clear A's cache</button>
+   <button class="btn" id="areset">Reset</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+   <button class="btn" id="aspoof" style="border-color:var(--bad);color:var(--bad)">PC E: send fake ARP reply</button>
+   <button class="btn" id="adai" aria-pressed="false">Switch defence (Dynamic ARP Inspection): Off</button>
+  </div>
+  <div class="tool-grid">
+   <div>
+    <div class="sim scrollx" id="astage"><svg id="asv" viewBox="0 0 900 540" role="img" aria-label="A LAN with five PCs and a router connected to one switch"><g id="abase"></g><g id="abub"></g><g id="apk"></g></svg></div>
+    <div class="legend"><span><i style="background:var(--c4)"></i>ARP request (broadcast)</span><span><i style="background:var(--good)"></i>ARP reply (unicast)</span><span><i style="background:var(--c2)"></i>IP packet in a frame</span><span><i style="background:var(--bad)"></i>Fake ARP reply</span></div>
+   </div>
+   <div class="side">
+    <div class="panel"><div class="k">ARP cache of PC A</div><table class="cache"><thead><tr><th>IP address</th><th>MAC address</th><th>Type</th></tr></thead><tbody id="acache"></tbody></table></div>
+    <div class="panel"><div class="k" id="ainsph">Last frame on the wire</div><div class="insp" id="ainsp"></div></div>
+    <div class="panel"><div class="k">What happened</div><ol class="log" id="alog"></ol></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ ICMP ============ -->
+<section class="band alt tool" id="icmp" data-nav="Ping and traceroute">
+ <div class="wrap">
+  <div class="vhead"><h2>ICMP: ping, time exceeded, destination unreachable, traceroute</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">ICMP: ping and traceroute</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Your PC is three routers away from a server. Every router lowers the TTL by 1; a router that makes it 0 drops the packet and sends an ICMP <b>time exceeded</b> message back. Set the starting TTL and ping, switch the server off, or run traceroute one probe at a time.</p>
+  <div class="row">
+   <label for="ittl" style="font-weight:700">Starting TTL</label>
+   <input type="number" id="ittl" min="1" max="255" value="64" style="width:96px">
+   <button class="btn primary" id="iping">Send ping</button>
+   <button class="btn" id="itrace">Next traceroute probe</button>
+   <button class="btn" id="itall">Run whole traceroute</button>
+   <button class="btn" id="ioff" aria-pressed="false">Server: On</button>
+   <button class="btn" id="iclr">Clear</button>
+  </div>
+  <div class="sim scrollx" style="margin-top:12px"><svg id="isv" viewBox="0 0 1040 250" role="img" aria-label="Path from your PC through routers R1, R2 and R3 to a server"><g id="ibase"></g><g id="ibub"></g><g id="ipk"></g></svg></div>
+  <div class="tool-grid ig2">
+   <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span>Command Prompt (simulated output, times left out)</div><div class="term-b" id="iterm"></div></div>
+   <div class="side">
+    <div class="panel"><div class="k">Last ICMP message</div><div class="insp" id="iinsp"></div></div>
+    <div class="panel"><div class="k">What happened</div><ol class="log" id="ilog"></ol></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ MULTICAST ============ -->
+<section class="band tool" id="mcast" data-nav="Multicast and IGMP">
+ <div class="wrap">
+  <div class="vhead"><h2>Unicast, broadcast or multicast? Group 239.1.1.5 with IGMP</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Multicasting and IGMP</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A video server sends a live class to multicast group 239.1.1.5. Members are marked on each host. Choose a delivery type and press <b>Send one packet</b>: the numbers on the links count the copies. Use the Join / Leave buttons to send IGMP messages.</p>
+  <div class="row"><div class="seg" id="mseg"></div><button class="btn primary" id="msend">Send one packet</button><button class="btn" id="mreset">Reset</button></div>
+  <div class="tool-grid">
+   <div>
+    <div class="sim scrollx"><svg id="msv" viewBox="0 0 900 530" role="img" aria-label="A video server, three routers and six hosts"><g id="mbase"></g><g id="mbub"></g><g id="mpk"></g></svg></div>
+    <p class="hint" style="margin-top:6px">Each host is drawn on its own link so the copies are easy to count. Routers do not normally forward broadcasts; the broadcast view only shows who would receive the packet.</p>
+   </div>
+   <div class="side">
+    <div class="panel"><div class="k">Copies for one packet</div><div class="stat"><div>sent by the server<b class="big" id="mcs">0</b></div><div>on all links together<b class="big" id="mcl">0</b></div><div>unwanted deliveries<b class="big" id="mcu">0</b></div></div></div>
+    <div class="panel"><div class="k">IGMP: join or leave group 239.1.1.5</div><div class="mrow" id="mjoin"></div></div>
+    <div class="panel"><div class="k">What happened</div><ol class="log" id="mlog"></ol></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ DELIVERY ============ -->
+<section class="band alt tool" id="deliv" data-nav="Direct or indirect">
+ <div class="wrap">
+  <div class="vhead"><h2>Delivery: direct or indirect?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Direct or indirect delivery?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A host compares the network part of the destination with its own network (AND each address with the mask). Same network: direct delivery, ARP for the destination. Different: indirect delivery, ARP for the default router.</p>
+  <div class="tool-grid one">
+   <div class="panel">
+    <div class="frm">
+     <label class="fld">My IP address<input id="dsrc" value="192.168.1.10" inputmode="decimal" autocomplete="off"></label>
+     <label class="fld">Prefix (mask)<select id="dpre"></select></label>
+     <label class="fld">Default router<input id="dgw" value="192.168.1.1" inputmode="decimal" autocomplete="off"></label>
+     <label class="fld">Destination IP<input id="ddst" value="192.168.1.40" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="hint">Try:</span><button class="btn sm" data-d="192.168.1.40">192.168.1.40</button><button class="btn sm" data-d="172.16.5.9">172.16.5.9</button><button class="btn sm" data-d="192.168.2.40">192.168.2.40</button><button class="btn sm" data-d="192.168.1.200">192.168.1.200</button></div>
+    <div class="verdict" id="dver" aria-live="polite"></div>
+    <p id="dnext" style="font-size:17px"></p>
+   </div>
+   <div class="panel"><div class="k">Working (bitwise AND with the mask)</div><div class="work" id="dwork"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="facts" data-nav="Key facts" data-nocheck>
+ <div class="wrap">
+  <h2>What the simulators show</h2>
+  <div class="grid3">
+   <div class="card"><h3>ARP</h3><p>Maps a known IP address to the unknown MAC address on one LAN. Request is broadcast to FF:FF:FF:FF:FF:FF with target MAC all zeros; only the owner replies, by unicast. Both sides cache the answer for a while.</p></div>
+   <div class="card"><h3>RARP, BOOTP, DHCP</h3><p>Map the other way: a machine that knows its MAC gets an IP address. RARP is obsolete and cannot cross routers. DHCP (Discover, Offer, Request, ACK) leases an address with mask, default router and DNS server.</p></div>
+   <div class="card"><h3>ICMP</h3><p>Travels inside IP datagrams. Error messages (destination unreachable, time exceeded, parameter problem, redirection, source quench) go back to the original source. Query messages include echo request and reply, used by ping.</p></div>
+   <div class="card"><h3>Traceroute</h3><p>Sends probes with TTL 1, 2, 3 and so on. Each router that makes the TTL 0 drops the probe and replies with time exceeded, so the replies list the path. Windows tracert uses echo requests; Linux traceroute uses UDP probes by default.</p></div>
+   <div class="card"><h3>Multicast and IGMP</h3><p>One packet to a group (224.0.0.0 to 239.255.255.255). Routers copy it only where paths to members divide. Hosts use IGMP membership reports to join and (in IGMPv2) leave reports to leave; the router queries to see who is still there.</p></div>
+   <div class="card"><h3>Delivery</h3><p>Direct when the destination is on the same network (or last router to host); indirect through routers otherwise. Every delivery ends with one direct delivery.</p></div>
+  </div>
+  <div class="tip"><b>Security note:</b> ARP has no authentication, so a fake reply can poison a cache (ARP spoofing, a man-in-the-middle attack). Defences: Dynamic ARP Inspection with DHCP snooping on switches, static entries for critical devices, and encryption (HTTPS, VPN) so that stolen traffic cannot be read.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024). IP and MAC addresses on this page are examples for teaching.</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SPEED=Lab.reduce?0.35:1;
+function mk(tag,at,par){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e}
+function label(g,txt){g.innerHTML='';const t=mk('text',{x:0,y:1,'text-anchor':'middle','dominant-baseline':'central'});t.textContent=txt;g.appendChild(t);let w=0;try{w=t.getComputedTextLength()}catch(e){}if(!w)w=txt.length*7.6;const r=mk('rect',{x:-(w/2+11),y:-15,width:w+22,height:30,rx:9});g.insertBefore(r,t)}
+function pkt(layer,txt,cls,at){const g=mk('g',{class:'pk '+cls},layer);label(g,txt);g.setAttribute('transform',`translate(${at[0]},${at[1]})`);return g}
+function move(g,a,b,ms){ms*=SPEED;return new Promise(res=>{const t0=performance.now();const f=t=>{let k=Math.min(1,(t-t0)/ms);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;g.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*e},${a[1]+(b[1]-a[1])*e})`);k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)})}
+async function travel(layer,txt,cls,pts,ms=650,keep=false){const g=pkt(layer,txt,cls,pts[0]);for(let i=1;i<pts.length;i++)await move(g,pts[i-1],pts[i],ms);if(!keep)g.remove();return g}
+function bubble(layer,x,y,txt,cls=''){const g=mk('g',{class:'bub '+cls,transform:`translate(${x},${y})`},layer);label(g,txt);return g}
+function logTo(el,html,cls='',max=6){const n=(+el.dataset.n||0)+1;el.dataset.n=n;const li=document.createElement('li');li.innerHTML=html;if(cls)li.className=cls;el.appendChild(li);while(el.children.length>max)el.removeChild(el.firstChild);el.start=n-el.children.length+1}
+function clearLog(el){el.innerHTML='';el.dataset.n=0;el.start=1}
+function insp(el,rows){el.innerHTML=rows.map(r=>r.length===1?`<div class="hd">${r[0]}</div>`:`<b>${r[0]}</b><span>${r[1]}</span>`).join('')}
+
+/* ================= ARP ================= */
+const MY='192.168.1.10',GW='192.168.1.1';
+const AH=[
+ {id:'A',name:'PC A',ip:'192.168.1.10',mac:'00:1A:2B:3C:4D:5E',x:120,y:85},
+ {id:'B',name:'PC B',ip:'192.168.1.20',mac:'00:66:77:88:99:AA',x:340,y:85},
+ {id:'C',name:'PC C',ip:'192.168.1.30',mac:'00:66:77:12:34:56',x:560,y:85},
+ {id:'D',name:'PC D',ip:'192.168.1.40',mac:'00:66:77:AB:CD:EF',x:780,y:85},
+ {id:'E',name:'PC E',ip:'192.168.1.50',mac:'00:66:77:EE:EE:01',x:190,y:460},
+ {id:'R',name:'Router',ip:'192.168.1.1',mac:'00:66:77:01:01:01',x:620,y:460}];
+const SWP=[450,275];
+const hN=id=>AH.find(h=>h.id===id),byIp=ip=>AH.find(h=>h.ip===ip),byMac=m=>AH.find(h=>h.mac===m);
+const anc=h=>[h.x,h.y<270?h.y+46:h.y-46];
+const arp={cache:{},mark:{},dai:false,busy:false,newIp:null,hitIp:null};
+function arpDraw(){
+ let s='';
+ AH.forEach(h=>{const [x,y]=anc(h);s+=`<line class="ln" x1="${x}" y1="${y}" x2="${SWP[0]}" y2="${SWP[1]}"/>`});
+ const r=hN('R');s+=`<line class="ln" x1="${r.x+95}" y1="${r.y}" x2="895" y2="${r.y}"/><text class="sm" x="810" y="${r.y-14}" text-anchor="middle">to other networks</text><text class="sm" x="810" y="${r.y+26}" text-anchor="middle">172.16.0.0/16, Internet</text>`;
+ s+=`<g class="nd dev${arp.dai?' src':''}"><rect x="${SWP[0]-85}" y="${SWP[1]-28}" width="170" height="56" rx="12"/><text x="${SWP[0]}" y="${SWP[1]+1}" text-anchor="middle" dominant-baseline="central">Switch${arp.dai?' (DAI on)':''}</text></g>`;
+ AH.forEach(h=>{const m=arp.mark[h.id]||(h.id==='A'?'src':'');
+  s+=`<g class="nd ${m}" id="an${h.id}"><rect x="${h.x-98}" y="${h.y-46}" width="196" height="92" rx="12"/><text x="${h.x}" y="${h.y-21}" text-anchor="middle" dominant-baseline="central">${h.name}${h.id==='E'&&m==='att'?' (attacker)':''}</text><text class="mono" x="${h.x}" y="${h.y+3}" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">${h.ip}</text><text class="mono" x="${h.x}" y="${h.y+25}" text-anchor="middle" dominant-baseline="central">${h.mac}</text></g>`});
+ $('#abase').innerHTML=s;
+ const c=arp.cache.A;
+ $('#acache').innerHTML=c.length?c.map(e=>`<tr class="${e.bad?'badrow':e.ip===arp.newIp?'new':e.ip===arp.hitIp?'hitrow':''}"><td>${e.ip}</td><td>${e.mac}${e.bad?' ⚠':''}</td><td style="font-family:'Red Hat Text',sans-serif;font-size:.85em">${e.bad?'poisoned':'dynamic'}</td></tr>`).join(''):'<tr><td colspan="3" style="font-family:\'Red Hat Text\';color:var(--muted)">empty</td></tr>';
+ $('#adai').textContent='Switch defence (Dynamic ARP Inspection): '+(arp.dai?'On':'Off');$('#adai').setAttribute('aria-pressed',arp.dai);
+}
+function arpReset(){arp.cache={};AH.forEach(h=>arp.cache[h.id]=[]);arp.mark={};arp.newIp=arp.hitIp=null;$('#abub').innerHTML='';$('#apk').innerHTML='';clearLog($('#alog'));
+ insp($('#ainsp'),[['Nothing sent yet.','Press Send packet.']]);arpDraw()}
+function putCache(id,ip,mac,bad=false){const c=arp.cache[id];const e=c.find(x=>x.ip===ip);if(e){e.mac=mac;e.bad=bad}else c.push({ip,mac,bad})}
+const aBub=(h,t,c)=>bubble($('#abub'),h.x,h.y<270?h.y+72:h.y-72,t,c);
+const aLog=(h,c)=>logTo($('#alog'),h,c);
+function sameNet(a,b,p){return (ipn(a)&mask(p))===(ipn(b)&mask(p))}
+function lockArp(on){['#asend','#aclear','#areset','#aspoof','#adai','#adst'].forEach(s=>$(s).disabled=on)}
+async function arpSend(dst){
+ if(arp.busy)return;arp.busy=true;lockArp(true);clearLog($('#alog'));$('#abub').innerHTML='';arp.mark={};arp.newIp=arp.hitIp=null;arpDraw();
+ const A=hN('A'),R=hN('R');const direct=sameNet(dst,MY,24);const nh=direct?dst:GW;
+ aLog(direct?`<b>Delivery decision:</b> ${dst} is on my network 192.168.1.0/24, so this is <b>direct delivery</b>. ARP for ${dst} itself.`
+  :`<b>Delivery decision:</b> ${dst} is not on 192.168.1.0/24, so this is <b>indirect delivery</b>. ARP for the default router, ${GW}.`);
+ let e=arp.cache.A.find(x=>x.ip===nh);
+ if(e){arp.hitIp=nh;arpDraw();aLog(`<b>Cache hit:</b> ${nh} is at ${e.mac}. No ARP request is needed.`);await sleep(900*SPEED)}
+ else{
+  aLog(`<b>Cache miss.</b> Broadcast an ARP request: “Who has ${nh}? Tell ${MY}.”`);
+  insp($('#ainsp'),[['Ethernet header'],['Destination MAC','FF:FF:FF:FF:FF:FF (broadcast)'],['Source MAC',A.mac],['Type','0x0806 (ARP)'],['ARP packet'],['Operation','1 (request)'],['Sender IP / MAC',`${MY} / ${A.mac}`],['Target IP',nh],['Target MAC','00:00:00:00:00:00 (unknown)']]);
+  const lab=`Who has ${nh}?`;
+  await travel($('#apk'),lab,'req',[anc(A),SWP]);
+  const others=AH.filter(h=>h.id!=='A');
+  await Promise.all(others.map(h=>travel($('#apk'),lab,'req',[SWP,anc(h)],800)));
+  const owner=byIp(nh);
+  others.forEach(h=>{if(h===owner){arp.mark[h.id]='hit'}else arp.mark[h.id]='skip'});arpDraw();
+  others.forEach(h=>aBub(h,h===owner?'That’s me!':'Not me: ignore',h===owner?'ok':''));
+  if(!owner){await sleep(900*SPEED);aLog(`<b>No reply.</b> No machine on this LAN owns ${nh}. ARP tries a few times and gives up, so the IP packet is dropped.`,'warn');arp.busy=false;lockArp(false);return}
+  putCache(owner.id,MY,A.mac);
+  aLog(`${owner.name} also saves ${MY} → ${A.mac} in its own cache (it learned it from the request).`);
+  await sleep(1000*SPEED);
+  insp($('#ainsp'),[['Ethernet header'],['Destination MAC',A.mac+' (unicast)'],['Source MAC',owner.mac],['Type','0x0806 (ARP)'],['ARP packet'],['Operation','2 (reply)'],['Sender IP / MAC',`${nh} / ${owner.mac}`],['Target IP / MAC',`${MY} / ${A.mac}`]]);
+  await travel($('#apk'),`${nh} is at ${owner.mac}`,'rep',[anc(owner),SWP,anc(A)],750);
+  putCache('A',nh,owner.mac);arp.newIp=nh;arpDraw();
+  aLog(`<b>ARP reply (unicast)</b> from ${owner.name}: “${nh} is at ${owner.mac}.” PC A stores it in its ARP cache.`);
+  e=arp.cache.A.find(x=>x.ip===nh);await sleep(700*SPEED);
+ }
+ const tgt=byMac(e.mac);
+ insp($('#ainsp'),[['Ethernet header'],['Destination MAC',e.mac],['Source MAC',A.mac],['Type','0x0800 (IPv4)'],['IP packet inside'],['Source IP',MY],['Destination IP',dst]]);
+ $('#ainsph').textContent='Last frame on the wire';
+ if(tgt.id==='E'&&nh===GW)aLog(`<b>Frame sent to MAC ${e.mac}</b>, which PC A thinks is the router. It is really PC E!`,'warn');
+ else aLog(`<b>IP packet sent</b> in a frame to MAC ${e.mac} (${tgt.name}).`);
+ await travel($('#apk'),'IP packet','dat',[anc(A),SWP,anc(tgt)]);
+ if(tgt.id==='E'){arp.mark.E='att';arpDraw();aBub(tgt,'Reads it, then passes it on','bad');aLog('PC E reads the packet and quietly forwards it to the real router: a <b>man-in-the-middle</b> attack.','warn');await sleep(900*SPEED);await travel($('#apk'),'IP packet','dat',[anc(tgt),SWP,anc(R)])}
+ if(!direct){await travel($('#apk'),'IP packet','dat',[anc(R),[R.x+98,R.y],[880,R.y]],600);aBub(R,'Forwarded towards '+dst,'ok')}
+ else{arp.mark[tgt.id]='hit';arpDraw();$('#abub').innerHTML='';aBub(tgt,'Packet received','ok')}
+ Lab.done('arp');arp.busy=false;lockArp(false)}
+async function arpSpoof(){
+ if(arp.busy)return;arp.busy=true;lockArp(true);clearLog($('#alog'));$('#abub').innerHTML='';arp.mark={E:'att'};arp.newIp=arp.hitIp=null;arpDraw();
+ const A=hN('A'),E=hN('E');
+ aBub(E,'Attacker','bad');
+ aLog(`<b>PC E sends a fake ARP reply</b> to PC A: “${GW} is at ${E.mac}.” Nobody asked, and ARP has no way to check it.`,'warn');
+ insp($('#ainsp'),[['Ethernet header'],['Destination MAC',A.mac],['Source MAC',E.mac],['Type','0x0806 (ARP)'],['ARP packet'],['Operation','2 (reply)'],['Sender IP / MAC',`${GW} / ${E.mac} (a lie)`],['Target IP / MAC',`${MY} / ${A.mac}`]]);
+ $('#ainsph').textContent='Last frame on the wire (fake)';
+ const g=await travel($('#apk'),`${GW} is at ${E.mac}`,'bad',[anc(E),SWP],750,true);
+ if(arp.dai){g.remove();bubble($('#abub'),SWP[0],SWP[1]+52,'Dropped by DAI','ok');
+  aLog(`<b>Dynamic ARP Inspection</b> on the switch checks the reply against its DHCP snooping table. ${GW} does not belong to ${E.mac}, so the switch drops it. PC A's cache stays correct.`);
+  arp.busy=false;lockArp(false);return}
+ await move(g,SWP,anc(A),750);g.remove();
+ putCache('A',GW,E.mac,true);arpDraw();
+ aLog(`PC A accepts it and overwrites its cache. <b>ARP cache poisoned:</b> frames for the router will now go to PC E.`,'warn');
+ Lab.done('arp');arp.busy=false;lockArp(false)}
+$('#asend').onclick=()=>arpSend($('#adst').value);
+$('#aclear').onclick=()=>{arp.cache.A=[];arp.newIp=arp.hitIp=null;arpDraw();aLog('PC A’s ARP cache was cleared (real entries also expire after a while).')};
+$('#areset').onclick=arpReset;
+$('#aspoof').onclick=arpSpoof;
+$('#adai').onclick=()=>{arp.dai=!arp.dai;arpDraw();aLog(arp.dai?'Dynamic ARP Inspection switched <b>on</b> at the switch.':'Dynamic ARP Inspection switched <b>off</b>.')};
+
+/* ================= ICMP ================= */
+const IY=110,LANE=52;
+const IN=[{id:'pc',x:90,w:150,name:'Your PC',ip:'192.168.1.10'},{id:'r1',x:320,w:120,name:'R1',inn:'192.168.1.1',out:'10.0.12.1'},{id:'r2',x:540,w:120,name:'R2',inn:'10.0.12.2',out:'10.0.23.1'},{id:'r3',x:760,w:120,name:'R3',inn:'10.0.23.2',out:'203.0.113.1'},{id:'sv',x:950,w:150,name:'Server',ip:'203.0.113.10'}];
+const NETS=['192.168.1.0/24','10.0.12.0/24','10.0.23.0/24','203.0.113.0/24'];
+const SRV='203.0.113.10';
+const ic={off:false,busy:false,probe:1,traceDone:false,mark:{}};
+function icDraw(){let s='';
+ for(let i=0;i<4;i++){const a=IN[i],b=IN[i+1];s+=`<line class="ln" x1="${a.x+a.w/2}" y1="${IY}" x2="${b.x-b.w/2}" y2="${IY}"/><text class="sm" x="${(a.x+a.w/2+b.x-b.w/2)/2}" y="232" text-anchor="middle">${NETS[i]}</text>`}
+ IN.forEach(n=>{const m=ic.mark[n.id]||(n.id==='sv'&&ic.off?'off':n.id==='pc'?'src':'');const dev=n.inn?' dev':'';
+  s+=`<g class="nd${dev} ${m}" id="in${n.id}"><rect x="${n.x-n.w/2}" y="${IY-30}" width="${n.w}" height="60" rx="12"/>`;
+  if(n.inn)s+=`<text x="${n.x}" y="${IY+1}" text-anchor="middle" dominant-baseline="central">${n.name}</text></g><text class="mono" x="${n.x}" y="${IY+50}" text-anchor="middle">← ${n.inn}</text><text class="mono" x="${n.x}" y="${IY+70}" text-anchor="middle">${n.out} →</text>`;
+  else s+=`<text x="${n.x}" y="${IY-9}" text-anchor="middle" dominant-baseline="central">${n.name}${n.id==='sv'&&ic.off?' (off)':''}</text><text class="mono" x="${n.x}" y="${IY+14}" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink)">${n.ip}</text></g>`});
+ $('#ibase').innerHTML=s;
+ $('#ioff').textContent='Server: '+(ic.off?'Off':'On');$('#ioff').setAttribute('aria-pressed',ic.off);
+ $('#itrace').textContent=ic.traceDone?'Traceroute again':`Next traceroute probe (TTL ${ic.probe})`}
+const term=(t,c='')=>{const el=$('#iterm');const d=document.createElement('div');if(c)d.className=c;d.textContent=t;el.appendChild(d);while(el.children.length>14)el.removeChild(el.firstChild);el.scrollTop=1e6};
+const iLog=(h,c)=>logTo($('#ilog'),h,c,4);
+const P=i=>[IN[i].x,LANE];
+function lockI(on){['#iping','#itrace','#itall','#ioff','#iclr','#ittl'].forEach(s=>$(s).disabled=on)}
+/* sends one echo request with the given TTL; returns {type:'reply'|'te'|'du', from} */
+async function probe(ttl,kind){
+ $('#ibub').innerHTML='';ic.mark={};icDraw();
+ let t=ttl;const g=pkt($('#ipk'),`Echo request · TTL ${t}`,'dat',P(0));
+ insp($('#iinsp'),[['Echo request'],['ICMP type / code','8 / 0 (query)'],['From → to',`192.168.1.10 → ${SRV}`],['Carried in','IP datagram, protocol 1, TTL '+t]]);
+ for(let i=1;i<=3;i++){
+  await move(g,P(i-1),P(i),620);t--;label(g,`Echo request · TTL ${t}`);await sleep(200*SPEED);
+  if(t===0){const r=IN[i];g.remove();ic.mark[r.id]='drop';icDraw();bubble($('#ibub'),r.x,20,'TTL 0: dropped','bad');
+   iLog(`${r.name} lowers the TTL to <b>0</b>, drops the packet and sends ICMP <b>time exceeded</b> back to your PC.`);
+   insp($('#iinsp'),[['Time exceeded (error)'],['ICMP type / code','11 / 0'],['From → to',`${r.inn} (${r.name}) → 192.168.1.10`],['Carries','IP header + first 8 bytes of the dropped datagram']]);
+   await travel($('#ipk'),'Time exceeded','err',[P(i),P(0)],520*i);return{type:'te',from:r.inn,i}}}
+ if(ic.off){g.remove();const r=IN[3];ic.mark.r3='drop';icDraw();bubble($('#ibub'),IN[4].x,20,'No answer to ARP','bad');
+  iLog(`R3 cannot reach ${SRV} (it is switched off, so nobody answers R3’s ARP request). R3 sends ICMP <b>destination unreachable</b>.`);
+  insp($('#iinsp'),[['Destination unreachable (error)'],['ICMP type / code','3 / 1 (host unreachable)'],['From → to',`${r.inn} (R3) → 192.168.1.10`],['Carries','IP header + first 8 bytes of the dropped datagram']]);
+  await sleep(500*SPEED);await travel($('#ipk'),'Destination unreachable','err',[P(3),P(0)],1500);return{type:'du',from:r.inn}}
+ await move(g,P(3),P(4),620);g.remove();ic.mark.sv='got';icDraw();bubble($('#ibub'),IN[4].x,20,'Arrived with TTL '+t,'ok');
+ insp($('#iinsp'),[['Echo reply'],['ICMP type / code','0 / 0 (query)'],['From → to',`${SRV} → 192.168.1.10`],['Carried in','IP datagram, new TTL 64']]);
+ await sleep(400*SPEED);let rt=64;const h=pkt($('#ipk'),`Echo reply · TTL ${rt}`,'rep',P(4));
+ for(let i=3;i>=1;i--){await move(h,P(i+1),P(i),520);rt--;label(h,`Echo reply · TTL ${rt}`)}
+ await move(h,P(1),P(0),520);h.remove();ic.mark.pc='got';icDraw();
+ return{type:'reply',ttl:rt}}
+async function doPing(){if(ic.busy)return;ic.busy=true;lockI(true);
+ let ttl=Math.max(1,Math.min(255,Math.round(+$('#ittl').value||64)));$('#ittl').value=ttl;
+ term(`C:\\> ping -n 1 -i ${ttl} ${SRV}`,'p');
+ iLog(`Your PC sends one ICMP <b>echo request</b> with TTL ${ttl}.`);
+ const r=await probe(ttl);
+ if(r.type==='reply'){term(`Reply from ${SRV}: bytes=32 TTL=${r.ttl}`);iLog(`The server answers with an <b>echo reply</b>. It started with TTL 64; three routers lowered it to <b>${r.ttl}</b>.`)}
+ else if(r.type==='te')term(`Reply from ${r.from}: TTL expired in transit.`,'y');
+ else term(`Reply from ${r.from}: Destination host unreachable.`,'e');
+ Lab.done('icmp');ic.busy=false;lockI(false)}
+async function doProbe(){if(ic.busy)return;ic.busy=true;lockI(true);
+ if(ic.traceDone){ic.probe=1;ic.traceDone=false}
+ const k=ic.probe;
+ if(k===1){term(`C:\\> tracert -d ${SRV}`,'p');term(`Tracing route to ${SRV} over a maximum of 30 hops`,'c')}
+ iLog(`Probe ${k}: echo request with <b>TTL ${k}</b>.`);
+ const r=await probe(k);
+ if(r.type==='te')term(`  ${k}    ${r.from}`);
+ else if(r.type==='du'){term(`  ${k}    ${r.from} reports: Destination host unreachable.`,'e');term('Trace complete.','c');ic.traceDone=true}
+ else{term(`  ${k}    ${SRV}`,'y');term('Trace complete.','c');iLog(`The server itself answers with an echo reply, so the trace is complete: 3 routers, then the server.`);ic.traceDone=true}
+ if(!ic.traceDone)ic.probe=k+1;icDraw();Lab.done('icmp');ic.busy=false;lockI(false)}
+async function doTrace(){if(ic.traceDone||ic.probe===1){ic.probe=1;ic.traceDone=false}while(!ic.traceDone){await doProbe();await sleep(300*SPEED)}}
+$('#iping').onclick=doPing;$('#itrace').onclick=doProbe;$('#itall').onclick=doTrace;
+$('#ioff').onclick=()=>{ic.off=!ic.off;ic.mark={};$('#ibub').innerHTML='';icDraw();iLog(ic.off?'The server is now <b>switched off</b>.':'The server is <b>on</b> again.')};
+function icClear(){$('#iterm').innerHTML='';clearLog($('#ilog'));$('#ibub').innerHTML='';$('#ipk').innerHTML='';ic.mark={};ic.probe=1;ic.traceDone=false;insp($('#iinsp'),[['Nothing sent yet.','Press Send ping.']]);icDraw()}
+$('#iclr').onclick=icClear;
+
+/* ================= MULTICAST ================= */
+const GRP='239.1.1.5';
+const MN={S:{x:450,y:50,w:190,l:'Video server'},R1:{x:450,y:170,w:110,l:'R1'},R2:{x:230,y:300,w:110,l:'R2'},R3:{x:670,y:300,w:110,l:'R3'}};
+const HS=['H1','H2','H3','H4','H5','H6'];HS.forEach((h,i)=>MN[h]={x:[90,230,370,530,670,810][i],y:450,w:118,l:h,par:i<3?'R2':'R3'});
+const ML=[['S','R1'],['R1','R2'],['R1','R3'],...HS.map(h=>[MN[h].par,h])];
+const lid=(a,b)=>a+'-'+b;
+const mc={mode:'multicast',mem:new Set(['H1','H2','H5']),busy:false,cnt:null,mark:{}};
+const MODES=['unicast','multicast','broadcast'];
+const pathOf=h=>[lid('S','R1'),lid('R1',MN[h].par),lid(MN[h].par,h)];
+function plan(){const recv=mc.mode==='broadcast'?HS.slice():HS.filter(h=>mc.mem.has(h));const c={};ML.forEach(([a,b])=>c[lid(a,b)]=0);
+ if(mc.mode==='unicast')recv.forEach(h=>pathOf(h).forEach(l=>c[l]++));
+ else if(mc.mode==='multicast')recv.forEach(h=>pathOf(h).forEach(l=>c[l]=1));
+ else ML.forEach(([a,b])=>c[lid(a,b)]=1);
+ const src=mc.mode==='unicast'?recv.length:(recv.length?1:0);
+ return{recv,c,src,total:Object.values(c).reduce((x,y)=>x+y,0),unw:recv.filter(h=>!mc.mem.has(h)).length}}
+const rHas=r=>HS.some(h=>MN[h].par===r&&mc.mem.has(h));
+function mDraw(){let s='';
+ ML.forEach(([a,b])=>{const A=MN[a],B=MN[b];const pr=mc.mode==='multicast'&&((b==='R2'||b==='R3')&&!rHas(b));s+=`<line class="ln${pr?' pruned':''}" x1="${A.x}" y1="${A.y+26}" x2="${B.x}" y2="${B.y-26}"/>`;
+  if(mc.cnt){const n=mc.cnt[lid(a,b)];const mx=(A.x+B.x)/2+(B.x<A.x?-22:B.x>A.x?22:24),my=(A.y+B.y)/2;s+=`<text class="cnt" x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="central">×${n}</text>`}});
+ Object.entries(MN).forEach(([id,n])=>{const host=!!n.par;const m=mc.mark[id]||(id==='S'?'src':'');
+  s+=`<g class="nd${host?'':' dev'} ${m}" id="mn${id}"><rect x="${n.x-n.w/2}" y="${n.y-26}" width="${n.w}" height="52" rx="12"/>`;
+  if(host)s+=`<text x="${n.x}" y="${n.y-9}" text-anchor="middle" dominant-baseline="central">${n.l}</text><text class="mono" x="${n.x}" y="${n.y+12}" text-anchor="middle" dominant-baseline="central" style="font-size:13px;${mc.mem.has(id)?'fill:var(--accent);font-weight:700':''}">${mc.mem.has(id)?'member':'not member'}</text></g>`;
+  else s+=`<text x="${n.x}" y="${n.y+1}" text-anchor="middle" dominant-baseline="central">${n.l}${id==='S'?' S':''}</text></g>`});
+ ['R2','R3'].forEach(r=>{const n=MN[r];s+=`<text class="sm" x="${n.x+(r==='R2'?-70:70)}" y="${n.y-2}" text-anchor="${r==='R2'?'end':'start'}">${rHas(r)?'group '+GRP+': members':'group '+GRP+': none'}</text>`});
+ $('#mbase').innerHTML=s;
+ $('#mjoin').innerHTML=HS.map(h=>`<button class="btn" data-h="${h}" aria-pressed="${mc.mem.has(h)}">${h}: ${mc.mem.has(h)?'Leave':'Join'}</button>`).join('');
+ const p=mc.cnt?mc.last:null;$('#mcs').textContent=p?p.src:'–';$('#mcl').textContent=p?p.total:'–';$('#mcu').textContent=p?p.unw:'–'}
+const mLog=(h,c)=>logTo($('#mlog'),h,c,5);
+const top_=n=>[MN[n].x,MN[n].y+26],bot_=n=>[MN[n].x,MN[n].y-26];
+function lockM(on){document.querySelectorAll('#mseg button,#msend,#mreset,#mjoin button').forEach(b=>b.disabled=on)}
+async function mSend(){if(mc.busy)return;mc.busy=true;lockM(true);$('#mbub').innerHTML='';mc.mark={};mc.cnt=null;mDraw();
+ const p=plan();const lab=n=>n===1?'1 copy':n+' copies';
+ const stage=async ls=>Promise.all(ls.filter(([a,b])=>p.c[lid(a,b)]>0).map(([a,b])=>travel($('#mpk'),lab(p.c[lid(a,b)]),'mc',[top_(a),bot_(b)],900)));
+ mLog(mc.mode==='unicast'?`<b>Unicast:</b> the server sends a separate copy to each member: ${p.src} copies leave the server.`:mc.mode==='multicast'?`<b>Multicast:</b> the server sends <b>one</b> packet to group ${GRP}. Routers copy it only where paths to members divide.`:`<b>Broadcast:</b> one packet that every host receives, member or not.`);
+ await stage([['S','R1']]);await stage([['R1','R2'],['R1','R3']]);await stage(HS.map(h=>[MN[h].par,h]));
+ p.recv.forEach(h=>mc.mark[h]=mc.mem.has(h)?'got':'unw');mc.cnt=p.c;mc.last=p;mDraw();
+ p.recv.forEach(h=>bubble($('#mbub'),MN[h].x,MN[h].y+46,mc.mem.has(h)?'received':'unwanted',mc.mem.has(h)?'ok':'mid'));
+ mLog(`Result: ${p.src} sent by the server, <b>${p.total}</b> copies on all links, ${p.unw} unwanted.`);
+ Lab.done('mcast');mc.busy=false;lockM(false)}
+async function mToggle(h){if(mc.busy)return;mc.busy=true;lockM(true);$('#mbub').innerHTML='';mc.mark={};mc.cnt=null;mDraw();
+ const r=MN[h].par;
+ if(!mc.mem.has(h)){const had=rHas(r);
+  await travel($('#mpk'),'IGMP report: join '+GRP,'ig',[bot_(h),top_(r)],1100);mc.mem.add(h);mDraw();
+  mLog(`${h} sends an IGMP <b>membership report</b> to ${r}: it wants group ${GRP}.`+(had?` ${r} already forwards this group.`:` ${r} now forwards the group to its network (R1 learns this through a multicast routing protocol, not IGMP).`));
+  bubble($('#mbub'),MN[r].x,MN[r].y-50,had?'already forwarding':'start forwarding','ok')}
+ else{await travel($('#mpk'),'IGMP leave '+GRP,'ig',[bot_(h),top_(r)],1100);mc.mem.delete(h);
+  mLog(`${h} sends an IGMP <b>leave report</b> (IGMPv2). ${r} sends a <b>query</b>: is anyone still in ${GRP}?`);
+  const kids=HS.filter(x=>MN[x].par===r);
+  await Promise.all(kids.map(x=>travel($('#mpk'),'Query: any members?','ig',[top_(r),bot_(x)],1000)));
+  const still=kids.find(x=>mc.mem.has(x));
+  if(still){await travel($('#mpk'),'Report: yes','ig',[bot_(still),top_(r)],900);mDraw();bubble($('#mbub'),MN[r].x,MN[r].y-50,'keep forwarding','ok');mLog(`${still} answers with a membership report, so ${r} keeps forwarding the group.`)}
+  else{await sleep(700*SPEED);mDraw();bubble($('#mbub'),MN[r].x,MN[r].y-50,'no reply: stop','bad');mLog(`Nobody answers, so ${r} <b>stops forwarding</b> ${GRP} to its network.`)}}
+ Lab.done('mcast');mc.busy=false;lockM(false)}
+Lab.seg('#mseg',['Unicast','Multicast','Broadcast'],i=>{mc.mode=MODES[i];mc.cnt=null;mc.mark={};$('#mbub').innerHTML='';mDraw()},1);
+$('#msend').onclick=mSend;
+$('#mjoin').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)mToggle(b.dataset.h)});
+function mReset(){mc.mem=new Set(['H1','H2','H5']);mc.cnt=null;mc.mark={};$('#mbub').innerHTML='';$('#mpk').innerHTML='';clearLog($('#mlog'));mDraw()}
+$('#mreset').onclick=mReset;
+
+/* ================= DELIVERY ================= */
+function ipn(s){const p=String(s).trim().split('.');if(p.length!==4)return NaN;let n=0;for(const x of p){if(!/^\d{1,3}$/.test(x)||+x>255)return NaN;n=n*256+(+x)}return n>>>0}
+function mask(p){return p===0?0:(0xFFFFFFFF<<(32-p))>>>0}
+const ips=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+const bin=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].map(o=>o.toString(2).padStart(8,'0')).join('.');
+$('#dpre').innerHTML=Array.from({length:23},(_,i)=>i+8).map(p=>`<option value="${p}"${p===24?' selected':''}>/${p}  (${ips(mask(p))})</option>`).join('');
+function dCalc(){const s=ipn($('#dsrc').value),d=ipn($('#ddst').value),g=ipn($('#dgw').value),p=+$('#dpre').value,m=mask(p);
+ const V=$('#dver');
+ if([s,d,g].some(isNaN)){V.className='verdict e';V.textContent='Enter valid IPv4 addresses (four numbers 0 to 255).';$('#dwork').textContent='';$('#dnext').textContent='';return}
+ const sn=(s&m)>>>0,dn=(d&m)>>>0,gn=(g&m)>>>0;
+ const L=(a,b,c)=>a.padEnd(17)+b.padEnd(17)+c;
+ $('#dwork').textContent=[L('Mask /'+p,ips(m),bin(m)),'',L('My IP',ips(s),bin(s)),L('My IP AND mask',ips(sn),bin(sn)),'',L('Destination',ips(d),bin(d)),L('Dest AND mask',ips(dn),bin(dn)),'',`Network parts: ${ips(sn)} ${sn===dn?'=':'≠'} ${ips(dn)}`].join('\n');
+ if(d===s){V.className='verdict e';V.textContent='That is my own address.';$('#dnext').textContent='The packet does not leave this host.';return}
+ if(sn===dn){V.className='verdict d';V.textContent='Direct delivery';$('#dnext').innerHTML=`Same network part (${ips(sn)}/${p}). ARP for the destination itself, <b>${ips(d)}</b>, and send the frame straight to it.`}
+ else if(gn!==sn){V.className='verdict e';V.textContent='Indirect, but the router is wrong';$('#dnext').innerHTML=`The default router ${ips(g)} is not on my network ${ips(sn)}/${p}, so I cannot reach it. Fix the default router.`}
+ else{V.className='verdict i';V.textContent='Indirect delivery';$('#dnext').innerHTML=`Network parts differ (${ips(sn)} vs ${ips(dn)}). Send the packet to the default router: ARP for <b>${ips(g)}</b>, not for ${ips(d)}. The last router will make the final direct delivery.`}
+ Lab.done('deliv')}
+['#dsrc','#ddst','#dgw'].forEach(s=>$(s).addEventListener('input',dCalc));$('#dpre').addEventListener('change',dCalc);
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{$('#ddst').value=b.dataset.d;dCalc()});
+
+/* ================= QUIZ ================= */
+Lab.quiz($('#quiz'),[
+ ['An ARP request is sent as a…',['Unicast','Broadcast','Multicast','Reply'],1,'The asker does not know the MAC yet, so it sends to FF:FF:FF:FF:FF:FF and every station on the LAN hears it.'],
+ ['In an ARP request, the target MAC address field is…',['FF:FF:FF:FF:FF:FF','All zeros, because it is unknown','The router’s MAC','The sender’s MAC'],1,'The broadcast address is in the Ethernet header; inside the ARP packet the unknown target MAC is all zeros.'],
+ ['PC 192.168.1.10/24 sends to 172.16.5.9. Whose MAC address does it ask for?',['172.16.5.9','The default router’s','Its own','Nobody’s'],1,'The destination is on another network (indirect delivery), so the PC only needs the MAC of the default router.'],
+ ['A router lowers TTL to 0. Which ICMP message does it send to the source?',['Echo reply','Redirection','Time exceeded','Source quench'],2,'Time exceeded (type 11) is sent when TTL reaches 0, or when not all fragments arrive in time.'],
+ ['How does traceroute find each router on the path?',['It asks DNS','It sends probes with TTL 1, 2, 3 …','It reads the ARP cache','It uses IGMP'],1,'Each router that makes the TTL 0 replies with time exceeded, so the replies list the routers in order.'],
+ ['Which is an IPv4 multicast address?',['192.168.1.255','10.0.0.1','239.1.1.5','255.255.255.255'],2,'Multicast addresses are 224.0.0.0 to 239.255.255.255.'],
+ ['A host tells its router it wants to join a multicast group using…',['ARP','ICMP','IGMP','DHCP'],2,'IGMP membership reports join a group; IGMPv2 leave reports leave it.'],
+ ['The order of DHCP messages is…',['Offer, Discover, ACK, Request','Discover, Offer, Request, ACK','Request, Offer, Discover, ACK','Discover, Request, Offer, ACK'],1,'Remember DORA: Discover, Offer, Request, Acknowledge.'],
+ ['Which switch feature blocks ARP spoofing?',['Dynamic ARP Inspection','Port mirroring','Spanning tree','Jumbo frames'],0,'DAI checks ARP replies against the DHCP snooping table and drops fake ones.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+
+arpReset();icClear();mReset();dCalc();
+Lab.init('cn-arp-icmp-multicast');
+
+/* ================= video mode + demo API ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=$(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)}
+function show(id){document.querySelectorAll('.tool').forEach(s=>s.classList.toggle('vis',s.id===id))}
+if(VIDEO)show('arp');
+window.demo={
+ sleep,point:tap,show,
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ /* ARP */
+ async arpTo(ip){await tap('#adst');$('#adst').value=ip;await sleep(350);await tap('#asend');await arpSend(ip)},
+ async arpClear(){await tap('#aclear');$('#aclear').click()},
+ async spoof(){await tap('#aspoof');await arpSpoof()},
+ async dai(on){if(arp.dai!==on){await tap('#adai');$('#adai').click()}},
+ arpReset(){arp.dai=false;arpReset()},
+ arpPrefill(list){list.forEach(ip=>{const h=byIp(ip);if(h)putCache('A',ip,h.mac)});arpDraw()},
+ /* ICMP */
+ async ttl(n){await tap('#ittl');$('#ittl').value=n},
+ async ping(n){if(n!=null)await demo.ttl(n);await tap('#iping');await doPing()},
+ async server(off){if(ic.off!==off){await tap('#ioff');$('#ioff').click()}},
+ async probe(){await tap('#itrace');await doProbe()},
+ icmpReset(){ic.off=false;icClear()},
+ /* multicast */
+ async mode(m){const b=[...document.querySelectorAll('#mseg button')][MODES.indexOf(m)];await tap(b);b.click()},
+ async msend(){await tap('#msend');await mSend()},
+ async join(h){await tap(`#mjoin [data-h="${h}"]`);await mToggle(h)},
+ mreset(){mc.mode='multicast';document.querySelectorAll('#mseg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===1));mReset()},
+ /* delivery */
+ async dest(ip){const el=$('#ddst');await tap(el);el.value='';for(const ch of ip){el.value+=ch;dCalc();await sleep(70)}dCalc()},
+ async prefix(p){await tap('#dpre');$('#dpre').value=p;dCalc()},
+ dreset(){$('#dsrc').value='192.168.1.10';$('#dgw').value='192.168.1.1';$('#dpre').value=24;$('#ddst').value='192.168.1.40';dCalc()}
+};
+</script>
+</body>
+</html>

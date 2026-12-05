@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMTP Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+[hidden]{display:none!important}
+.mono{font-family:"Red Hat Mono",ui-monospace,monospace}
+/* ---------- SMTP terminal ---------- */
+.tgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+.tleft,.tright{display:flex;flex-direction:column;gap:12px;min-height:0}
+.smtp{background:var(--term);color:#d6def5;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.smtp .term-h{justify-content:space-between}
+.smtp .term-h b{color:#d6def5}
+.tx{font:500 15px/1.55 "Red Hat Mono",monospace;padding:12px 14px;min-height:300px;max-height:460px;overflow:auto}
+.tx div{white-space:pre-wrap;overflow-wrap:anywhere;animation:pop 260ms var(--ease-out) both;padding:1px 0}
+.tx .who{display:inline-block;width:2.4em;font-weight:700}
+.tx .c .who{color:#8fb3ff}.tx .c{color:#ffffff}
+.tx .s .who{color:#7ee0c3}
+.tx .s.k2{color:#7ee0c3}.tx .s.k3{color:#ffd479}.tx .s.k4{color:#ffb070}.tx .s.k5{color:#ff8a95}
+.tx .n{color:#8a9bcc;font-style:italic}
+.tx .cls{font:700 11px "Red Hat Text",sans-serif;border:1px solid currentColor;border-radius:6px;padding:0 6px;margin-left:8px;vertical-align:2px;opacity:.9;white-space:nowrap}
+.tx .wait{color:#8a9bcc}
+.inrow{display:flex;gap:8px;padding:10px;background:#141e45;align-items:center}
+.inrow .pr{font:700 15px "Red Hat Mono",monospace;color:#8fb3ff}
+#cmd{flex:1;font-family:"Red Hat Mono",monospace;background:#0a1230;color:#fff;border-color:#2b3a6e}
+#cmd:disabled{opacity:.5}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qrow .btn{min-height:38px;padding:0 11px;font-size:14px;font-family:"Red Hat Mono",monospace}
+.qrow .lb{font-weight:800;font-size:13px;color:var(--muted);margin-right:2px}
+.trouble{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);align-items:center}
+.trouble label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.phase{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.phase div{border:2px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center;font-weight:800;font-size:14px;color:var(--muted);background:var(--panel)}
+.phase div.on{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.phase div.done{border-color:var(--good);color:var(--good)}
+.phase div span{display:block;font-weight:500;font-size:12px}
+.next{font-size:15px;margin-top:8px}
+.next b{color:var(--accent)}
+.dec{display:flex;gap:14px;align-items:center}
+.dec .code{font:900 46px "Red Hat Mono",monospace;line-height:1;min-width:2.6em;text-align:center;border-radius:12px;padding:8px 6px;border:3px solid var(--line)}
+.dec .code.k2{color:var(--good);border-color:var(--good)}.dec .code.k3{color:var(--c4);border-color:var(--c4)}
+.dec .code.k4{color:#c2410c;border-color:#c2410c}.dec .code.k5{color:var(--bad);border-color:var(--bad)}
+.dec ul{margin:0;padding-left:18px;font-size:14px}
+.dec ul li{margin:2px 0}
+.env{font:500 14px/1.6 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.env .ok{color:var(--good);font-weight:700}.env .no{color:var(--bad);font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.mbox{font:500 13.5px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:300px;overflow:auto}
+.mbox .add{color:var(--c1);font-weight:700}
+.mbox .hd{color:var(--c2);font-weight:700}
+.flags{margin:8px 0 0;padding-left:18px;font-size:14px}
+.flags li{margin:3px 0}
+.warn{color:var(--bad);font-weight:800}.safe{color:var(--good);font-weight:800}
+.sniff{font:500 13.5px/1.55 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:12px;padding:10px 12px;max-height:300px;overflow:auto}
+.sniff div{white-space:pre-wrap;overflow-wrap:anywhere}
+.sniff .enc{color:#6f7fae}
+.sniff .lk{color:#ff9fc2}
+/* ---------- journey ---------- */
+.jgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+.jmap{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.jmap svg{display:block;width:100%;height:auto}
+.jmap text{font:700 17px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.jmap .sub{font-weight:500;font-size:14px;fill:var(--muted)}
+.jmap .nd rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.jmap .nd.on rect{stroke:var(--accent);stroke-width:5;fill:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.jmap .ln{stroke:var(--muted);stroke-opacity:.4;stroke-width:4;fill:none}
+.jmap .ln.on{stroke:var(--accent);stroke-opacity:1;stroke-width:6}
+.jmap .ln.done{stroke:var(--good);stroke-opacity:.9}
+.jmap .lab rect{fill:var(--panel);stroke:var(--line)}
+.jmap .lab.on rect{stroke:var(--accent);stroke-width:2.5}
+.jmap .lab text{font-size:14px}
+.jmap .env-dot{fill:var(--accent)}
+.jexp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.jexp h3{margin-bottom:8px}
+.jexp .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pill2{display:inline-block;font:800 13px "Red Hat Text",sans-serif;padding:3px 10px;border-radius:999px;border:2px solid var(--c2);color:var(--c2)}
+.pill2.push{border-color:var(--accent);color:var(--accent)}.pill2.pull{border-color:var(--c3);color:var(--c3)}
+/* ---------- MIME ---------- */
+.mgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+#mtext{flex:1 1 220px}
+.chk7{font-size:15px;margin:10px 0}
+.groups{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.grp{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.grp .gh{font-weight:800;font-size:13px;color:var(--muted);margin-bottom:6px}
+.brow{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.byte{border:2px solid var(--c2);border-radius:10px;padding:4px 8px;text-align:center;background:color-mix(in srgb,var(--c2) 7%,var(--panel))}
+.byte.pad{border-style:dashed;border-color:var(--muted);background:transparent;color:var(--muted)}
+.byte .ch{font-weight:800;font-size:15px}
+.byte .bn{font:600 14px "Red Hat Mono",monospace;letter-spacing:.5px}
+.byte .dc{font-size:12px;color:var(--muted)}
+.arrowd{font-weight:800;color:var(--muted);font-size:13px;margin:4px 0}
+.six{border:2px solid var(--c3);border-radius:10px;padding:4px 8px;text-align:center;background:color-mix(in srgb,var(--c3) 8%,var(--panel))}
+.six.pad{border-color:var(--muted);border-style:dashed;background:transparent}
+.six .bn{font:600 14px "Red Hat Mono",monospace}
+.six .v{font-size:12px;color:var(--muted)}
+.six .o{font:900 22px "Red Hat Mono",monospace;color:var(--accent)}
+.b64out{font:700 20px/1.4 "Red Hat Mono",monospace;overflow-wrap:anywhere;color:var(--accent)}
+.mimemsg{font:500 13.5px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:520px;overflow:auto}
+.mimemsg .bd{color:var(--c1);font-weight:700}.mimemsg .hd{color:var(--c2);font-weight:700}.mimemsg .b6{color:var(--accent);font-weight:700}
+/* ---------- spoof ---------- */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;margin-top:14px;align-items:start}
+.fgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center}
+.fgrid label{font-weight:800;font-size:14px;color:var(--muted)}
+.fgrid input{font-family:"Red Hat Mono",monospace;width:100%}
+.fgrid .grp2{grid-column:1/-1;font:800 13px "Red Hat Display",sans-serif;color:var(--accent);margin-top:6px}
+.phone{border:2px solid var(--line);border-radius:22px;padding:12px 14px;background:var(--panel);max-width:440px}
+.phone .ph{font-weight:800;font-size:13px;color:var(--muted);margin-bottom:6px}
+.phone .row1{display:flex;gap:10px;align-items:center}
+.phone .av{width:42px;height:42px;border-radius:50%;background:var(--c1);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;flex:none}
+.phone .nm{font-weight:800;font-size:17px}
+.phone .sj{font-size:15px}
+.phone .ad{font-size:12px;color:var(--muted)}
+.raw{font:500 13.5px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.raw .hl{background:color-mix(in srgb,var(--c4) 28%,transparent);border-radius:4px}
+.sx{font:500 13.5px/1.5 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:12px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sx .s2{color:#7ee0c3}.sx .s5{color:#ff8a95}.sx .s3{color:#ffd479}
+.verdict{border-radius:14px;padding:10px 14px;font-weight:700;margin-top:10px;border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--panel))}
+.verdict.ok{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 8%,var(--panel))}
+/* pointer + caption */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+@media(max-width:900px){.tgrid,.jgrid,.mgrid,.sgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tx{font-size:13px;min-height:240px}.dec .code{font-size:36px}.phase div{font-size:12px}.qrow .btn{font-size:13px;padding:0 9px}.jmap text{font-size:20px}.jmap .sub{font-size:17px}.jmap .lab text{font-size:17px}.fgrid{grid-template-columns:minmax(0,1fr)}.b64out{font-size:17px}}
+/* ---------- video mode: one tool at a time, 1920x1080 ---------- */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.tool{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 46px;background:var(--bg)}
+body.video section.tool.vshow>.wrap{width:100%;max-width:none;display:flex;flex-direction:column;min-height:0;flex:1}
+body.video .vhead{display:flex}
+body.video .tgrid{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:26px;margin-top:4px}
+body.video .tleft{min-height:0}
+body.video .smtp{flex:1}
+body.video .smtp .term-h{font-size:18px;padding:10px 14px}
+body.video .trouble input{width:22px;height:22px;min-height:0}
+body.video .groups{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+body.video .grp{flex:1 1 0}
+body.video .brow{flex-wrap:nowrap}
+body.video #groups>p{flex-basis:100%;font-size:18px}
+body.video .tx{font-size:22px;max-height:none;flex:1;min-height:0}
+body.video .tx .cls{font-size:15px}
+body.video .inrow .pr{font-size:22px}
+body.video #cmd{font-size:24px;min-height:54px}
+body.video .btn{font-size:20px;min-height:50px}
+body.video .qrow .btn{font-size:19px;min-height:46px;padding:0 14px}
+body.video .qrow .lb{font-size:17px}
+body.video .trouble{font-size:18px}
+body.video .tright .card{padding:14px 18px}
+body.video .phase div{font-size:20px;padding:8px}
+body.video .phase div span{font-size:16px}
+body.video .next{font-size:21px}
+body.video .k{font-size:18px}
+body.video .dec .code{font-size:64px}
+body.video .dec ul{font-size:20px}
+body.video .env{font-size:19px}
+body.video .tabs .btn{font-size:19px;min-height:44px}
+body.video .seg button{font-size:20px;min-height:46px;padding:0 16px}
+body.video #tpanel{flex:1;min-height:0;display:flex;flex-direction:column}
+body.video .mbox,body.video .sniff{font-size:18px;max-height:none;flex:1;min-height:0}
+body.video .flags{font-size:19px}
+body.video .jgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:30px;align-items:center}
+body.video .jmap text{font-size:20px}
+body.video .jmap .sub{font-size:16px}
+body.video .jmap .lab text{font-size:17px}
+body.video .jexp{padding:24px}
+body.video .jexp h3{font-size:32px}
+body.video .jexp p{font-size:23px;line-height:1.5}
+body.video .pill2{font-size:19px;padding:4px 14px}
+body.video .jctl .btn{font-size:21px}
+body.video .jctl .hint{font-size:19px}
+body.video .mgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:30px}
+body.video #mtext{font-size:26px;min-height:56px}
+body.video .chk7{font-size:22px}
+body.video .grp .gh{font-size:17px}
+body.video .byte .ch{font-size:20px}.body.video .byte .bn{font-size:19px}
+body.video .byte .bn,body.video .six .bn{font-size:19px}
+body.video .byte .dc,body.video .six .v{font-size:15px}
+body.video .six .o{font-size:30px}
+body.video .b64out{font-size:30px}
+body.video .mimemsg{font-size:18px;max-height:none}
+body.video #mime .hint{font-size:17px}
+body.video .sgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:30px}
+body.video .fgrid label{font-size:18px}
+body.video .fgrid input{font-size:20px;min-height:48px}
+body.video .fgrid .grp2{font-size:18px}
+body.video .phone{max-width:none}
+body.video .phone .nm{font-size:22px}.body.video .phone .sj{font-size:20px}
+body.video .phone .sj{font-size:20px}.body.video .phone .ad{font-size:16px}
+body.video .phone .ad{font-size:16px}
+body.video .raw,body.video .sx{font-size:17px}
+body.video .verdict{font-size:20px}
+body.video #spoof .flags{font-size:18px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 22</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Talk to a mail server in SMTP</h1>
+  <p class="lead" style="margin-top:14px">Be the SMTP client. Type HELO, MAIL FROM, RCPT TO and DATA yourself and watch the server answer with real reply codes. Then follow a mail on its journey, see how MIME turns an attachment into Base64, and find out why a mail can lie about who sent it. This is Module IV, Chapter 22: SMTP, the Simple Mail Transfer Protocol.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 22</span></div>
+ </div>
+</header>
+
+<section class="band tool" id="term" data-nav="SMTP conversation">
+ <div class="wrap">
+  <div class="vhead"><h2>SMTP conversation: you are the client</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">SMTP conversation simulator</h2>
+  <p class="hint not-video">You are the client mail server of a college (smtp.college.example.com). Press <b>Connect</b> to open a TCP connection to mail.example.com on port 25, then type commands and press <b>Send</b> (or Enter). The quick buttons fill in a command for you. The server is a simulation, but its commands, order rules and reply codes are the standard SMTP ones. Mailboxes on this server: anu, ravi, meera, joseph, fathima, office and principal, all @example.com.</p>
+  <div class="tgrid">
+   <div class="tleft">
+    <div class="smtp">
+     <div class="term-h"><span><b>client</b> smtp.college.example.com → <b>server</b> mail.example.com : 25</span><span id="tlsbadge">plain text</span></div>
+     <div class="tx" id="tx" aria-live="polite"></div>
+     <div class="inrow"><span class="pr" id="prompt">C:</span><input id="cmd" aria-label="SMTP command or message line" autocomplete="off" spellcheck="false" placeholder="Press Connect first" disabled><button class="btn primary" id="sendc" disabled>Send</button></div>
+    </div>
+    <div class="qrow" id="qrow">
+     <button class="btn" id="conn" style="font-family:inherit;font-weight:800">Connect</button>
+     <button class="btn" data-t="EHLO smtp.college.example.com">EHLO</button>
+     <button class="btn" data-t="HELO smtp.college.example.com">HELO</button>
+     <button class="btn" data-t="MAIL FROM:&lt;ravi@college.example.com&gt;">MAIL FROM</button>
+     <button class="btn" data-t="RCPT TO:&lt;anu@example.com&gt;">RCPT TO</button>
+     <button class="btn" data-t="DATA">DATA</button>
+     <button class="btn" id="sample" style="font-family:inherit">Sample message</button>
+     <button class="btn" data-t="QUIT">QUIT</button>
+     <button class="btn" data-t="RSET">RSET</button>
+     <button class="btn" data-t="NOOP">NOOP</button>
+     <button class="btn" data-t="VRFY anu">VRFY</button>
+     <button class="btn" data-t="STARTTLS">STARTTLS</button>
+     <button class="btn" id="treset" style="font-family:inherit">Reset</button>
+    </div>
+    <div class="trouble"><span style="font-weight:800">Make trouble:</span>
+     <label><input type="checkbox" id="busySrv"> server overloaded (on connect)</label>
+     <label><input type="checkbox" id="busyAnu"> Anu's mailbox busy</label></div>
+   </div>
+   <div class="tright">
+    <div class="card"><div class="k">Phase of mail transfer</div>
+     <div class="phase" id="phase"><div>1. Connection<span>TCP, 220, HELO</span></div><div>2. Message transfer<span>MAIL, RCPT, DATA</span></div><div>3. Termination<span>QUIT, 221</span></div></div>
+     <p class="next" id="next"></p></div>
+    <div class="card"><div class="k">Last reply from the server, decoded</div><div class="dec" id="dec"></div></div>
+    <div class="card"><div class="k">Envelope (from the MAIL FROM and RCPT TO commands)</div><div class="env" id="env"></div></div>
+    <div class="card" id="tpanel">
+     <div class="tabs seg" id="ttabs"></div>
+     <div id="p-mail" style="margin-top:8px;display:flex;flex-direction:column;min-height:0;flex:1"><div class="mbox" id="mbox"><span class="hint">Delivered mail appears here after the line with a single dot gets "250".</span></div><ul class="flags" id="mflags"></ul></div>
+     <div id="p-sniff" style="margin-top:8px;flex-direction:column;min-height:0;flex:1" hidden><p class="hint" id="sniffh" style="margin-bottom:6px">What an eavesdropper on the path between the two servers captures.</p><div class="sniff" id="sniff"></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt tool" id="journey" data-nav="Mail journey">
+ <div class="wrap">
+  <div class="vhead"><h2>The journey of one email</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Follow one email from Ravi to Anu</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Press <b>Next</b> to move the mail one step. Each link shows which protocol is used, which port, and whether it is a push or a pull.</p>
+  <div class="jgrid">
+   <div>
+    <div class="jmap"><svg id="jsv" viewBox="0 0 1000 500" role="img" aria-label="Path of an email from sender to receiver"></svg></div>
+    <div class="row jctl" style="margin-top:10px"><button class="btn" id="jback">← Back</button><button class="btn primary" id="jplay">▶ Play</button><button class="btn" id="jnext">Next →</button><button class="btn" id="jreset">Reset</button><span class="hint" id="jstep"></span></div>
+   </div>
+   <div class="jexp" id="jexp"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band tool" id="mime" data-nav="MIME and Base64">
+ <div class="wrap">
+  <div class="vhead"><h2>MIME: sending an attachment over 7-bit SMTP</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">MIME and Base64 encoder</h2>
+  <p class="hint not-video" style="margin-bottom:10px">Original SMTP carries only 7-bit ASCII text. MIME packs anything else (Malayalam text, images, PDFs) into plain ASCII letters with Base64: every 3 bytes (24 bits) become 4 characters of 6 bits each. Type the contents of a small file and see every step. Everything here is computed by the page.</p>
+  <div class="mgrid">
+   <div>
+    <div class="row"><input id="mtext" value="Exam on Monday" aria-label="Text to put in the attachment" autocomplete="off" spellcheck="false"><button class="btn primary" id="menc">Encode</button></div>
+    <div class="row" style="margin-top:8px"><span class="hint">Try:</span><button class="btn sm" data-m="Exam on Monday">Exam on Monday</button><button class="btn sm" data-m="Hi">Hi</button><button class="btn sm" data-m="നന്ദി">നന്ദി (Malayalam)</button><button class="btn sm" data-m="Lab @ 2 pm">Lab @ 2 pm</button></div>
+    <p class="chk7" id="chk7"></p>
+    <div class="k">Working, 3 bytes at a time</div>
+    <div class="groups" id="groups"></div>
+    <div class="k" style="margin-top:12px">Base64 result</div>
+    <div class="b64out" id="b64out"></div>
+    <p class="hint" id="b64note" style="margin-top:6px"></p>
+   </div>
+   <div>
+    <div class="k">The MIME message SMTP actually carries (inside DATA)</div>
+    <div class="mimemsg" id="mimemsg"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt tool" id="spoof" data-nav="Spoofed sender">
+ <div class="wrap">
+  <div class="vhead"><h2>Why plain SMTP cannot tell who really sent a mail</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Spoofed sender: what the reader sees and what really happened</h2>
+  <p class="hint not-video" style="margin-bottom:10px">SMTP checks that commands are in the right order and that addresses are written correctly. It does not check that the client is who it says it is. Change the fields or pick a preset and compare the inbox view with the raw headers. This is for understanding phishing; never send spoofed mail.</p>
+  <div class="sgrid">
+   <div>
+    <div class="row" style="margin-bottom:10px"><div class="seg" id="spre"></div></div>
+    <div class="fgrid">
+     <div class="grp2">Told to the server in the SMTP conversation</div>
+     <label for="fhelo">HELO / EHLO name</label><input id="fhelo" autocomplete="off" spellcheck="false">
+     <label for="fip">Connecting IP (seen by the server)</label><input id="fip" autocomplete="off" spellcheck="false">
+     <label for="fenv">MAIL FROM (envelope)</label><input id="fenv" autocomplete="off" spellcheck="false">
+     <div class="grp2">Written inside DATA (the message header)</div>
+     <label for="fname">From: display name</label><input id="fname" autocomplete="off" spellcheck="false">
+     <label for="faddr">From: address</label><input id="faddr" autocomplete="off" spellcheck="false">
+     <label for="fsubj">Subject</label><input id="fsubj" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="k" style="margin-top:12px">The server's replies</div>
+    <div class="sx" id="sx"></div>
+   </div>
+   <div>
+    <div class="phone" id="phone"></div>
+    <div class="k" style="margin-top:12px">Raw header in Anu's mailbox (the server adds Return-Path and Received)</div>
+    <div class="raw" id="raw"></div>
+    <ul class="flags" id="sflags"></ul>
+    <div class="verdict" id="verdict"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="facts" data-nav="Key ideas" data-nocheck>
+ <div class="wrap">
+  <h2>What the lab shows</h2>
+  <div class="grid3">
+   <div class="card"><h3>Push protocol, port 25</h3><p>SMTP pushes mail from the sender's mail app to its server, and from server to server (MTA to MTA) over TCP port 25. Mail apps usually submit on port 587 with a login. Reading mail is a pull, done with POP3 or IMAP4.</p></div>
+   <div class="card"><h3>Three phases</h3><p>Connection: TCP to port 25, 220, HELO/EHLO, 250. Message transfer: MAIL FROM, RCPT TO (once per recipient), DATA, 354, the message, a line with only a dot, 250. Termination: QUIT, 221.</p></div>
+   <div class="card"><h3>Reply codes</h3><p>2xx positive completion (220, 250, 221), 3xx positive intermediate (354), 4xx transient failure, try later (421, 450), 5xx permanent failure (500, 501, 503, 550). The second digit tells the area: 0 syntax, 1 information, 2 connection, 5 mail system.</p></div>
+   <div class="card"><h3>Envelope and header</h3><p>The envelope (MAIL FROM, RCPT TO) guides delivery. The header (From, To, Cc, Subject, Date) is inside DATA, for the reader. Bcc receivers are only in the envelope; the shown From can differ from the envelope sender.</p></div>
+   <div class="card"><h3>MIME and ESMTP</h3><p>SMTP carries 7-bit ASCII only. MIME encodes attachments and non-English text, for example with Base64 (3 bytes → 4 characters). EHLO lets client and server agree on extensions such as STARTTLS, which encrypts the session.</p></div>
+   <div class="card"><h3>Security</h3><p>MAIL FROM and the From header can be faked, an open relay forwards anyone's mail, and plain SMTP can be read in transit. Defences: STARTTLS, authenticated submission, and SPF, DKIM and DMARC (further reading).</p></div>
+  </div>
+  <table class="t" style="margin-top:20px"><thead><tr><th>Code</th><th>Meaning (RFC 5321)</th><th>When you met it in the lab</th></tr></thead><tbody>
+   <tr><td class="mono">220</td><td>Service ready</td><td>Right after Connect; also before STARTTLS starts</td></tr>
+   <tr><td class="mono">250</td><td>Requested action OK, completed</td><td>HELO/EHLO, MAIL FROM, RCPT TO, end of data, RSET, NOOP</td></tr>
+   <tr><td class="mono">354</td><td>Start mail input; end with a line holding only "."</td><td>After DATA</td></tr>
+   <tr><td class="mono">221</td><td>Service closing the transmission channel</td><td>After QUIT</td></tr>
+   <tr><td class="mono">421 / 450</td><td>Service not available / mailbox unavailable for now</td><td>Server overloaded / Anu's mailbox busy</td></tr>
+   <tr><td class="mono">500 / 501 / 503</td><td>Command not recognised / bad argument / bad sequence</td><td>Typing nonsense, a broken address, or commands out of order</td></tr>
+   <tr><td class="mono">550</td><td>Mailbox unavailable, action not taken</td><td>Unknown user, or a recipient in another domain (relaying denied)</td></tr>
+  </tbody></table>
+  <div class="tip"><b>Exam tip:</b> for "Explain the three phases of SMTP", write a short C: and S: dialogue like the one in the simulator, then label the connection, message transfer and termination parts. One dialogue earns marks for commands, responses and phases at once.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024). All addresses use the reserved example.com domain.</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=Lab.sleep;
+const SPD=Lab.reduce?0.25:1;
+
+/* ================= SMTP server simulation ================= */
+const SRV='mail.example.com',DOM='example.com';
+const BOXES=['anu','ravi','meera','joseph','fathima','office','principal'];
+const ADDR=/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const MEAN={214:'Help message',220:'Service ready',221:'Service closing the transmission channel',250:'Requested action OK, completed',
+ 252:'Cannot verify the user, but will accept the message and try to deliver it',354:'Start mail input; end with a line holding only "."',
+ 421:'Service not available, closing the transmission channel',450:'Mailbox unavailable for now (busy); try again later',
+ 500:'Syntax error, command not recognised',501:'Syntax error in parameters or arguments',502:'Command not implemented',
+ 503:'Bad sequence of commands',550:'Mailbox unavailable; action not taken'};
+const D1={2:'Positive completion: the action worked',3:'Positive intermediate: OK so far, send the rest',4:'Transient negative: failed this time, try again later',5:'Permanent negative: failed, do not repeat it unchanged'};
+const D2={0:'syntax',1:'information',2:'connection',5:'mail system'};
+const CLS={2:'2xx success',3:'3xx go on',4:'4xx try later',5:'5xx failed'};
+let st;
+function fresh(){st={conn:false,used:false,quit:false,helo:null,ehlo:false,tls:false,from:null,rcpt:[],bad:[],data:false,lines:[],busy:false,last:null,wire:[],msgs:[]}}
+fresh();
+const tx=$('#tx'),cmd=$('#cmd');
+function line(k,text,code){const d=document.createElement('div');d.className=k+(code?' k'+String(code)[0]:'');
+ if(k==='n')d.textContent=text;
+ else d.innerHTML=`<span class="who">${k==='c'?'C:':'S:'}</span>${esc(text)}`+(code&&k==='s'?`<span class="cls">${CLS[String(code)[0]]}</span>`:'');
+ tx.appendChild(d);tx.scrollTop=tx.scrollHeight;
+ if(k!=='n'){st.wire.push({who:k,text,enc:st.tls,leak:k==='c'&&(st.data||/@/.test(text))});drawSniff()}}
+function domainOf(a){return (a.split('@')[1]||'').toLowerCase()}
+function reset(){fresh();tx.innerHTML='';line('n','Not connected. Press Connect to open a TCP connection to mail.example.com, port 25.');$('#mbox').innerHTML='<span class="hint">Delivered mail appears here after the line with a single dot gets "250".</span>';$('#mflags').innerHTML='';ui()}
+async function serverSays(rs){st.busy=true;const w=document.createElement('div');w.className='wait';w.textContent='   …';tx.appendChild(w);tx.scrollTop=tx.scrollHeight;
+ await sleep(380*SPD);w.remove();
+ rs.forEach(([c,t],i)=>line('s',`${c}${i<rs.length-1?'-':' '}${t}`,c));st.last=rs[rs.length-1][0];st.busy=false;ui()}
+async function connect(){if(st.conn||st.busy)return;
+ st.used=true;st.quit=false;line('n','Client opens a TCP connection to mail.example.com, port 25 (three-way handshake done).');
+ if($('#busySrv').checked){await serverSays([[421,`${SRV} Service not available, closing transmission channel`]]);line('n','The server closed the connection. A 4xx reply means: try again later. Untick "server overloaded" and connect again.');ui();return}
+ st.conn=true;await serverSays([[220,`${SRV} ESMTP service ready`]]);Lab.done('term')}
+function handle(raw){
+ if(st.data){
+  if(raw==='.'){st.data=false;const m=deliver();return [[250,'OK: message accepted for delivery']]}
+  st.lines.push(raw);return null}
+ const m=raw.trim().match(/^(\S+)\s*(.*)$/);if(!m)return null;
+ const verb=m[1].toUpperCase(),arg=m[2].trim();
+ switch(verb){
+  case 'HELO':case 'EHLO':
+   if(!arg)return [[501,`Syntax: ${verb} hostname`]];
+   st.helo=arg;st.ehlo=verb==='EHLO';st.from=null;st.rcpt=[];st.bad=[];
+   if(verb==='HELO')return [[250,SRV]];
+   return [[250,`${SRV} Hello ${arg}`],[250,'8BITMIME'],...(st.tls?[]:[[250,'STARTTLS']]),[250,'HELP']];
+  case 'MAIL':{
+   if(!st.helo)return [[503,'Bad sequence of commands: send HELO or EHLO first']];
+   if(st.from!==null)return [[503,'Bad sequence of commands: sender already given']];
+   const a=arg.match(/^FROM:\s*<([^<>]*)>$/i);
+   if(!a)return [[501,'Syntax: MAIL FROM:<address>']];
+   if(a[1]!==''&&!ADDR.test(a[1]))return [[501,'Bad sender address syntax']];
+   st.from=a[1];st.rcpt=[];st.bad=[];return [[250,'OK']]}
+  case 'RCPT':{
+   if(st.from===null)return [[503,'Bad sequence of commands: need MAIL FROM first']];
+   const a=arg.match(/^TO:\s*<([^<>]*)>$/i);
+   if(!a)return [[501,'Syntax: RCPT TO:<address>']];
+   const ad=a[1];if(!ADDR.test(ad))return [[501,'Bad recipient address syntax']];
+   const [u,d]=[ad.split('@')[0].toLowerCase(),domainOf(ad)];
+   if(d!==DOM){st.bad.push([ad,'relaying denied']);return [[550,`Relaying denied: this server does not forward mail for ${d}`]]}
+   if(!BOXES.includes(u)){st.bad.push([ad,'user unknown']);return [[550,`5.1.1 <${ad}>: User unknown`]]}
+   if(u==='anu'&&$('#busyAnu').checked){st.bad.push([ad,'busy, try later']);return [[450,`<${ad}>: Mailbox busy, try again later`]]}
+   if(!st.rcpt.includes(ad.toLowerCase()))st.rcpt.push(ad.toLowerCase());return [[250,'OK']]}
+  case 'DATA':
+   if(st.from===null)return [[503,'Bad sequence of commands: need MAIL FROM first']];
+   if(!st.rcpt.length)return [[503,'Bad sequence of commands: need a valid RCPT TO first']];
+   st.data=true;st.lines=[];return [[354,'Start mail input; end with <CRLF>.<CRLF>']];
+  case 'RSET':st.from=null;st.rcpt=[];st.bad=[];return [[250,'OK']];
+  case 'NOOP':return [[250,'OK']];
+  case 'VRFY':return [[252,'Cannot VRFY user, but will accept message and attempt delivery']];
+  case 'HELP':return [[214,'Commands: HELO EHLO MAIL RCPT DATA RSET NOOP VRFY QUIT STARTTLS HELP']];
+  case 'STARTTLS':
+   if(!st.helo||st.from!==null||st.tls)return [[503,'Bad sequence of commands']];
+   return [[220,'Ready to start TLS']];
+  case 'QUIT':return [[221,`${SRV} closing connection`]];
+  case 'EXPN':case 'AUTH':case 'TURN':case 'SEND':case 'SAML':case 'SOML':return [[502,'Command not implemented']];
+  default:return [[500,'Syntax error, command unrecognized']]}}
+function deliver(){
+ const hdr={},body=[];let inH=true;
+ st.lines.forEach(l=>{if(inH){if(l===''){inH=false;return}const m=l.match(/^([A-Za-z-]+):\s*(.*)$/);if(m)hdr[m[1].toLowerCase()]=m[2];else{inH=false;body.push(l)}}else body.push(l)});
+ const msg={from:st.from,rcpt:[...st.rcpt],helo:st.helo,proto:(st.ehlo?'ESMTP':'SMTP')+(st.tls?'S':''),lines:[...st.lines],hdr,when:new Date().toUTCString().replace('GMT','+0000')};
+ st.msgs.push(msg);st.from=null;st.rcpt=[];st.bad=[];drawMail();return msg}
+function addrsIn(s){return (s||'').toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+/g)||[]}
+function drawMail(){const m=st.msgs[st.msgs.length-1];if(!m)return;
+ let h=`<span class="add">Return-Path: &lt;${esc(m.from)}&gt;\nReceived: from ${esc(m.helo)} by ${SRV} with ${m.proto};\n        ${esc(m.when)}</span>\n`;
+ m.lines.forEach(l=>{const k=l.match(/^([A-Za-z-]+):(.*)$/);h+=k?`<span class="hd">${esc(k[1])}:</span>${esc(k[2])}\n`:esc(l)+'\n'});
+ $('#mbox').innerHTML=`<b>Delivered to ${m.rcpt.length} mailbox${m.rcpt.length>1?'es':''}: ${m.rcpt.map(esc).join(', ')}</b>\n<span class="hint not-video">Purple lines were added by the server. Blue lines are the header the client sent inside DATA.\n</span>\n`+h;
+ const f=[],hf=addrsIn(m.hdr.from)[0],seen=[...addrsIn(m.hdr.to),...addrsIn(m.hdr.cc)];
+ if(!Object.keys(m.hdr).length)f.push('<span class="warn">No header lines.</span> The envelope delivered it, but the mail app has no From, To or Subject to show: the header is part of DATA, not of the envelope.');
+ else{
+  if(hf)f.push(hf===String(m.from).toLowerCase()?`<span class="safe">Header From = envelope sender</span> (${esc(hf)}).`:`<span class="warn">Header From (${esc(hf)}) ≠ envelope sender (${esc(m.from||'<>')}).</span> SMTP did not check this.`);
+  else f.push('<span class="warn">No From: header.</span> The reader will not see a sender.');
+  const bcc=m.rcpt.filter(r=>!seen.includes(r));
+  if(bcc.length)f.push(`<span class="warn">In the envelope only:</span> ${bcc.map(esc).join(', ')}. ${bcc.length>1?'They were':'This receiver was'} sent a copy but ${bcc.length>1?'are':'is'} not in To or Cc, exactly like Bcc.`);
+  else f.push('<span class="safe">Every envelope recipient also appears in To or Cc.</span>')}
+ f.push(`One DATA carried the message once; the server stored ${m.rcpt.length} cop${m.rcpt.length>1?'ies':'y'}.`);
+ $('#mflags').innerHTML=f.map(x=>`<li>${x}</li>`).join('')}
+function rndHex(n){let s='';for(let i=0;i<n;i++)s+=(Math.random()*256|0).toString(16).padStart(2,'0')+' ';return s.trim()}
+function drawSniff(){const el=$('#sniff');if(!el)return;
+ el.innerHTML=st.wire.length?st.wire.map(w=>w.enc?`<div class="enc">${w.who==='c'?'→':'←'} TLS record (encrypted): ${w.hex||(w.hex=rndHex(Math.min(14,4+w.text.length/4|0)))} …</div>`:`<div class="${w.leak?'lk':''}">${w.who==='c'?'→':'←'} ${esc(w.text)}</div>`).join(''):'<div class="enc">Nothing captured yet.</div>';
+ el.scrollTop=el.scrollHeight;
+ $('#sniffh').innerHTML=st.tls?'<b class="safe">Since STARTTLS</b> the eavesdropper sees only encrypted TLS records (random-looking bytes, simulated here). Lines before STARTTLS were still readable.':'<b class="warn">Plain SMTP:</b> an eavesdropper on the path can read every command, every address and the whole message (pink lines).'}
+async function sendLine(raw){
+ if(!st.conn||st.busy)return;
+ if(st.data&&raw.startsWith('.')&&raw!=='.'){line('c','.'+raw);line('n','Dot-stuffing: a message line that starts with "." is sent with an extra dot, so it is not mistaken for the end. The server removes it.');st.lines.push(raw);ui();return}
+ if(!st.data&&!raw.trim())return;
+ line('c',raw);
+ const r=handle(raw);
+ if(!r){ui();return}
+ await serverSays(r);
+ const v=raw.trim().split(/\s+/)[0].toUpperCase();
+ if(r[0][0]===221&&!st.data){st.conn=false;st.quit=true;st.helo=null;line('n','The server closes the TCP connection.');ui()}
+ if(r[0][0]===220&&v==='STARTTLS'){line('n','TLS handshake… the session is now encrypted. The client must send EHLO again.');st.tls=true;st.helo=null;st.ehlo=false;ui()}
+ if(r[0][0]===252)line('n','Many servers will not confirm or deny users, so attackers cannot use VRFY to collect valid addresses.');
+ if(r[0][0]===550&&/Relaying/.test(r[0][1]))line('n','A server that forwarded mail for any domain to anyone would be an open relay, a favourite tool of spammers.');}
+function ui(){
+ cmd.disabled=!st.conn;$('#sendc').disabled=!st.conn;$('#conn').disabled=st.conn;
+ cmd.placeholder=!st.conn?'Press Connect first':st.data?'message line (a line with only . ends it)':'type an SMTP command';
+ $('#prompt').textContent=st.data?'C: (data)':'C:';
+ $('#sample').disabled=!st.data;
+ $('#tlsbadge').textContent=st.tls?'🔒 encrypted (STARTTLS)':'plain text';
+ const ph=$$('#phase div');let cur=!st.used?-1:st.quit?2:(st.helo?1:0);
+ ph.forEach((d,i)=>{d.classList.toggle('on',i===cur);d.classList.toggle('done',i<cur)});
+ $('#next').innerHTML='<b>Next: </b>'+(!st.conn?(st.quit?'Done. Press Connect for a new session, or Reset.':'press Connect to open TCP port 25.'):st.data?'type the header lines, a blank line, the body, then a line with only <b>.</b>':!st.helo?'introduce yourself: <span class="mono">EHLO</span> or <span class="mono">HELO</span> with your host name.':st.from===null?'start a mail with <span class="mono">MAIL FROM:&lt;sender&gt;</span>, or <span class="mono">QUIT</span>.':!st.rcpt.length?'give a recipient: <span class="mono">RCPT TO:&lt;address&gt;</span>.':'another <span class="mono">RCPT TO</span>, or <span class="mono">DATA</span>.');
+ const c=st.last;
+ $('#dec').innerHTML=c?`<div class="code k${String(c)[0]}">${c}</div><ul><li><b>${String(c)[0]}xx</b> · ${D1[String(c)[0]]}</li><li><b>x${String(c)[1]}x</b> · ${D2[String(c)[1]]||'unspecified'}</li><li><b>${c}</b> · ${esc(MEAN[c]||'')}</li></ul>`:'<span class="hint">No reply yet.</span>';
+ $('#env').innerHTML=`MAIL FROM: ${st.from===null?'<span class="hint">not given</span>':'&lt;'+esc(st.from)+'&gt; <span class="ok">✓</span>'}<br>RCPT TO: ${st.rcpt.length||st.bad.length?'':'<span class="hint">none yet</span>'}`+st.rcpt.map(r=>`<br>&nbsp;&nbsp;&lt;${esc(r)}&gt; <span class="ok">✓ accepted</span>`).join('')+st.bad.map(([r,w])=>`<br>&nbsp;&nbsp;&lt;${esc(r)}&gt; <span class="no">✗ ${w}</span>`).join('')}
+const TT=['Mailbox','Eavesdropper'];
+Lab.seg('#ttabs',TT,i=>{$('#p-mail').hidden=i!==0;$('#p-sniff').hidden=i!==1;$('#p-mail').style.display=i===0?'flex':'none';$('#p-sniff').style.display=i===1?'flex':'none';drawSniff()},0);
+$('#conn').onclick=connect;
+$('#sendc').onclick=()=>{const v=cmd.value;cmd.value='';sendLine(v);cmd.focus()};
+cmd.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#sendc').click()}});
+$$('#qrow [data-t]').forEach(b=>b.onclick=()=>{if(!st.conn)return;cmd.value=b.dataset.t;cmd.focus()});
+const SAMPLE=['From: Ravi <ravi@college.example.com>','To: Anu <anu@example.com>','Subject: Lab record','','Please bring your lab record tomorrow.','.'];
+$('#sample').onclick=async()=>{for(const l of SAMPLE){if(!st.data)break;await sendLine(l);await sleep(150*SPD)}};
+$('#treset').onclick=reset;
+reset();
+
+/* ================= Mail journey ================= */
+const JNH={ua1:[95,330,'Ravi\'s mail app','user agent (UA)'],m1:[330,330,'smtp.college','sender\'s mail server'],dns:[500,90,'DNS server','MX lookup'],
+ m2:[640,330,'mail.example.com','receiver\'s mail server'],box:[640,448,'Anu\'s mailbox',''],ua2:[905,330,'Anu\'s mail app','user agent (UA)']};
+const JNV={ua1:[130,60,'Ravi\'s mail app','user agent (UA)'],m1:[130,250,'smtp.college','sender\'s mail server'],dns:[335,110,'DNS server','MX lookup'],
+ m2:[130,450,'mail.example.com','receiver\'s mail server'],box:[130,580,'Anu\'s mailbox',''],ua2:[130,760,'Anu\'s mail app','user agent (UA)']};
+const vert=()=>matchMedia('(max-width:600px)').matches&&!document.body.classList.contains('video');
+let JN=JNH;
+const JL={a:['ua1','m1'],d:['m1','dns'],b:['m1','m2'],c:['box','ua2']};
+const JS=[
+ {t:'Ravi writes the mail',on:['ua1'],lk:[],tags:[],p:'Ravi types the mail in his mail app (the user agent) and presses Send. To: anu@example.com. The app does not deliver it itself: it hands it to the college mail server.'},
+ {t:'Submission: app to its own server',on:['ua1','m1'],lk:['a'],tags:[['SMTP','push'],['port 587, with login','']],p:'The mail app pushes the mail to smtp.college.example.com with SMTP. Mail apps usually use the submission port 587 with a username and password, and STARTTLS to encrypt it.'},
+ {t:'Where does example.com take mail?',on:['m1','dns'],lk:['d'],tags:[['DNS','']],p:'The college server looks at the part after @ and asks DNS for the MX (mail exchanger) record of example.com. The answer names the receiving mail server: mail.example.com.'},
+ {t:'Server to server: SMTP on port 25',on:['m1','m2'],lk:['b'],tags:[['SMTP','push'],['TCP port 25','']],p:'The college server becomes an SMTP client and pushes the mail to mail.example.com on TCP port 25: 220, EHLO, MAIL FROM, RCPT TO, DATA, the message, a dot, QUIT. This is the conversation you typed in the simulator.'},
+ {t:'Stored in Anu\'s mailbox',on:['m2','box'],lk:[],tags:[['delivery','']],p:'mail.example.com accepts the mail (250) and stores it in Anu\'s mailbox. SMTP\'s job ends here. The mail waits on the server until Anu opens her mail app.'},
+ {t:'Anu reads it: a pull, not SMTP',on:['ua2','box'],lk:['c'],tags:[['POP3, port 110','pull'],['IMAP4, port 143','pull']],p:'Anu\'s app pulls the mail from her mailbox with POP3 (port 110, usually downloads it) or IMAP4 (port 143, keeps it on the server for all her devices). Secure versions use ports 995 and 993. SMTP is never used to read mail.'}
+];
+const jsv=$('#jsv');let jprev=0;
+function jdraw(i,anim){const s=JS[i];let h='';const V=vert();JN=V?JNV:JNH;jsv.setAttribute('viewBox',V?'0 0 440 830':'0 0 1000 500');
+ const done=new Set();JS.slice(0,i).forEach(x=>x.lk.forEach(l=>done.add(l)));
+ const path=(a,b)=>{const A=JN[a],B=JN[b];return [A[0],A[1],B[0],B[1]]};
+ Object.entries(JL).forEach(([k,[a,b]])=>{const [x1,y1,x2,y2]=path(a,b);h+=`<line class="ln${s.lk.includes(k)?' on':done.has(k)?' done':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`});
+ h+=`<line class="ln${i===4?' on':i>4?' done':''}" x1="${JN.m2[0]}" y1="${JN.m2[1]}" x2="${JN.box[0]}" y2="${JN.box[1]}"/>`;
+ const lab=(x,y,t,on)=>{const w=t.length*(V?9.8:8.2)+22;return `<g class="lab${on?' on':''}"><rect x="${x-w/2}" y="${y-17}" width="${w}" height="34" rx="9"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${esc(t)}</text></g>`};
+ h+=V?lab(130,155,'SMTP · 587 · push',i===1)+lab(130,350,'SMTP · 25 · push',i===3)+lab(130,670,'POP3 / IMAP4 · pull',i===5)+lab(250,180,'MX?',i===2)
+  :lab(212,272,'SMTP · 587 · push',i===1)+lab(485,274,'SMTP · 25 · push',i===3)+lab(790,392,'POP3 / IMAP4 · pull',i===5)+lab(395,190,'MX?',i===2);
+ Object.entries(JN).forEach(([k,[x,y,t,sb]])=>{const w=k==='box'?170:(k[0]==='m'?204:170),hh=sb?70:48;h+=`<g class="nd${s.on.includes(k)?' on':''}"><rect x="${x-w/2}" y="${y-hh/2}" width="${w}" height="${hh}" rx="12"/><text x="${x}" y="${y-(sb?10:0)}" text-anchor="middle" dominant-baseline="central">${esc(t)}</text>${sb?`<text class="sub" x="${x}" y="${y+16}" text-anchor="middle" dominant-baseline="central">${esc(sb)}</text>`:''}</g>`});
+ if(!V)h+='<text class="sub" x="500" y="30" text-anchor="middle">ravi@college.example.com  →  anu@example.com</text>';
+ jsv.innerHTML=h;
+ $('#jexp').innerHTML=`<div class="k">Step ${i+1} of ${JS.length}</div><h3>${esc(s.t)}</h3><div class="tags">${s.tags.map(([a,b])=>`<span class="pill2 ${b}">${esc(a)}${b?' · '+b:''}</span>`).join('')}</div><p>${esc(s.p)}</p>`;
+ $('#jstep').textContent=`Step ${i+1} of ${JS.length}`;
+ if(anim&&i>jprev&&s.lk.length){s.lk.forEach(k=>{const [a,b]=JL[k];const A=JN[a],B=JN[b];const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','11');c.setAttribute('class','env-dot');jsv.appendChild(c);
+  const t0=performance.now(),D=900*SPD;const f=t=>{const q=Math.min(1,(t-t0)/D);c.setAttribute('cx',A[0]+(B[0]-A[0])*q);c.setAttribute('cy',A[1]+(B[1]-A[1])*q);if(q<1)requestAnimationFrame(f);else c.remove()};requestAnimationFrame(f)})}
+ jprev=i;if(i===JS.length-1)Lab.done('journey')}
+addEventListener('resize',()=>{if(window.jst)jdraw(jst.i,false)});
+window.jst=Lab.stepper({n:JS.length,render:i=>jdraw(i,true),back:$('#jback'),next:$('#jnext'),play:$('#jplay'),reset:$('#jreset'),delay:2600});
+
+/* ================= MIME / Base64 ================= */
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const bin=(n,w)=>n.toString(2).padStart(w,'0');
+function b64(bytes){let o='';for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1],c=bytes[i+2];const n=(a<<16)|((b??0)<<8)|(c??0);o+=B64[n>>18&63]+B64[n>>12&63]+(b===undefined?'=':B64[n>>6&63])+(c===undefined?'=':B64[n&63])}return o}
+function charsOf(text){const out=[];for(const ch of text){const bs=[...new TextEncoder().encode(ch)];bs.forEach((b,k)=>out.push({b,ch,k,n:bs.length}))}return out}
+function wrap76(s){return s.match(/.{1,76}/g)||['']}
+function mime(){const text=$('#mtext').value;
+ if(!text.length){$('#groups').innerHTML='<p class="no">Type some text first.</p>';$('#b64out').textContent='';$('#mimemsg').textContent='';$('#chk7').textContent='';return}
+ const t=text.slice(0,60);const cs=charsOf(t),bytes=cs.map(x=>x.b),hi=bytes.filter(b=>b>127).length;
+ $('#chk7').innerHTML=`“${esc(t)}” is <b>${bytes.length} byte${bytes.length>1?'s':''}</b> in UTF-8. `+(hi?`<span class="warn">${hi} of them are 128 or more</span>, so they do not fit in 7-bit ASCII: plain SMTP cannot carry them as they are.`:`<span class="safe">All bytes are below 128</span> (plain ASCII), but an attachment is still sent in Base64 so any file type travels the same way.`);
+ const out=b64(bytes);let h='';const G=Math.ceil(bytes.length/3),show=Math.min(G,document.body.classList.contains('video')?2:3);
+ for(let g=0;g<show;g++){const part=cs.slice(g*3,g*3+3);const n=part.length;
+  const bits=part.map(x=>bin(x.b,8)).join('')+'0'.repeat((3-n)*8);
+  h+=`<div class="grp"><div class="gh">Group ${g+1}: ${n} byte${n>1?'s':''}${n<3?` (only ${n}, so ${(3-n)*8} zero bits are added and ${3-n} “=” pad${3-n>1?'s':''} used)`:''}</div><div class="brow">`+
+   part.map(x=>`<div class="byte"><div class="ch">${x.b<128?(x.ch===' '?'space':esc(x.ch)):esc(x.ch)+(x.n>1?` <span class="dc">byte ${x.k+1}/${x.n}</span>`:'')}</div><div class="bn">${bin(x.b,8)}</div><div class="dc">${x.b}</div></div>`).join('')+
+   Array.from({length:3-n},()=>`<div class="byte pad"><div class="ch">pad</div><div class="bn">00000000</div><div class="dc">0</div></div>`).join('')+
+   `</div><div class="arrowd">↓ the same 24 bits cut into four 6-bit pieces</div><div class="brow">`;
+  for(let k=0;k<4;k++){const s6=bits.slice(k*6,k*6+6),v=parseInt(s6,2),pad=(n===1&&k>=2)||(n===2&&k===3);
+   h+=`<div class="six${pad?' pad':''}"><div class="bn">${s6}</div><div class="v">${pad?'padding':'= '+v}</div><div class="o">${pad?'=':esc(B64[v])}</div></div>`}
+  h+='</div></div>'}
+ if(G>show)h+=`<p class="hint">… and ${G-show} more group${G-show>1?'s':''} done the same way.</p>`;
+ $('#groups').innerHTML=h;
+ $('#b64out').textContent=out;
+ let back='';try{back=new TextDecoder().decode(Uint8Array.from(atob(out),c=>c.charCodeAt(0)))}catch(e){back='?'}
+ $('#b64note').innerHTML=`${bytes.length} bytes → ${out.length} characters (4 for every 3 bytes, rounded up: 4 × ${G} = ${4*G}). Decoding it back gives “${esc(back)}” ${back===t?'<span class="safe">✓ same</span>':''}. Every character is plain ASCII, so SMTP can carry it.`;
+ const B='VCAS-BOUNDARY-22';
+ $('#mimemsg').innerHTML=`<span class="hd">From:</span> Ravi &lt;ravi@college.example.com&gt;
+<span class="hd">To:</span> Anu &lt;anu@example.com&gt;
+<span class="hd">Subject:</span> Notes attached
+<span class="hd">MIME-Version:</span> 1.0
+<span class="hd">Content-Type:</span> multipart/mixed; boundary="${B}"
+
+<span class="bd">--${B}</span>
+<span class="hd">Content-Type:</span> text/plain; charset=US-ASCII
+<span class="hd">Content-Transfer-Encoding:</span> 7bit
+
+Please see the attached file.
+<span class="bd">--${B}</span>
+<span class="hd">Content-Type:</span> text/plain; charset=UTF-8; name="note.txt"
+<span class="hd">Content-Disposition:</span> attachment; filename="note.txt"
+<span class="hd">Content-Transfer-Encoding:</span> base64
+
+<span class="b6">${wrap76(out).join('\n')}</span>
+<span class="bd">--${B}--</span>`;
+ Lab.done('mime')}
+$('#menc').onclick=mime;$('#mtext').addEventListener('keydown',e=>{if(e.key==='Enter')mime()});
+$$('[data-m]').forEach(b=>b.onclick=()=>{$('#mtext').value=b.dataset.m;mime()});
+mime();
+
+/* ================= Spoofed sender ================= */
+const PRE=[
+ {n:'Genuine notice',helo:'mail.college.example.com',ip:'192.0.2.25',env:'principal@college.example.com',name:'Principal',addr:'principal@college.example.com',subj:'Staff meeting at 3 pm'},
+ {n:'Clumsy spoof',helo:'bulk.example.com',ip:'203.0.113.45',env:'offers@bulk.example.com',name:'Principal',addr:'principal@college.example.com',subj:'Urgent: send your exam portal password'},
+ {n:'Careful spoof',helo:'mail.college.example.com',ip:'203.0.113.45',env:'principal@college.example.com',name:'Principal',addr:'principal@college.example.com',subj:'Urgent: send your exam portal password'}];
+const SF=['helo','ip','env','name','addr','subj'];
+function setPre(i){const p=PRE[i];SF.forEach(k=>$('#f'+k).value=p[k]);spoof()}
+const belongs=(host,d)=>!!host&&!!d&&(host===d||host.endsWith('.'+d));
+function spoof(){const v={};SF.forEach(k=>v[k]=$('#f'+k).value.trim());
+ const lines=[['s',220,`${SRV} ESMTP service ready`],['c',`EHLO ${v.helo}`]];let ok=true;
+ lines.push(v.helo?['s',250,`${SRV} Hello ${v.helo}`]:['s',501,'Syntax: EHLO hostname']);if(!v.helo)ok=false;
+ if(ok){lines.push(['c',`MAIL FROM:<${v.env}>`]);if(ADDR.test(v.env))lines.push(['s',250,'OK']);else{lines.push(['s',501,'Bad sender address syntax']);ok=false}}
+ if(ok){lines.push(['c','RCPT TO:<anu@example.com>'],['s',250,'OK'],['c','DATA'],['s',354,'Start mail input; end with <CRLF>.<CRLF>'],['c',`From: "${v.name}" <${v.addr}>`],['c',`Subject: ${v.subj}`],['c','(blank line, body, then .)'],['s',250,'OK: message accepted for delivery'])}
+ $('#sx').innerHTML=lines.map(l=>l[0]==='c'?`<div>C: ${esc(l[1])}</div>`:`<div class="s${String(l[1])[0]}">S: ${l[1]} ${esc(l[2])}</div>`).join('');
+ const ad=ADDR.test(v.addr)?v.addr:'(no valid address)';
+ $('#phone').innerHTML=`<div class="ph">What Anu sees on her phone</div><div class="row1"><div class="av">${esc((v.name||'?')[0].toUpperCase())}</div><div><div class="nm">${esc(v.name||ad)}</div><div class="sj">${esc(v.subj)}</div><div class="ad">${esc(ad)}</div></div></div>`;
+ const hd=domainOf(v.addr),ed=domainOf(v.env),hh=v.helo.toLowerCase();
+ $('#raw').innerHTML=`Return-Path: &lt;<span class="hl">${esc(v.env)}</span>&gt;\nReceived: from <span class="hl">${esc(v.helo)}</span> ([<span class="hl">${esc(v.ip)}</span>])\n        by ${SRV} with ESMTP\nFrom: "${esc(v.name)}" &lt;<span class="hl">${esc(v.addr)}</span>&gt;\nTo: anu@example.com\nSubject: ${esc(v.subj)}`;
+ const f=[];
+ f.push(ed===hd?`<span class="safe">Envelope sender domain = From domain</span> (${esc(hd)}).`:`<span class="warn">Envelope sender domain (${esc(ed||'?')}) ≠ From domain (${esc(hd||'?')}).</span>`);
+ f.push(belongs(hh,hd)?`<span class="safe">HELO name ${esc(hh)} is inside ${esc(hd)}.</span> But it is only what the client <i>said</i>.`:`<span class="warn">HELO name ${esc(hh||'?')} is not part of ${esc(hd||'?')}.</span>`);
+ f.push(`The display name “${esc(v.name)}” is free text: anyone can type any name.`);
+ f.push(`The only thing the server observed itself is the connecting IP address, ${esc(v.ip)}. Every name above is a claim.`);
+ $('#sflags').innerHTML=f.map(x=>`<li>${x}</li>`).join('');
+ const clash=ed!==hd||!belongs(hh,hd);
+ $('#verdict').className='verdict'+(clash?'':' ok');
+ $('#verdict').innerHTML=!ok?'The server refused a badly written command: SMTP checks syntax, nothing more.':clash?'Plain SMTP accepted it (250 at every step), even though the names do not match. A careful reader can spot this in the raw header.':'Everything looks consistent and plain SMTP accepted it. Yet a forger can type these same values: nothing in SMTP proves them. Receiving servers use SPF, DKIM and DMARC (further reading) to check whether the sending server is really allowed to send for the From domain.';
+ Lab.done('spoof')}
+Lab.seg('#spre',PRE.map(p=>p.n),i=>setPre(i),0);
+SF.forEach(k=>$('#f'+k).addEventListener('input',spoof));
+setPre(0);
+
+/* ================= practice ================= */
+Lab.quiz($('#quiz'),[
+ ['SMTP is called a push protocol because…',['the receiver asks for its mail','the client sends (pushes) mail to the server','it uses UDP','it encrypts every mail'],1,'The SMTP client pushes mail to the server. Reading mail (POP3, IMAP4) is a pull.'],
+ ['Which TCP port is used for SMTP between mail servers?',['21','25','110','143'],1,'MTA to MTA transfer uses TCP port 25. 110 is POP3 and 143 is IMAP4.'],
+ ['What is the correct order of commands in one SMTP mail?',['DATA, MAIL FROM, RCPT TO, HELO','HELO, RCPT TO, MAIL FROM, DATA','HELO, MAIL FROM, RCPT TO, DATA','MAIL FROM, HELO, DATA, RCPT TO'],2,'Introduce yourself, give the sender, give each recipient, then the data. QUIT ends the session.'],
+ ['After the client sends DATA, the server replies…',['250','354','221','550'],1,'354 means start mail input; end the message with a line holding only a dot.'],
+ ['How does the client mark the end of the message?',['QUIT','An empty line','A line holding only a dot','The word END'],2,'A line with only "." ends the data. A blank line only separates the header from the body.'],
+ ['A reply code starting with 5 means…',['Success','Send more data','Temporary failure: try later','Permanent failure'],3,'2xx success, 3xx intermediate, 4xx transient failure, 5xx permanent failure.'],
+ ['To send one mail to three teachers in one session, the client sends…',['MAIL FROM three times','RCPT TO three times and DATA once','DATA three times','three separate TCP connections'],1,'Each recipient gets its own RCPT TO; the message is sent once with one DATA.'],
+ ['A receiver who appears in the envelope but not in To or Cc is a…',['Bcc receiver','spoofed sender','relay','MX record'],0,'Bcc receivers are only in the envelope (RCPT TO), so other readers do not see them.'],
+ ['Which of these makes an SMTP session encrypted?',['VRFY','STARTTLS','NOOP','RSET'],1,'After EHLO lists STARTTLS, the client sends STARTTLS and both switch to a TLS session.'],
+ ['Why can a mail show "Principal" as the sender when the principal never sent it?',['SMTP does not verify the From address','Base64 changes the name','POP3 rewrites the header','The 354 reply allows it'],0,'Plain SMTP takes the client\'s word for MAIL FROM and the From header. SPF, DKIM and DMARC were added to check senders.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-smtp');
+
+/* ================= video mode + demo API ================= */
+if(new URLSearchParams(location.search).has('video')){document.body.classList.add('video');$('#term').classList.add('vshow')}
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const Q=x=>typeof x==='string'?document.querySelector(x):x;
+async function tap(el){el=Q(el);moveTo(el);await sleep(650);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200)}
+async function click(el){el=Q(el);await tap(el);el.click();await sleep(120)}
+async function type(el,text,ms=26){el=Q(el);await tap(el);el.value='';for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(ms)}el.dispatchEvent(new Event('input'))}
+const waitIdle=async()=>{while(st.busy)await sleep(60)};
+window.demo={
+ sleep,point:tap,
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;$('#cap').classList.remove('on')},
+ show(id){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===id))},
+ async connect(){await waitIdle();await tap('#conn');await connect();await sleep(150)},
+ async cmd(t,ms){await waitIdle();await type('#cmd',t,ms);await tap('#sendc');cmd.value='';await sendLine(t);await waitIdle();await sleep(120)},
+ async lines(arr){for(const l of arr){await waitIdle();await type('#cmd',l,14);cmd.value='';await sendLine(l);await waitIdle();await sleep(60)}},
+ async tab(i){await click($$('#ttabs button')[i])},
+ async trouble(id,on){const b=$('#'+id);await tap(b);b.checked=on},
+ reset(){$('#busySrv').checked=false;$('#busyAnu').checked=false;reset();$$('#ttabs button')[0].click()},
+ async jnext(){await tap('#jnext');$('#jnext').click();await sleep(1000*SPD)},
+ jreset(){jst.go(0)},
+ async mime(t){await type('#mtext',t,40);await click('#menc')},
+ async pre(i){await click($$('#spre button')[i])},
+ async field(k,t){await type('#f'+k,t,30)},
+ init(){demo.reset();jst.go(0);$('#mtext').value='Exam on Monday';mime();$$('#spre button')[0].click()}
+};
+</script>
+</body>
+</html>

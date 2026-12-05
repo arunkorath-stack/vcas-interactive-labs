@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission Media Lab · Computer Networks · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.tool{margin-top:6px}
+.ctl{justify-content:space-between;margin-bottom:12px}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.sbox{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.sbox svg{display:block;width:100%;height:auto}
+.sbox text{font-family:"Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.side .card{margin-bottom:12px}
+.big{font:900 26px/1.15 "Red Hat Display",system-ui,sans-serif;margin:2px 0 8px}
+.facts{width:100%;border-collapse:collapse;font-size:15px}
+.facts th,.facts td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.facts th{color:var(--muted);width:30%;font-weight:700}
+/* cable cross-section */
+#csv .L{cursor:pointer;transition:opacity 200ms ease,stroke-width 200ms ease}
+#csv.pick .L{opacity:.35}
+#csv.pick .L.sel{opacity:1;stroke:var(--accent);stroke-width:7}
+#csv .L:hover{filter:brightness(1.08)}
+.ask{font:800 20px "Red Hat Display",system-ui,sans-serif}
+.ask b{color:var(--accent)}
+.fbk{font-weight:700;min-height:1.6em}
+/* twist */
+.tw-ex{font-size:15px;margin:10px 0 0}
+.errs{font:800 21px "Red Hat Display",system-ui,sans-serif}
+/* fibre */
+.rng{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.rng label{font-weight:700;display:flex;gap:10px;align-items:center;flex:1;min-width:min(230px,100%)}
+.rng input[type=range]{flex:1;min-width:110px;min-height:auto;padding:0}
+.calcline{font:500 16px/1.6 "Red Hat Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto}
+.verdict{font:800 21px "Red Hat Display",system-ui,sans-serif;margin:10px 0 4px}
+.dot{filter:drop-shadow(0 0 6px #ff4f8e)}
+/* waves */
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.spec{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line);position:relative;margin:8px 0 4px}
+.spec div{display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff}
+.spec .mk{position:absolute;top:-4px;width:4px;height:42px;background:var(--accent);border-radius:2px;transform:translateX(-2px);transition:left 300ms var(--ease-out)}
+@keyframes ripple2{from{transform:scale(.05);opacity:.9}to{transform:scale(1);opacity:0}}
+.rip{transform-box:fill-box;transform-origin:center;animation:ripple2 2.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-40}}
+.beam{stroke-dasharray:14 6;animation:dash 700ms linear infinite}
+/* game */
+.scn{font:800 22px/1.3 "Red Hat Display",system-ui,sans-serif;margin:6px 0 14px}
+.gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gopts button{text-align:left;min-height:56px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:17px}
+.gopts button.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+.gopts button.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.gopts button:disabled{cursor:default}
+.gfb{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft);border:1px solid var(--line);min-height:70px}
+.gfb b.ok{color:var(--good)}.gfb b.no{color:var(--bad)}
+/* pointer and caption for the video */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:12px}
+.vhead h2{font-size:36px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+@media(max-width:860px){.ctl>.rng{flex-basis:100%!important;max-width:none!important}.rng label{flex-wrap:wrap}.rng input[type=range]{flex-basis:100%}.tgrid{grid-template-columns:minmax(0,1fr)}.gopts{grid-template-columns:minmax(0,1fr)}.big{font-size:22px}.scn{font-size:19px}}
+/* video mode: one tool at a time, full screen at 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video{display:none!important}
+body.video .tool{display:none}
+body.video .tool.vshow{display:flex;flex-direction:column;position:fixed;inset:0;padding:24px 60px 28px;background:var(--bg);z-index:20;margin:0}
+body.video .vhead{display:flex}
+body.video .tgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:34px;align-items:stretch}
+body.video .sbox{display:flex;align-items:center;justify-content:center;min-height:0}
+body.video .sbox svg{height:100%;width:auto;max-width:100%}
+body.video #twpicbox{height:130px;flex:none}
+body.video .seg button{font-size:21px;min-height:50px;padding:0 20px}
+body.video .btn{font-size:20px;min-height:52px}
+body.video .card{padding:22px}
+body.video .big{font-size:36px}
+body.video .side p,body.video .facts{font-size:21px}
+body.video .k{font-size:18px}
+body.video .ask{font-size:28px}
+body.video .fbk{font-size:22px}
+body.video .hint{font-size:19px}
+body.video .errs{font-size:30px}
+body.video .tw-ex{font-size:21px}
+body.video .rng label{font-size:21px}
+body.video .calcline{font-size:21px}
+body.video .verdict{font-size:30px}
+body.video .scn{font-size:34px}
+body.video .gopts button{font-size:24px;min-height:78px}
+body.video .gfb{font-size:27px;min-height:120px}
+body.video #t-game .k{font-size:24px}body.video #t-game .scn{font-size:44px;margin:10px 0 26px}body.video #t-game .gopts button{font-size:30px;min-height:110px;padding:14px 22px}body.video #t-game .gopts{gap:16px}
+body.video #t-sat input,body.video #t-sat label{font-size:22px}body.video #t-sat .ctl .hint{font-size:20px}body.video #sclk{font-size:64px}
+body.video .presets .btn{font-size:19px}
+body.video .spec{height:46px}body.video .spec div{font-size:19px}body.video .spec .mk{height:54px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 4</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Look inside the cable, bend the light, choose the medium</h1>
+  <p class="lead" style="margin-top:14px">Click each layer of twisted-pair, coaxial and fibre cables. Watch noise cancel when wires are twisted. Steer a light ray through a fibre and see when it escapes. Then explore radio, microwave and infrared, and choose the right medium for real jobs. This is Module I, Chapter 4: transmission media, guided and unguided.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module I · Chapter 4</span></div>
+ </div>
+</header>
+
+<section class="band" id="cables" data-nav="Cable explorer">
+ <div class="wrap">
+  <h2 class="not-video">Cable explorer</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a cable and click any layer of its cross-section to see its name and job. Press <b>Test me</b> to name the layers yourself.</p>
+  <div class="tool" id="t-cable">
+   <div class="vhead"><h2>Cable explorer: inside a guided medium</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="row ctl"><div class="seg" id="csel"></div><div class="seg" id="cmode"></div></div>
+   <div class="tgrid">
+    <div class="sbox"><svg id="csv" viewBox="0 0 600 600" role="img" aria-label="Cable cross-section"></svg></div>
+    <div class="side">
+     <div class="card" id="cinfo" aria-live="polite"></div>
+     <div class="card"><div class="k" id="cname"></div><table class="facts" id="cfacts"></table></div>
+    </div>
+   </div>
+  </div>
+
+  <h2 class="not-video" style="margin-top:44px">Why are the wires twisted?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Each pair carries the signal as a difference: the receiver works out Wire 1 − Wire 2. Turn up the noise, then switch between parallel and twisted wires and compare the bit errors.</p>
+  <div class="tool" id="t-twist">
+   <div class="vhead"><h2>Why twist the pair? Noise and the receiver</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="row ctl"><div class="seg" id="tsel"></div>
+    <div class="rng" style="flex:1;max-width:560px"><label for="nz">Noise level <span id="nzv">5</span><input type="range" id="nz" min="0" max="10" step="1" value="5"></label></div></div>
+   <div class="sbox" id="twpicbox"><svg id="twpic" viewBox="0 0 1200 120" role="img" aria-label="Wires near a noise source"></svg></div>
+   <div class="sbox" style="margin-top:10px;flex:1;min-height:0"><svg id="twsv" viewBox="0 0 1200 480" role="img" aria-label="Signals on the two wires and at the receiver"></svg></div>
+   <p class="errs" id="twerr" aria-live="polite"></p>
+   <p class="tw-ex" id="twex"></p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="fibre" data-nav="Light in a fibre">
+ <div class="wrap">
+  <h2 class="not-video">Light in a fibre: total internal reflection</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Set the angle at which the light hits the core–cladding boundary (measured from the normal), then press <b>Send light pulse</b>. Above the critical angle the light is reflected and stays in the core; below it, the light escapes into the cladding.</p>
+  <div class="tool" id="t-fibre">
+   <div class="vhead"><h2>Light in a fibre: total internal reflection</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="row ctl"><div class="seg" id="fsel"></div><button class="btn primary" id="fsend">Send light pulse</button></div>
+   <div class="rng" style="margin-bottom:10px">
+    <label for="fa"><span>Angle θ<sub>i</sub></span> <span id="fav" style="min-width:3.2em">75°</span><input type="range" id="fa" min="30" max="89" step="1" value="75"></label>
+    <label for="fn1"><span>Core n<sub>1</sub></span> <span id="fn1v">1.50</span><input type="range" id="fn1" min="1.40" max="1.60" step="0.01" value="1.50"></label>
+    <label for="fn2"><span>Cladding n<sub>2</sub></span> <span id="fn2v">1.40</span><input type="range" id="fn2" min="1.30" max="1.55" step="0.01" value="1.40"></label>
+   </div>
+   <div class="sbox" style="flex:1;min-height:0"><svg id="fsv" viewBox="0 0 1200 430" role="img" aria-label="Light ray in an optical fibre"></svg></div>
+   <p class="verdict" id="fver" aria-live="polite"></p>
+   <div class="calcline" id="fcalc"></div>
+   <p class="hint" style="margin-top:8px" id="fnote">Example refractive indices, chosen so the picture is clear. In real fibre the core and cladding indices differ only slightly, so the critical angle is closer to 90°. The core is drawn much wider than it really is.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="wireless" data-nav="Wireless bands">
+ <div class="wrap">
+  <h2 class="not-video">Radio waves, microwaves and infrared</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Move the frequency slider or press a preset. The lab works out the wavelength (λ = c ÷ f) and shows which band the wave is in, using the ranges in Forouzan: radio 3 kHz–1 GHz, microwave 1–300 GHz, infrared 300 GHz–400 THz.</p>
+  <div class="tool" id="t-wave">
+   <div class="vhead"><h2>Unguided media: radio, microwave, infrared</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="presets" id="wpre"></div>
+   <div class="rng" style="margin-top:10px"><label for="wf">Frequency <b id="wfv" style="min-width:7em"></b><input type="range" id="wf" min="0" max="1000" step="1" value="500"></label></div>
+   <div class="spec" id="wspec"><div style="flex:5523;background:#2f63e0">Radio waves</div><div style="flex:2477;background:#0a8f80">Microwaves</div><div style="flex:3125;background:#b0402f">Infrared</div><i class="mk" id="wmk"></i></div>
+   <div class="hint" style="position:relative;height:1.6em"><span style="position:absolute;left:0">3 kHz</span><span style="position:absolute;left:49.6%;transform:translateX(-50%)">1 GHz</span><span style="position:absolute;left:71.9%;transform:translateX(-50%)">300 GHz</span><span style="position:absolute;right:0">400 THz</span></div>
+   <div class="tgrid" style="margin-top:12px">
+    <div class="sbox"><svg id="wsv" viewBox="0 0 900 400" role="img" aria-label="How this wave travels"></svg></div>
+    <div class="side"><div class="card" id="winfo" aria-live="polite"></div></div>
+   </div>
+  </div>
+
+  <h2 class="not-video" style="margin-top:44px">Delay through a geostationary satellite</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The signal goes up to the satellite and comes down again. Change the height and press <b>Send signal</b>. The animation runs 10 times slower than real life; the clock shows real time.</p>
+  <div class="tool" id="t-sat">
+   <div class="vhead"><h2>Satellite microwave: how long does the trip take?</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="row ctl"><div class="row"><label for="sh" style="font-weight:700">Satellite height (km)</label><input type="number" id="sh" value="36000" min="500" max="100000" step="500" style="width:140px"><span class="hint">Speed of radio waves: about 300,000 km/s</span></div><button class="btn primary" id="ssend">Send signal</button></div>
+   <div class="tgrid">
+    <div class="sbox"><svg id="ssv" viewBox="0 0 900 520" role="img" aria-label="Signal path through a satellite"></svg></div>
+    <div class="side"><div class="card"><div class="k">Clock (real time)</div><div class="big" id="sclk" style="font-variant-numeric:tabular-nums">0.000 s</div><div class="calcline" id="scalc"></div><p class="hint" style="margin-top:10px">Assumes both ground stations are directly below the satellite (the shortest path). Real stations are a little farther, so the real delay is a little more.</p></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="game" data-nav="Choose the medium">
+ <div class="wrap">
+  <h2 class="not-video">Choose the right medium</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Read the job, choose a medium, and read why. Every choice is explained, right or wrong.</p>
+  <div class="tool" id="t-game">
+   <div class="vhead"><h2>Choose the right medium for the job</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+   <div class="row ctl"><span class="k" id="gpos" style="margin:0"></span><span class="errs" id="gsc" style="margin:0"></span></div>
+   <div class="card" style="flex:1">
+    <div class="scn" id="gq"></div>
+    <div class="gopts" id="gopt"></div>
+    <div class="gfb" id="gfb" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="grestart">Start again</button><button class="btn primary" id="gnext">Next job →</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="compare" data-nav="Compare media" data-nocheck>
+ <div class="wrap">
+  <h2>Guided media side by side</h2>
+  <div class="scroll"><table class="t" style="margin-top:16px">
+   <thead><tr><th>Basis</th><th>Twisted pair</th><th>Coaxial</th><th>Optical fibre</th></tr></thead>
+   <tbody>
+    <tr><td>Signal</td><td>Electrical</td><td>Electrical</td><td>Light</td></tr>
+    <tr><td>Bandwidth</td><td>Low to medium</td><td>Medium</td><td>Very high</td></tr>
+    <tr><td>Noise immunity</td><td>Low (better with twisting and STP foil)</td><td>Better (braided shield)</td><td>Excellent (no electricity in the fibre)</td></tr>
+    <tr><td>Cost</td><td>Lowest</td><td>Medium</td><td>Highest</td></tr>
+    <tr><td>Security</td><td>Easy to tap</td><td>Possible to tap</td><td>Very hard to tap</td></tr>
+    <tr><td>Connectors</td><td>RJ-45, RJ-11</td><td>BNC, F-type</td><td>SC, ST, LC</td></tr>
+   </tbody></table></div>
+  <div class="grid3">
+   <div class="card"><h3>Guided</h3><p>Signals follow a physical cable: twisted pair, coaxial, optical fibre. Fixed, needs cabling work, an attacker needs physical access.</p></div>
+   <div class="card"><h3>Unguided</h3><p>Electromagnetic waves through air, water or vacuum, sent and received by antennas. Mobile users, but anyone in range can listen, so use encryption.</p></div>
+   <div class="card"><h3>Twisted-pair categories</h3><p>Cat 3: telephone, old 10 Mbps Ethernet. Cat 5e: up to 1 Gbps. Cat 6: 1 Gbps, 10 Gbps over short runs. Cat 6a: 10 Gbps up to 100 m.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> draw a labelled cross-section of each cable (twisted pair, coaxial, fibre) and finish with a comparison table like the one above.</div>
+ </div>
+</section>
+
+<section class="band" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fx=(v,d=1)=>Number(v).toFixed(d);
+
+/* ================= 1. CABLE EXPLORER ================= */
+const LAY={
+ cu:['Copper conductor','Carries the electrical signal. In each pair, one wire carries the signal and the other is a reference; the receiver uses the difference between the two wires.'],
+ ins:['Plastic insulation (colour-coded)','Keeps the wires apart and tells you which wire is which. The four pairs are blue, orange, green and brown, each twisted with a white-striped partner.'],
+ foil:['Metal foil shield','Wraps each pair. It blocks electromagnetic noise and crosstalk from the other pairs. This is what makes STP better against noise, but also costlier and bulkier.'],
+ jacket:['Outer jacket','Plastic cover that holds and protects the pairs. In UTP there is no metal shield under it.'],
+ ccu:['Centre conductor','Solid or stranded copper wire in the middle. It carries the signal.'],
+ diel:['Insulating layer (dielectric)','Keeps the centre conductor at a fixed distance from the shield, all on one axis. That is why it is called co-axial.'],
+ braid:['Braided metal shield','Woven metal mesh around the insulator. It shields against outside noise and also acts as the second conductor that completes the circuit.'],
+ cjacket:['Outer cover (jacket)','Plastic cover that protects the whole cable.'],
+ core:['Core','Thin glass or plastic that carries the light. It has a higher refractive index than the cladding.'],
+ clad:['Cladding','Glass or plastic around the core with a lower refractive index. Light that hits the core–cladding boundary at more than the critical angle is reflected back into the core.'],
+ buffer:['Buffer coating','Plastic coating that protects the fibre from moisture and damage.'],
+ fjacket:['Jacket','Outer cover of the cable. Real fibre cables also have strength fibres such as Kevlar under the jacket.']
+};
+const CAB={
+ utp:{label:'UTP',name:'UTP: unshielded twisted pair',layers:['cu','ins','jacket'],facts:[['Signal','Electrical'],['Connectors','RJ-45 (Ethernet), RJ-11 (telephone)'],['Used for','LANs: lab PC to switch; telephone lines'],['Good','Cheapest, thin, easy to install'],['Weak','No shield, so more affected by noise; easy to tap']]},
+ stp:{label:'STP',name:'STP: shielded twisted pair',layers:['cu','ins','foil','jacket'],facts:[['Signal','Electrical'],['Connectors','Shielded RJ-45'],['Used for','Places with electrical noise'],['Good','Foil blocks noise and crosstalk'],['Weak','Costlier and bulkier than UTP']]},
+ coax:{label:'Coaxial',name:'Coaxial cable',layers:['ccu','diel','braid','cjacket'],facts:[['Signal','Electrical'],['Connectors','BNC, F-type'],['Used for','Cable TV; older Ethernet (10Base2, 10Base5)'],['Good','Better shielding and higher bandwidth than twisted pair'],['Weak','Bulkier and costlier than UTP']]},
+ fibre:{label:'Optical fibre',name:'Optical fibre cable',layers:['core','clad','buffer','fjacket'],facts:[['Signal','Pulses of light'],['Connectors','SC, ST, LC'],['Used for','Backbones, links between buildings, FTTH'],['Good','Very high bandwidth, long distance, immune to EMI, hard to tap'],['Weak','Costly to install and join; fragile']]}
+};
+const CORDER=['utp','stp','coax','fibre'];
+let cab='utp',csel=null,ctest=false,ctarget=null,cq=[],cscore={first:0,asked:0,miss:false};
+function ring(cx,cy,R,r){const c=(q)=>`M${cx-q} ${cy}a${q} ${q} 0 1 0 ${2*q} 0a${q} ${q} 0 1 0 ${-2*q} 0Z`;return c(R)+c(r)}
+function cableSVG(){
+ let s='<defs><linearGradient id="foilg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset=".5" stop-color="#9aa6b5"/><stop offset="1" stop-color="#d7dde5"/></linearGradient>'+
+  '<pattern id="braidp" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#b9c1cc"/><path d="M0 0L12 12M12 0L0 12" stroke="#6c7889" stroke-width="2.2"/></pattern></defs>';
+ const C=300;
+ if(cab==='utp'||cab==='stp'){
+  s+=`<path class="L" data-layer="jacket" fill-rule="evenodd" d="${ring(C,C,270,248)}" fill="#7b8aa3" stroke="#46546c" stroke-width="2"/>`;
+  s+=`<circle cx="${C}" cy="${C}" r="248" fill="#eef1f6" pointer-events="none"/>`;
+  const P=[['#2f63e0',205,205],['#e8801a',395,205],['#1f9d4c',205,395],['#8a5a2b',395,395]];
+  P.forEach(([col,x,y])=>{
+   if(cab==='stp')s+=`<circle class="L" data-layer="foil" cx="${x}" cy="${y}" r="100" fill="url(#foilg)" stroke="#6c7889" stroke-width="2"/>`;
+   [[x-46,col],[x+46,'#fff']].forEach(([wx,f],k)=>{
+    s+=`<circle class="L" data-layer="ins" cx="${wx}" cy="${y}" r="43" fill="${f}" stroke="${col}" stroke-width="${k?9:2}" ${k?'stroke-dasharray="16 9"':''}/>`;
+    s+=`<circle class="L" data-layer="cu" cx="${wx}" cy="${y}" r="19" fill="#c77b30" stroke="#8a4f17" stroke-width="2"/>`;
+   });
+  });
+  s+=`<text x="300" y="590" text-anchor="middle" style="font-size:17px;fill:var(--muted)">4 twisted pairs = 8 wires (cut across)</text>`;
+ }else if(cab==='coax'){
+  s+=`<path class="L" data-layer="cjacket" fill-rule="evenodd" d="${ring(C,C,250,212)}" fill="#2a3242" stroke="#111" stroke-width="2"/>`;
+  s+=`<path class="L" data-layer="braid" fill-rule="evenodd" d="${ring(C,C,212,172)}" fill="url(#braidp)" stroke="#5c6878" stroke-width="2"/>`;
+  s+=`<path class="L" data-layer="diel" fill-rule="evenodd" d="${ring(C,C,172,52)}" fill="#f6f4ea" stroke="#c9c3a8" stroke-width="2"/>`;
+  s+=`<circle class="L" data-layer="ccu" cx="${C}" cy="${C}" r="52" fill="#c77b30" stroke="#8a4f17" stroke-width="2"/>`;
+  s+=`<text x="300" y="590" text-anchor="middle" style="font-size:17px;fill:var(--muted)">All layers share one axis (co-axial)</text>`;
+ }else{
+  s+=`<path class="L" data-layer="fjacket" fill-rule="evenodd" d="${ring(C,C,255,205)}" fill="#e3a33a" stroke="#9a6a17" stroke-width="2"/>`;
+  s+=`<path class="L" data-layer="buffer" fill-rule="evenodd" d="${ring(C,C,205,158)}" fill="#cfd6e4" stroke="#8d99ad" stroke-width="2"/>`;
+  s+=`<path class="L" data-layer="clad" fill-rule="evenodd" d="${ring(C,C,158,62)}" fill="#dff3f8" stroke="#86c3d3" stroke-width="2"/>`;
+  s+=`<circle class="L" data-layer="core" cx="${C}" cy="${C}" r="62" fill="#79d3ea" stroke="#2a93b0" stroke-width="2"/>`;
+  s+=`<text x="300" y="590" text-anchor="middle" style="font-size:17px;fill:var(--muted)">Not to scale: the real core is far thinner</text>`;
+ }
+ $('#csv').innerHTML=s;
+ $('#csv').classList.toggle('pick',!!csel);
+ if(csel)$$(`#csv [data-layer="${csel}"]`).forEach(e=>e.classList.add('sel'));
+}
+function cInfo(){
+ const el=$('#cinfo');
+ if(ctest){
+  el.innerHTML=ctarget?`<div class="k">Test me · ${CAB[cab].label}</div><p class="ask">Click the: <b>${LAY[ctarget][0]}</b></p><p class="fbk" id="cfb"></p><p class="hint">Named correctly first time: ${cscore.first} of ${cscore.asked}</p>`
+   :`<div class="k">Test me · ${CAB[cab].label}</div><p class="ask">All layers named. First time right: ${cscore.first} of ${cscore.asked}.</p><p class="hint">Press Test me again or choose another cable.</p>`;
+ }else if(csel){el.innerHTML=`<div class="k">You clicked</div><div class="big">${LAY[csel][0]}</div><p>${LAY[csel][1]}</p>`}
+ else el.innerHTML=`<div class="k">${CAB[cab].name}</div><p>Click any layer in the picture to name it. Layers in this cable: ${CAB[cab].layers.map(l=>LAY[l][0].toLowerCase()).join(', ')}.</p>`;
+ $('#cname').textContent=CAB[cab].name;
+ $('#cfacts').innerHTML=CAB[cab].facts.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('');
+}
+function setCable(k){cab=k;csel=null;if(ctest)startTest();else{cableSVG();cInfo()}}
+function startTest(){ctest=true;csel=null;const L=CAB[cab].layers;cq=[2,0,3,1].filter(i=>i<L.length).map(i=>L[i]);cscore={first:0,asked:0,miss:false};nextQ();$$('#cmode button')[1].setAttribute('aria-pressed','true');$$('#cmode button')[0].setAttribute('aria-pressed','false')}
+function nextQ(){ctarget=cq.shift()||null;if(ctarget){cscore.asked++;cscore.miss=false}cableSVG();cInfo()}
+$('#csv').addEventListener('click',ev=>{const t=ev.target.closest('[data-layer]');if(!t)return;const id=t.dataset.layer;
+ if(!ctest){csel=id;cableSVG();cInfo();Lab.done('cables');return}
+ if(!ctarget)return;
+ if(id===ctarget){if(!cscore.miss)cscore.first++;csel=id;cableSVG();const nm=LAY[id][0];cInfo();$('#cfb').innerHTML=`<span class="ok">✓ Correct: that is the ${nm.toLowerCase()}.</span>`;
+  setTimeout(()=>{csel=null;nextQ();},2300);Lab.done('cables')}
+ else{cscore.miss=true;$('#cfb').innerHTML=`<span class="no">✗ That is the ${LAY[id][0].toLowerCase()}. Try again.</span>`}});
+Lab.seg('#csel',CORDER.map(k=>CAB[k].label),i=>setCable(CORDER[i]),0);
+Lab.seg('#cmode',['Explore','Test me'],i=>{if(i===1)startTest();else{ctest=false;ctarget=null;csel=null;cableSVG();cInfo()}},0);
+cableSVG();cInfo();
+
+/* ================= 1b. TWISTED PAIR AND NOISE ================= */
+const BITS=[1,0,1,1,0,0,1,1,1,0,0,0,1,0,1,1],SPB=40,NS_=BITS.length*SPB;
+const NOISE=(()=>{let a=123456789;const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const p1=r()*6.28,p2=r()*6.28;let sm=0;const o=[];
+ for(let i=0;i<NS_;i++){sm=sm*0.85+(r()-0.5)*0.9;o.push(0.55*Math.sin(2*Math.PI*1.7*i/NS_*4+p1)+0.35*Math.sin(2*Math.PI*4.3*i/NS_*4+p2)+sm)}
+ const m=Math.max(...o.map(Math.abs));return o.map(v=>v/m)})();
+let twisted=false;
+function twCoef(){return twisted?[0.65,0.65]:[1,0.3]}
+function twRender(){
+ const lv=+$("#nz").value,A=lv*0.35,[k1,k2]=twCoef();$('#nzv').textContent=lv;
+ // picture
+ let p='';
+ p+=`<rect x="12" y="8" width="250" height="44" rx="10" style="fill:color-mix(in srgb,var(--bad) 14%,var(--panel));stroke:var(--bad);stroke-width:2"/><text x="137" y="36" text-anchor="middle" style="font-size:17px;font-weight:700">⚡ Noise source</text>`;
+ for(let i=0;i<Math.min(lv,10);i++)p+=`<path d="M${300+i*85} 18 q10 -8 20 0 t20 0 t20 0" fill="none" style="stroke:var(--bad);stroke-width:2;opacity:.7"/>`;
+ if(!twisted){p+=`<line x1="290" y1="62" x2="1190" y2="62" stroke="#2f63e0" stroke-width="7"/><line x1="290" y1="102" x2="1190" y2="102" stroke="#d08a00" stroke-width="7"/>`+
+  `<text x="20" y="70" style="font-size:16px;font-weight:700;fill:#2f63e0">Wire 1 (nearer the noise)</text><text x="20" y="108" style="font-size:16px;font-weight:700;fill:#b07000">Wire 2 (farther)</text>`}
+ else{let a='',b='';for(let x=290;x<=1190;x+=6){const y=82+18*Math.sin((x-290)/30);const y2=82-18*Math.sin((x-290)/30);a+=(x===290?'M':'L')+x+' '+y;b+=(x===290?'M':'L')+x+' '+y2}
+  p+=`<path d="${b}" fill="none" stroke="#d08a00" stroke-width="7"/><path d="${a}" fill="none" stroke="#2f63e0" stroke-width="7"/>`+
+  `<text x="20" y="78" style="font-size:16px;font-weight:700">Twisted pair: each wire is</text><text x="20" y="100" style="font-size:16px;font-weight:700">nearer the noise half the time</text>`}
+ $('#twpic').innerHTML=p;
+ // traces
+ const X0=180,W=1000,dx=W/NS_;const lanes=[['Wire 1',70,'#2f63e0'],['Wire 2',190,'#d08a00'],['Receiver: Wire 1 − Wire 2',318,'var(--ink)']];
+ const S=i=>BITS[Math.floor(i/SPB)]?1:-1;
+ const w1=i=>0.5*S(i)+k1*A*NOISE[i],w2=i=>-0.5*S(i)+k2*A*NOISE[i],rx=i=>w1(i)-w2(i);
+ const fns=[w1,w2,rx],sc=[12,12,12];
+ let s='';
+ for(let b=0;b<=BITS.length;b++)s+=`<line x1="${X0+b*SPB*dx}" y1="14" x2="${X0+b*SPB*dx}" y2="470" style="stroke:var(--line);stroke-width:1"/>`;
+ lanes.forEach(([nm,y,col],j)=>{
+  const t=nm.split(': ');s+=`<text x="8" y="${y-(t.length>1?6:-6)}" style="font-size:18px;font-weight:700;fill:${col}">${t[0]}</text>`+(t.length>1?`<text x="8" y="${y+16}" style="font-size:15px;font-weight:700;fill:${col}">${t[1]}</text>`:'');
+  s+=`<line x1="${X0}" y1="${y}" x2="${X0+W}" y2="${y}" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:4 5"/>`;
+  let d='';for(let i=0;i<NS_;i++){let v=fns[j](i);v=Math.max(-4.6,Math.min(4.6,v));d+=(i?'L':'M')+(X0+i*dx).toFixed(1)+' '+(y-v*sc[j]).toFixed(1)}
+  s+=`<path d="${d}" fill="none" style="stroke:${col};stroke-width:${j===2?3.5:2.5}"/>`;
+ });
+ s+=`<text x="8" y="414" style="font-size:18px;font-weight:700">Bits sent</text><text x="8" y="452" style="font-size:18px;font-weight:700">Bits received</text>`;
+ let err=0;
+ BITS.forEach((b,k)=>{const i=k*SPB+SPB/2,r=rx(i)>0?1:0,bad=r!==b;if(bad)err++;const cx=X0+(k+.5)*SPB*dx;
+  s+=`<text x="${cx}" y="414" text-anchor="middle" style="font:700 20px 'Red Hat Mono',monospace">${b}</text>`;
+  if(bad)s+=`<rect x="${cx-24}" y="428" width="48" height="34" rx="7" style="fill:color-mix(in srgb,var(--bad) 18%,transparent);stroke:var(--bad);stroke-width:2"/>`;
+  s+=`<text x="${cx}" y="452" text-anchor="middle" style="font:700 20px 'Red Hat Mono',monospace;fill:${bad?'var(--bad)':'var(--good)'}">${r}${bad?'✗':''}</text>`;
+  s+=`<circle cx="${cx}" cy="${318-Math.max(-4.6,Math.min(4.6,rx(i)))*12}" r="4.5" style="fill:${bad?'var(--bad)':'var(--good)'}"/>`;
+ });
+ $('#twsv').innerHTML=s;
+ $('#twerr').innerHTML=err?`<span class="no">✗ Bit errors: ${err} of 16</span>`:`<span class="ok">✓ No bit errors: 16 of 16 bits correct</span>`;
+ const left=Math.round((k1-k2)*100);
+ $('#twex').innerHTML=twisted?`Twisted: both wires pick up the <b>same</b> noise (${Math.round(k1*100)}% each). Wire 1 − Wire 2 cancels it: <b>${left}% of the noise is left</b> at the receiver.`
+  :`Parallel: Wire 1 picks up ${Math.round(k1*100)}% of the noise and Wire 2 only ${Math.round(k2*100)}%. Wire 1 − Wire 2 leaves <b>${left}% of the noise</b> at the receiver.`;
+ $('#twex').innerHTML+=' <span class="hint">(Teaching model: percentages chosen to show the idea, not measured values.)</span>';
+}
+Lab.seg('#tsel',['Parallel (not twisted)','Twisted'],i=>{twisted=i===1;twRender();Lab.done('cables')},0);
+$('#nz').oninput=twRender;twRender();
+
+/* ================= 2. FIBRE: TOTAL INTERNAL REFLECTION ================= */
+let fmode='one',fbusy=false;const FX0=110,FX1=1090,FY=215;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+function fpar(){let n1=+$('#fn1').value,n2=+$('#fn2').value;if(n2>=n1-0.005){n2=+(n1-0.01).toFixed(2);$('#fn2').value=n2}
+ $('#fn1v').textContent=n1.toFixed(2);$('#fn2v').textContent=n2.toFixed(2);const th=+$('#fa').value;$('#fav').textContent=th+'°';
+ return{n1,n2,th,tc:deg(Math.asin(n2/n1))}}
+function geom(){return fmode==='single'?{ct:FY-13,cb:FY+13,lt:FY-115,lb:FY+115}:{ct:FY-55,cb:FY+55,lt:FY-115,lb:FY+115}}
+function trace(th,P){const G=geom();if(fmode==='single')return{pts:[[FX0,FY],[FX1,FY]],ok:true,len:FX1-FX0,hit:null};
+ const a=rad(90-th),ta=Math.tan(a);let x=FX0,y=FY,dir=-1;const pts=[[x,y]];let hit=null,n=0;
+ while(n++<60){const ty=dir<0?G.ct:G.cb;const dx=Math.abs(ty-y)/ta;
+  if(x+dx>=FX1){pts.push([FX1,y+dir*(FX1-x)*ta]);break}
+  x+=dx;y=ty;pts.push([x,y]);if(!hit)hit=[x,y,dir];
+  if(th>P.tc){dir=-dir;continue}
+  const st=P.n1*Math.sin(rad(th))/P.n2;const tt=deg(Math.asin(Math.min(1,st)));const at=Math.max(rad(1.5),rad(90-tt));
+  const ly=dir<0?G.lt:G.lb;const dx2=Math.abs(ly-y)/Math.tan(at);pts.push([x+dx2,ly]);pts.push([x+dx2+90*Math.cos(at),ly+dir*90*Math.sin(at)]);
+  return{pts,ok:false,hit,tt,len:0}}
+ let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return{pts,ok:true,hit,len:L}}
+function rays(P){if(fmode==='multi')return[72,80,88].map(t=>({th:t,...trace(t,P)}));if(fmode==='single')return[{th:90,...trace(90,P)}];return[{th:P.th,...trace(P.th,P)}]}
+const RC=['#e0115f','#6a4bd6','#0a8f80'];
+function fRender(anim){const P=fpar(),G=geom(),R=rays(P);
+ let s=`<rect x="${FX0}" y="${G.lt}" width="${FX1-FX0}" height="${G.lb-G.lt}" fill="#dff3f8" stroke="#86c3d3" stroke-width="2"/>`+
+  `<rect x="${FX0}" y="${G.ct}" width="${FX1-FX0}" height="${G.cb-G.ct}" fill="#9fe0f0" stroke="#2a93b0" stroke-width="2"/>`+
+  `<text x="${FX0+10}" y="${G.lt+24}" style="font-size:18px;font-weight:700;fill:#1f6f86">Cladding  n₂ = ${P.n2.toFixed(2)}</text>`+
+  `<text x="${FX0+10}" y="${G.lb-10}" style="font-size:18px;font-weight:700;fill:#1f6f86">Cladding</text>`+
+  (fmode==='single'?`<text x="${FX0+330}" y="${G.ct-10}" style="font-size:18px;font-weight:700;fill:#0d5a6e">Very thin core: only one path</text>`:`<text x="${FX0+10}" y="${G.lb+30}" style="font-size:18px;font-weight:700;fill:#0d5a6e">Core (darker band)  n₁ = ${P.n1.toFixed(2)}</text>`)+
+  `<rect x="14" y="${FY-34}" width="92" height="68" rx="10" style="fill:var(--band)"/><text x="60" y="${FY-4}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#fff">${fmode==='single'?'Laser':'Light'}</text><text x="60" y="${FY+18}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#fff">source</text>`+
+  `<rect x="${FX1+4}" y="${FY-34}" width="96" height="68" rx="10" id="fdet" style="fill:var(--panel);stroke:var(--muted);stroke-width:2.5"/><text x="${FX1+52}" y="${FY+6}" text-anchor="middle" style="font-size:16px;font-weight:700">Receiver</text>`;
+ R.forEach((r,j)=>{const col=fmode==='multi'?RC[j]:'#e0115f';const d=r.pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" ${r.ok?'':'stroke-dasharray="9 6"'} opacity="${anim?0.25:0.9}"/>`;});
+ const r0=R[0];
+ if(fmode==='one'&&r0.hit){const [hx,hy,dr]=r0.hit;const nl=dr<0?[hx,hy,hx,hy+95]:[hx,hy,hx,hy-95];
+  s+=`<line x1="${nl[0]}" y1="${nl[1]}" x2="${nl[2]}" y2="${nl[3]}" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:5 5"/><text x="${hx+8}" y="${hy-dr*90}" style="font-size:15px;fill:var(--muted)">normal</text>`;
+  const rr=48;const sx=hx,sy=hy+(dr<0?rr:-rr);const ang=rad(P.th);const ex=hx-rr*Math.sin(ang),ey=hy-dr*rr*Math.cos(ang);
+  s+=`<path d="M${sx} ${sy}A${rr} ${rr} 0 0 ${dr<0?1:0} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" style="stroke:var(--c4);stroke-width:3"/><text x="${hx+12}" y="${hy-dr*42}" style="font-size:19px;font-weight:800;fill:var(--c4)">θi = ${P.th}°</text>`;
+  if(!r0.ok)s+=`<text x="${Math.min(r0.pts[r0.pts.length-1][0]+10,860)}" y="30" style="font-size:18px;font-weight:800;fill:var(--bad)">✗ light escapes</text>`;
+ }
+ if(fmode==='multi')R.forEach((r,j)=>{s+=`<text x="${FX0+10+j*300}" y="${G.lb+68}" style="font-size:17px;font-weight:700;fill:${RC[j]}">Ray ${j+1}: ${r.th}° · path ${r.ok?(r.len/(FX1-FX0)).toFixed(3)+'×':'lost'}</text>`});
+ s+=`<g id="fdots"></g>`;
+ $('#fsv').innerHTML=s;
+ // verdict + working
+ const st=P.n1*Math.sin(rad(P.th))/P.n2;
+ if(fmode==='one'){
+  $('#fver').innerHTML=r0.ok?`<span class="ok">✓ ${P.th}° &gt; critical angle ${fx(P.tc)}°: total internal reflection, light stays in the core</span>`:`<span class="no">✗ ${P.th}° &lt; critical angle ${fx(P.tc)}°: light refracts into the cladding and is lost</span>`;
+  $('#fcalc').innerHTML=`Critical angle θc = sin⁻¹(n₂ ÷ n₁) = sin⁻¹(${P.n2.toFixed(2)} ÷ ${P.n1.toFixed(2)}) = ${fx(P.tc)}°`+(r0.ok?'':`<br>Snell: sin θt = n₁ sin θi ÷ n₂ = ${P.n1.toFixed(2)} × sin ${P.th}° ÷ ${P.n2.toFixed(2)} = ${st.toFixed(3)} → θt = ${fx(r0.tt)}° (into the cladding)`);
+ }else if(fmode==='multi'){const ok=R.filter(r=>r.ok);
+  $('#fver').innerHTML=`Multimode: ${ok.length} paths reach the receiver at different times, so the pulse spreads out`;
+  $('#fcalc').innerHTML=`Critical angle = ${fx(P.tc)}°. Path length ÷ fibre length = 1 ÷ sin θi: `+R.map((r,j)=>`ray ${j+1} (${r.th}°) ${r.ok?(1/Math.sin(rad(r.th))).toFixed(3):'escapes'}`).join(' · ');
+ }else{$('#fver').innerHTML='<span class="ok">✓ Single-mode: one straight path, so the pulse arrives together and can go much farther</span>';
+  $('#fcalc').innerHTML='Single-mode core: about 8–10 micrometres. Multimode core: about 50–62.5 micrometres. Light source: laser (single-mode), LED or VCSEL (multimode).'}
+ $('#fa').disabled=fmode!=='one';
+ return R;
+}
+async function fPulse(){if(fbusy)return;fbusy=true;const R=fRender(true);const g=$('#fdots');const v=0.75;
+ const runs=R.map((r,j)=>new Promise(res=>{const col=fmode==='multi'?RC[j]:'#e0115f';const segs=[];let L=0;for(let i=1;i<r.pts.length;i++){const l=Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]);segs.push([L,l,r.pts[i-1],r.pts[i]]);L+=l}
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','11');c.setAttribute('fill',col);c.setAttribute('class','dot');g.appendChild(c);
+  const tr=document.createElementNS('http://www.w3.org/2000/svg','path');tr.setAttribute('fill','none');tr.setAttribute('stroke',col);tr.setAttribute('stroke-width','5');g.insertBefore(tr,c);
+  const t0=performance.now();const f=t=>{const d=Math.min(L,(t-t0)*v);let p=r.pts[0],dd='M'+p[0]+' '+p[1];for(const [s0,l,a,b] of segs){if(d>=s0+l){dd+='L'+b[0]+' '+b[1];p=b}else if(d>s0){const k=(d-s0)/l;p=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];dd+='L'+p[0]+' '+p[1];break}}
+   c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);tr.setAttribute('d',dd);if(d<L)requestAnimationFrame(f);else{if(r.ok){const det=$('#fdet');det.style.fill='color-mix(in srgb,var(--good) 25%,var(--panel))';det.style.stroke='var(--good)'}else c.setAttribute('fill','var(--bad)');res()}};requestAnimationFrame(f)}));
+ await Promise.all(runs);Lab.done('fibre');fbusy=false}
+const FM=['one','multi','single'];
+Lab.seg('#fsel',['One ray','Multimode (3 rays)','Single-mode'],i=>{fmode=FM[i];fRender()},0);
+['#fa','#fn1','#fn2'].forEach(k=>$(k).oninput=()=>fRender());$('#fsend').onclick=fPulse;fRender();
+
+/* ================= 3. WIRELESS BANDS ================= */
+const LMIN=Math.log10(3e3),LMAX=Math.log10(4e14);
+const PRE=[['AM radio (medium wave)',1e6],['FM radio',1e8],['Wi-Fi 2.4 GHz',2.4e9],['Wi-Fi 5 GHz',5e9],['Satellite TV (Ku band)',1.2e10],['TV remote (infrared, 940 nm)',3e8/940e-9]];
+let wfreq=1e8;
+function fmtF(f){const u=[[1e12,'THz'],[1e9,'GHz'],[1e6,'MHz'],[1e3,'kHz']];for(const [d,n] of u)if(f>=d)return +(f/d).toPrecision(3)+' '+n;return f+' Hz'}
+function fmtL(l){const u=[[1e3,'km'],[1,'m'],[1e-2,'cm'],[1e-3,'mm'],[1e-6,'µm'],[1e-9,'nm']];for(const [d,n] of u)if(l>=d*0.9999)return +(l/d).toPrecision(3)+' '+n;return l+' m'}
+const commas=n=>Math.round(n).toLocaleString('en-US');
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';function sci(x){const e=Math.floor(Math.log10(x)+1e-9),m=+(x/Math.pow(10,e)).toPrecision(3);return (m===1?'':m+' × ')+'10'+String(e).split('').map(d=>SUP[+d]).join('')}
+const BAND={
+ radio:{n:'Radio waves',r:'3 kHz – 1 GHz',rows:[['Direction','Omnidirectional: spread in all directions'],['Walls','Can pass through walls'],['Travel','Ground propagation (low frequencies) and sky propagation off the ionosphere, so long distances'],['Uses','AM and FM radio, television, paging']],note:'One tower reaches every receiver in range, which is good for broadcasting but means anyone can listen.'},
+ micro:{n:'Microwaves',r:'1 – 300 GHz',rows:[['Direction','Unidirectional: a narrow beam from dish or horn antennas'],['Walls','Line of sight; very high-frequency microwaves cannot pass through walls'],['Travel','Line-of-sight propagation: the two antennas must see each other'],['Uses','Mobile links, satellite, terrestrial microwave, Wi-Fi bands']],note:'A narrow beam lets many links share the same area without disturbing each other.'},
+ ir:{n:'Infrared',r:'300 GHz – 400 THz',rows:[['Direction','Short range, line of sight'],['Walls','Cannot pass through walls'],['Travel','Inside one room only; sunlight contains infrared, so it does not work well outdoors'],['Uses','TV and AC remotes, short links between nearby devices']],note:'Because infrared cannot pass through walls, your remote does not change the neighbour’s TV.'}
+};
+function band(f){return f<1e9?'radio':f<3e11?'micro':'ir'}
+function wScene(b){let s='';
+ if(b==='radio'){s+=`<rect x="0" y="330" width="900" height="70" fill="#cfe5c4"/><path d="M120 330L150 150L180 330Z" fill="none" stroke="#4b5a7c" stroke-width="5"/><circle cx="150" cy="148" r="9" fill="#e0115f"/>`;
+  for(let i=0;i<3;i++)s+=`<circle class="rip" style="animation-delay:${i*0.8}s" cx="150" cy="148" r="330" fill="none" stroke="#2f63e0" stroke-width="5"/>`;
+  s+=`<rect x="470" y="150" width="22" height="180" fill="#9aa6b5"/><text x="481" y="140" text-anchor="middle" style="font-size:18px;font-weight:700">Wall</text>`;
+  [[340,'✓'],[640,'✓'],[790,'✓']].forEach(([x])=>{s+=`<path d="M${x-40} 330V270L${x} 240L${x+40} 270V330Z" fill="#fdf3dc" stroke="#8a5a2b" stroke-width="3"/><text x="${x}" y="305" text-anchor="middle" style="font-size:22px;font-weight:800;fill:var(--good)">✓</text>`});
+  s+=`<text x="450" y="385" text-anchor="middle" style="font-size:20px;font-weight:700">Sent in all directions; passes through the wall to homes on both sides</text>`}
+ else if(b==='micro'){s+=`<path d="M0 340Q160 230 300 340Q450 400 600 340Q740 230 900 340V400H0Z" fill="#cfe5c4"/>`;
+  [[150,290,1],[750,290,-1]].forEach(([x,y,d])=>{s+=`<path d="M${x-22} ${y}L${x} ${y-170}L${x+22} ${y}Z" fill="none" stroke="#4b5a7c" stroke-width="5"/><path d="M${x+d*6} ${y-205}a34 34 0 0 ${d>0?1:0} 0 70" fill="#9aa6b5" stroke="#4b5a7c" stroke-width="3" transform="rotate(0)"/>`});
+  s+=`<line class="beam" x1="170" y1="120" x2="730" y2="120" stroke="#0a8f80" stroke-width="10"/><text x="450" y="100" text-anchor="middle" style="font-size:20px;font-weight:700">Narrow beam, dish to dish</text>`;
+  s+=`<text x="450" y="385" text-anchor="middle" style="font-size:20px;font-weight:700">Line of sight: the towers must see each other</text>`}
+ else{s+=`<rect x="20" y="40" width="560" height="300" rx="10" fill="none" stroke="#9aa6b5" stroke-width="3"/><rect x="580" y="40" width="24" height="300" fill="#9aa6b5"/><rect x="604" y="40" width="276" height="300" rx="10" fill="none" stroke="#9aa6b5" stroke-width="3"/>`;
+  s+=`<text x="300" y="72" text-anchor="middle" style="font-size:18px;font-weight:700">Your room</text><text x="742" y="72" text-anchor="middle" style="font-size:18px;font-weight:700">Neighbour</text><text x="592" y="365" text-anchor="middle" style="font-size:18px;font-weight:700">Wall</text>`;
+  s+=`<rect x="70" y="200" width="34" height="80" rx="8" fill="#334" /><circle cx="87" cy="214" r="6" fill="#e0115f"/>`;
+  s+=`<rect x="380" y="150" width="150" height="100" rx="8" fill="#223" stroke="#4b5a7c" stroke-width="4"/><text x="455" y="208" text-anchor="middle" style="font-size:26px;font-weight:800;fill:#4ade80">✓</text>`;
+  s+=`<rect x="680" y="150" width="150" height="100" rx="8" fill="#223" stroke="#4b5a7c" stroke-width="4"/><text x="755" y="208" text-anchor="middle" style="font-size:26px;font-weight:800;fill:#ff5d6c">✗</text>`;
+  s+=`<line class="beam" x1="108" y1="214" x2="376" y2="200" stroke="#b0402f" stroke-width="8"/><line class="beam" x1="534" y1="200" x2="578" y2="198" stroke="#b0402f" stroke-width="8" opacity=".5"/>`;
+  s+=`<text x="450" y="395" text-anchor="middle" style="font-size:20px;font-weight:700">Short range; stopped by the wall</text>`}
+ $('#wsv').innerHTML=s}
+let wlast='';
+function wRender(){const f=wfreq,b=band(f),B=BAND[b],l=3e8/f;
+ $('#wfv').textContent=fmtF(f);$('#wmk').style.left=((Math.log10(f)-LMIN)/(LMAX-LMIN)*100)+'%';
+ $('#winfo').innerHTML=`<div class="k">${fmtF(f)} is in the band</div><div class="big">${B.n} <span class="hint" style="font-size:.55em">(${B.r})</span></div>`+
+  `<div class="calcline" style="margin-bottom:10px">λ = c ÷ f = 3 × 10⁸ m/s ÷ ${sci(f)} Hz = ${fmtL(l)}</div>`+
+  `<table class="facts">${B.rows.map(([a,c])=>`<tr><th>${a}</th><td>${c}</td></tr>`).join('')}</table><p class="hint" style="margin-top:10px">${B.note}</p>`;
+ if(b!==wlast){wScene(b);wlast=b}
+ $$('#wpre button').forEach((x,i)=>x.setAttribute('aria-pressed',Math.abs(PRE[i][1]-f)/f<1e-6))}
+$('#wpre').innerHTML=PRE.map((p,i)=>`<button class="btn sm" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join('');
+function setF(f){wfreq=f;$('#wf').value=Math.round((Math.log10(f)-LMIN)/(LMAX-LMIN)*1000);wRender();Lab.done('wireless')}
+$$('#wpre button').forEach(b=>b.onclick=()=>setF(PRE[+b.dataset.i][1]));
+$('#wf').oninput=()=>{wfreq=+Math.pow(10,LMIN+(+$('#wf').value)/1000*(LMAX-LMIN)).toPrecision(3);wRender();Lab.done('wireless')};
+setF(1e8);
+
+/* satellite delay */
+const CKM=300000;let sbusy=false;
+function sRender(p){const h=Math.max(500,+$('#sh').value||36000);const up=2*h,t=up/CKM;
+ $('#scalc').innerHTML=`Distance = up + down = 2 × ${commas(h)} = ${commas(up)} km<br>Time = distance ÷ speed = ${commas(up)} ÷ ${commas(CKM)} = <b>${t.toFixed(3)} s</b> one way<br>Question and answer (there and back) = 2 × ${t.toFixed(3)} = <b>${(2*t).toFixed(3)} s</b>`;
+ let s=`<path d="M0 520Q450 380 900 520Z" fill="#cfe5c4" stroke="#7aa86a" stroke-width="3"/><text x="450" y="500" text-anchor="middle" style="font-size:20px;font-weight:700">Earth</text>`+
+  `<rect x="410" y="110" width="80" height="44" rx="8" style="fill:var(--band)"/><rect x="350" y="122" width="56" height="20" fill="#2f63e0"/><rect x="494" y="122" width="56" height="20" fill="#2f63e0"/><text x="450" y="44" text-anchor="middle" style="font-size:21px;font-weight:700">Geostationary satellite, ${commas(h)} km up</text>`+
+  `<text x="450" y="72" text-anchor="middle" style="font-size:17px;fill:var(--muted)">(receives on one frequency, transmits on another)</text>`+
+  `<path d="M170 448l18 -34l18 34z" fill="#4b5a7c"/><text x="188" y="476" text-anchor="middle" style="font-size:17px;font-weight:700">Sender</text>`+
+  `<path d="M694 448l18 -34l18 34z" fill="#4b5a7c"/><text x="712" y="476" text-anchor="middle" style="font-size:17px;font-weight:700">Receiver</text>`+
+  `<line x1="188" y1="412" x2="440" y2="158" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:6 6"/><line x1="460" y1="158" x2="712" y2="412" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:6 6"/>`+
+  `<text x="270" y="250" text-anchor="end" style="font-size:17px;font-weight:700;fill:var(--c2)">up ${commas(h)} km</text><text x="630" y="250" style="font-size:17px;font-weight:700;fill:var(--c2)">down ${commas(h)} km</text>`;
+ if(p!=null){const pts=[[188,412],[450,158],[712,412]];const k=p<.5?p*2:(p-.5)*2;const a=p<.5?pts[0]:pts[1],b=p<.5?pts[1]:pts[2];
+  s+=`<circle cx="${a[0]+(b[0]-a[0])*k}" cy="${a[1]+(b[1]-a[1])*k}" r="12" fill="#e0115f" class="dot"/>`}
+ $('#ssv').innerHTML=s;return t}
+async function sSend(){if(sbusy)return;sbusy=true;const t=sRender(0),D=t*10000,t0=performance.now();
+ await new Promise(res=>{const f=n=>{const p=Math.min(1,(n-t0)/D);sRender(p);$('#sclk').textContent=(p*t).toFixed(3)+' s';if(p<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+ $('#sclk').innerHTML=`${t.toFixed(3)} s <span class="ok" style="font-size:.6em">✓ arrived</span>`;Lab.done('wireless');sbusy=false}
+$('#sh').oninput=()=>{sRender();$('#sclk').textContent='0.000 s'};$('#ssend').onclick=sSend;sRender();
+
+/* ================= 4. CHOOSE THE MEDIUM ================= */
+const GAME=[
+ ['Connect a lab PC to the lab switch, a few metres away.',[
+  ['UTP (Cat 6) with RJ-45',1,'Right. Cheap, easy to install, and well inside the 100 m limit for copper Ethernet. This is the blue cable in every lab.'],
+  ['Single-mode fibre',0,'It would work, but it is far too costly for a few metres, and the PC would need a fibre network card. Save fibre for long or backbone links.'],
+  ['Satellite microwave',0,'A satellite for a few metres? The signal would travel about 72,000 km and arrive a quarter of a second late. Use a cable.'],
+  ['Infrared',0,'Infrared needs a clear line of sight and has very short range. It is not used to connect PCs to a LAN switch.']]],
+ ['Link the main block to the hostel, about 400 m away.',[
+  ['UTP (Cat 6)',0,'Copper Ethernet runs are normally limited to 100 m. At 400 m the signal is too weak, so UTP will not work as one run.'],
+  ['Optical fibre',1,'Right. Fibre carries light over long distances with very high bandwidth and is not disturbed by electrical noise on the way.'],
+  ['Infrared',0,'Infrared is short range and blocked by walls and sunlight. It cannot link two buildings.'],
+  ['Coaxial cable',0,'Coax is better shielded than UTP, but it is bulkier and is no longer used for modern LAN links between buildings.']]],
+ ['Change the channel on the classroom AC from your seat.',[
+  ['Radio waves',0,'A radio signal would pass through the walls and could change the AC in the next room too. That is why remotes use something else.'],
+  ['Microwave dish',0,'A dish antenna for a remote control? Far too big and costly for a few metres.'],
+  ['Infrared',1,'Right. Infrared is short range and line of sight, and it cannot pass through walls, so you only control the AC in your own room.'],
+  ['STP cable',0,'A cable defeats the purpose of a remote control.']]],
+ ['Give phones and laptops in the canteen access to the network.',[
+  ['UTP to every table',0,'Phones have no LAN port, and people move around. Fixed cables do not suit mobile users.'],
+  ['Wi-Fi access points (2.4 / 5 GHz)',1,'Right. Unguided media suit mobile users. Wi-Fi uses the 2.4 and 5 GHz bands. Since anyone in range can listen, use WPA2 or WPA3 encryption.'],
+  ['Infrared',0,'Infrared needs a clear line of sight and does not pass through people or walls. It cannot serve a whole canteen.'],
+  ['Satellite microwave',0,'Satellite links are for very long distances. Each phone cannot talk to a satellite, and the delay would be large.']]],
+ ['Bring the cable TV signal from the operator’s line into a home set-top box.',[
+  ['Coaxial cable with an F-type connector',1,'Right. Coax has a braided shield and good bandwidth. It is the thick black cable from the cable TV operator.'],
+  ['UTP (Cat 3)',0,'Cat 3 was made for telephones and old 10 Mbps Ethernet. It is not the cable used for cable TV.'],
+  ['Infrared',0,'Infrared cannot travel from the street into the house: it is short range and stopped by walls.'],
+  ['Terrestrial microwave',0,'Microwave towers are for long point-to-point links, not for the last few metres into each home.']]],
+ ['Send TV channels to homes in remote villages all over India.',[
+  ['Satellite microwave (DTH)',1,'Right. One geostationary satellite covers a huge area, and each home needs only a small dish. This is how DTH television works.'],
+  ['UTP',0,'Running copper cable to every remote village is not practical, and copper Ethernet runs are limited to 100 m.'],
+  ['Infrared',0,'Infrared is short range and line of sight. It cannot cover a country.'],
+  ['Coaxial cable',0,'Coax works for one cable TV operator in a town, but laying it to every remote village across India is not practical.']]],
+ ['Two district offices on hilltops can see each other, but there is no cable route between them.',[
+  ['Terrestrial microwave',1,'Right. Dish antennas on towers in line of sight can link the two hilltops without any cable.'],
+  ['Infrared',0,'Infrared is only for short distances inside a room, and sunlight disturbs it outdoors.'],
+  ['UTP',0,'There is no cable route, and copper runs are limited to 100 m anyway.'],
+  ['FM radio broadcast',0,'Radio waves spread in all directions. That is good for broadcasting, but wasteful and easy to overhear for a private office link.']]],
+ ['A link into the server room runs past a lift motor, and security matters most.',[
+  ['UTP',0,'Unshielded copper picks up noise from the motor and is easy to tap. Not a good choice here.'],
+  ['Wi-Fi',0,'Anyone in range can try to listen to Wi-Fi. For the most security-sensitive link, a cable is better.'],
+  ['Optical fibre',1,'Right. Light in glass is immune to electromagnetic interference from the motor, leaks no electromagnetic signal, and is very hard to tap.'],
+  ['Coaxial cable',0,'Coax is better shielded than UTP, but it still carries electricity and can be tapped. Fibre is the better answer.']]]
+];
+let gi=0,gscore=0,gans=false;
+function gRender(){const [q,opts]=GAME[gi];$('#gpos').textContent=`Job ${gi+1} of ${GAME.length}`;$('#gsc').textContent=`Score: ${gscore}`;
+ $('#gq').textContent=q;$('#gopt').innerHTML=opts.map((o,j)=>`<button data-j="${j}">${o[0]}</button>`).join('');
+ $('#gfb').innerHTML='<span class="hint">Choose a medium.</span>';gans=false;$('#gnext').disabled=true;
+ $('#gnext').textContent=gi===GAME.length-1?'See result':'Next job →'}
+$('#gopt').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(!b)return;const o=GAME[gi][1][+b.dataset.j];
+ if(o[1]){if(!gans)gscore++;$$('#gopt button').forEach(x=>x.disabled=true);b.classList.add('ok');$('#gnext').disabled=false;gans=true}
+ else{b.classList.add('no');b.disabled=true;gans=true}
+ $('#gfb').innerHTML=(o[1]?'<b class="ok">✓ Good choice. </b>':'<b class="no">✗ Not the best choice. </b>')+o[2]+(o[1]?'':' <span class="hint">Try another option.</span>');
+ $('#gsc').textContent=`Score: ${gscore}`});
+$('#gnext').onclick=()=>{if(gi<GAME.length-1){gi++;gRender()}else{$('#gq').textContent=`Finished: ${gscore} of ${GAME.length} right first time.`;$('#gopt').innerHTML='';$('#gfb').innerHTML='Press Start again to replay. In the exam, give the reason for each choice: distance, speed, cost, mobility and security.';$('#gnext').disabled=true;Lab.done('game')}};
+$('#grestart').onclick=()=>{gi=0;gscore=0;gRender()};gRender();
+
+/* ================= PRACTICE ================= */
+Lab.quiz($('#quiz'),[
+ ['Why are the wires in a twisted pair twisted?',['To make the cable stronger','So both wires pick up the same noise, which cancels at the receiver','To carry light','To increase the length limit to 1 km'],1,'Twisting makes both wires equally affected by noise; the receiver uses the difference, so the noise cancels.'],
+ ['What does STP have that UTP does not?',['A glass core','A metal foil shield around the pairs','A BNC connector','Infrared LEDs'],1,'STP = shielded twisted pair: foil around each pair blocks noise and crosstalk.'],
+ ['Which connector is used on Ethernet twisted-pair cables?',['RJ-11','BNC','RJ-45','F-type'],2,'RJ-45 for Ethernet, RJ-11 for telephones, BNC and F-type for coax.'],
+ ['In a coaxial cable, the braided metal layer…',['carries light','shields against noise and acts as the second conductor','is the centre conductor','is only decoration'],1,'The braid shields the cable and completes the circuit.'],
+ ['Light stays inside an optical fibre because of…',['total internal reflection at the core–cladding boundary','the metal shield','the twisting of the fibres','the RJ-45 plug'],0,'The core has a higher refractive index; light hitting the boundary above the critical angle is totally reflected.'],
+ ['Core n₁ = 1.50 and cladding n₂ = 1.40. A ray hits the boundary at 60°. What happens?',['Total internal reflection','It escapes into the cladding','It stops','It changes colour'],1,'Critical angle = sin⁻¹(1.40 ÷ 1.50) ≈ 69.0°. 60° is less than 69.0°, so it refracts out.'],
+ ['Which fibre uses a laser and a very small core for long distances?',['Multimode','Single-mode','Coaxial','UTP'],1,'Single-mode: core about 8–10 micrometres, one path, laser source.'],
+ ['A wave of 2.4 GHz belongs to which band (Forouzan ranges)?',['Radio waves','Microwaves','Infrared','Visible light'],1,'Microwaves are 1–300 GHz. Wi-Fi at 2.4 GHz is in the microwave band.'],
+ ['Why does your TV remote not change the neighbour’s TV?',['Infrared cannot pass through walls','Radio waves are too slow','The remote uses fibre','The TV is shielded'],0,'Infrared is short range and blocked by walls.'],
+ ['Up to a geostationary satellite and down again is about 72,000 km. At 300,000 km/s the one-way delay is about…',['0.024 s','0.24 s','2.4 s','24 s'],1,'72,000 ÷ 300,000 = 0.24 s.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-transmission-media');
+
+/* ================= VIDEO MODE + DEMO API ================= */
+if(new URLSearchParams(location.search).has('video'))document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250);return el}
+async function slide(sel,to,ms=1200){const el=$(sel);moveTo(el);await sleep(650);const from=+el.value,n=Math.max(1,Math.round(ms/40));
+ for(let i=1;i<=n;i++){el.value=from+(to-from)*i/n;el.dispatchEvent(new Event('input'));const r=el.getBoundingClientRect(),k=(el.value-el.min)/(el.max-el.min);ptr.style.transform=`translate(${r.left+r.width*k}px,${r.top+r.height/2}px)`;await sleep(40)}}
+window.demo={
+ sleep,
+ point:tap,
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap()},
+ show(k){$$('.tool').forEach(t=>t.classList.toggle('vshow',t.id==='t-'+k));window.scrollTo(0,0)},
+ async cable(k){const b=$$('#csel button')[CORDER.indexOf(k)];await tap(b);b.click();if(ctest){$$('#cmode button')[0].click()}},
+ async layer(id){const el=$(`#csv [data-layer="${id}"]`);await tap(el);el.dispatchEvent(new MouseEvent('click',{bubbles:true}));await sleep(300)},
+ async test(){const b=$$('#cmode button')[1];await tap(b);b.click()},
+ async answer(){const id=ctarget;if(!id)return;await demo.layer(id)},
+ async nextq(){await sleep(2400)},
+ async twist(on){const b=$$('#tsel button')[on?1:0];await tap(b);b.click()},
+ async noise(v){await slide('#nz',v,900)},
+ async fmode(m){const b=$$('#fsel button')[FM.indexOf(m)];await tap(b);b.click()},
+ async angle(v){await slide('#fa',v,1300)},
+ async pulse(){await tap('#fsend');await fPulse()},
+ async preset(i){const b=$$('#wpre button')[i];await tap(b);b.click()},
+ async freq(f){await slide('#wf',Math.round((Math.log10(f)-LMIN)/(LMAX-LMIN)*1000),1300)},
+ async sat(){await tap('#ssend');await sSend()},
+ async pick(j){const b=$$('#gopt button')[j];await tap(b);b.click()},
+ async next(){await tap('#gnext');$('#gnext').click()},
+ init(){ctest=false;ctarget=null;csel=null;cab='utp';Lab.seg('#csel',CORDER.map(k=>CAB[k].label),i=>setCable(CORDER[i]),0);$$('#cmode button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));cableSVG();cInfo();
+  twisted=false;$$('#tsel button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));$('#nz').value=5;twRender();
+  fmode='one';$$('#fsel button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));$('#fa').value=75;$('#fn1').value=1.5;$('#fn2').value=1.4;fRender();
+  setF(1e8);$('#sh').value=36000;sRender();$('#sclk').textContent='0.000 s';gi=0;gscore=0;gRender();ptr.style.opacity=0}
+};
+</script>
+</body>
+</html>

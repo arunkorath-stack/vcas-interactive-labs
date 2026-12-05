@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Networks Lab · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.topo-stage{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.topo-stage svg{display:block;width:100%;height:auto}
+.topo-stage text{font:700 15px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.topo-stage .lk{stroke:var(--muted);stroke-width:2.5;stroke-linecap:round}
+.topo-stage .lk.bb{stroke-width:6}
+.topo-stage .lk.cut{stroke:var(--bad);stroke-dasharray:7 6}
+.topo-stage .hit{stroke:transparent;stroke-width:22;cursor:pointer}
+.topo-stage .pc rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.5}
+.topo-stage .pc.ok rect{fill:color-mix(in srgb,var(--good) 16%,var(--panel));stroke:var(--good)}
+.topo-stage .pc.lost rect{fill:color-mix(in srgb,var(--bad) 18%,var(--panel));stroke:var(--bad)}
+.topo-stage .pc.src rect{fill:color-mix(in srgb,var(--c4) 26%,var(--panel));stroke:var(--c4);stroke-width:3.5}
+.topo-stage .pc,.topo-stage .dev{cursor:pointer}
+.topo-stage .dev rect{fill:color-mix(in srgb,var(--c1) 16%,var(--panel));stroke:var(--c1);stroke-width:2.5}
+.topo-stage .dev.down rect{fill:color-mix(in srgb,var(--bad) 22%,var(--panel));stroke:var(--bad)}
+.topo-stage .term rect{fill:var(--muted)}
+.topo-stage .pkt{fill:var(--accent)}
+.topo-stage .flash{animation:flash 700ms var(--ease-out)}
+@keyframes flash{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.topo-stage g.pc,.topo-stage g.dev{transform-box:fill-box;transform-origin:center}
+.status{font:800 21px "Red Hat Display",system-ui,sans-serif;margin:12px 0 4px}
+.status .no{color:var(--bad)}.status .ok{color:var(--good)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:2px solid}
+.calc{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.calc b.big{font:900 44px "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:50;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:40;max-width:90%;text-align:center}
+.cap.on{opacity:1}
+/* video mode: only the workbench, sized for 1920x1080 recording */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video{display:none!important}
+body.video #bench{position:fixed;inset:0;padding:26px 60px;display:flex;flex-direction:column;background:var(--bg)}
+body.video #bench .vhead{display:flex!important}
+body.video .topo-stage{flex:1;display:flex;align-items:center;justify-content:center}
+body.video .topo-stage svg{height:100%;width:auto;max-width:100%}
+body.video .status{font-size:30px}
+body.video .hint{font-size:20px}
+body.video .legend{font-size:18px}
+body.video .seg button{font-size:21px;min-height:48px;padding:0 20px}
+body.video .btn{font-size:19px;min-height:50px}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 1</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Break a network and see who loses connection</h1>
+  <p class="lead" style="margin-top:14px">Pick a topology, cut a cable or switch off the hub, then send a message. The computers that can still be reached turn green; the ones cut off turn red. This is Module I, Chapter 1: types of networks and network topologies.</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module I · Chapter 1</span></div>
+ </div>
+</header>
+
+<section class="band" id="bench" data-nav="Topology workbench">
+ <div class="wrap" style="width:100%;max-width:1400px;display:flex;flex-direction:column;flex:1;min-height:0">
+  <div class="vhead"><h2>Network topology workbench</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">Topology workbench</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Click a cable to cut or repair it. Click the hub or a switch to make it fail. Click any computer to make it the sender. Then press <b>Send message</b>.</p>
+  <div class="row" style="justify-content:space-between">
+   <div class="seg" id="tsel"></div>
+   <div class="row"><button class="btn primary" id="send">Send message</button><button class="btn" id="reset">Reset</button></div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="hint" id="hint"></p>
+  <div class="topo-stage" id="stage" style="margin-top:12px"><svg id="sv" viewBox="0 0 900 500" role="img" aria-label="Network topology diagram"></svg><div class="cap" id="cap"></div></div>
+  <div class="legend">
+   <span><i style="background:color-mix(in srgb,var(--c4) 26%,var(--panel));border-color:var(--c4)"></i>Sender</span>
+   <span><i style="background:color-mix(in srgb,var(--good) 16%,var(--panel));border-color:var(--good)"></i>Reached</span>
+   <span><i style="background:color-mix(in srgb,var(--bad) 18%,var(--panel));border-color:var(--bad)"></i>Cut off</span>
+   <span><i style="background:color-mix(in srgb,var(--c1) 16%,var(--panel));border-color:var(--c1)"></i>Hub / switch</span>
+   <span id="linkcount"></span>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="explain" data-nav="Compare topologies">
+ <div class="wrap">
+  <h2>What the workbench shows</h2>
+  <div class="grid3">
+   <div class="card"><h3>Bus</h3><p>All computers hang from one backbone cable, with a terminator at each end. Cheap and needs little cable. If the backbone is cut, the network splits and the two halves cannot talk.</p></div>
+   <div class="card"><h3>Ring</h3><p>Each computer is joined to the next in a loop, and data usually goes one way round. Orderly, with no collisions when a token is used. In a basic ring, one break can stop the ring.</p></div>
+   <div class="card"><h3>Star</h3><p>Every computer has its own cable to a central hub or switch. Easy to add computers, and one bad cable affects only one computer. If the hub or switch fails, everything stops.</p></div>
+   <div class="card"><h3>Mesh</h3><p>Every computer is linked to every other one. Very reliable: cut a few links and messages take another path. A full mesh of n devices needs n(n−1)/2 links, so it is costly.</p></div>
+   <div class="card"><h3>Tree</h3><p>Stars connected in levels under a root switch. Easy to expand, like a college with one main switch and a switch in each lab. If the root fails, the branches cannot reach each other.</p></div>
+   <div class="card"><h3>Hybrid</h3><p>A mix of two or more topologies, for example stars joined by a mesh between buildings. Flexible, but more complex to design.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> draw each topology in a small box with 4 to 5 nodes, then write one advantage and one disadvantage under each. Add the mesh formula n(n−1)/2.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="mesh" data-nav="Mesh link counter">
+ <div class="wrap">
+  <h2>How many cables does a full mesh need?</h2>
+  <p class="lead">Each device needs a cable to every other device. Move the slider and watch the number of links grow.</p>
+  <div class="calc" style="margin-top:18px">
+   <label for="nn" style="font-weight:700">Devices (n): <span id="nv">6</span></label>
+   <input type="range" id="nn" min="2" max="20" step="1" value="6" style="flex:1;min-width:200px">
+  </div>
+  <div class="grid3">
+   <div class="card"><div class="k">Links in a full mesh</div><b class="big" id="nl">15</b><p class="hint" id="nf">6 × 5 ÷ 2 = 15</p></div>
+   <div class="card"><div class="k">Ports on each device</div><b class="big" id="np">5</b><p class="hint">n − 1</p></div>
+   <div class="card"><div class="k">Links in a star (for comparison)</div><b class="big" id="ns">6</b><p class="hint">one per device</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const PCS=['A','B','C','D','E','F'];
+const NAMES={bus:'Bus',ring:'Ring',star:'Star',mesh:'Mesh',tree:'Tree'};
+const ORDER=['bus','ring','star','mesh','tree'];
+const HINT={
+ bus:'All computers share one backbone cable with a terminator at each end. Cut the backbone and the network splits in two.',
+ ring:'Each computer is joined to the next in a loop. Data travels one way (follow the arrows). In a basic ring, one break stops data getting past it.',
+ star:'Every computer has its own cable to the hub. Cut one cable and only that computer is lost. If the hub fails, everyone is cut off.',
+ mesh:'Every computer is linked to every other computer. Cut several cables and the message still finds another path.',
+ tree:'Stars connected in levels: a root switch with a switch for each group. If the root switch fails, the two groups cannot reach each other.'
+};
+const C={A:[450,62],B:[628,158],C:[628,342],D:[450,438],E:[272,342],F:[272,158]};
+let topo='star',sender='A',cut=new Set(),down=new Set();
+
+function layout(){
+ const p={},e=[],dev=[],taps=[],term=[];
+ if(topo==='bus'){
+  PCS.forEach((n,i)=>{const x=120+i*132;p[n]=[x,i%2?400:100];p['T'+i]=[x,250];taps.push('T'+i);e.push({id:'d'+i,a:n,b:'T'+i})});
+  for(let i=0;i<5;i++)e.push({id:'b'+i,a:'T'+i,b:'T'+(i+1),bb:1});
+  p.L=[52,250];p.R=[848,250];e.push({id:'bl',a:'L',b:'T0',bb:1,fixed:1});e.push({id:'br',a:'T5',b:'R',bb:1,fixed:1});term.push('L','R');
+ }else if(topo==='tree'){
+  p.R=[450,70];p.S1=[260,210];p.S2=[640,210];dev.push(['R','Root switch'],['S1','Switch 1'],['S2','Switch 2']);
+  const xs=[130,260,390,510,640,770];PCS.forEach((n,i)=>p[n]=[xs[i],400]);
+  e.push({id:'tR1',a:'R',b:'S1'},{id:'tR2',a:'R',b:'S2'});
+  ['A','B','C'].forEach(n=>e.push({id:'t1'+n,a:'S1',b:n}));['D','E','F'].forEach(n=>e.push({id:'t2'+n,a:'S2',b:n}));
+ }else{
+  PCS.forEach(n=>p[n]=C[n]);
+  if(topo==='star'){p.H=[450,250];dev.push(['H','Hub']);PCS.forEach(n=>e.push({id:'s'+n,a:'H',b:n}))}
+  if(topo==='ring')PCS.forEach((n,i)=>e.push({id:'r'+n,a:n,b:PCS[(i+1)%6],dir:1}));
+  if(topo==='mesh')for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)e.push({id:'m'+PCS[i]+PCS[j],a:PCS[i],b:PCS[j]});
+ }
+ return {p,e,dev,taps,term};
+}
+function adjOf(L){const adj={};const add=(a,b,id)=>{(adj[a]=adj[a]||[]).push([b,id])};
+ L.e.forEach(x=>{if(cut.has(x.id)||down.has(x.a)||down.has(x.b))return;add(x.a,x.b,x.id);if(!x.dir)add(x.b,x.a,x.id)});return adj}
+function bfs(L){const adj=adjOf(L),seen=new Set([sender]),lv=[[sender]],tree=[];let fr=[sender];
+ while(fr.length){const nx=[],hop=[];fr.forEach(n=>(adj[n]||[]).forEach(([m,id])=>{if(!seen.has(m)){seen.add(m);nx.push(m);hop.push([n,m])}}));if(nx.length){lv.push(nx);tree.push(hop)}fr=nx}
+ return {seen,tree}}
+function off(n){return PCS.includes(n)?36:(n[0]==='T'?0:(['L','R'].includes(n)&&topo==='bus')?14:46)}
+function seg(a,b,oa,ob){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[a[0]+dx/l*oa,a[1]+dy/l*oa,b[0]-dx/l*ob,b[1]-dy/l*ob]}
+function render(){
+ const L=layout(),{seen}=bfs(L);
+ let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" style="fill:var(--muted)"/></marker></defs>';
+ L.e.forEach(x=>{const [x1,y1,x2,y2]=seg(L.p[x.a],L.p[x.b],off(x.a),off(x.b)+(x.dir?6:0));const c=cut.has(x.id);
+  s+=`<line class="lk${x.bb?' bb':''}${c?' cut':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${x.dir?'marker-end="url(#ar)"':''}/>`;
+  if(!x.fixed)s+=`<line class="hit" data-edge="${x.id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>Click to ${c?'repair':'cut'} this cable</title></line>`});
+ L.taps.forEach(t=>{const [x,y]=L.p[t];s+=`<circle cx="${x}" cy="${y}" r="6" style="fill:var(--muted)"/>`});
+ L.term.forEach(t=>{const [x,y]=L.p[t];s+=`<g class="term"><rect x="${x-10}" y="${y-22}" width="20" height="44" rx="4"/></g><text x="${x}" y="${y+46}" text-anchor="middle" style="font-size:13px;fill:var(--muted)">terminator</text>`});
+ L.dev.forEach(([id,label])=>{const [x,y]=L.p[id];const d=down.has(id);const w=id==='R'?150:(id==='H'?110:120);
+  s+=`<g class="dev${d?' down':''}" data-dev="${id}"><rect x="${x-w/2}" y="${y-24}" width="${w}" height="48" rx="10"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central">${d?label+' failed':label}</text><title>Click to ${d?'repair':'fail'} ${label}</title></g>`});
+ PCS.forEach(n=>{const [x,y]=L.p[n];const cl=n===sender?'src':(seen.has(n)?'ok':'lost');
+  s+=`<g class="pc ${cl}" data-pc="${n}" id="pc${n}"><rect x="${x-40}" y="${y-24}" width="80" height="48" rx="10"/><text x="${x}" y="${y+1}" text-anchor="middle" dominant-baseline="central">PC ${n}</text><title>Click to make PC ${n} the sender</title></g>`});
+ $('#sv').innerHTML=s;
+ const ok=PCS.filter(n=>n!==sender&&seen.has(n)),lost=PCS.filter(n=>n!==sender&&!seen.has(n));
+ $('#status').innerHTML=`<span class="${lost.length?'no':'ok'}">PC ${sender} can reach ${ok.length} of 5 computers</span>`+(lost.length?` <span style="font-weight:700;color:var(--muted)">· cut off: PC ${lost.join(', PC ')}</span>`:'');
+ $('#hint').textContent=HINT[topo];
+ const links=L.e.filter(x=>!x.fixed).length;
+ $('#linkcount').textContent=topo==='mesh'?`Links: ${links} = 6 × 5 ÷ 2`:topo==='bus'?'One backbone cable + 6 drop cables':`Cables: ${links}`;
+ document.querySelectorAll('#tsel button').forEach((b,i)=>b.setAttribute('aria-pressed',ORDER[i]===topo));
+}
+async function send(){
+ const L=layout(),{tree}=bfs(L);const sv=$('#sv');
+ for(const hop of tree){
+  await Promise.all(hop.map(([a,b])=>new Promise(res=>{const A=L.p[a],B=L.p[b];const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','10');c.setAttribute('class','pkt');sv.appendChild(c);
+   const t0=performance.now(),D=Math.max(380,Math.hypot(B[0]-A[0],B[1]-A[1])*2.2);
+   const f=t=>{const k=Math.min(1,(t-t0)/D);c.setAttribute('cx',A[0]+(B[0]-A[0])*k);c.setAttribute('cy',A[1]+(B[1]-A[1])*k);if(k<1)requestAnimationFrame(f);else{c.remove();const g=document.getElementById('pc'+b);if(g){g.classList.remove('flash');void g.getBBox();g.classList.add('flash')}res()}};requestAnimationFrame(f)})));
+ }
+}
+function setTopo(t){topo=t;cut.clear();down.clear();render()}
+document.getElementById('sv').addEventListener('click',ev=>{const e=ev.target.closest('[data-edge]'),p=ev.target.closest('[data-pc]'),d=ev.target.closest('[data-dev]');
+ if(e){const id=e.dataset.edge;cut.has(id)?cut.delete(id):cut.add(id)}else if(d){const id=d.dataset.dev;down.has(id)?down.delete(id):down.add(id)}else if(p){sender=p.dataset.pc}else return;render()});
+Lab.seg('#tsel',ORDER.map(t=>NAMES[t]),i=>setTopo(ORDER[i]),ORDER.indexOf(topo));
+$('#send').onclick=()=>{send();Lab.done('bench')};
+$('#reset').onclick=()=>{cut.clear();down.clear();sender='A';render()};
+render();
+
+/* mesh counter */
+const nn=$('#nn');function mc(){const n=+nn.value;$('#nv').textContent=n;$('#nl').textContent=n*(n-1)/2;$('#nf').textContent=`${n} × ${n-1} ÷ 2 = ${n*(n-1)/2}`;$('#np').textContent=n-1;$('#ns').textContent=n}
+nn.oninput=()=>{mc();Lab.done('mesh')};mc();
+
+/* quiz */
+const QZ=[
+ ['In a star topology, one computer’s cable is cut. What happens?',['All computers stop','Only that computer is cut off','The network splits in two','Nothing at all'],1],
+ ['A full mesh has 5 devices. How many links does it need?',['5','8','10','20'],2],
+ ['Which topology has a terminator at each end of a backbone cable?',['Ring','Bus','Star','Tree'],1],
+ ['Your phone connected to wireless earbuds by Bluetooth is an example of a…',['PAN','LAN','MAN','WAN'],0],
+ ['A college portal that only staff can open from inside the campus is an…',['Internet','Intranet','Extranet','WAN'],1],
+ ['Labs, each with its own switch, joined to one main switch in the server room form a…',['Bus','Ring','Tree','Mesh'],2]
+];
+$('#quiz').innerHTML=QZ.map((q,i)=>`<div class="qz"><div class="qt">${i+1}. ${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
+$('#quiz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const q=QZ[+b.dataset.q],ok=+b.dataset.o===q[2];
+ b.parentElement.querySelectorAll('button').forEach((x,j)=>{x.disabled=true;if(j===q[2])x.classList.add('ok')});if(!ok)b.classList.add('no');
+ $('#fb'+b.dataset.q).textContent=ok?'Correct.':'Not quite. The right answer is highlighted.';Lab.done('practice')});
+Lab.init('computer-networks');
+
+/* video mode helpers (used to record the lecture video) */
+if(new URLSearchParams(location.search).has('video'))document.body.classList.add('video');
+const ptr=$('#ptr'),stage=$('#stage');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+window.demo={
+ sleep:ms=>new Promise(r=>setTimeout(r,ms)),
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await demo.sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await demo.sleep(250)},
+ async topo(t){const b=[...document.querySelectorAll('#tsel button')][ORDER.indexOf(t)];moveTo(b);await demo.sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');b.click()},
+ async cut(id){await demo.point(`[data-edge="${id}"]`);document.querySelector(`[data-edge="${id}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true}))},
+ async fail(id){await demo.point(`[data-dev="${id}"]`);document.querySelector(`[data-dev="${id}"]`).dispatchEvent(new MouseEvent('click',{bubbles:true}))},
+ async from(n){await demo.point(`#pc${n}`);document.querySelector(`#pc${n}`).dispatchEvent(new MouseEvent('click',{bubbles:true}))},
+ async send(){moveTo($('#send'));await demo.sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await send()},
+ async reset(){cut.clear();down.clear();sender='A';render()},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0},
+ init(t){topo=t;cut.clear();down.clear();sender='A';render()}
+};
+</script>
+</body>
+</html>

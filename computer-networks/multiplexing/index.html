@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplexing Lab: FDM, TDM and WDM · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:6px 0 10px}
+.ctrls label{font-weight:700;font-size:15px;display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrls input[type=number]{width:96px;font-variant-numeric:tabular-nums}
+.status{font:800 20px "Red Hat Display",system-ui,sans-serif;margin:10px 0 4px;min-height:1.4em}
+.status .no{color:var(--bad)}.status .ok{color:var(--good)}
+.work{font-size:16px;margin:8px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.work b{color:var(--accent)}
+.svgbox{background:var(--soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow-x:auto;overflow-y:hidden;margin-top:10px}
+.svgbox svg{display:block;width:100%;height:auto;min-width:640px}
+.svgbox text{font:700 16px "Red Hat Text",system-ui,sans-serif;fill:var(--ink)}
+.svgbox text.sm{font-size:13px;font-weight:500;fill:var(--muted)}
+.svgbox text.lbl{font:800 15px "Red Hat Display",system-ui,sans-serif}
+.boxp{fill:var(--panel);stroke:var(--line);stroke-width:2}
+.muxp{fill:color-mix(in srgb,var(--c1) 14%,var(--panel));stroke:var(--c1);stroke-width:2.5}
+.drop{animation:drop 650ms var(--ease-out) both}
+@keyframes drop{0%{opacity:0;transform:translateY(-70px)}100%{opacity:1;transform:none}}
+.fadein{animation:fadeIn2 500ms ease both}
+@keyframes fadeIn2{0%{opacity:0}100%{opacity:1}}
+.pulse{animation:pulse 700ms var(--ease-out)}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+g.pulse{transform-box:fill-box;transform-origin:center}
+/* TDM */
+.tdm{display:grid;grid-template-columns:minmax(0,300px) 150px minmax(0,1fr) minmax(0,230px);gap:14px;align-items:start;margin-top:10px}
+.pane{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px}
+.pane h3{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:800}
+.inrow,.outrow{display:flex;align-items:center;gap:6px;margin:6px 0;min-height:44px}
+.tag{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:900 17px "Red Hat Display",sans-serif;color:#fff}
+.cell{flex:none;width:58px;height:40px;border-radius:9px;display:grid;place-items:center;font:800 16px "Red Hat Mono",monospace;border:2px solid transparent;cursor:pointer;color:#fff;transition:opacity 200ms}
+.cell.idle{background:transparent!important;border:2px dashed var(--line);color:var(--muted);font:600 13px "Red Hat Text",sans-serif}
+.cell.sent{opacity:.28}
+.slot{flex:none;width:66px;height:52px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 16px "Red Hat Mono",monospace;border:2px dashed var(--line);color:var(--muted);background:transparent;line-height:1.1}
+.slot small{font:700 11px "Red Hat Text",sans-serif;opacity:.95}
+.slot.full{border:2px solid transparent;color:#fff}
+.slot.empty{border:2px solid var(--muted);color:var(--muted);background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--muted) 18%,transparent) 6px 12px);font:700 13px "Red Hat Text",sans-serif}
+.slot.fbit{width:40px;border:2px solid var(--ink);color:var(--ink);background:var(--panel)}
+.slot.now{outline:3px solid var(--accent);outline-offset:2px}
+.frame{display:flex;align-items:center;gap:5px;margin:0 0 10px;flex-wrap:wrap}
+#tframes{display:flex;flex-wrap:wrap;column-gap:16px;align-items:flex-start}
+#tframes .hint{flex:1}
+.frame .fl{flex:none;width:62px;font-weight:800;font-size:14px;color:var(--muted)}
+.chip{display:inline-grid;place-items:center;min-width:44px;height:34px;padding:0 6px;border-radius:8px;font:800 15px "Red Hat Mono",monospace;color:#fff}
+.fly{position:fixed;z-index:45;pointer-events:none;transition:transform 600ms var(--ease-io)}
+.tstats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;font-size:15px}
+.tstats b{font:900 22px "Red Hat Display",sans-serif;color:var(--ink);margin-right:4px}
+.dial text{font:800 15px "Red Hat Display",sans-serif;fill:var(--ink)}
+#arm{transition:transform 320ms var(--ease-io);transform-origin:75px 80px}
+/* calculator */
+.calcf{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+.calcf label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.calcf input{width:120px}
+.steps{margin:0;padding-left:22px;font-size:16px}
+.steps li{margin:0 0 8px}
+.steps .f{color:var(--muted)}
+.steps b{color:var(--accent)}
+.cgrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+@media(max-width:820px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile div{font-size:13px;color:var(--muted);font-weight:700}
+.tile b{display:block;font:900 24px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.fpic{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;align-items:center}
+.fpic span{padding:6px 8px;border-radius:7px;font:700 13px "Red Hat Mono",monospace;background:var(--c2);color:#fff}
+.fpic span.F{background:var(--ink);color:var(--bg)}
+.fpic span.dots{background:transparent;color:var(--muted)}
+/* WDM */
+.laser{cursor:pointer}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:60;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 26px "Red Hat Display",system-ui,sans-serif;padding:10px 24px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:55;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:6px}
+.vhead h2{font-size:30px;margin:0}
+.vhead span{font-size:15px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden;background:var(--bg)}
+body.video nav.top,body.video .not-video,body.video section:not(.tool){display:none!important}
+body.video section.tool{display:none!important}
+body.video section.tool.von{display:block!important;position:fixed;inset:0;padding:20px 40px;background:var(--bg);overflow:hidden}
+body.video section.tool > .wrap{zoom:1.4;max-width:1320px}
+body.video #tdm > .wrap{zoom:1.55}
+body.video #calc > .wrap{zoom:1.62}
+body.video .vhead{display:flex!important}
+body.video .svgbox svg{min-width:0}
+@media(max-width:1000px){.tdm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tdm .dialp{order:0}}
+@media(max-width:620px){.svgbox svg{min-width:800px}.swipe{display:block!important}.frame .fl{width:100%}.slot{width:56px}.tdm{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.status{font-size:17px}.dialp svg{max-width:130px}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Computer Networks</a> › Chapter 5</div>
+  <div class="kick">Computer Networks · CYS4CJ205</div>
+  <h1>Many signals, one link: see multiplexing happen</h1>
+  <p class="lead" style="margin-top:14px">Move channels into their own frequency bands, build TDM frames slot by slot, work out frame and link rates with every step shown, and send coloured light beams through one optical fibre. This is Module I, Chapter 5: multiplexing (FDM, TDM and WDM).</p>
+  <div class="codes-row"><span>CYS4CJ205 · B.Sc Cyber Security S4</span><span>Module I · Chapter 5</span></div>
+ </div>
+</header>
+
+<!-- ============ FDM ============ -->
+<section class="band tool" id="fdm" data-nav="FDM">
+ <div class="wrap">
+  <div class="vhead"><h2>Frequency-division multiplexing (FDM)</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">1. Frequency-division multiplexing</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Each channel is moved to its own frequency band. Guard bands keep neighbours apart. Press <b>Multiplex</b>, then <b>Demultiplex</b>. Click a channel on the right to tune to it, like a radio.</p>
+  <div class="ctrls">
+   <label>Channels (n) <span class="seg" id="fn"></span></label>
+   <label for="fB">Each channel (B) <input type="number" id="fB" min="1" max="100000" step="1" value="100"> kHz</label>
+   <label for="fG">Guard band (G) <input type="number" id="fG" min="0" max="100000" step="1" value="10"> kHz</label>
+   <label for="f0">Link band starts at <input type="number" id="f0" min="0" max="10000000" step="1" value="0"> kHz</label>
+  </div>
+  <div class="row">
+   <button class="btn primary" id="fmux">Multiplex</button><button class="btn primary" id="fdemux">Demultiplex</button><button class="btn" id="freset">Reset</button>
+   <span class="hint" style="flex:none;text-align:left">Examples:</span>
+   <button class="btn sm" id="fp1">5 × 100 kHz, G = 10 kHz</button><button class="btn sm" id="fp2">3 voice channels × 4 kHz, link from 20 kHz</button>
+  </div>
+  <p class="status" id="fstatus" aria-live="polite"></p>
+  <p class="hint swipe" style="display:none;margin-top:8px">Swipe the diagram sideways to see all of it.</p><div class="svgbox" id="fbox"><svg id="fsv" viewBox="0 0 1000 335" role="img" aria-label="FDM diagram: channels, multiplexer, link, demultiplexer and the frequency bands on the link"></svg></div>
+  <p class="work" id="fwork"></p>
+ </div>
+</section>
+
+<!-- ============ TDM ============ -->
+<section class="band alt tool" id="tdm" data-nav="TDM frames">
+ <div class="wrap">
+  <div class="vhead"><h2 id="tvh">Time-division multiplexing (TDM)</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">2. Time-division multiplexing: build the frames</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Four inputs take turns on one link. Press <b>Next slot</b> to fill one slot at a time, or <b>Play all</b>. Click any data box on the left to make that input busy or idle in that period.</p>
+  <div class="ctrls">
+   <span class="seg" id="tmode"></span>
+   <label>Data <span class="seg" id="tdata"></span></label>
+   <label id="tmwrap">Slots per frame <span class="seg" id="tm"></span></label>
+   <button class="btn sm" id="tfb" aria-pressed="false">Framing bit: off</button>
+  </div>
+  <div class="row">
+   <button class="btn primary" id="tnext">Next slot</button><button class="btn primary" id="tplay">Play all</button><button class="btn" id="treset">Reset</button>
+  </div>
+  <p class="status" id="tstatus" aria-live="polite"></p>
+  <div class="tdm">
+   <div class="pane"><h3>Inputs: data waiting in periods 1, 2, 3</h3><div id="tin"></div></div>
+   <div class="pane dialp" style="text-align:center"><h3>MUX</h3>
+    <svg class="dial" viewBox="-16 0 172 160" width="150" role="img" aria-label="Multiplexer switch pointing at the input being served">
+     <circle cx="75" cy="80" r="56" fill="none" stroke="var(--c1)" stroke-width="3"/>
+     <g id="dialtags"></g>
+     <line id="arm" x1="75" y1="80" x2="75" y2="34" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+     <circle cx="75" cy="80" r="8" fill="var(--accent)"/>
+    </svg>
+    <div class="hint" id="tdialtxt" style="text-align:center">turns to each input</div>
+   </div>
+   <div class="pane"><h3 id="tlinkh">Link: frames</h3><div id="tframes"></div></div>
+   <div class="pane"><h3 id="touth">DEMUX: outputs</h3><div id="tout"></div></div>
+  </div>
+  <div class="tstats" id="tstats"></div>
+ </div>
+</section>
+
+<!-- ============ CALCULATOR ============ -->
+<section class="band tool" id="calc" data-nav="TDM calculator">
+ <div class="wrap">
+  <div class="vhead"><h2>Synchronous TDM calculator</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">3. Synchronous TDM calculator</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Type the numbers from any TDM problem. Every step of the working is shown, so you can copy the method into your answer.</p>
+  <div class="calcf">
+   <label for="cn">Inputs (n)<input type="number" id="cn" min="1" max="1000" value="4"></label>
+   <label for="cr">Rate of each input<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" id="cr" min="0.001" step="any" value="1" style="width:100px"><select id="cu" aria-label="Rate unit"><option value="1">bps</option><option value="1000" selected>kbps</option><option value="1000000">Mbps</option></select></span></label>
+   <label for="cb">Bits per slot (b)<input type="number" id="cb" min="1" max="10000" value="1"></label>
+   <label for="cf">Framing bits per frame<input type="number" id="cf" min="0" max="1000" value="0"></label>
+  </div>
+  <div class="row" style="margin-top:10px" id="cpre"><span class="hint" style="flex:none;text-align:left">Problems:</span></div>
+  <div class="grid2 cgrid" style="margin-top:12px">
+   <div class="pane"><h3>Working</h3><ol class="steps" id="csteps"></ol></div>
+   <div><div class="tiles" id="ctiles"></div><div class="pane" style="margin-top:10px"><h3>One frame on the link</h3><div class="fpic" id="cpic"></div></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ WDM ============ -->
+<section class="band alt tool" id="wdm" data-nav="WDM">
+ <div class="wrap">
+  <div class="vhead"><h2>Wavelength-division multiplexing (WDM)</h2><span>VCAS Interactive Labs · CYS4CJ205 Computer Networks</span></div>
+  <h2 class="not-video">4. Wavelength-division multiplexing</h2>
+  <p class="hint not-video" style="margin-bottom:8px">Each laser sends its own data on its own wavelength. A prism combines the beams into one fibre and another prism splits them again. Click a laser to switch it off. Then press <b>Send data</b>.</p>
+  <div class="ctrls">
+   <span class="seg" id="wmode"></span>
+   <button class="btn primary" id="wsend">Send data</button><button class="btn" id="wcut">Cut the fibre</button><button class="btn" id="wreset">Reset</button>
+  </div>
+  <p class="status" id="wstatus" aria-live="polite"></p>
+  <p class="hint swipe" style="display:none;margin-top:8px">Swipe the diagram sideways to see all of it.</p><div class="svgbox"><svg id="wsv" viewBox="0 0 1000 390" role="img" aria-label="WDM diagram: lasers, combining prism, one fibre, splitting prism and detectors"></svg></div>
+  <p class="hint" style="margin-top:8px">Real fibre links use infrared light that we cannot see. The colours here only help you tell the wavelengths (λ, lambda) apart.</p>
+ </div>
+</section>
+
+<!-- ============ COMPARE ============ -->
+<section class="band not-video" id="compare" data-nav="Compare">
+ <div class="wrap">
+  <h2>FDM, TDM and WDM side by side</h2>
+  <div class="svgbox" style="background:var(--panel);padding:6px 10px">
+  <table class="t">
+   <thead><tr><th>Basis</th><th>FDM</th><th>TDM</th><th>WDM</th></tr></thead>
+   <tbody>
+    <tr><td>What is shared</td><td>Frequency</td><td>Time</td><td>Wavelength of light</td></tr>
+    <tr><td>Signal type</td><td>Analog</td><td>Digital</td><td>Optical</td></tr>
+    <tr><td>Medium</td><td>Cable, radio</td><td>Cable, fibre</td><td>Optical fibre</td></tr>
+    <tr><td>Keeps channels apart by</td><td>Guard bands</td><td>Framing and time slots</td><td>Wavelength spacing</td></tr>
+    <tr><td>Example</td><td>FM radio, cable TV</td><td>T-1 / E-1 lines</td><td>DWDM backbone fibre</td></tr>
+   </tbody>
+  </table></div>
+  <div class="tip"><b>Exam tip:</b> draw one picture for each: frequency bands side by side with guard bands (FDM), a row of time slots grouped into frames (TDM), and coloured beams through a prism into one fibre (WDM). FDM bandwidth = n × B + (n − 1) × G. Synchronous TDM link rate = frame rate × bits per frame.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="row" style="margin-bottom:8px"><span class="hint" id="qscore" style="text-align:left"></span><button class="btn sm" id="qreset">Try again</button></div>
+  <div class="quiz" id="quiz"></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Computer Networks lab for CYS4CJ205 (University of Calicut, CUFYUGP 2024).</div></footer>
+
+<div class="ptr" id="ptr"></div>
+<div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COL=['#2f63e0','#0a8f80','#b07000','#6a4bd6','#c2185b','#4d7c0f'];
+let LAST=Promise.resolve();
+const track=p=>(LAST=p);
+
+/* number formatting */
+function num(x){if(!isFinite(x))return '—';if(Math.abs(x-Math.round(x))<1e-9*Math.max(1,Math.abs(x)))return Math.round(x).toLocaleString('en-US');
+ return String(parseFloat(x.toPrecision(4)))}
+function tfmt(s){if(s>=1)return num(s)+' s';if(s>=1e-3)return num(s*1e3)+' ms';if(s>=1e-6)return num(s*1e6)+' µs';return num(s*1e9)+' ns'}
+function rfmt(b){let t=num(b)+' bps';if(b>=1e6)t+=' = '+num(b/1e6)+' Mbps';else if(b>=1e3)t+=' = '+num(b/1e3)+' kbps';return t}
+function rshort(b){if(b>=1e6)return num(b/1e6)+' Mbps';if(b>=1e3)return num(b/1e3)+' kbps';return num(b)+' bps'}
+function wave(x,y,w,amp,cycles,col,sw=2.5){let d='';for(let k=0;k<=60;k++){const t=k/60;d+=(k?'L':'M')+(x+t*w).toFixed(1)+' '+(y-Math.sin(t*cycles*2*Math.PI)*amp).toFixed(1)}
+ return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`}
+
+/* =================== FDM =================== */
+const F={n:4,B:100,G:10,f0:0,phase:0,tuned:-1};
+function fcalc(){const {n,B,G,f0}=F;const total=n*B+(n-1)*G;const bands=[];for(let i=0;i<n;i++){const lo=f0+i*(B+G);bands.push({lo,hi:lo+B})}return{total,bands}}
+function fdraw(anim){
+ const {n,B,G,f0,phase,tuned}=F,{total,bands}=fcalc();
+ const top=14,area=180,rh=area/n,bh=Math.min(44,rh-8);
+ let s=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--muted)" stroke-width="3"/></pattern></defs>`;
+ const yc=i=>top+rh*i+rh/2;
+ // sources
+ for(let i=0;i<n;i++){const y=yc(i);
+  s+=`<g id="fsrc${i}"><rect class="boxp" x="14" y="${y-bh/2}" width="170" height="${bh}" rx="9" style="stroke:${COL[i]}"/><text class="lbl" x="26" y="${y}" dominant-baseline="central" style="fill:${COL[i]}">Ch ${i+1}</text>${wave(84,y,88,Math.min(10,bh/2-5),2+i,COL[i])}</g>`;
+  s+=`<line x1="184" y1="${y}" x2="232" y2="${y}" stroke="${COL[i]}" stroke-width="2.5"/>`}
+ s+=`<polygon class="muxp" points="232,${top} 300,${top+40} 300,${top+area-40} 232,${top+area}"/><text class="lbl" x="266" y="${top+area/2}" text-anchor="middle" dominant-baseline="central">MUX</text>`;
+ const ly=top+area/2;
+ if(phase>=1){for(let i=0;i<n;i++)s+=`<line class="${anim===1?'fadein':''}" x1="300" y1="${ly+(i-(n-1)/2)*5}" x2="680" y2="${ly+(i-(n-1)/2)*5}" stroke="${COL[i]}" stroke-width="3.5" style="opacity:${tuned>=0&&tuned!==i?.25:1}"/>`;
+  s+=`<text x="490" y="${ly-30}" text-anchor="middle">One link: all channels at the same time</text><text class="sm" x="490" y="${ly+38}" text-anchor="middle">composite signal, needs ${num(total)} kHz</text>`}
+ else s+=`<line x1="300" y1="${ly}" x2="680" y2="${ly}" stroke="var(--muted)" stroke-width="4" stroke-dasharray="10 8"/><text x="490" y="${ly-22}" text-anchor="middle">One link (idle)</text>`;
+ s+=`<polygon class="muxp" points="680,${top+40} 748,${top} 748,${top+area} 680,${top+area-40}"/><text class="lbl" x="714" y="${top+area/2-10}" text-anchor="middle" dominant-baseline="central">DE</text><text class="lbl" x="714" y="${top+area/2+10}" text-anchor="middle" dominant-baseline="central">MUX</text>`;
+ for(let i=0;i<n;i++){const y=yc(i),ok=phase>=2,dim=tuned>=0&&tuned!==i;
+  s+=`<line x1="748" y1="${y}" x2="806" y2="${y}" stroke="${ok?COL[i]:'var(--line)'}" stroke-width="2.5" style="opacity:${dim?.25:1}"/>`;
+  s+=`<g class="fout ${anim===2?'fadein':''}" data-ch="${i}" style="cursor:pointer;opacity:${dim?.3:1};${anim===2?`animation-delay:${i*300+200}ms`:''}"><rect class="boxp" x="806" y="${y-bh/2}" width="180" height="${bh}" rx="9" style="${ok?`stroke:${COL[i]};stroke-width:${tuned===i?4:2}`:''}"/>`+
+   (ok?`<text class="lbl" x="818" y="${y}" dominant-baseline="central" style="fill:${COL[i]}">Ch ${i+1}</text>${wave(876,y,96,Math.min(10,bh/2-5),2+i,COL[i])}`:`<text class="sm" x="818" y="${y}" dominant-baseline="central">Ch ${i+1}: waiting</text>`)+`<title>Tune to Ch ${i+1}</title></g>`}
+ // spectrum
+ const X0=60,W=830,by=250,bhh=56,sc=W/Math.max(total,1e-9);
+ s+=`<line x1="${X0-10}" y1="${by+bhh}" x2="${X0+W+22}" y2="${by+bhh}" stroke="var(--ink)" stroke-width="2"/><text class="sm" x="${X0+W+28}" y="${by+bhh}" dominant-baseline="central">f, kHz →</text>`;
+ if(phase===0){s+=`<text class="sm" x="${X0-6}" y="${by-22}">Frequency bands on the link</text>`;s+=`<text x="${X0+W/2}" y="${by+28}" text-anchor="middle">Press Multiplex: each channel moves to its own frequency band</text>`}
+ else{
+  s+=`<g class="${anim===1?'fadein':''}" style="${anim===1?`animation-delay:${n*330}ms`:''}"><line x1="${X0}" y1="${by-24}" x2="${X0+W}" y2="${by-24}" stroke="var(--ink)" stroke-width="2"/><line x1="${X0}" y1="${by-32}" x2="${X0}" y2="${by-14}" stroke="var(--ink)" stroke-width="2"/><line x1="${X0+W}" y1="${by-32}" x2="${X0+W}" y2="${by-14}" stroke="var(--ink)" stroke-width="2"/><rect x="${X0+W/2-150}" y="${by-39}" width="300" height="30" rx="8" fill="var(--soft)"/><text x="${X0+W/2}" y="${by-24}" text-anchor="middle" dominant-baseline="central">Link bandwidth = ${num(total)} kHz</text></g>`;
+  bands.forEach((b,i)=>{const x=X0+(b.lo-f0)*sc,w=B*sc,dim=tuned>=0&&tuned!==i;
+   s+=`<g class="${anim===1?'drop':''}" style="${anim===1?`animation-delay:${i*330}ms;`:''}opacity:${dim?.25:1}"><path d="M${x} ${by+bhh} L${x+Math.min(10,w/5)} ${by} L${x+w-Math.min(10,w/5)} ${by} L${x+w} ${by+bhh}Z" fill="${COL[i]}" fill-opacity=".85" stroke="${COL[i]}" stroke-width="2"/>`+
+    (w>46?`<text x="${x+w/2}" y="${by+bhh/2}" text-anchor="middle" dominant-baseline="central" style="fill:#fff">Ch ${i+1}</text>`:'')+
+    (w>70?`<text class="sm" x="${x+w/2}" y="${by+bhh+18}" text-anchor="middle">${num(b.lo)}–${num(b.hi)}</text>`:'')+`</g>`;
+   if(i<n-1&&G>0){const gx=x+w,gw=G*sc;s+=`<g class="${anim===1?'fadein':''}" style="${anim===1?`animation-delay:${n*330}ms`:''}"><rect x="${gx}" y="${by+14}" width="${gw}" height="${bhh-14}" fill="url(#hatch)" stroke="var(--muted)" stroke-width="1"/>${gw>16?`<text class="sm" x="${gx+gw/2}" y="${by+6}" text-anchor="middle" style="font-weight:800">G</text>`:''}</g>`}
+   if(phase>=2){s+=`<rect class="${anim===2?'fadein':''}" x="${x-3}" y="${by-6}" width="${w+6}" height="${bhh+12}" rx="6" fill="none" stroke="${tuned===i?'var(--accent)':'var(--ink)'}" stroke-width="${tuned===i?4:2}" stroke-dasharray="7 5" style="${anim===2?`animation-delay:${i*300}ms;`:''}opacity:${dim?.3:1}"/>`}
+  });
+ }
+ $('#fsv').innerHTML=s;
+ // working
+ $('#fwork').innerHTML=`n = ${n} channels, B = ${num(B)} kHz, G = ${num(G)} kHz. Guard bands needed = n − 1 = ${n-1}. `+
+  `Minimum link bandwidth = n × B + (n − 1) × G = ${n} × ${num(B)} + ${n-1} × ${num(G)} = <b>${num(total)} kHz</b>`+
+  (phase>=1?` · Link band: ${num(f0)} to ${num(f0+total)} kHz`:'');
+ let st;
+ if(phase===0)st=`${n} channels are ready. Each one needs ${num(B)} kHz of bandwidth.`;
+ else if(tuned>=0)st=`<span class="ok">Tuned to Ch ${tuned+1}: the filter passes only ${num(bands[tuned].lo)}–${num(bands[tuned].hi)} kHz.</span>`;
+ else if(G===0&&phase>=1)st=`<span class="no">No guard bands: the bands touch. Real filters are not perfect, so neighbours can interfere.</span>`;
+ else if(phase===1)st=`Multiplexed: ${n} bands side by side with ${n-1} guard band${n-1===1?'':'s'}, all sent at the same time.`;
+ else st=`<span class="ok">Demultiplexed: each band-pass filter (dashed box) picks out one band, so every channel is recovered.</span>`;
+ $('#fstatus').innerHTML=st;
+ $$('#fn button').forEach(b=>b.setAttribute('aria-pressed',+b.textContent===n));
+}
+function fread(){F.B=Math.max(1,+$('#fB').value||1);F.G=Math.max(0,+$('#fG').value||0);F.f0=Math.max(0,+$('#f0').value||0);F.tuned=-1;fdraw(0)}
+async function fmux(){F.phase=1;F.tuned=-1;fdraw(1);Lab.done('fdm');await sleep(F.n*330+900)}
+async function fdemux(){if(F.phase<1){F.phase=1;fdraw(1);await sleep(F.n*330+900)}F.phase=2;F.tuned=-1;fdraw(2);await sleep(F.n*300+900)}
+function fset(n,B,G,f0){F.n=n;$('#fB').value=B;$('#fG').value=G;$('#f0').value=f0;F.B=B;F.G=G;F.f0=f0;F.tuned=-1;fdraw(0)}
+Lab.seg('#fn',['2','3','4','5','6'],i=>{F.n=i+2;F.tuned=-1;fdraw(0)},2);
+['#fB','#fG','#f0'].forEach(id=>$(id).addEventListener('input',fread));
+$('#fmux').onclick=()=>track(fmux());
+$('#fdemux').onclick=()=>track(fdemux());
+$('#freset').onclick=()=>{F.phase=0;F.tuned=-1;fdraw(0)};
+$('#fp1').onclick=()=>{fset(5,100,10,0)};
+$('#fp2').onclick=()=>{fset(3,4,0,20)};
+$('#fsv').addEventListener('click',e=>{const g=e.target.closest('.fout');if(!g||F.phase<2)return;const i=+g.dataset.ch;F.tuned=F.tuned===i?-1:i;fdraw(0)});
+fdraw(0);
+
+/* =================== TDM =================== */
+const IN=['A','B','C','D'],TC=['#2f63e0','#0a8f80','#b07000','#6a4bd6'];
+const PAT=[[[1,1,1],[1,1,1],[1,1,1],[1,1,1]],[[1,1,0],[0,1,0],[1,0,1],[0,0,1]]];
+const T={mode:0,data:1,m:2,fb:false,k:0,grid:PAT[1].map(r=>r.slice()),busy:false};
+const ADDR=['00','01','10','11'];
+function tunits(){const c=[0,0,0,0],u=IN.map(()=>[null,null,null]);for(let p=0;p<3;p++)for(let i=0;i<4;i++)if(T.grid[i][p]){c[i]++;u[i][p]=IN[i]+c[i]}return u}
+function tplan(){const u=tunits(),fr=[];
+ if(T.mode===0){for(let p=0;p<3;p++){const f={F:T.fb?(p%2?0:1):null,slots:[]};for(let i=0;i<4;i++)f.slots.push({i,unit:u[i][p],p});fr.push(f)}}
+ else{const L=[];for(let p=0;p<3;p++)for(let i=0;i<4;i++)if(u[i][p])L.push({i,unit:u[i][p],p});
+  for(let k=0;k<L.length;k+=T.m){const sl=L.slice(k,k+T.m);while(sl.length<T.m)sl.push({i:null,unit:null,pad:1});fr.push({F:null,slots:sl})}}
+ const steps=[];fr.forEach((f,fi)=>{if(f.F!==null)steps.push({t:'F',fi,v:f.F});f.slots.forEach((s,si)=>steps.push({t:'S',fi,si,s}))});
+ return{fr,steps,u}}
+function trender(){
+ const {fr,steps,u}=tplan(),k=T.k,stat=T.mode===1;
+ const doneS=steps.slice(0,k);
+ const sent=new Set(doneS.filter(x=>x.t==='S'&&x.s.unit).map(x=>x.s.unit));
+ $('#tin').innerHTML=IN.map((n,i)=>`<div class="inrow"><span class="tag" style="background:${TC[i]}">${n}</span>`+[0,1,2].map(p=>u[i][p]?`<button class="cell${sent.has(u[i][p])?' sent':''}" data-i="${i}" data-p="${p}" id="in_${u[i][p]}" style="background:${TC[i]}" aria-label="Input ${n} period ${p+1}: ${u[i][p]}, click to make idle">${u[i][p]}</button>`:`<button class="cell idle" data-i="${i}" data-p="${p}" aria-label="Input ${n} period ${p+1}: idle, click to add data">idle</button>`).join('')+`</div>`).join('');
+ const last=k?steps[k-1]:null;
+ $('#tframes').innerHTML=fr.length?fr.map((f,fi)=>`<div class="frame"><span class="fl">Frame ${fi+1}</span>`+
+  (f.F!==null?(()=>{const idx=steps.findIndex(x=>x.t==='F'&&x.fi===fi);const on=idx<k;return `<span class="slot fbit${on?'':' '}${last&&last.t==='F'&&last.fi===fi?' now':''}" ${on?'':'style="border-style:dashed;color:var(--muted)"'}>${on?'F<small>'+f.F+'</small>':'F'}</span>`})():'')+
+  f.slots.map((s,si)=>{const idx=steps.findIndex(x=>x.t==='S'&&x.fi===fi&&x.si===si);const on=idx<k;const now=last&&last.t==='S'&&last.fi===fi&&last.si===si;
+   if(!on)return `<span class="slot" id="sl_${fi}_${si}">${stat?'':IN[si]}</span>`;
+   if(!s.unit)return `<span class="slot empty${now?' now':''}" id="sl_${fi}_${si}">empty</span>`;
+   return `<span class="slot full${now?' now':''}" id="sl_${fi}_${si}" style="background:${TC[s.i]}">${stat?`<small>addr ${ADDR[s.i]}</small>`:''}${s.unit}</span>`}).join('')+`</div>`).join(''):'<p class="hint" style="text-align:left">No data at all: nothing to send.</p>';
+ const outs=IN.map(()=>[]);doneS.forEach(x=>{if(x.t==='S'&&x.s.unit)outs[x.s.i].push(x.s.unit)});
+ $('#tout').innerHTML=IN.map((n,i)=>`<div class="outrow"><span class="tag" style="background:${TC[i]}">${n}</span>${outs[i].map(x=>`<span class="chip" style="background:${TC[i]}">${x}</span>`).join('')}</div>`).join('');
+ $('#tlinkh').textContent=stat?`Link: frames of ${T.m} slots, each slot carries an address`:`Link: frames of 4 slots (one per input)${T.fb?' + framing bit':''}`;
+ $('#touth').textContent=stat?'DEMUX: reads the address':'DEMUX: slot position tells the output';
+ $('#tvh').textContent=stat?'Statistical TDM: slots only for inputs with data':'Synchronous TDM: a fixed slot for every input';
+ // status
+ let st='';
+ if(!last)st=stat?`Statistical TDM: the MUX gives slots only to inputs that have data. Press Next slot.`:`Synchronous TDM: every input gets one slot in every frame, data or not. Press Next slot.`;
+ else if(last.t==='F')st=`Frame ${last.fi+1}: framing bit ${last.v} added so the DEMUX can find where the frame starts.`;
+ else{const s=last.s;
+  if(stat)st=s.unit?`Frame ${last.fi+1}, slot ${last.si+1}: ${s.unit} goes in with address ${ADDR[s.i]} (input ${IN[s.i]}).`:`<span class="no">Frame ${last.fi+1}, slot ${last.si+1}: no more data, so this slot is empty.</span>`;
+  else st=s.unit?`Frame ${last.fi+1}, slot ${last.si+1}: input ${IN[s.i]} sends ${s.unit}.`:`<span class="no">Frame ${last.fi+1}, slot ${last.si+1}: input ${IN[s.i]} has no data, but its slot is still sent: wasted.</span>`}
+ if(k===steps.length&&steps.length)st=`<span class="ok">All ${fr.length} frames built.</span> `+(stat?'Every output got its data using the addresses.':'Every output got its data by slot position.');
+ $('#tstatus').innerHTML=st;
+ // stats on the full plan
+ const slots=fr.reduce((a,f)=>a+f.slots.length,0),full=fr.reduce((a,f)=>a+f.slots.filter(s=>s.unit).length,0),emp=slots-full;
+ const units=u.flat().filter(Boolean).length;
+ let h=`<span><b>${fr.length}</b>frames</span><span><b>${slots}</b>slots sent</span><span><b>${full}</b>carry data</span><span><b>${emp}</b>empty${slots?` (${num(Math.round(emp/slots*1000)/10)}% of slots wasted)`:''}</span>`;
+ if(T.fb&&!stat)h+=`<span><b>${fr.length}</b>framing bits</span>`;
+ h+=stat?`<span>Each slot also carries a <b>2</b>-bit address (log₂ 4 = 2)</span>`:`<span>No address needed: the position of a slot tells the DEMUX which output it is for</span>`;
+ if(stat&&fr.length>3)h+=`<span class="no" style="color:var(--bad);font-weight:700">${units} data units need ${fr.length} frames of ${T.m} slots, but the inputs made them in 3 periods: with every input busy, a link with fewer slots falls behind, so data waits in buffers.</span>`;
+ $('#tstats').innerHTML=h;
+ $('#tnext').disabled=k>=steps.length;
+ $('#tmwrap').style.display=stat?'':'none';$('#tfb').disabled=stat;
+ $('#tfb').textContent='Framing bit: '+(T.fb?'on':'off');$('#tfb').setAttribute('aria-pressed',T.fb);
+ return{steps,fr}}
+function armTo(i){const ang=[-60,-20,20,60][i];$('#arm').style.transform=`rotate(${ang-90}deg)`}
+function dialInit(){let s='';[-60,-20,20,60].forEach((a,i)=>{const r=(a-90)*Math.PI/180,x=75+70*Math.cos(r)*0.95,y=80+70*Math.sin(r)*0.95;
+  const cx=75+56*Math.cos(r),cy=80+56*Math.sin(r);s+=`<circle cx="${cx}" cy="${cy}" r="7" fill="${TC[i]}"/>`});
+ // put letters on the left side so they read in order top to bottom
+ s='';[-150,-170,170,150].forEach((a,i)=>{const r=a*Math.PI/180;const cx=75+56*Math.cos(r),cy=80+56*Math.sin(r);s+=`<circle cx="${cx}" cy="${cy}" r="8" fill="${TC[i]}"/><text x="${75+74*Math.cos(r)}" y="${80+74*Math.sin(r)}" text-anchor="middle" dominant-baseline="central">${IN[i]}</text>`});
+ s+=`<line x1="131" y1="80" x2="148" y2="80" stroke="var(--ink)" stroke-width="3"/><polygon points="148,74 150,80 148,86" fill="var(--ink)"/>`;
+ $('#dialtags').innerHTML=s}
+function armAt(i){const a=[-150,-170,170,150][i];$('#arm').style.transform=`rotate(${a+90}deg)`}
+function armLink(){$('#arm').style.transform='rotate(90deg)'}
+async function tstep(fast){
+ const {steps}=tplan();if(T.k>=steps.length)return;const s=steps[T.k];
+ if(s.t==='F'){armLink();await sleep(fast?150:300);T.k++;trender();return}
+ if(s.s.i!==null){armAt(s.s.i);await sleep(fast?260:380)}
+ if(s.s.unit){const a=document.getElementById('in_'+s.s.unit),b=document.getElementById(`sl_${s.fi}_${s.si}`);
+  if(a&&b){const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();const c=a.cloneNode(true);c.removeAttribute('id');c.className='cell fly';
+   c.style.left=ra.left/zoomOf(a)+'px';c.style.top=ra.top/zoomOf(a)+'px';c.style.width=ra.width/zoomOf(a)+'px';c.style.height=ra.height/zoomOf(a)+'px';c.style.zoom=zoomOf(a);
+   document.body.appendChild(c);a.classList.add('sent');void c.offsetWidth;c.style.transform=`translate(${(rb.left-ra.left)/zoomOf(a)}px,${(rb.top-ra.top)/zoomOf(a)}px)`;await sleep(fast?420:640);c.remove()}}
+ T.k++;trender();Lab.done('tdm');await sleep(fast?120:200)}
+function zoomOf(el){let z=1;for(let e=el;e&&e.nodeType===1;e=e.parentElement){const v=parseFloat(getComputedStyle(e).zoom);if(v&&v!==1)z*=v}return z}
+async function tplay(){if(T.busy)return;T.busy=true;try{const {steps}=tplan();while(T.k<steps.length)await tstep(true)}finally{T.busy=false}}
+function treset(){T.k=0;armLink();trender()}
+Lab.seg('#tmode',['Synchronous TDM','Statistical TDM'],i=>{T.mode=i;treset()},0);
+Lab.seg('#tdata',['All busy','Some idle'],i=>{T.data=i;T.grid=PAT[i].map(r=>r.slice());treset()},1);
+Lab.seg('#tm',['2','3'],i=>{T.m=i+2;treset()},0);
+$('#tfb').onclick=()=>{T.fb=!T.fb;treset()};
+$('#tnext').onclick=()=>{if(!T.busy){T.busy=true;track(tstep(false).finally(()=>T.busy=false))}};
+$('#tplay').onclick=()=>track(tplay());
+$('#treset').onclick=treset;
+$('#tin').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b||T.busy)return;T.grid[+b.dataset.i][+b.dataset.p]^=1;treset()});
+dialInit();armLink();trender();
+
+/* =================== CALCULATOR =================== */
+const CP=[['4 inputs × 1 kbps, 1 bit per slot',4,1,1000,1,0],['same, + 1 framing bit',4,1,1000,1,1],['3 inputs × 1 kbps',3,1,1000,1,0],['4 inputs, 2 bits per slot',4,1,1000,2,0],['T-1 line: 24 × 64 kbps',24,64,1000,8,1]];
+function crender(){
+ const n=Math.max(1,Math.round(+$('#cn').value||1)),r=Math.max(1e-6,(+$('#cr').value||0)*(+$('#cu').value)),b=Math.max(1,Math.round(+$('#cb').value||1)),fb=Math.max(0,Math.round(+$('#cf').value||0));
+ const ud=b/r,fd=ud,frate=r/b,bpf=n*b+fb,link=frate*bpf,sd=b/link,bd=1/link;
+ const L=[
+  `Each frame carries <b>one slot (b = ${b} bit${b>1?'s':''})</b> from every input. One input makes ${b} bit${b>1?'s':''} in <span class="f">b ÷ input rate</span> = ${b} ÷ ${num(r)} bps = <b>${tfmt(ud)}</b>`,
+  `Frame duration = time for one input to fill its slot = <b>${tfmt(fd)}</b>`,
+  `Frame rate = 1 ÷ frame duration = <span class="f">input rate ÷ b</span> = ${num(r)} ÷ ${b} = <b>${num(frate)} frames/s</b>`,
+  `Bits per frame = <span class="f">n × b + framing bits</span> = ${n} × ${b} + ${fb} = <b>${num(bpf)} bits</b>`,
+  `Link rate = <span class="f">frame rate × bits per frame</span> = ${num(frate)} × ${num(bpf)} = <b>${rfmt(link)}</b>`,
+  `Slot duration = <span class="f">b ÷ link rate</span> = ${b} ÷ ${num(link)} = <b>${tfmt(sd)}</b>`+(fb===0?` <span class="f">(same as frame duration ÷ n = ${tfmt(fd)} ÷ ${n})</span>`:''),
+  `Bit duration on the link = 1 ÷ link rate = <b>${tfmt(bd)}</b>`+(fb===0&&b===1?'':` <span class="f">(input bit duration = ${tfmt(1/r)})</span>`)];
+ $('#csteps').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
+ $('#ctiles').innerHTML=[['Frame duration',tfmt(fd)],['Frame rate',num(frate)+' frames/s'],['Bits per frame',num(bpf)],['Link rate',rshort(link)],['Slot duration',tfmt(sd)],['Bit duration on link',tfmt(bd)]].map(([a,v])=>`<div class="tile"><div>${a}</div><b>${v}</b></div>`).join('');
+ let p='';if(fb>0)p+=`<span class="F">${fb>1?fb+' framing bits':'F (1 bit)'}</span>`;
+ const show=n<=10?[...Array(n).keys()]:[0,1,2,3,'…',n-2,n-1];
+ show.forEach(i=>{p+=i==='…'?`<span class="dots">… ${n-6} more …</span>`:`<span style="background:${COL[i%6]}">In ${i+1}: ${b} bit${b>1?'s':''}</span>`});
+ $('#cpic').innerHTML=p+`<span class="dots">= ${num(bpf)} bits every ${tfmt(fd)}</span>`;
+}
+CP.forEach((c,k)=>{const bt=document.createElement('button');bt.className='btn sm';bt.id='cp'+k;bt.textContent=c[0];bt.onclick=()=>{$('#cn').value=c[1];$('#cr').value=c[2];$('#cu').value=c[3];$('#cb').value=c[4];$('#cf').value=c[5];crender();Lab.done('calc')};$('#cpre').appendChild(bt)});
+['#cn','#cr','#cu','#cb','#cf'].forEach(id=>$(id).addEventListener('input',()=>{crender();Lab.done('calc')}));
+crender();
+
+/* =================== WDM =================== */
+const WB=['1011','0110','1101','0011','1001','0101','1110','0111'];
+const W={dense:0,on:Array(8).fill(true),cut:false,recv:Array(8).fill(null),busy:false};
+function wn(){return W.dense?8:4}
+function wcol(i){if(!W.dense)return['#d32f2f','#e08a00','#1f9d4a','#2563eb'][i];return `hsl(${Math.round(i*265/7)},78%,${i>=2&&i<=4?36:46}%)`}
+function wy(i){const n=wn(),g=W.dense?38:72;return 195+(i-(n-1)/2)*g}
+function wpts(i){return[[168,wy(i)],[318,195],[700,195],[842,wy(i)]]}
+function wdraw(){
+ const n=wn(),h=W.dense?30:52;let s='';
+ const anyOn=W.on.slice(0,n).some(Boolean);
+ for(let i=0;i<n;i++){const y=wy(i),c=wcol(i),on=W.on[i];
+  s+=`<line x1="168" y1="${y}" x2="318" y2="195" stroke="${on?c:'var(--line)'}" stroke-width="${on?4:2}" ${on?'':'stroke-dasharray="6 6"'}/>`;
+  s+=`<g class="laser" data-l="${i}" role="button" aria-label="Laser lambda ${i+1}, ${on?'on':'off'}"><rect class="boxp" x="8" y="${y-h/2}" width="160" height="${h}" rx="9" style="stroke:${on?c:'var(--line)'};stroke-width:${on?3:2}"/><circle cx="${h<40?22:26}" cy="${y}" r="${h<40?6:8}" fill="${on?c:'var(--line)'}"/><text class="lbl" x="${h<40?36:42}" y="${y}" dominant-baseline="central" style="${on?'':'fill:var(--muted)'}">λ${i+1} ${on?WB[i]:'off'}</text><title>Click to switch laser λ${i+1} ${on?'off':'on'}</title></g>`}
+ // prisms
+ s+=`<polygon points="318,150 352,222 284,222" fill="color-mix(in srgb,var(--c2) 18%,var(--panel))" stroke="var(--c2)" stroke-width="2.5" transform="rotate(90 318 195)"/>`;
+ s+=`<polygon points="700,150 734,222 666,222" fill="color-mix(in srgb,var(--c2) 18%,var(--panel))" stroke="var(--c2)" stroke-width="2.5" transform="rotate(-90 700 195)"/>`;
+ s+=`<text class="sm" x="318" y="262" text-anchor="middle">prism combines</text><text class="sm" x="700" y="262" text-anchor="middle">prism splits</text>`;
+ // fibre
+ const cutx=509;
+ const tube=(x1,x2)=>`<rect x="${x1}" y="181" width="${x2-x1}" height="28" rx="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
+ if(W.cut){s+=tube(346,cutx-12)+tube(cutx+12,672);s+=`<text x="${cutx}" y="200" text-anchor="middle" style="fill:var(--bad);font-size:30px;font-weight:900">✕</text><text x="${cutx}" y="160" text-anchor="middle" style="fill:var(--bad)">fibre cut</text>`}
+ else s+=tube(346,672);
+ const act=[...Array(n).keys()].filter(i=>W.on[i]);
+ act.forEach((i,k)=>{const yy=186+(k+0.5)*(18/act.length);s+=`<line x1="${348}" y1="${yy}" x2="${W.cut?cutx-14:670}" y2="${yy}" stroke="${wcol(i)}" stroke-width="${Math.max(1.5,14/act.length)}"/>`;
+  if(!W.cut)return;});
+ s+=`<text x="509" y="${W.cut?132:160}" text-anchor="middle">One optical fibre</text><text class="sm" x="509" y="236" text-anchor="middle">${act.length} wavelength${act.length===1?'':'s'} = ${act.length} channel${act.length===1?'':'s'} at the same time</text>`;
+ // detectors
+ for(let i=0;i<n;i++){const y=wy(i),c=wcol(i),r=W.recv[i];
+  const got=r&&r!=='off'&&r!=='lost';
+  s+=`<line x1="700" y1="195" x2="842" y2="${y}" stroke="${got?c:'var(--line)'}" stroke-width="${got?4:2}" ${got?'':'stroke-dasharray="6 6"'}/>`;
+  s+=`<g id="wd${i}"><rect class="boxp" x="842" y="${y-h/2}" width="150" height="${h}" rx="9" style="${got?`stroke:${c};stroke-width:3`:''}"/><text class="lbl" x="854" y="${y}" dominant-baseline="central" style="${got?'':'fill:var(--muted)'}">λ${i+1} ${r===null?'…':got?r+' ✓':r==='off'?'no light':'lost'}</text></g>`}
+ s+=`<g id="wpk"></g>`;
+ $('#wsv').innerHTML=s;
+ let st=`One fibre carries ${act.length} channel${act.length===1?'':'s'} on ${act.length} wavelength${act.length===1?'':'s'}.`;
+ if(W.dense)st=`Dense WDM (DWDM): ${n} wavelengths packed closer together in the same fibre.`;
+ if(W.recv.slice(0,n).some(x=>x!==null)){const ok=W.recv.slice(0,n).filter(x=>x&&x!=='off'&&x!=='lost').length;
+  st=W.cut?`<span class="no">The fibre is cut: all ${act.length} channels are lost at once.</span>`:`<span class="ok">Each detector received only its own wavelength: ${ok} of ${act.length} channel${act.length===1?'':'s'} delivered correctly.</span>`}
+ if(!anyOn)st='<span class="no">All lasers are off: nothing to send.</span>';
+ $('#wstatus').innerHTML=st;
+ $('#wcut').textContent=W.cut?'Repair the fibre':'Cut the fibre';
+}
+function along(P,t){const seg=[];let tot=0;for(let k=0;k<P.length-1;k++){const d=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]);seg.push(d);tot+=d}
+ let d=t*tot;for(let k=0;k<seg.length;k++){if(d<=seg[k]){const f=d/seg[k];return[P[k][0]+(P[k+1][0]-P[k][0])*f,P[k][1]+(P[k+1][1]-P[k][1])*f]}d-=seg[k]}return P[P.length-1]}
+async function wsend(){if(W.busy)return;W.busy=true;const n=wn();W.recv=Array(8).fill(null);wdraw();
+ const g=$('#wpk'),NS='http://www.w3.org/2000/svg',dots=[];
+ const act=[...Array(n).keys()].filter(i=>W.on[i]);
+ act.forEach((i,k)=>{WB[i].split('').forEach((bit,j)=>{if(bit!=='1')return;const c=document.createElementNS(NS,'circle');c.setAttribute('r',W.dense?6:8);c.setAttribute('fill',wcol(i));c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.5');g.appendChild(c);
+  const P=wpts(i).map(p=>p.slice());P[1][1]=P[2][1]=186+(k+0.5)*(18/act.length);dots.push({c,P,j})})});
+ const D=2600,t0=performance.now();
+ await new Promise(res=>{const f=now=>{const t=(now-t0)/D;dots.forEach(d=>{const u=t*1.35-d.j*0.11;if(u<0||u>1){d.c.style.display='none';return}const [x,y]=along(d.P,u);if(W.cut&&x>497){d.c.style.display='none';return}d.c.style.display='';d.c.setAttribute('cx',x);d.c.setAttribute('cy',y)});if(t<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+ for(let i=0;i<n;i++)W.recv[i]=!W.on[i]?'off':W.cut?'lost':WB[i];
+ W.busy=false;wdraw();Lab.done('wdm')}
+Lab.seg('#wmode',['Coarse WDM: 4 wavelengths','Dense WDM: 8 wavelengths'],i=>{W.dense=i;W.recv=Array(8).fill(null);wdraw()},0);
+$('#wsend').onclick=()=>track(wsend());
+$('#wcut').onclick=()=>{if(W.busy)return;W.cut=!W.cut;W.recv=Array(8).fill(null);wdraw()};
+$('#wreset').onclick=()=>{if(W.busy)return;W.on=Array(8).fill(true);W.cut=false;W.recv=Array(8).fill(null);wdraw()};
+$('#wsv').addEventListener('click',e=>{const l=e.target.closest('.laser');if(!l||W.busy)return;const i=+l.dataset.l;W.on[i]=!W.on[i];W.recv=Array(8).fill(null);wdraw()});
+wdraw();
+
+/* =================== QUIZ =================== */
+const QZ=[
+ ['Five channels of 100 kHz are multiplexed with FDM and 10 kHz guard bands between them. What is the minimum link bandwidth?',['500 kHz','540 kHz','550 kHz','600 kHz'],1,'5 × 100 + 4 × 10 = 540 kHz. Five channels need only four guard bands, one between each pair.'],
+ ['Why does FDM leave guard bands between channels?',['To carry addresses','To stop neighbouring bands from overlapping','To add framing bits','To increase the data rate'],1,'Guard bands are unused strips of frequency that keep neighbouring channels from interfering.'],
+ ['In synchronous TDM, an input has no data in this frame. What happens to its slot?',['It is given to another input','It is sent empty','It is removed from the frame','It carries an address'],1,'Synchronous TDM gives every input a fixed slot in every frame, so an idle input’s slot is sent empty and wasted.'],
+ ['Why does each slot in statistical TDM carry an address?',['Slots are not in a fixed order, so the DEMUX needs to know the output','To find the start of a frame','To separate frequency bands','Because the link is optical'],0,'Slots are given only to inputs that have data, so position no longer tells the output. The address does.'],
+ ['Four inputs of 1 kbps each are multiplexed with synchronous TDM, 1 bit per slot, no framing bits. What is the link rate?',['1 kbps','4 kbps','5 kbps','0.25 kbps'],1,'Frame rate = 1000 frames/s, 4 bits per frame, so 1000 × 4 = 4 kbps.'],
+ ['How many bits are in one T-1 frame?',['192','193','24','8000'],1,'24 channels × 8 bits = 192 bits, plus 1 framing bit = 193 bits. 193 × 8000 frames/s = 1.544 Mbps.'],
+ ['WDM is used on which medium?',['Twisted-pair cable','Coaxial cable','Optical fibre','Radio'],2,'WDM combines light of different wavelengths into one optical fibre.'],
+ ['FM radio stations sharing the air, each on its own frequency, is an example of…',['FDM','Synchronous TDM','Statistical TDM','WDM'],0,'Each station has its own frequency band: frequency-division multiplexing.']
+];
+Lab.quiz($('#quiz'),QZ,{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('cn-multiplexing');
+
+/* =================== VIDEO MODE + DEMO API =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+function show(id){$$('section.tool').forEach(s=>s.classList.toggle('von',s.id===id))}
+if(VIDEO)show('fdm');
+async function clickEl(el,waitAnim=true){if(typeof el==='string')el=document.querySelector(el);LAST=Promise.resolve();moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');
+ if(el instanceof SVGElement)el.dispatchEvent(new MouseEvent('click',{bubbles:true}));else el.click();await sleep(250);if(waitAnim)await LAST}
+async function setVal(sel,v){const el=$(sel);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));await sleep(300)}
+const segBtn=(sel,i)=>$$(sel+' button')[i];
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(id){show(id);ptr.style.opacity=0},
+ click:clickEl,
+ /* FDM */
+ fdmInit(n=4,B=100,G=10,f0=0){F.phase=0;F.tuned=-1;fset(n,B,G,f0)},
+ fdmN:n=>clickEl(segBtn('#fn',n-2)),
+ fdmSet:(k,v)=>setVal({B:'#fB',G:'#fG',f0:'#f0'}[k],v),
+ fdmPreset:k=>clickEl('#fp'+k),
+ mux:()=>clickEl('#fmux'),
+ demux:()=>clickEl('#fdemux'),
+ tune:i=>clickEl(`.fout[data-ch="${i-1}"] rect`),
+ /* TDM */
+ tdmInit(mode=0,data=1,m=2,fb=false){T.mode=mode;T.data=data;T.m=m;T.fb=fb;T.grid=PAT[data].map(r=>r.slice());
+  $$('#tmode button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));$$('#tdata button').forEach((b,i)=>b.setAttribute('aria-pressed',i===data));$$('#tm button').forEach((b,i)=>b.setAttribute('aria-pressed',i===m-2));treset()},
+ tdmMode:i=>clickEl(segBtn('#tmode',i)),
+ tdmData:i=>clickEl(segBtn('#tdata',i)),
+ tdmSlots:m=>clickEl(segBtn('#tm',m-2)),
+ tdmFraming:()=>clickEl('#tfb'),
+ async step(k=1){for(let j=0;j<k;j++)await clickEl('#tnext')},
+ play:()=>clickEl('#tplay'),
+ tdmReset:()=>clickEl('#treset'),
+ /* calculator */
+ calcPreset:k=>clickEl('#cp'+k),
+ calcSet:(k,v)=>setVal({n:'#cn',r:'#cr',b:'#cb',f:'#cf'}[k],v),
+ /* WDM */
+ wdmInit(dense=0){W.dense=dense;W.on=Array(8).fill(true);W.cut=false;W.recv=Array(8).fill(null);$$('#wmode button').forEach((b,i)=>b.setAttribute('aria-pressed',i===dense));wdraw()},
+ send:()=>clickEl('#wsend'),
+ dense:i=>clickEl(segBtn('#wmode',i)),
+ laser:i=>clickEl(`.laser[data-l="${i-1}"] rect`),
+ cutFibre:()=>clickEl('#wcut'),
+ wdmReset:()=>clickEl('#wreset')
+};
+</script>
+</body>
+</html>
