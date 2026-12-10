@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Models, Schemas and the Three-Schema Architecture Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.warn{border-color:var(--c4);color:var(--ink);background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:8px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc}.sqlbox .ref{color:#7ee0c3;font-weight:700}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl td.hot,.tbl tr.hot td{background:color-mix(in srgb,var(--c4) 24%,transparent)}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c2) 14%,transparent)}
+.cmsg{border-radius:12px;padding:7px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good)}
+.lvtag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.panel{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px;min-width:0}
+.panel h3{font-size:18px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.panel h3 small{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+/* ---------- tool 1: data models ---------- */
+.mbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.mview{min-height:360px}
+.mcat{font-weight:700;color:var(--muted);margin:2px 0 8px}
+.mcat b{color:var(--accent)}
+.ersvg{width:100%;height:auto;display:block}
+.ersvg text{font:600 15px "Red Hat Text",sans-serif;fill:var(--ink)}
+.ersvg .ent{fill:color-mix(in srgb,var(--c2) 12%,var(--panel));stroke:var(--c2);stroke-width:2.5}
+.ersvg .rel{fill:color-mix(in srgb,var(--c4) 22%,var(--panel));stroke:var(--c4);stroke-width:2.5}
+.ersvg .att{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.ersvg line{stroke:var(--muted);stroke-width:1.5}
+.ersvg .en{font:800 17px "Red Hat Display",sans-serif}
+.ersvg .key{text-decoration:underline}
+.ersvg .card{font:800 16px "Red Hat Text",sans-serif;fill:var(--accent)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.code2{font:500 15px/1.5 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;white-space:pre;overflow-x:auto}
+.code2 .kw2{color:#ffd479}.code2 .s{color:#7ee0c3}.code2 .n{color:#ffb86b}.code2 .r{color:#ffa3cf;font-weight:700}
+.recg{display:grid;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:4px 0 2px;row-gap:0}
+.recg .rc{border-right:1px solid var(--ink);padding:4px 8px;min-width:0;font:500 14px "Red Hat Mono",monospace;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:color-mix(in srgb,var(--c2) 9%,var(--panel))}
+.recg .rc:nth-child(even){background:var(--panel)}
+.recg .rc b{display:block;font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.recg span{font:500 12px "Red Hat Mono",monospace;color:var(--muted);padding:3px 8px;border-top:1px solid var(--ink);border-right:1px solid var(--line);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rec{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:6px 0 2px}
+.rec div{border-right:1px solid var(--ink);padding:4px 6px;min-width:0;font:500 13px "Red Hat Mono",monospace;overflow:hidden;white-space:nowrap}
+.rec div:last-child{border-right:0}
+.rec div b{display:block;font:800 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.rec div:nth-child(odd){background:color-mix(in srgb,var(--c2) 9%,var(--panel))}
+.ruler{display:flex;font:500 11.5px "Red Hat Mono",monospace;color:var(--muted)}
+.ruler span{overflow:hidden;white-space:nowrap}
+.pnote{font-size:15px;margin-top:8px}
+.pnote li{margin:3px 0}
+/* ---------- tool 2: schema vs state ---------- */
+.sgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.scounts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.scounts span{font:700 13.5px "Red Hat Mono",monospace;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--soft)}
+.scounts span.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 22%,var(--panel))}
+.sev{font:800 17px "Red Hat Display",sans-serif;margin:2px 0 6px;min-height:24px}
+.tline{margin-top:12px}
+.tline td{white-space:normal!important}
+.tline td:nth-child(2){font-family:"Red Hat Text",sans-serif;font-weight:700}
+.tline td:nth-child(3){font-size:13px}
+.tline tr.cur td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tline .ok{color:var(--good);font-weight:700}.tline .no{color:var(--bad);font-weight:700}.tline .ev{color:var(--ink);font-weight:800;background:color-mix(in srgb,var(--c4) 30%,transparent);padding:0 6px;border-radius:6px}
+#sown{width:100%;font:500 14px "Red Hat Mono",monospace;min-height:42px}
+/* ---------- tool 3: three levels ---------- */
+.lv{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:8px 14px;transition:border-color 200ms,box-shadow 200ms;min-width:0}
+.lv.lit{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent)}
+.lv h3{font-size:17px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.lv h3 small{font:600 13.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.map{display:grid;grid-template-columns:230px minmax(0,1fr);gap:4px 14px;align-items:center;margin:6px 0 6px 26px;padding:4px 12px;border-left:4px dashed var(--line);transition:border-color 200ms}
+.map.lit{border-left-color:var(--accent)}
+.map .ml{display:block;font:800 13px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.map .arrow{display:block;font:800 13px "Red Hat Text",sans-serif;color:var(--accent);min-height:1.4em;margin-top:4px}
+.extgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.vcols{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.vcols span{font:700 13.5px "Red Hat Mono",monospace;border:1.5px solid var(--c2);border-radius:8px;padding:1px 8px}
+.ctabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ctab{border:1.5px solid var(--line);border-radius:10px;padding:4px 8px;min-width:0;transition:opacity 200ms}
+.ctab.off{opacity:.4}
+.ctab b{font:800 14px "Red Hat Mono",monospace;display:block;border-bottom:1px solid var(--line);margin-bottom:2px}
+.ctab i{display:block;font:500 13px/1.45 "Red Hat Mono",monospace;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctab i.use{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--c4) 30%,transparent);border-radius:4px;padding:0 3px}
+.ctab i.hid{text-decoration:line-through}
+.plan{font:500 14px/1.5 "Red Hat Mono",monospace;margin:0;padding:0;list-style:none}
+.plan li::before{content:"› ";color:var(--accent);font-weight:800}
+.stor{font-size:14.5px;margin:0;padding-left:18px}
+.stor li{margin:2px 0}
+.stor code{font-size:13.5px}
+.hidnote{font-size:14px;margin-top:4px}
+.hidnote b{color:var(--bad)}
+/* ---------- tool 4: data independence ---------- */
+.igrid{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:16px;align-items:start}
+.chgs{display:flex;flex-direction:column;gap:6px}
+.chgs .k{margin-top:4px}
+.chgs button{text-align:left;min-height:42px;padding:5px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;font-size:14.5px;color:var(--ink)}
+.chgs button:disabled{opacity:.45;cursor:not-allowed}
+.chgs button.done{border-color:var(--good)}
+.chgs button.done::after{content:" ✓";color:var(--good)}
+.lstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.lstat div{border:2px solid var(--line);border-radius:12px;padding:5px 10px;font-size:14px}
+.lstat div b{display:block;font:800 15px "Red Hat Display",sans-serif}
+.lstat div.same{border-color:var(--good)}.lstat div.same span{color:var(--good);font-weight:800}
+.lstat div.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}.lstat div.chg span{font-weight:800}
+.ilog{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ptab td{white-space:normal!important;font-family:"Red Hat Text",sans-serif!important;vertical-align:top}
+.ptab td:first-child{font-weight:800}
+.ptab .same{color:var(--good);font-weight:700}.ptab .diff{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--c4) 28%,transparent);border-radius:6px;padding:0 4px}.ptab .err{color:var(--bad);font-weight:700}
+.ptab code{font-size:12.5px}
+.ptab .pl{font:500 12.5px "Red Hat Mono",monospace;color:var(--muted)}
+.ptab .pl.chg{color:var(--ink);background:color-mix(in srgb,var(--c4) 28%,transparent);border-radius:6px;padding:0 4px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:19px;padding:5px 15px}
+body.video .sqlbox{font-size:19px}
+body.video .tbl table{font-size:19px}
+body.video .tbl th{font-size:16px}
+body.video .tbl th,body.video .tbl td{padding:5px 12px}
+body.video .cmsg{font-size:19px}
+body.video .lvtag{font-size:15px}
+body.video .panel h3{font-size:24px}
+body.video .panel h3 small{font-size:16px}
+body.video .mcat{font-size:20px}
+body.video .ersvg text{font-size:19px}
+body.video .ersvg .en{font-size:21px}
+body.video .ersvg .card{font-size:20px}
+body.video .code2{font-size:20px}
+body.video .recg .rc{font-size:19px;padding:5px 10px}
+body.video .recg .rc b{font-size:15px}
+body.video .recg span{font-size:15px}
+body.video #models .tbl table{font-size:18px}
+body.video #models .tbl th,body.video #models .tbl td{padding:3px 12px}
+body.video .rec div{font-size:17px;padding:6px 8px}
+body.video .rec div b{font-size:15px}
+body.video .ruler{font-size:15px}
+body.video .pnote{font-size:20px}
+body.video .scounts span{font-size:18px}
+body.video .sev{font-size:24px}
+body.video .tline table{font-size:17px}
+body.video #sschema .sqlbox{font-size:17px}
+body.video .tline td:nth-child(3){font-size:16px}
+body.video .lv h3{font-size:23px}
+body.video .lv h3 small{font-size:17px}
+body.video .map .ml,body.video .map .arrow{font-size:16px}
+body.video .map{grid-template-columns:290px minmax(0,1fr);margin:5px 0 5px 26px}
+body.video .lv{padding:6px 14px}
+body.video .vcols span{font-size:18px}
+body.video .ctab b{font-size:18px}
+body.video .ctab i{font-size:17px;line-height:1.32}
+body.video .plan{font-size:18px}
+body.video .stor{font-size:18px}
+body.video .stor code{font-size:17px}
+body.video .hidnote{font-size:18px}
+body.video .chgs button{font-size:19px;min-height:50px}
+body.video #ilog .sqlbox{font-size:16px}
+body.video #ilog .cmsg{font-size:17px}
+body.video .lstat div{font-size:17px}
+body.video .lstat div b{font-size:19px}
+body.video .ptab table{font-size:17px}
+body.video .ptab code,body.video .ptab .pl{font-size:16px}
+body.video #levels .tbl table{font-size:18px}
+body.video #levels .sqlbox{font-size:18px;padding:6px 14px}
+@media(max-width:820px){
+ .mgrid,.sgrid,.extgrid,.igrid{grid-template-columns:minmax(0,1fr)}
+ .ctabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lstat{grid-template-columns:minmax(0,1fr)}
+ .map{margin-left:8px;grid-template-columns:minmax(0,1fr)}
+ .code2{font-size:12.5px}
+ .rec div{font-size:11px;padding:3px 3px}
+ .recg .rc{font-size:11px;padding:3px}.recg .rc b{font-size:10px}.recg span{display:none}
+ .rec div b{font-size:10px}
+ .ruler{display:none}
+ .mview{min-height:0}
+ .tline th:nth-child(3),.tline td:nth-child(3){display:none}
+ .tline td,.tline th{padding:5px 6px!important}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 3</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Data models, schemas and the three-schema architecture</h1>
+  <p class="lead" style="margin-top:14px">See one student described by five different data models, from an ER diagram to the bytes of a stored record. Run a semester of inserts, updates and deletes and watch the state change while the schema stays put. Then follow a request from a user's view down through the conceptual schema to storage and back, and finally change the internal and conceptual schemas to test data independence for yourself. Everything is computed live by a real SQLite engine in your browser. This is Module I, Chapter 3: data models, schemas and instances, three-schema architecture and data independence.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module I · Chapter 3</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: data model families -->
+<section class="band tool" id="models" data-nav="Data models">
+ <div class="wrap">
+  <div class="vhead"><h2>One student, five data models</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">One student, five data models</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The same facts about a student and the courses she takes, described in different data models. The ER diagram is <b>conceptual</b> (close to users). Tables, objects and JSON documents are <b>representational</b> (implementation) models. The stored record is <b>physical</b> (close to the disk). Every view below is built from the same rows in the college database, read with SQL.</p>
+  <div class="mbar"><span class="k" style="margin:0">Student</span><div class="seg" id="mstu" aria-label="Student"></div><span class="k" style="margin:0">Data model</span><div class="seg" id="mmod" aria-label="Data model"></div></div>
+  <div class="panel mview" id="mview" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: schema vs state -->
+<section class="band alt tool" id="state" data-nav="Schema vs state">
+ <div class="wrap">
+  <div class="vhead"><h2>Schema vs instance: one semester of changes</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Schema vs instance: one semester of changes</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Press <b>Next event</b> to move through a semester at the college office. Each event is one SQL statement run on a real SQLite database. On the left is the <b>schema</b> (intension), read from the DBMS catalog. On the right is the <b>state</b> (extension): the data at this moment. Watch which side changes. You can also type your own INSERT, UPDATE, DELETE or ALTER TABLE statement.</p>
+  <div class="row ctl"><button class="btn primary" id="snext">Next event ▶</button><button class="btn" id="sreset">Start again</button><span class="hint" id="sst" aria-live="polite">Loading SQLite…</span></div>
+  <div class="sev" id="sev" aria-live="polite"></div>
+  <div class="sgrid">
+   <div class="panel" id="sschema"></div>
+   <div class="panel" id="sstate"></div>
+  </div>
+  <div class="row not-video" style="margin-top:10px"><input id="sown" spellcheck="false" aria-label="Your own SQL statement" placeholder="UPDATE student SET semester = 5 WHERE regno = 'VCAS24CY0004';"><button class="btn" id="sownrun">Run my statement</button></div>
+  <div class="tbl tline"><table id="stl"></table></div>
+ </div>
+</section>
+
+<!-- TOOL 3: three levels -->
+<section class="band tool" id="levels" data-nav="Three levels">
+ <div class="wrap">
+  <div class="vhead"><h2>Three-schema architecture: follow one request</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Three-schema architecture: follow one request</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a user. Each user group works only with its own <b>external schema</b> (a view). Press <b>Send request</b> to watch the DBMS map the request down to the <b>conceptual schema</b> (all tables) and the <b>internal schema</b> (storage and indexes), then carry the result back up. The mapping text, the query plan and the storage list are read from the SQLite catalog and planner, not typed in.</p>
+  <div class="row ctl"><span class="k" style="margin:0">User</span><div class="seg" id="luser" aria-label="User"></div><button class="btn primary" id="lsend">Send request ▶</button></div>
+  <div class="lv" id="lext"></div>
+  <div class="map" id="lmap1"></div>
+  <div class="lv" id="lcon"></div>
+  <div class="map" id="lmap2"></div>
+  <div class="lv" id="lint"></div>
+ </div>
+</section>
+
+<!-- TOOL 4: data independence -->
+<section class="band alt tool" id="indep" data-nav="Data independence">
+ <div class="wrap">
+  <div class="vhead"><h2>Data independence: change a schema, test every program</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Data independence: change a schema, test every program</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Make a change at the internal level (physical) or the conceptual level (logical). After every change the lab re-runs six application programs and compares each result with the result before any change. The three boxes show which schema really changed, worked out from the SQLite catalog. Do the changes in any order; Reset starts again.</p>
+  <div class="igrid">
+   <div>
+    <div class="chgs" id="ichgs"></div>
+    <div class="ilog" id="ilog" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="lstat" id="istat"></div>
+    <div class="tbl ptab"><table id="iprog"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, phone numbers, loans and marks are fictional sample data. The fixed-length record layout follows the textbook idea of a record format; SQLite itself stores variable-length records.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (Chapter 3 copy: adds CHECK on student.semester and table book_loan). Also saved as college_db.sql. -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+-- Chapter 3 copy: as Chapter 2 (CHECK on marks.internal), plus CHECK (semester BETWEEN 1 AND 8) on student
+-- (deck slide 32) and a small book_loan table for the library view (deck slides 17 and 35).
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL CHECK (semester BETWEEN 1 AND 8),
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER CHECK (internal BETWEEN 0 AND 30),
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+CREATE TABLE book_loan (
+  accession_no INTEGER     NOT NULL PRIMARY KEY,
+  regno        CHAR(12)    NOT NULL REFERENCES student(regno),
+  title        VARCHAR(60) NOT NULL
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+INSERT INTO book_loan VALUES (1201, 'VCAS24CY0001', 'Database System Concepts');
+INSERT INTO book_loan VALUES (1202, 'VCAS24CY0001', 'Database Management Systems');
+INSERT INTO book_loan VALUES (1203, 'VCAS24CY0003', 'Fundamentals of Database Systems');
+INSERT INTO book_loan VALUES (1204, 'VCAS24CY0008', 'Database System Concepts');
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+const DDL=COLLEGE_SQL.split('\n').filter(l=>!/^\s*INSERT/i.test(l)).join('\n');
+const DML=COLLEGE_SQL.split('\n').filter(l=>/^\s*INSERT/i.test(l)).join('\n');
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+/* SQLite enforces REFERENCES only with foreign_keys ON (standard SQL systems always enforce them) */
+function newCollegeDB(SQL,{data=true}={}){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(data?COLLEGE_SQL:DDL);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{hot=[],hotRows=[],newCols=[],max=0}={}){
+ if(!res.columns.length)return '<p class="hint">No rows.</p>';
+ const rows=max&&res.rows.length>max?res.rows.slice(0,max):res.rows;
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th class="${newCols.includes(c)?'newc':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${hotRows.includes(i)?'hot':''}">${r.map((v,j)=>`<td class="${hot.some(h=>h[0]===i&&h[1]===res.columns[j])?'hot':''} ${newCols.includes(res.columns[j])?'newc':''}">${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+(rows.length<res.rows.length?`<p class="hint">Showing ${rows.length} of ${res.rows.length} rows.</p>`:'')}
+const KW=/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|DROP COLUMN|CREATE VIEW|DROP VIEW|CREATE TABLE|CREATE INDEX|AS|AND|LEFT JOIN|JOIN|ON|GROUP BY|ORDER BY|DESC|LIMIT|INSERT INTO|VALUES|DELETE|NOT NULL|PRIMARY KEY|REFERENCES|CHECK|BETWEEN|IN|NULL|IS|COUNT)\b/g;
+function sqlHTML(s,refRe){return esc(s).split('\n').map(l=>l.trim().startsWith('--')?`<span class="cm">${l}</span>`:(refRe?l.replace(refRe,'\u0001$&\u0002'):l).replace(KW,'<span class="kw">$1</span>').replace(/\u0001/g,'<span class="ref">').replace(/\u0002/g,'</span>')).join('\n')}
+const TABLES=()=>['student','course','marks','fees','book_loan'];
+function cols(db,t){return q(db,`PRAGMA table_info(${t})`).rows.map(r=>({name:r[1],type:r[2],nn:r[3],pk:r[5]}))}
+function userTables(db){return q(db,"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid").rows.map(r=>r[0])}
+function indexesOf(db,t){return q(db,`PRAGMA index_list(${t})`).rows.map(r=>({name:r[1],unique:r[2],origin:r[3],cols:q(db,`PRAGMA index_info(${r[1]})`).rows.map(x=>x[2])}))}
+function plan(db,sql){try{return q(db,'EXPLAIN QUERY PLAN '+sql.replace(/;\s*$/,'')).rows.map(r=>r[3])}catch(e){return['(no plan: '+e.message+')']}}
+function pageInfo(db){return{size:q(db,'PRAGMA page_size').rows[0][0],count:q(db,'PRAGMA page_count').rows[0][0]}}
+/* Pretty CREATE TABLE text for display (as stored in the catalog, spaces tidied) */
+function tidy(sql){return sql.replace(/\n\s*,\s*/g,',\n  ').replace(/\)\)$/,')\n)')}
+
+/* ================= TOOL 1: one student, five data models ================= */
+const STU=[['VCAS24CY0001','Anu'],['VCAS24CY0002','Rahul'],['VCAS24CY0003','Fathima']];
+const MODELS=[
+ {k:'er',label:'ER diagram',cat:'<b>Conceptual</b> (high-level) data model · entities, attributes, relationships'},
+ {k:'rel',label:'Relational',cat:'<b>Representational</b> (implementation) data model · tables of rows and columns'},
+ {k:'obj',label:'Object',cat:'<b>Representational</b> · object data model: objects with attributes and references'},
+ {k:'doc',label:'Document (JSON)',cat:'<b>Representational</b> · document model (used by NoSQL systems): one nested document'},
+ {k:'phy',label:'Stored record',cat:'<b>Physical</b> (low-level) data model · record format, ordering, access path'}];
+let mdb=null,mstu=0,mmod=0;
+function mdata(){const r=STU[mstu][0];
+ const s=q(mdb,`SELECT * FROM student WHERE regno = '${r}'`);
+ const m=q(mdb,`SELECT m.course_code, c.title, m.internal, m.external FROM marks m JOIN course c ON c.course_code = m.course_code WHERE m.regno = '${r}' ORDER BY m.course_code`);
+ return{s,m,row:Object.fromEntries(s.columns.map((c,i)=>[c,s.rows[0][i]]))}}
+function erSVG(sc,cc,mc,n){
+ /* attributes come from the catalog; marks' own (non-key) columns are the relationship attributes */
+ const W=1100,H=330;let o=`<svg class="ersvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="ER diagram: STUDENT enrols in COURSE">`;
+ const ell=(x,y,t,key)=>{const w=Math.max(92,t.length*10.5+26);return `<ellipse class="att" cx="${x}" cy="${y}" rx="${w/2}" ry="21"/><text x="${x}" y="${y+5}" text-anchor="middle" class="${key?'key':''}">${esc(t)}</text>`};
+ const fan=(cx,cy,list,top,x0,x1)=>{let s='';list.forEach((a,i)=>{const x=list.length===1?(x0+x1)/2:x0+(x1-x0)*i/(list.length-1),y=top?cy-110+(i%2)*44:cy+110-(i%2)*44;s+=`<line x1="${cx}" y1="${cy+(top?-28:28)}" x2="${x}" y2="${y+(top?21:-21)}"/>`+ell(x,y,a.name,a.pk)});return s};
+ const sy=165;
+ const sTop=sc.slice(0,3),sBot=sc.slice(3);
+ o+=fan(170,sy,sTop,true,60,290)+fan(170,sy,sBot,false,60,290);
+ o+=fan(930,sy,cc.slice(0,2),true,840,1030)+fan(930,sy,cc.slice(2),false,930,930);
+ o+=fan(550,sy,mc,false,480,620);
+ o+=`<line x1="250" y1="${sy}" x2="480" y2="${sy}"/><line x1="620" y1="${sy}" x2="850" y2="${sy}"/>`;
+ o+=`<rect class="ent" x="90" y="${sy-28}" width="160" height="56" rx="6"/><text class="en" x="170" y="${sy+6}" text-anchor="middle">STUDENT</text>`;
+ o+=`<rect class="ent" x="850" y="${sy-28}" width="160" height="56" rx="6"/><text class="en" x="930" y="${sy+6}" text-anchor="middle">COURSE</text>`;
+ o+=`<polygon class="rel" points="550,${sy-46} 640,${sy} 550,${sy+46} 460,${sy}"/><text class="en" x="550" y="${sy+6}" text-anchor="middle">ENROLS</text>`;
+ o+=`<text class="card" x="300" y="${sy-10}">M</text><text class="card" x="790" y="${sy-10}">N</text>`;
+ return o+'</svg>'}
+function mrender(){if(!mdb)return;const M=MODELS[mmod],d=mdata(),r=d.row,R=STU[mstu][0];let h=`<div class="mcat">${M.cat}</div>`;
+ if(M.k==='er'){const sc=cols(mdb,'student').map(c=>({name:c.name,pk:c.pk})),cc=cols(mdb,'course').map(c=>({name:c.name,pk:c.pk})),mc=cols(mdb,'marks').filter(c=>!c.pk).map(c=>({name:c.name}));
+  h+=erSVG(sc,cc,mc,d.m.rows.length)+`<p class="pnote">Read it: a STUDENT <b>enrols in</b> many COURSEs and a COURSE has many STUDENTs (M to N). Underlined attributes are keys. <b>${esc(r.name)}</b> is one STUDENT entity, linked by ENROLS to <b>${d.m.rows.length}</b> COURSE entities. No tables, files or byte sizes appear here.</p>`}
+ else if(M.k==='rel'){h+=`<div class="mgrid"><div><div class="k">Table student · 1 row</div>${tableHTML(d.s)}</div><div><div class="k">Table marks (joined with course) · ${d.m.rows.length} rows</div>${tableHTML(d.m)}</div></div><div class="sqlbox" style="margin-top:10px">${sqlHTML(`SELECT * FROM student WHERE regno = '${R}';\nSELECT m.course_code, c.title, m.internal, m.external\nFROM marks m JOIN course c ON c.course_code = m.course_code WHERE m.regno = '${R}';`)}</div><p class="pnote">Each row is one student or one enrolment; links are made by matching values (regno, course_code), not by pointers.</p>`}
+ else if(M.k==='obj'){const v=x=>typeof x==='number'?`<span class="n">${x}</span>`:x===null?'<span class="n">null</span>':`<span class="s">"${esc(x)}"</span>`;
+  const id=r.name.toLowerCase();let t=`<span class="kw2">Student</span> ${id} {\n`+Object.entries(r).map(([k,x])=>`  ${k} = ${v(x)}`).join('\n')+`\n  enrolments = [${d.m.rows.map((m,i)=>`<span class="r">→e${i+1}</span>`).join(', ')}]\n}`;
+  let e=d.m.rows.map((m,i)=>`<span class="kw2">Enrolment</span> e${i+1} { student = <span class="r">→${id}</span>, course = <span class="r">→c${i+1}</span>, internal = ${v(m[2])}, external = ${v(m[3])} }`).join('\n');
+  let c=d.m.rows.map((m,i)=>`<span class="kw2">Course</span> c${i+1} { course_code = ${v(m[0])}, title = ${v(m[1])} }`).join('\n');
+  h+=`<div class="code2">${t}</div><div class="code2" style="margin-top:8px">${e}\n${c}</div><p class="pnote">Objects hold attributes and <b>references</b> (→) to other objects, the way a Java program would keep them in memory.</p>`}
+ else if(M.k==='doc'){const doc={...r,enrolments:d.m.rows.map(m=>({course_code:m[0],title:m[1],internal:m[2],external:m[3]}))};
+  const js='{\n'+Object.entries(doc).map(([k,x])=>'  '+JSON.stringify(k)+': '+(Array.isArray(x)?'[\n'+x.map(e=>'    '+JSON.stringify(e).replace(/,"/g,', "').replace(/":/g,'": ').replace(/^\{/,'{ ').replace(/\}$/,' }')).join(',\n')+'\n  ]':JSON.stringify(x))).join(',\n')+'\n}';
+  h+=`<div class="code2">${esc(js).replace(/(&quot;[a-z_]+&quot;):/g,'<span class="kw2">$1</span>:').replace(/: (&quot;.*?&quot;)/g,': <span class="s">$1</span>').replace(/: (\d+)/g,': <span class="n">$1</span>')}</div><p class="pnote">One self-contained document: the enrolments are <b>embedded</b> inside the student, with the course title copied in. Easy to read in one go, but the title is now stored once per student (redundancy).</p>`}
+ else{const cs=cols(mdb,'student');const size=c=>{const m=/\((\d+)\)/.exec(c.type);return m?+m[1]:4};
+  let off=0;const f=cs.map(c=>{const w=size(c),x={...c,w,off};off+=w;return x});const tot=off;
+  const gcols=f.map(c=>`minmax(0,${Math.max(c.w,9)}fr)`).join(' ');
+  const val=(row,c)=>{const x=row[c.name];return x===null?'NULL':String(x)};
+  h+=`<div class="k">Record format: one fixed-length record of ${tot} bytes · field sizes from the declared types in the catalog</div>
+  <div class="recg" style="grid-template-columns:${gcols}">${f.map(c=>`<div class="rc"><b>${esc(c.name)}</b>${esc(val(r,c))}</div>`).join('')}${f.map(c=>`<span>byte ${c.off} · ${c.w} B</span>`).join('')}</div>`;
+  const all=q(mdb,'SELECT rowid, regno, name FROM student ORDER BY rowid').rows,me=all.findIndex(x=>x[1]===R);
+  const byName=all.map((x,i)=>[x[2],i+1]).sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0);
+  const ix=indexesOf(mdb,'student'),pi=pageInfo(mdb);
+  h+=`<div class="mgrid" style="margin-top:12px"><div><div class="k">Ordering: the data file keeps records in rowid (insertion) order</div>
+   ${tableHTML({columns:['record','byte offset','regno','name'],rows:all.map((x,i)=>[i+1,i*tot,x[1],x[2]])},{hotRows:[me]})}</div>
+   <div><div class="k">Access path: an index on name is a small sorted list of (name, record number)</div>
+   ${tableHTML({columns:['name (sorted)','record'],rows:byName},{hotRows:[byName.findIndex(x=>x[1]===me+1)]})}</div></div>
+  <ul class="pnote"><li>To find ${esc(r.name)} by name, read the small sorted index, then jump straight to record ${me+1} at byte ${me*tot}, instead of reading every record.</li>
+  <li>Real SQLite now: ${ix.map(i=>`index <code>${esc(i.name)}</code> on (${i.cols.map(esc).join(', ')})`).join('; ')} (made automatically for the primary key); no index on name yet (add one in the Data independence tool); pages of ${pi.size} bytes, ${pi.count} pages in the file. SQLite itself packs variable-length records; this fixed-length layout is the textbook record format.</li></ul>`}
+ $('#mview').innerHTML=h}
+async function mInit(){const SQL=await SQLready;if(!SQL){$('#mview').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;mdb=newCollegeDB(SQL);mrender()}
+Lab.seg('#mstu',STU.map(s=>s[1]),i=>{mstu=i;mrender()},0);
+Lab.seg('#mmod',MODELS.map(m=>m.label),i=>{mmod=i;mrender();if(i===4)Lab.done('models')},0);
+
+/* ================= TOOL 2: schema vs state over a semester ================= */
+const EVENTS=[
+ {t:'Initial load: admissions entered',sql:null},
+ {t:'New admission (INSERT)',sql:"INSERT INTO student (regno, name, programme, semester, phone)\nVALUES ('VCAS24CY0009', 'Devika', 'CYS', 4, '9000000009');"},
+ {t:'Attendance updated (UPDATE)',sql:"UPDATE student SET attendance = 72\nWHERE regno = 'VCAS24CY0002';"},
+ {t:'Typing mistake: semester 15 (INSERT)',sql:"INSERT INTO student (regno, name, programme, semester, phone)\nVALUES ('VCAS24CY0010', 'Midhun', 'CYS', 15, '9000000010');"},
+ {t:'Admission cancelled (DELETE)',sql:"DELETE FROM student\nWHERE regno = 'VCAS24CY0009';"},
+ {t:'New requirement: email (ALTER TABLE)',sql:"ALTER TABLE student ADD COLUMN email VARCHAR(60);"}];
+let sdb=null,sstep=0,stl=[],sschemas=[],sbusy=false,sprevCounts=null,sprevRows=null;
+function schemaText(db){return q(db,"SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY rowid").rows.map(r=>r[0]).join(';\n')}
+function counts(db){return Object.fromEntries(userTables(db).map(t=>[t,q(db,`SELECT COUNT(*) FROM ${t}`).rows[0][0]]))}
+function schemaVersion(db){const t=schemaText(db);let i=sschemas.indexOf(t);if(i<0){sschemas.push(t);i=sschemas.length-1}return i+1}
+function violations(db){const fk=q(db,'PRAGMA foreign_key_check').rows.length;const bad=q(db,'SELECT COUNT(*) FROM student WHERE semester NOT BETWEEN 1 AND 8').rows[0][0];return fk+bad}
+function srender(evt){
+ const ver=schemaVersion(sdb),prev=stl.length>1?stl[stl.length-2].ver:ver,changed=ver!==prev;
+ const st=q(sdb,"SELECT sql FROM sqlite_master WHERE name = 'student'").rows[0][0];
+ const others=userTables(sdb).filter(t=>t!=='student');
+ $('#sschema').innerHTML=`<h3>Schema (intension) <small>read from the catalog: sqlite_master</small></h3>
+  <div class="sqlbox">${sqlHTML(tidy(st))}</div>
+  <p class="hint" style="margin-top:6px">Also in the catalog: ${others.map(t=>`<code>${t}</code>`).join(', ')}</p>
+  <div style="margin-top:6px"><span class="badge ${changed?'warn':'good'}">Schema version ${ver} · ${changed?'changed: schema evolution':'unchanged'}</span></div>`;
+ const c=counts(sdb),res=q(sdb,'SELECT * FROM student ORDER BY regno');const vio=violations(sdb);
+ const prevRows=sprevRows||[];const hotRows=res.rows.map((r,i)=>i).filter(i=>!prevRows.includes(JSON.stringify(res.rows[i])));
+ const newCols=changed?res.columns.filter(x=>!(sprevCols||[]).includes(x)):[];
+ $('#sstate').innerHTML=`<h3>State (extension) <small>the data at this moment</small></h3>
+  <div class="row" style="gap:8px;margin-bottom:4px"><span class="badge">State S${stl[stl.length-1].st}</span><span class="badge ${vio?'bad':'good'}">${vio?'✗ invalid: '+vio+' rule broken':'✓ valid state: all constraints hold'}</span></div>
+  <div class="scounts">${Object.entries(c).map(([t,n])=>`<span class="${sprevCounts&&sprevCounts[t]!==n?'chg':''}">${t}: ${n} rows</span>`).join('')}</div>
+  ${res.rows.length?tableHTML(res,{hotRows:stl.length>1&&!changed?hotRows:[],newCols}):'<p class="hint">STUDENT has no rows: this is the <b>empty state</b>. The schema exists, the data does not yet.</p>'}`;
+ sprevCounts=c;sprevRows=res.rows.map(r=>JSON.stringify(r));sprevCols=res.columns;
+ $('#stl').innerHTML=`<thead><tr><th>State</th><th>Event</th><th>SQL</th><th>DBMS answer</th><th>student rows</th><th>Schema</th></tr></thead><tbody>${stl.map((e,i)=>`<tr class="${i===stl.length-1?'cur':''}"><td>${e.ok?'S'+e.st:'S'+e.st+' kept'}</td><td>${esc(e.t)}</td><td><code>${esc(e.sql.replace(/\s+/g,' ').slice(0,70))}${e.sql.length>70?'…':''}</code></td><td class="${e.ok?'ok':'no'}">${esc(e.msg)}</td><td>${e.n}</td><td>${e.ver!==(i?stl[i-1].ver:e.ver)?`<span class="ev">v${e.ver} changed</span>`:'v'+e.ver}</td></tr>`).join('')}</tbody>`;
+ $('#snext').disabled=sstep>=EVENTS.length;
+ $('#snext').textContent=sstep>=EVENTS.length?'Semester over':'Next event ▶'}
+let sprevCols=null;
+function nextSt(ok){const l=stl[stl.length-1];return l?(ok?l.st+1:l.st):0}
+function sapply(t,sql){let ok=true,msg;
+ try{sdb.run(sql);const ch=sdb.getRowsModified();msg=/^\s*(INSERT|UPDATE|DELETE)/i.test(sql)?`✓ ${ch} row${ch===1?'':'s'} changed`:'✓ schema changed'}
+ catch(e){ok=false;msg='✗ refused: '+e.message}
+ stl.push({t,sql,ok,msg,st:nextSt(ok),n:counts(sdb).student,ver:schemaVersion(sdb)});
+ $('#sev').innerHTML=ok?`${esc(t)} → <span style="color:var(--good)">${esc(msg)}</span>`:`${esc(t)} → <span style="color:var(--bad)">${esc(msg)}</span>. The state did not change, so it stays valid.`;
+ srender()}
+async function snext(){if(!sdb||sbusy||sstep>=EVENTS.length)return;sbusy=true;try{const E=EVENTS[sstep];sstep++;
+ if(E.sql===null){sdb.run(DML);const c=counts(sdb);stl.push({t:E.t,st:nextSt(true),sql:'INSERT INTO … (all sample rows)',ok:true,msg:`✓ ${Object.values(c).reduce((a,b)=>a+b,0)} rows loaded`,n:c.student,ver:schemaVersion(sdb)});$('#sev').innerHTML=`${esc(E.t)} → <span style="color:var(--good)">initial state</span>`;srender()}
+ else sapply(E.t,E.sql);
+ if(sstep>=EVENTS.length)Lab.done('state')}finally{sbusy=false}}
+function sreset(){if(!window._SQL)return;if(sdb)sdb.close();sdb=newCollegeDB(window._SQL,{data:false});sstep=0;sschemas=[];sprevCounts=null;sprevRows=null;sprevCols=null;
+ stl=[{t:'Design: CREATE TABLE statements run',st:0,sql:'CREATE TABLE student (…); CREATE TABLE course (…); …',ok:true,msg:'✓ '+userTables(sdb).length+' tables created',n:0,ver:schemaVersion(sdb)}];
+ $('#sev').textContent='Design is done: the schema exists and the tables are empty.';srender()}
+$('#snext').onclick=snext;$('#sreset').onclick=sreset;
+$('#sownrun').onclick=()=>{const s=$('#sown').value.trim();if(!s||!sdb)return;if(/;\s*\S/.test(s.replace(/'[^']*'/g,''))){$('#sev').textContent='One statement at a time, please.';return}
+ if(/^\s*(SELECT|PRAGMA|ATTACH|DETACH)/i.test(s)){$('#sev').textContent='This tool records changes. Use INSERT, UPDATE, DELETE or ALTER TABLE.';return}sapply('Your statement',s)};
+$('#sown').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#sownrun').click()}});
+async function sInit(){const SQL=await SQLready;if(!SQL){$('#sst').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;sreset();$('#sst').textContent='SQLite ready'}
+
+/* ================= shared: external schemas (views) and application programs ================= */
+/* Each view is defined once here; the CREATE VIEW text shown in the lab is generated from the same definition. */
+function viewDefs(split){return[
+ {id:'my_result',user:'Anu (student)',cols:[['course_title','course.title'],['internal','marks.internal'],['external','marks.external'],['total','marks.internal + marks.external']],
+  from:'marks JOIN course ON course.course_code = marks.course_code',where:"marks.regno = 'VCAS24CY0001'",app:'SELECT * FROM my_result;'},
+ {id:'exam_result',user:'Exam office',cols:[['regno','student.regno'],['name','student.name'],['course_code','marks.course_code'],['total','marks.internal + marks.external']],
+  from:'student JOIN marks ON marks.regno = student.regno',app:"SELECT * FROM exam_result\nWHERE course_code = 'CYS4CJ204' ORDER BY total DESC LIMIT 3;"},
+ {id:'fee_due',user:'Accounts office',cols:[['regno','student.regno'],['name','student.name'],['phone',split?'student_contact.phone':'student.phone'],['status','fees.status']],
+  from:'student JOIN fees ON fees.regno = student.regno'+(split?'\n  JOIN student_contact ON student_contact.regno = student.regno':''),where:"fees.status = 'DUE'",app:'SELECT * FROM fee_due;'},
+ {id:'library_view',user:'Library',cols:[['regno','student.regno'],['name','student.name'],['books_borrowed','COUNT(book_loan.accession_no)']],
+  from:'student LEFT JOIN book_loan ON book_loan.regno = student.regno',group:'student.regno, student.name',app:'SELECT * FROM library_view\nWHERE books_borrowed > 0;'}]}
+function viewSQL(v){return `CREATE VIEW ${v.id} AS\nSELECT ${v.cols.map(([a,e])=>e+' AS '+a).join(', ')}\nFROM ${v.from.replace(/\n\s*/g,' ')}`+(v.where?`\nWHERE ${v.where}`:'')+(v.group?`\nGROUP BY ${v.group}`:'')+';'}
+function addViews(db,split=false){viewDefs(split).forEach(v=>db.run(viewSQL(v)))}
+const REFRE=/\b(student_contact|student|course|marks|fees|book_loan)\.([a-z_]+)\b/g;
+function viewRefs(v){const s=viewSQL(v),out={};let m;REFRE.lastIndex=0;while((m=REFRE.exec(s)))(out[m[1]]=out[m[1]]||new Set()).add(m[2]);return out}
+
+/* ================= TOOL 3: three levels ================= */
+let ldb=null,luser=0,lbusy=false;
+function lrender(showRes){const v=viewDefs(false)[luser],refs=viewRefs(v);
+ const vc=q(ldb,`PRAGMA table_info(${v.id})`).rows.map(r=>r[1]);
+ $('#lext').innerHTML=`<h3><span class="lvtag">External level</span> External schema: view <code>${v.id}</code> <small>what ${esc(v.user)} can see</small></h3>
+  <div class="extgrid"><div><div class="vcols">${vc.map(c=>`<span>${esc(c)}</span>`).join('')}</div><div class="sqlbox">${sqlHTML('-- application program\n'+v.app)}</div></div>
+  <div id="lres">${showRes?showRes:'<p class="hint">Press Send request to run the program.</p>'}</div></div>`;
+ $('#lmap1').innerHTML=`<div><span class="ml">External / conceptual mapping</span><span class="arrow" id="la1"></span></div><div class="sqlbox">${sqlHTML(viewSQL(v),REFRE)}</div>`;
+ const T=userTables(ldb);let hidden=[];
+ $('#lcon').innerHTML=`<h3><span class="lvtag">Conceptual level</span> Conceptual schema: all ${T.length} tables of the college <small>highlighted columns are used by this view</small></h3>
+  <div class="ctabs">${T.map(t=>{const used=refs[t];return `<div class="ctab ${used?'':'off'}"><b>${t}</b>${cols(ldb,t).map(c=>{const u=used&&used.has(c.name);if(used&&!u)hidden.push(t+'.'+c.name);return `<i class="${u?'use':(used?'hid':'')}">${c.pk?'🔑 ':''}${esc(c.name)}</i>`}).join('')}</div>`}).join('')}</div>
+  <div class="hidnote">Columns of these tables hidden from ${esc(v.user)}: <b>${hidden.length?hidden.map(esc).join(', '):'none'}</b></div>`;
+ const pl=plan(ldb,v.app);
+ $('#lmap2').innerHTML=`<div><span class="ml">Conceptual / internal mapping</span><span class="arrow" id="la2"></span><span class="hint">query plan</span></div><ul class="plan">${pl.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
+ const used=Object.keys(refs),pi=pageInfo(ldb);
+ $('#lint').innerHTML=`<h3><span class="lvtag">Internal level</span> Internal schema: how the used tables are stored <small>from the SQLite catalog</small></h3>
+  <ul class="stor">${used.map(t=>{const ix=indexesOf(ldb,t);const pkc=cols(ldb,t).filter(c=>c.pk),ipk=pkc.length===1&&/^INTEGER$/i.test(pkc[0].type)?pkc[0]:null;return `<li><code>${t}</code>: B-tree file, rows kept in ${ipk?ipk.name+' order (an INTEGER PRIMARY KEY is the rowid)':'rowid order'}; ${ix.length?ix.map(i=>`index <code>${esc(i.name)}</code> on (${i.cols.join(', ')})`).join('; '):'no separate index'}</li>`}).join('')}
+  <li>Stored database: one file of ${pi.count} pages × ${pi.size} bytes = ${pi.count*pi.size} bytes</li></ul>`}
+async function lsend(){if(!ldb||lbusy)return;lbusy=true;try{
+ const v=viewDefs(false)[luser],st=Lab.reduce?60:520,L=['#lext','#lmap1','#lcon','#lmap2','#lint'];
+ $('#lres').innerHTML='<p class="hint">Request on its way down…</p>';
+ const lit=k=>{$$('.lv,.map').forEach(x=>x.classList.remove('lit'));if(k)$(k).classList.add('lit')};
+ for(const k of L){lit(k);if(k==='#lmap1')$('#la1').textContent='▼ request';if(k==='#lmap2')$('#la2').textContent='▼ request';await sleep(st)}
+ const r=q(ldb,v.app);
+ for(const k of L.slice().reverse()){lit(k);if(k==='#lmap1')$('#la1').textContent='▲ result';if(k==='#lmap2')$('#la2').textContent='▲ result';await sleep(st)}
+ $('#lres').innerHTML=tableHTML(r)+`<p class="hint">${r.rows.length} row${r.rows.length===1?'':'s'} returned in the shape of view ${v.id}.</p>`;
+ await sleep(st);lit(null);Lab.done('levels')}finally{lbusy=false}}
+Lab.seg('#luser',viewDefs(false).map(v=>v.user),i=>{if(lbusy)return;luser=i;lrender()},0);
+$('#lsend').onclick=lsend;
+async function lInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;ldb=newCollegeDB(SQL);addViews(ldb);lrender()}
+
+/* ================= TOOL 4: data independence ================= */
+const PROGS=[
+ {n:'Student app (Anu)',via:'view my_result',sql:'SELECT * FROM my_result;'},
+ {n:'Exam office toppers',via:'view exam_result',sql:"SELECT * FROM exam_result WHERE course_code = 'CYS4CJ204' ORDER BY total DESC LIMIT 3;"},
+ {n:'Accounts: fee due list',via:'view fee_due',sql:'SELECT * FROM fee_due;'},
+ {n:'Library: borrowers',via:'view library_view',sql:'SELECT * FROM library_view WHERE books_borrowed > 0;'},
+ {n:'Office search by name',via:'table student',sql:"SELECT regno, name, semester FROM student WHERE name = 'Fathima';"},
+ {n:'Old report (SELECT *)',via:'table student',sql:'SELECT * FROM student;'}];
+const CHG=[
+ {k:'idx',lvl:'Physical (internal schema)',t:'Add an index on student(name)',sql:['CREATE INDEX idx_student_name ON student(name);']},
+ {k:'move',lvl:'Physical (internal schema)',t:'Move the database to a new disk',sql:[]},
+ {k:'col',lvl:'Logical (conceptual schema)',t:'Add column blood_group to student',sql:['ALTER TABLE student ADD COLUMN blood_group CHAR(3);']},
+ {k:'split',lvl:'Logical (conceptual schema)',t:'Move phone to a new table student_contact',sql:["CREATE TABLE student_contact (\n  regno CHAR(12) NOT NULL PRIMARY KEY REFERENCES student(regno),\n  phone CHAR(10)\n);","INSERT INTO student_contact SELECT regno, phone FROM student;",'ALTER TABLE student DROP COLUMN phone;']},
+ {k:'map',lvl:'Fix the mapping (external/conceptual)',t:'Redefine view fee_due, then drop phone',sql:null}];
+let idb=null,idisk=1,isplit=false,idone={},ibase=null,ilast=[],ibusy=false;
+function fpExternal(db){return viewDefs(false).map(v=>{try{return v.id+':'+q(db,`PRAGMA table_info(${v.id})`).rows.map(r=>r[1]+' '+r[2]).join(',')}catch(e){return v.id+':?'}}).join('|')}
+function fpConceptual(db){return userTables(db).map(t=>t+'('+cols(db,t).map(c=>c.name+' '+c.type).join(',')+')').join('|')}
+function fpInternal(db){return 'disk'+idisk+'|'+q(db,"SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' ORDER BY name").rows.map(r=>r.join(' on ')).join(',')}
+function runProgs(db){return PROGS.map(p=>{try{const r=q(db,p.sql);return{ok:true,cols:r.columns,rows:r.rows,key:JSON.stringify([r.columns,r.rows]),plan:plan(db,p.sql).join(' · ')}}catch(e){return{ok:false,err:e.message}}})}
+function snapshot(db){return{ext:fpExternal(db),con:fpConceptual(db),int:fpInternal(db),progs:runProgs(db)}}
+function irender(){const now=snapshot(idb),B=ibase;
+ const box=(name,a,b,what)=>`<div class="${a===b?'same':'chg'}"><b>${name}</b><span>${a===b?'unchanged':'changed'}</span> <span class="hint">${what}</span></div>`;
+ $('#istat').innerHTML=box('External schemas',now.ext,B.ext,'(4 views)')+box('Conceptual schema',now.con,B.con,'(tables, columns)')+box('Internal schema',now.int,B.int,'(indexes, storage)');
+ $('#iprog').innerHTML=`<thead><tr><th>Program (reads)</th><th>Result compared with before any change</th><th>How the DBMS finds the data (query plan)</th></tr></thead><tbody>${PROGS.map((p,i)=>{const a=now.progs[i],b=B.progs[i];
+  let res;if(!a.ok)res=`<span class="err">✗ ${esc(a.err)}</span>`;else if(a.key===b.key)res=`<span class="same">✓ same ${a.rows.length} row${a.rows.length===1?'':'s'}, same columns</span>`;
+  else if(a.cols.join()!==b.cols.join()){const add=a.cols.filter(c=>!b.cols.includes(c)),gone=b.cols.filter(c=>!a.cols.includes(c));res=`<span class="diff">changed: now ${a.cols.length} columns (was ${b.cols.length})${add.length?'; new: '+add.join(', '):''}${gone.length?'; missing: '+gone.join(', '):''}</span>`}else res=`<span class="diff">rows changed</span>`;
+  return `<tr><td>${esc(p.n)}<br><span class="pl">${esc(p.via)}</span></td><td>${res}</td><td><span class="pl ${a.ok&&a.plan!==b.plan?'chg':''}">${a.ok?esc(a.plan):'–'}</span></td></tr>`}).join('')}</tbody>`;
+ $$('#ichgs button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('done',!!idone[k]);b.disabled=!!idone[k]||(k==='map'&&!idone.split)||(k==='split'&&false)})}
+function ilogAdd(items){const flat=x=>x.replace(/\s*\n\s*/g,' ').replace(/\( /g,'(').replace(/ \)/g,')');
+ const bad=items.filter(x=>!x[1]);
+ $('#ilog').innerHTML=`<div class="sqlbox">${items.map(([s,ok])=>sqlHTML(flat(s))+(s.startsWith('--')?'':`  <span class="cm">-- ${ok?'✓ done':'✗ refused'}</span>`)).join('\n')}</div>`+(bad.length?bad.map(x=>`<div class="cmsg err">${esc(x[2])}</div>`).join(''):`<div class="cmsg ok">${esc(items[items.length-1][2])}</div>`)}
+function irun(list){const out=[];for(const s of list){try{idb.run(s);out.push([s,true,'✓ done'])}catch(e){out.push([s,false,'✗ refused by the DBMS: '+e.message]);break}}return out}
+async function ichange(k){if(!idb||ibusy||idone[k])return;ibusy=true;try{let log=[];
+ if(k==='idx'||k==='col')log=irun(CHG.find(c=>c.k===k).sql);
+ else if(k==='move'){const bytes=idb.export();const nd=new window._SQL.Database(bytes);nd.run('PRAGMA foreign_keys = ON;');idb.close();idb=nd;idisk++;
+  log=[[`-- copy the database file (${bytes.length} bytes) to disk ${idisk} and open it there`,true,`✓ moved: the DBMS now reads disk ${idisk}`]]}
+ else if(k==='split'){log=irun(CHG.find(c=>c.k==='split').sql);
+  if(log[log.length-1][1])isplit=true;else log.push(['-- the catalog knows that view fee_due uses student.phone',false,'The conceptual change is refused until the external/conceptual mapping (the view) is changed.'])}
+ else if(k==='map'){const v=viewDefs(true).find(x=>x.id==='fee_due');log=irun(['DROP VIEW fee_due;',viewSQL(v),'ALTER TABLE student DROP COLUMN phone;']);if(log.every(x=>x[1]))isplit=true}
+ const OKMSG={idx:'✓ index created: only the internal schema changed',col:'✓ column added: the conceptual schema changed',map:'✓ mapping changed: fee_due now takes phone from student_contact, and phone is gone from student'};
+ if(OKMSG[k]&&log.length&&log.every(x=>x[1]))log[log.length-1][2]=OKMSG[k];
+ idone[k]=k==='split'?true:log.every(x=>x[1]);
+ ilogAdd(log);irender();if(idone.idx&&idone.move&&idone.col&&idone.map)Lab.done('indep')}finally{ibusy=false}}
+function ireset(){if(!window._SQL)return;if(idb)idb.close();idb=newCollegeDB(window._SQL);addViews(idb);idisk=1;isplit=false;idone={};ibase=snapshot(idb);
+ $('#ilog').innerHTML='<p class="hint">No change yet. Every program gives its normal result.</p>';irender()}
+$('#ichgs').innerHTML=[...new Set(CHG.map(c=>c.lvl))].map(l=>`<div class="k">${esc(l)}</div>`+CHG.filter(c=>c.lvl===l).map(c=>`<button type="button" data-k="${c.k}">${esc(c.t)}</button>`).join('')).join('')+'<button type="button" class="btn" id="ireset" style="margin-top:6px">Reset</button>';
+$$('#ichgs button[data-k]').forEach(b=>b.onclick=()=>ichange(b.dataset.k));$('#ireset').onclick=ireset;
+async function iInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;ireset()}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['An ER diagram with entities STUDENT and COURSE is an example of a…',['Physical data model','Conceptual (high-level) data model','File format','Query plan'],1,'Conceptual models use entities, attributes and relationships, with no storage details.'],
+ ['The relational model, with tables of rows and columns, is a…',['Representational (implementation) data model','Physical data model','External schema only','Catalog'],0,'Representational models are understood by users but are close to how data is organised in storage.'],
+ ['Record formats, record orderings and access paths (indexes) are described by a…',['Conceptual data model','Physical (low-level) data model','User view','Mapping'],1,'Physical data models describe how data is stored in the computer.'],
+ ['The description of the database, which changes rarely, is the…',['State','Schema (intension)','Snapshot','Instance'],1,'The schema is the description; the state (instance, extension, snapshot) is the data at a moment.'],
+ ['An INSERT that is accepted by the DBMS changes…',['Only the schema','Only the database state','Both schema and state','Neither'],1,'INSERT, UPDATE and DELETE change the state. ALTER TABLE changes the schema (schema evolution).'],
+ ['Where does the DBMS keep the schema?',['In each application program','In the catalog, as meta-data','In the index','In the user view only'],1,'The catalog stores the schema as meta-data (data about data).'],
+ ['How many conceptual schemas does one database have in the three-schema architecture?',['One','One per user','Three','As many as there are indexes'],0,'Many external schemas (views), one conceptual schema, one internal schema.'],
+ ['Adding an index on student(name) without changing any view or program shows…',['Logical data independence','Physical data independence','Schema evolution of a view','A new external schema'],1,'An index is an internal-schema change; the conceptual and external schemas stay the same.'],
+ ['Adding a column blood_group to STUDENT while the library view keeps working shows…',['Physical data independence','Logical data independence','A new internal schema','An invalid state'],1,'A conceptual-schema change that leaves the external schemas unchanged is logical data independence. Only the external/conceptual mapping may need to change.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-three-schema');
+const ALLREADY=Promise.all([mInit(),sInit(),lInit(),iInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('models');
+function segTo(sel,i){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i))}
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* data models */
+ async modelsInit(s=0,m=0){await ALLREADY;mstu=s;mmod=m;segTo('#mstu',s);segTo('#mmod',m);mrender()},
+ async model(label){await tap($$('#mmod button')[MODELS.findIndex(x=>x.label===label)])},
+ async student(name){await tap($$('#mstu button')[STU.findIndex(x=>x[1]===name)])},
+ /* schema vs state */
+ async stateInit(){await ALLREADY;sreset()},
+ async next(){await tap('#snext');while(sbusy)await sleep(50)},
+ /* three levels */
+ async levelsInit(u=0){await ALLREADY;luser=u;segTo('#luser',u);lrender()},
+ async user(label){await tap($$('#luser button')[viewDefs(false).findIndex(v=>v.user===label)])},
+ async send(){await tap('#lsend');await sleep(50);while(lbusy)await sleep(50)},
+ /* data independence */
+ async indepInit(){await ALLREADY;ireset()},
+ async change(k){await tap(`#ichgs button[data-k="${k}"]`);while(ibusy)await sleep(50)}
+};
+</script>
+</body>
+</html>

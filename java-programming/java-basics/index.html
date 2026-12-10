@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Basics Lab: Data Types, Operators and Control Statements · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep (from the OOP lab), adapted: stack + last test + trace table ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ skipped";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,2vw,24px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--accent);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow .vv .unset{font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ltest{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px;min-height:96px}
+.ltest .lt1{font:700 15px "Red Hat Mono",monospace}
+.ltest .lt2{font:500 14px "Red Hat Mono",monospace;color:var(--muted);margin-top:2px}
+.ltest .lt3{font:800 17px "Red Hat Display",sans-serif;margin-top:4px}
+.ltest.t{border-color:var(--good)}.ltest.f{border-color:var(--bad)}
+.ltest.t .lt3{color:var(--good)}.ltest.f .lt3{color:var(--bad)}
+.ltest .none{color:var(--muted);font-size:14px}
+.ttrace{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}
+.ttrace th,.ttrace td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.ttrace th{font-size:13px;color:var(--muted);position:sticky;top:0;background:var(--panel)}
+.ttrace td{font-family:"Red Hat Mono",monospace;font-weight:500}
+.ttrace tr.new td{background:color-mix(in srgb,var(--c4) 16%,transparent)}
+.tracebox{border:1px solid var(--line);border-radius:14px;background:var(--panel);max-height:230px;overflow:auto}
+.jout .term-b{min-height:64px;max-height:130px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.pset{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.pset input{width:11ch;font-family:"Red Hat Mono",monospace;font-weight:700}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ data types ============ */
+.ttab{width:100%;border-collapse:collapse;font-size:15px}
+.ttab th,.ttab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ttab th{font-size:13px;color:var(--muted)}
+.ttab td.r{font-family:"Red Hat Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.ttab td.d{white-space:nowrap}
+.ttab button.tn{font:700 15px "Red Hat Mono",monospace;border:1px solid var(--line);background:var(--panel);border-radius:9px;min-height:36px;padding:0 10px;min-width:8ch;text-align:left}
+.ttab tr.sel td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.ttab tr.sel button.tn{border-color:var(--accent);color:var(--accent)}
+.ttab tr.sel button.tn::after{content:" ◀";font-size:12px}
+.decl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px}
+.decl .lhs{font:700 16px "Red Hat Mono",monospace}
+.decl input{width:16ch;font-family:"Red Hat Mono",monospace;font-weight:700}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.quick .btn{font-family:"Red Hat Mono",monospace;font-size:13.5px}
+.dres .term-b{min-height:96px;max-height:200px}
+.verdict{margin-top:10px;font:800 18px "Red Hat Display",sans-serif;min-height:28px}
+.ovf{margin-top:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px}
+.ovrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ovbig{font:900 34px "Red Hat Mono",monospace;margin:10px 0 4px;overflow-wrap:anywhere}
+.ovbig small{font:700 15px "Red Hat Text",sans-serif;color:var(--muted);margin-left:8px}
+.ovbig.wrap{color:var(--bad)}
+.bits{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.bits span{width:20px;height:26px;display:grid;place-items:center;font:700 13px "Red Hat Mono",monospace;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.bits span.one{background:color-mix(in srgb,var(--c2) 22%,var(--panel));border-color:var(--c2)}
+.bits span.sign{outline:2px solid var(--accent);outline-offset:1px}
+.bits span.gap{margin-left:6px}
+.ovcode{margin-top:10px}
+/* ============ expression evaluator ============ */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips .btn{font-family:"Red Hat Mono",monospace;font-size:13.5px;min-height:38px;padding:0 11px}
+.chips .btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.evars{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font:700 15px "Red Hat Mono",monospace}
+.evars label{display:inline-flex;align-items:center;gap:4px}
+.evars input{width:13ch;font-family:"Red Hat Mono",monospace;font-weight:700;padding:4px 8px;min-height:38px}
+.einput{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.einput input{flex:1 1 260px;font:700 17px "Red Hat Mono",monospace}
+.ladder{background:var(--term);color:#d6def5;border-radius:14px;padding:10px 0;font:500 17px/1.5 "Red Hat Mono",monospace;min-height:150px;max-height:340px;overflow:auto}
+.ladder .el{padding:3px 14px;white-space:pre-wrap;display:flex;gap:10px;align-items:baseline}
+.ladder .el .sn{flex:0 0 3.6em;white-space:nowrap;color:#5f6f9c;font:700 13px "Red Hat Text",sans-serif;text-align:right}
+.ladder .el.cur{background:rgba(255,79,142,.18);box-shadow:inset 4px 0 0 #ff4f8e}
+.ladder .el.old{opacity:.62}
+.ladder .hl{background:#ff4f8e;color:#fff;border-radius:5px;padding:0 4px;font-weight:700}
+.ladder .vd{color:#7ee0c3;font-weight:700}
+.ladder .wh{margin-left:auto;padding-left:16px;color:#8a9bcc;font:600 .72em "Red Hat Mono",monospace;white-space:nowrap}
+.ladder .el.cur .wh{color:#ffb3cd}
+.ladder s{color:#ff8a95;text-decoration-thickness:2px}
+.ladder .ex{color:#ff8a95;font-weight:700}
+.evv{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.evv span{font:700 15px "Red Hat Mono",monospace;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.evv span.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.evv span.chg::after{content:" ◀ changed";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.enote{margin-top:10px;font-size:16px;min-height:76px}
+.enote b.st{color:var(--accent)}
+.eout .term-b{min-height:60px;max-height:140px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 16px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl.on::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after{font-size:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow{font-size:20px;padding:6px 12px}
+body.video .vrow .vn small,body.video .vrow .vv .unset{font-size:14px}
+body.video .vrow.chg .vv::before{font-size:14px}
+body.video .ltest{min-height:120px}
+body.video .ltest .lt1{font-size:21px}
+body.video .ltest .lt2{font-size:19px}
+body.video .ltest .lt3{font-size:24px}
+body.video .ttrace{font-size:19px}
+body.video .ttrace th{font-size:16px}
+body.video .tracebox{max-height:300px}
+body.video .jout .term-b{font-size:20px;min-height:70px;max-height:120px}
+body.video .jnote{font-size:21px;min-height:104px;padding:14px 20px}
+body.video .pset{font-size:20px}
+body.video .pset input{font-size:20px;min-height:50px}
+body.video .term-h{font-size:16px}
+body.video .ttab{font-size:19px}
+body.video .ttab th{font-size:16px}
+body.video .ttab td{padding:4px 10px}
+body.video .ttab td.r{font-size:16.5px}
+body.video .ttab button.tn{font-size:19px;min-height:42px}
+body.video .decl .lhs{font-size:22px}
+body.video .decl input{font-size:22px;min-height:52px}
+body.video .quick .btn{font-size:16px;min-height:42px}
+body.video .dres .term-b{font-size:19px;min-height:110px;max-height:200px}
+body.video .verdict{font-size:24px}
+body.video .ovf{margin-top:12px;padding:10px 18px}
+body.video .ovbig{font-size:36px;margin:4px 0 2px}
+body.video .ovbig small{font-size:19px}
+body.video .bits span{width:22px;height:30px;font-size:15px}
+body.video .ovf .hint{font-size:17px}
+body.video .chips .btn{font-size:17px;min-height:44px}
+body.video .evars{font-size:20px}
+body.video .evars input{font-size:20px;min-height:46px}
+body.video .einput input{font-size:22px;min-height:54px}
+body.video .ladder{font-size:25px;max-height:400px;min-height:200px}
+body.video .ladder .el .sn{font-size:16px}
+body.video .evv span{font-size:20px}
+body.video .evv span.chg::after{font-size:14px}
+body.video .enote{font-size:21px;min-height:110px;padding:14px 20px}
+body.video .eout .term-b{font-size:20px;min-height:70px}
+body.video #expr .jcode{font-size:19px}
+body.video #types .jcode{font-size:18px;line-height:1.45}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);padding:10px}
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.skip::after,.jcode .jl.err::after{display:none}
+ .vrow{font-size:13px}
+ .ttrace{font-size:12.5px}
+ .ttab{font-size:13px}.ttab td.r{font-size:12px}.ttab th,.ttab td{padding:5px 4px}
+ .ttab .hide-s{display:none}
+ .ladder{font-size:14px}
+ .ladder .el .sn{flex-basis:3.4em;white-space:nowrap;font-size:11px}
+ .ladder .wh{display:none}
+ .bits span{width:16px;height:22px;font-size:11px}
+ .ovbig{font-size:26px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 3</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Watch Java store, calculate and decide</h1>
+  <p class="lead" style="margin-top:14px">Declare variables of every primitive type and see what <code style="color:#fff">javac</code> accepts or refuses. Push a number past its limit and watch it wrap round. Evaluate expressions one operator at a time, with Java's real rules for precedence, integer division, <code style="color:#fff">++</code> and overflow. Then step through <code style="color:#fff">if</code>, <code style="color:#fff">switch</code> and loops line by line with a trace table. This is Module I, Chapter 3: the basic structure of Java programming.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 3</span><span>Every program here was compiled and run with javac and java</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: data types -->
+<section class="band tool" id="types" data-nav="Data types">
+ <div class="wrap">
+  <div class="vhead"><h2>Primitive data types: will it fit?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Primitive data types: will it fit?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Java has eight primitive types, each with a fixed size. Pick a type, type a value and press <b>Compile and run</b>: you see exactly what <code>javac</code> and <code>java</code> would say. Try a mobile number in an <code>int</code>, 200 in a <code>byte</code>, or 8.5 in a <code>float</code>.</p>
+  <div class="jstep" style="margin-top:0">
+   <div>
+    <div class="scroll"><table class="ttab" id="ttab"></table></div>
+    <p class="hint not-video" style="margin-top:6px">Ranges are from the Java Language Specification and were printed by real Java (for example <code>Integer.MAX_VALUE</code>). Default = the value a field gets if you do not set it; local variables get no default.</p>
+   </div>
+   <div>
+    <div class="decl"><span class="lhs" id="dlhs">int fee =</span><input id="dval" value="45000" spellcheck="false" maxlength="24" aria-label="Value to store"><span class="lhs">;</span><button class="btn primary" id="drun">Compile and run</button></div>
+    <div class="quick" id="dquick" aria-label="Quick tries"></div>
+    <div class="jcode" id="dcode"></div>
+    <div class="term dres" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac TypeDemo.java &amp;&amp; java TypeDemo</span></div><div class="term-b" id="dout" aria-live="polite"></div></div>
+    <div class="verdict" id="dverdict" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="ovf" id="ovf">
+   <div class="ovrow">
+    <b>Overflow counter</b>
+    <div class="seg" id="ovtype" aria-label="Type"></div>
+    <div class="seg" id="ovstart" aria-label="Start value"></div>
+    <button class="btn primary" id="ovinc">x++</button>
+    <button class="btn" id="ovdec">x--</button>
+    <button class="btn" id="ovreset">Start again</button>
+   </div>
+   <div class="jstep" style="margin-top:6px">
+    <div>
+     <div class="ovbig" id="ovbig" aria-live="polite"></div>
+     <div class="bits" id="ovbits" aria-label="Bits of x"></div>
+     <p class="hint" id="ovmsg" style="margin-top:8px"></p>
+    </div>
+    <div class="ovcode"><div class="jcode" id="ovcode"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: expression evaluator -->
+<section class="band alt tool" id="expr" data-nav="Expression evaluator">
+ <div class="wrap">
+  <div class="vhead"><h2>Expression evaluator: one operator at a time</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Expression evaluator: one operator at a time</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick an expression or type your own, then press <b>Next</b>. Each line shows the expression after Java has done one more operator; the pink box is the value just worked out. Java works <b>left to right</b>, but always finishes higher-precedence operators (such as <code>*</code>) before lower ones (such as <code>+</code>). You can use + - * / % ++ -- &lt; &gt; &lt;= &gt;= == != &amp;&amp; || ! ?: &lt;&lt; &gt;&gt; &amp; | ^ = += and brackets.</p>
+  <div class="chips" id="echips" aria-label="Example expressions"></div>
+  <div class="jstep" style="margin-top:0">
+   <div>
+    <div class="evars" id="evars"></div>
+    <div class="einput"><input id="etext" spellcheck="false" maxlength="70" aria-label="Java expression"><button class="btn primary" id="ego">Evaluate</button></div>
+    <div class="jcode" id="ecode"></div>
+    <div class="term eout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output of java ExprDemo</span></div><div class="term-b" id="eout" aria-live="polite"></div></div>
+   </div>
+   <div>
+    <div class="jctl">
+     <button class="btn" id="eback">← Back</button>
+     <button class="btn primary" id="enext">Next →</button>
+     <button class="btn" id="eall">Show all</button>
+     <span class="hint" id="ecount" aria-live="polite"></span>
+    </div>
+    <div class="ladder" id="eladder" role="region" aria-label="Evaluation steps"></div>
+    <div class="evv" id="evv"></div>
+    <div class="explain enote" id="enote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: control-flow stepper -->
+<section class="band tool" id="step" data-nav="Control-flow stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Control statements: step and trace</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Control statements: step and trace</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>; struck-out lines were <b>skipped</b>. The stack shows the variables of <code>main()</code>, the card shows the last condition Java tested, and the <b>trace table</b> grows one row at a time, just like the trace tables you write in the exam. Change the input value and press <b>Run</b> to try other cases.</p>
+  <div class="jctl">
+   <div class="seg" id="jprog" aria-label="Program"></div>
+  </div>
+  <div class="jctl">
+   <span class="pset" id="jpset"><label for="jparam" id="jplab">m =</label><input id="jparam" inputmode="numeric" maxlength="9"><button class="btn sm" id="jpgo">Run</button></span>
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <div><div class="k"><span>Stack: main()</span><small>variables now</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Last test</span><small>condition</small></div><div class="ltest" id="jtest"></div></div>
+    </div>
+    <div class="k" style="margin-top:10px">Trace table</div><div class="tracebox" id="jtracebox"><table class="ttrace" id="jtrace"></table></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="Precedence table" data-nocheck>
+ <div class="wrap">
+  <h2>Operator precedence at a glance</h2>
+  <p class="hint" style="margin-bottom:10px">Highest at the top. Operators on the same row have equal precedence; they are applied left to right, except the unary, ternary and assignment rows, which group right to left.</p>
+  <div class="scroll"><table class="t">
+   <thead><tr><th>Level</th><th>Operators</th><th>Example</th></tr></thead>
+   <tbody>
+    <tr><td>Postfix</td><td><code>x++ x--</code></td><td><code>count++</code></td></tr>
+    <tr><td>Unary</td><td><code>++x --x + - ~ !</code></td><td><code>!passed</code></td></tr>
+    <tr><td>Multiplicative</td><td><code>* / %</code></td><td><code>17 % 5</code> gives 2</td></tr>
+    <tr><td>Additive</td><td><code>+ -</code></td><td><code>10 + 4 * 3</code> gives 22</td></tr>
+    <tr><td>Shift</td><td><code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code></td><td><code>8 &gt;&gt; 1</code> gives 4</td></tr>
+    <tr><td>Relational</td><td><code>&lt; &gt; &lt;= &gt;= instanceof</code></td><td><code>m &gt;= 40</code></td></tr>
+    <tr><td>Equality</td><td><code>== !=</code></td><td><code>a == b</code></td></tr>
+    <tr><td>Bitwise AND, XOR, OR</td><td><code>&amp;</code> then <code>^</code> then <code>|</code></td><td><code>6 &amp; 3</code> gives 2</td></tr>
+    <tr><td>Logical AND</td><td><code>&amp;&amp;</code></td><td><code>att &gt;= 75 &amp;&amp; m &gt;= 40</code></td></tr>
+    <tr><td>Logical OR</td><td><code>||</code></td><td><code>a &gt; 10 || b &gt; 10</code></td></tr>
+    <tr><td>Ternary</td><td><code>? :</code></td><td><code>m &gt;= 40 ? "Pass" : "Fail"</code></td></tr>
+    <tr><td>Assignment</td><td><code>= += -= *= /= %=</code> …</td><td><code>total += m</code></td></tr>
+   </tbody></table></div>
+  <div class="tip"><b>Exam tip:</b> in an output question, write one line per operator, exactly like the evaluator above. Watch three traps: <code>int / int</code> drops the fraction, <code>x++</code> gives the old value, and <code>&amp;&amp;</code> skips its right side when the left side is false.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack, trace table and step-by-step evaluation are a teaching model of what the JVM does. Every program, output and compiler message here was checked with javac and java (JDK 21).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const range=(a,b)=>{const r=[];for(let k=a;k<=b;k++)r.push(k);return r};
+
+/* ===================== Java printing rules =====================
+   jfmt(x, isFloat): Double.toString / Float.toString as in JDK 19+ (shortest decimal that gives back the same
+   value; if that has one digit, the closest of one or two digits). Plain form for 1e-3 <= |x| < 1e7, else d.dddEn. */
+function jfmt(x,isFloat){
+ if(Number.isNaN(x))return'NaN';if(x===Infinity)return'Infinity';if(x===-Infinity)return'-Infinity';
+ if(x===0)return Object.is(x,-0)?'-0.0':'0.0';
+ const same=s=>{const y=Number(s);return isFloat?Math.fround(y)===x:y===x};
+ let p=1,s='';for(;p<=17;p++){s=x.toExponential(p-1);if(same(s))break}
+ if(p===1)s=x.toExponential(1);
+ const neg=s[0]==='-';if(neg)s=s.slice(1);
+ const [mant,ex]=s.split('e');const e=+ex;let dg=mant.replace('.','').replace(/0+$/,'');if(!dg)dg='0';
+ const a=Math.abs(x);let out;
+ if(a>=1e-3&&a<1e7){if(e>=0){out=dg.slice(0,e+1).padEnd(e+1,'0')+'.'+(dg.slice(e+1)||'0')}else out='0.'+'0'.repeat(-e-1)+dg}
+ else out=dg[0]+'.'+(dg.slice(1)||'0')+'E'+e;
+ return(neg?'-':'')+out}
+/* values: {t:'int'|'long'|'double'|'float'|'char'|'boolean'|'String'|'Object', v} (long v is a BigInt) */
+function ptext(x){switch(x.t){case'double':return jfmt(x.v);case'float':return jfmt(x.v,true);case'char':return String.fromCharCode(x.v);
+ case'long':return x.v.toString();case'Object':return ptext(x.v);default:return String(x.v)}}
+function vtext(x){switch(x.t){case'long':return x.v.toString()+'L';case'char':return"'"+String.fromCharCode(x.v)+"'";case'String':return'"'+x.v+'"';
+ case'Object':return vtext(x.v);default:return ptext(x)}}
+const grp=s=>{s=String(s);const neg=s[0]==='-';if(neg)s=s.slice(1);return(neg?'-':'')+s.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+
+/* shared code colouring (from the OOP lab's JStep) */
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|for|while|do|switch|case|default|break|continue|final|true|false)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|byte|short|String|System|Math)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[lLfFdD]?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${esc(t)}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+
+/* ======================================================================
+   TOOL 1: data types
+   ====================================================================== */
+const TYPES=[
+ {n:'byte',size:'8 bits (1 byte)',lo:-128n,hi:127n,def:'0',name:'age',ex:'19'},
+ {n:'short',size:'16 bits (2 bytes)',lo:-32768n,hi:32767n,def:'0',name:'year',ex:'2026'},
+ {n:'int',size:'32 bits (4 bytes)',lo:-2147483648n,hi:2147483647n,def:'0',name:'fee',ex:'45000'},
+ {n:'long',size:'64 bits (8 bytes)',lo:-9223372036854775808n,hi:9223372036854775807n,def:'0L',name:'phone',ex:'9847012345L'},
+ {n:'float',size:'32 bits (4 bytes)',range:'up to about ±3.4028235E38 (closest to 0: 1.4E-45)',def:'0.0f',name:'cgpa',ex:'8.5f'},
+ {n:'double',size:'64 bits (8 bytes)',range:'up to about ±1.7976931348623157E308 (closest to 0: 4.9E-324)',def:'0.0',name:'pi',ex:'3.14159'},
+ {n:'char',size:'16 bits (2 bytes)',range:"'\\u0000' to '\\uffff' (codes 0 to 65,535): one Unicode character",def:"'\\u0000'",name:'grade',ex:"'A'"},
+ {n:'boolean',size:'not fixed by the Java specification',range:'only true or false',def:'false',name:'passed',ex:'true'}];
+TYPES.forEach(t=>{if(t.lo!==undefined)t.range=grp(t.lo)+' to '+grp(t.hi)});
+const TI=n=>TYPES.find(t=>t.n===n);
+let dT=TI('int');
+$('#ttab').innerHTML='<thead><tr><th>Type</th><th>Size</th><th>Range of values</th><th class="hide-s">Default</th></tr></thead><tbody>'+
+ TYPES.map(t=>`<tr data-t="${t.n}"><td><button class="tn" data-t="${t.n}" aria-label="Use ${t.n}">${t.n}</button></td><td>${esc(t.size)}</td><td class="r">${esc(t.range)}</td><td class="r d hide-s">${esc(t.def)}</td></tr>`).join('')+'</tbody>';
+
+/* parse what the student typed into a Java literal */
+function parseLit(s){s=s.trim();let m;
+ if(/^(true|false)$/.test(s))return{lt:'boolean',v:s==='true',tx:s};
+ if((m=/^'([ -&(-\[\]-~])'$/.exec(s)))return{lt:'char',v:BigInt(m[1].charCodeAt(0)),tx:s};
+ if(/^"[^"\\]*"$/.test(s))return{lt:'String',tx:s};
+ if((m=/^(-?)(\d+)([lL]?)$/.exec(s))){
+  if(m[2].length>1&&m[2][0]==='0')return{bad:'This lab does not take whole numbers that start with 0: Java reads them as octal (base 8).'};
+  const L=!!m[3],mag=BigInt(m[2]),lim=L?9223372036854775807n:2147483647n;
+  if(mag>lim&&!(m[1]&&mag===lim+1n))return{lt:L?'long':'int',err:'integer number too large',neg:!!m[1],tx:s};
+  return{lt:L?'long':'int',v:m[1]?-mag:mag,tx:s}}
+ if((m=/^(-?)((?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)([fFdD]?)$/.exec(s))&&(/[.eE]/.test(m[2])||m[3])){
+  const fl=/[fF]/.test(m[3]),num=Number(m[2]),nz=/[1-9]/.test(m[2].split(/[eE]/)[0]);
+  const v=fl?Math.fround(num):num,lt=fl?'float':'double';
+  if(!isFinite(v))return{lt,err:'floating-point number too large',neg:!!m[1],tx:s};
+  if(v===0&&nz)return{lt,err:'floating-point number too small',neg:!!m[1],tx:s};
+  return{lt,v:m[1]?-v:v,tx:s}}
+ return{bad:'Type a whole number (45000 or 9847012345L), a decimal (8.5 or 8.5f), one character in single quotes (\'A\'), true or false, or text in double quotes.'}}
+
+/* what javac and java do with:  T name = literal;  System.out.println(name); */
+function declare(tn,text){const T=TI(tn),L=parseLit(text);
+ const decl=`        ${tn} ${T.name} = ${text.trim()};`;
+ const src=['public class TypeDemo {','    public static void main(String[] args) {',decl,`        System.out.println(${T.name});`,'    }','}'];
+ if(L.bad)return{bad:L.bad,src};
+ const fail=(msg,why)=>{const col=decl.indexOf('= ')+2+(L.err&&L.neg?1:0);
+  return{src,err:msg,out:`TypeDemo.java:3: error: ${msg}\n${decl}\n${' '.repeat(col)}^\n1 error`,why}};
+ if(L.err)return fail(L.err,L.err==='integer number too large'?(L.lt==='int'?`A whole number without L is an <b>int literal</b>, and an int holds at most 2,147,483,647. Write it with L (as a long), or store it as a String.`:`This is too big even for a long (largest 9,223,372,036,854,775,807).`):`This is outside the range of a ${L.lt}.`);
+ const lt=L.lt,num=['byte','short','char','int','long','float','double'];
+ if(tn==='boolean'&&lt!=='boolean')return fail(`incompatible types: ${lt} cannot be converted to boolean`,'In Java a boolean is only <b>true</b> or <b>false</b>. Unlike C, 1 and 0 are not booleans.');
+ if(lt==='boolean'&&tn!=='boolean')return fail(`incompatible types: boolean cannot be converted to ${tn}`,'true and false are boolean values; they are not numbers in Java.');
+ if(lt==='String')return fail(`incompatible types: String cannot be converted to ${tn}`,'Text in double quotes is a <b>String</b> (a reference type), not a primitive value.');
+ const lossy=()=>fail(`incompatible types: possible lossy conversion from ${lt} to ${tn}`,
+   (lt==='int'||lt==='char')?`${L.v} is outside the ${tn} range (${T.range}).`:lt==='double'&&tn==='float'?'A decimal number like 8.5 is a <b>double</b> literal. Add f (8.5f) to make it a float.':
+   lt==='long'?'A long value cannot go into a smaller type without a cast.':`A number with a decimal point cannot go into ${/^[aeiou]/.test(tn)?'an':'a'} ${tn} without a cast: the fraction would be lost.`);
+ let val;
+ if(['byte','short','char'].includes(tn)){if(!(lt==='int'||lt==='char'))return lossy();const lo=tn==='char'?0n:T.lo,hi=tn==='char'?65535n:T.hi;if(L.v<lo||L.v>hi)return lossy();
+  val=tn==='char'?{t:'char',v:Number(L.v)}:{t:tn,v:L.v}}
+ else if(tn==='int'){if(!(lt==='int'||lt==='char'))return lossy();val={t:'int',v:L.v}}
+ else if(tn==='long'){if(!['int','char','long'].includes(lt))return lossy();val={t:'long',v:L.v}}
+ else if(tn==='float'){if(lt==='double')return lossy();val={t:'float',v:lt==='float'?L.v:Math.fround(Number(L.v))}}
+ else if(tn==='double'){val={t:'double',v:typeof L.v==='bigint'?Number(L.v):L.v}}
+ else val={t:'boolean',v:L.v};
+ let printed=val.t==='char'?String.fromCharCode(val.v):val.t==='float'?jfmt(val.v,true):val.t==='double'?jfmt(val.v):String(val.v);
+ let note='';
+ if(val.t==='char'&&(val.v<32||val.v>126)){printed=`(the character with code ${val.v}; it may not show on screen)`;note=' A char stores a character code.';}
+ else if(val.t==='char'&&lt==='int')note=` The int ${L.v} fits in a char, and println shows the character with that code.`;
+ else if(lt==='char'&&tn!=='char')note=` The char ${L.tx} is stored as its code number.`;
+ else if((val.t==='float'||val.t==='double')&&(lt==='int'||lt==='long'||lt==='char'))note=` The whole number was widened to ${tn}, so it prints with a decimal point${printed.includes('E')?' (in E notation, because it is 10 million or more)':''}.`;
+ else if(val.t==='float'&&lt==='float'&&jfmt(Number(L.tx.replace(/[fF]$/,'')))!==printed)note=' A float keeps fewer digits than a double, so Java stored the nearest float value.';
+ else if(val.t==='double'&&lt==='float')note=' The float value was widened to double exactly, so you see the float\'s small error.';
+ return{src,ok:true,val,out:printed+'\n',printed,unprintable:val.t==='char'&&(val.v<32||val.v>126),why:`<b>${tn} ${T.name}</b> now holds <b>${esc(printed)}</b>.`+note}}
+
+function dsel(tn){dT=TI(tn);$$('#ttab tr[data-t]').forEach(r=>r.classList.toggle('sel',r.dataset.t===tn));$('#dlhs').textContent=`${tn} ${dT.name} =`}
+function drun(flash){const r=declare(dT.n,$('#dval').value);
+ $('#dcode').innerHTML=codeHTML(r.src.join('\n'));const l3=$('#dcode .jl[data-l="3"]');
+ if(r.bad){$('#dout').innerHTML='<span class="c">(not compiled)</span>';$('#dverdict').innerHTML=`<span class="hint" style="font-size:inherit">${esc(r.bad)}</span>`;return r}
+ if(r.err){l3.classList.add('err');$('#dout').innerHTML=`<span class="e">${esc(r.out)}</span>\n<span class="c">The compiler refuses the program, so nothing runs.</span>`;
+  $('#dverdict').innerHTML=`<span class="no">✗ javac refuses.</span> <span style="font-weight:500;font-size:.8em">${r.why}</span>`}
+ else{l3.classList.add('on');$('#dout').innerHTML=`<span class="p">${esc(r.printed)}</span>`;$('#dverdict').innerHTML=`<span class="ok">✓ It fits.</span> <span style="font-weight:500;font-size:.8em">${r.why}</span>`;Lab.done('types')}
+ if(flash&&l3)l3.classList.add('jflash');return r}
+$$('#ttab button.tn').forEach(b=>b.onclick=()=>{dsel(b.dataset.t);drun(true)});
+$('#drun').onclick=()=>drun(true);$('#dval').addEventListener('keydown',e=>{if(e.key==='Enter')drun(true)});
+const DQ=[['int','9847012345'],['long','9847012345L'],['byte','200'],['byte','-128'],['float','8.5'],['float','8.5f'],['char','65'],['boolean','1'],['int','45000.5'],['short','2026']];
+$('#dquick').innerHTML=DQ.map(([t,v],i)=>`<button class="btn sm" data-q="${i}">${t} ← ${esc(v)}</button>`).join('');
+$$('#dquick [data-q]').forEach(b=>b.onclick=()=>{const [t,v]=DQ[+b.dataset.q];dsel(t);$('#dval').value=v;drun(true)});
+dsel('int');drun();
+
+/* overflow counter */
+const OVT={byte:8,short:16,int:32,long:64};
+let ovT='byte',ovS='max',ovOps=[];
+function ovStart(){const T=TI(ovT);return ovS==='max'?T.hi-2n:T.lo+2n}
+function ovState(){const bits=OVT[ovT];let v=ovStart(),wrapped=false;
+ ovOps.forEach(o=>{const ex=v+(o==='++'?1n:-1n);v=BigInt.asIntN(bits,ex);wrapped=v!==ex});return{v,wrapped}}
+function ovSrc(){const s=ovStart();return['public class Overflow {','    public static void main(String[] args) {',`        ${ovT} x = ${s}${ovT==='long'?'L':''};`,...(ovOps.length?['        '+ovOps.map(o=>`x${o};`).join(' ')]:[]),'        System.out.println(x);','    }','}']}
+function ovDraw(flash){const T=TI(ovT),bits=OVT[ovT],{v,wrapped}=ovState();
+ $('#ovbig').innerHTML=`x = ${esc(String(v))}<small>${ovT}${v===T.hi?' · the largest '+ovT:v===T.lo?' · the smallest '+ovT:''}</small>`;
+ $('#ovbig').classList.toggle('wrap',wrapped);
+ const b=BigInt.asUintN(bits,v).toString(2).padStart(bits,'0');
+ $('#ovbits').innerHTML=[...b].map((c,i)=>`<span class="${c==='1'?'one':''}${i===0?' sign':''}${i&&i%8===0?' gap':''}" title="${i===0?'sign bit':'bit '+(bits-1-i)}">${c}</span>`).join('');
+ const last=ovOps[ovOps.length-1];
+ $('#ovmsg').innerHTML=!ovOps.length?`x starts 2 ${ovS==='max'?'below the largest':'above the smallest'} ${ovT}. Press <b>x${ovS==='max'?'++':'--'}</b> three times. The first box (outlined) is the <b>sign bit</b>: 1 means negative.`:
+  wrapped?`<b class="no">Wrapped round!</b> ${last==='++'?`${T.hi} + 1`:`${T.lo} - 1`} does not fit in a ${ovT}, so x jumps to ${last==='++'?'the smallest':'the largest'} value, ${esc(String(v))}. Java gives <b>no error and no warning</b>. Integer overflow like this is a real cause of security bugs, for example a size check that is fooled by a wrapped number.`:
+  ovOps.length>=6?'Six steps is enough: press Start again.':`x is now ${esc(String(v))}.`;
+ $('#ovcode').innerHTML=codeHTML(ovSrc().join('\n'));
+ if(flash){const d=$('#ovcode .jl[data-l="4"]');if(d)d.classList.add('on','jflash')}
+ $('#ovinc').disabled=$('#ovdec').disabled=ovOps.length>=6;if(wrapped)Lab.done('types')}
+Lab.seg('#ovtype',['byte','short','int','long'],i=>{ovT=['byte','short','int','long'][i];ovOps=[];ovDraw()});
+Lab.seg('#ovstart',['near the max','near the min'],i=>{ovS=i?'min':'max';ovOps=[];ovDraw()});
+$('#ovinc').onclick=()=>{if(ovOps.length<6){ovOps.push('++');ovDraw(true)}};
+$('#ovdec').onclick=()=>{if(ovOps.length<6){ovOps.push('--');ovDraw(true)}};
+$('#ovreset').onclick=()=>{ovOps=[];ovDraw()};
+ovDraw();
+
+/* ======================================================================
+   TOOL 2: expression evaluator (a small model of Java's expression rules:
+   int and long wrap round, int / int drops the fraction, operands are evaluated left to right,
+   && || ?: evaluate only what they need, ++/-- change the variable).
+   ====================================================================== */
+const XP=(()=>{
+ class CE extends Error{constructor(m,k='compile'){super(m);this.kind=k}}
+ const OPS=['>>>=','<<=','>>=','>>>','++','--','&&','||','==','!=','<=','>=','<<','>>','+=','-=','*=','/=','%=','&=','|=','^=','+','-','*','/','%','<','>','=','!','~','&','|','^','?',':','(',')'];
+ const KW=new Set(['abstract','assert','boolean','break','byte','case','catch','char','class','const','continue','default','do','double','else','enum','extends','final','finally','float','for','goto','if','implements','import','instanceof','int','interface','long','native','new','package','private','protected','public','return','short','static','strictfp','super','switch','synchronized','this','throw','throws','transient','try','void','volatile','while','null','var','String','System','Math']);
+ function lex(src){const T=[];let i=0;
+  while(i<src.length){const c=src[i],rest=src.slice(i);let m;
+   if(/\s/.test(c)){i++;continue}
+   if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){
+    m=/^(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[lLdDfF]?/.exec(rest);const tx=m[0];
+    if(/[A-Za-z0-9_$.]/.test(src[i+tx.length]||''))throw new CE(`Could not read the number "${tx}${src[i+tx.length]}".`,'syntax');
+    if(/[fF]$/.test(tx))throw new CE('float literals (ending in f) are left out of this tool; use a double such as 2.5.','lab');
+    if(/^0\d/.test(tx)&&!/[.eEdD]/.test(tx))throw new CE('Whole numbers that start with 0 are octal (base 8) in Java; this tool leaves them out.','lab');
+    if(/[lL]$/.test(tx)){if(/[.eE]/.test(tx))throw new CE(`Could not read "${tx}".`,'syntax');T.push({k:'num',t:'long',tx})}
+    else T.push({k:'num',t:/[.eEdD]/.test(tx)?'double':'int',tx});
+    i+=tx.length;continue}
+   if(c==='"'){m=/^"[^"\\\n]*"/.exec(rest);if(!m)throw new CE('Text here must be simple, in double quotes, without \\ escapes.','lab');T.push({k:'str',tx:m[0]});i+=m[0].length;continue}
+   if(c==="'"){m=/^'[ -&(-\[\]-~]'/.exec(rest);if(!m)throw new CE("A char here must be one plain character in single quotes, such as 'A'.",'lab');T.push({k:'chr',tx:m[0]});i+=3;continue}
+   if(/[A-Za-z_$]/.test(c)){m=/^[A-Za-z_$][\w$]*/.exec(rest);T.push({k:'id',tx:m[0]});i+=m[0].length;continue}
+   const op=OPS.find(o=>rest.startsWith(o));if(!op)throw new CE(`Java does not expect the character "${c}" here.`,'syntax');
+   T.push({k:'op',tx:op});i+=op.length}
+  return T}
+ const BIN=[['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','>','<=','>='],['<<','>>','>>>'],['+','-'],['*','/','%']];
+ const ASG=['=','+=','-=','*=','/=','%=','&=','|=','^=','<<=','>>=','>>>='];
+ function parse(src){const T=lex(src);let p=0;
+  if(!T.length)throw new CE('Type an expression first.','lab');
+  const isop=o=>T[p]&&T[p].k==='op'&&T[p].tx===o,take=()=>T[p++];
+  const need=o=>{if(!isop(o))throw new CE(`Java expects "${o}" ${T[p]?'before "'+T[p].tx+'"':'at the end'}.`,'syntax');take()};
+  const lvar=(e,op)=>{if(e.k==='paren')throw new CE(`Write the variable next to ${op} without brackets in this tool.`,'lab');if(e.k!=='var')throw new CE('unexpected type')};
+  function asg(){const l=cond();if(T[p]&&T[p].k==='op'&&ASG.includes(T[p].tx)){const op=take().tx;lvar(l,op);const r=asg();return{k:'asg',op,name:l.name,e:r}}return l}
+  function cond(){const c=bin(0);if(isop('?')){take();const a=asg();need(':');const b=cond();return{k:'cond',c,a,b}}return c}
+  function bin(lv){if(lv===BIN.length)return unary();let l=bin(lv+1);while(T[p]&&T[p].k==='op'&&BIN[lv].includes(T[p].tx)){const op=take().tx;const r=bin(lv+1);l={k:'bin',op,l,r}}return l}
+  function unary(){
+   if(isop('++')||isop('--')){const op=take().tx;const e=unary();lvar(e,op);return{k:'pre',op,name:e.name}}
+   if(isop('+')||isop('-')||isop('~')||isop('!')){const op=take().tx;
+    if(op==='-'&&T[p]&&T[p].k==='num'&&(T[p].tx==='2147483648'||/^9223372036854775808[lL]$/.test(T[p].tx)))return lit(take(),true);
+    return{k:'un',op,e:unary()}}
+   let e=primary();while(isop('++')||isop('--')){const op=take().tx;lvar(e,op);e={k:'post',op,name:e.name}}return e}
+  function primary(){const t=take();if(!t)throw new CE('The expression ends too early.','syntax');
+   if(t.k==='num')return lit(t,false);
+   if(t.k==='str')return{k:'lit',val:{t:'String',v:t.tx.slice(1,-1)},tx:t.tx};
+   if(t.k==='chr')return{k:'lit',val:{t:'char',v:t.tx.charCodeAt(1)},tx:t.tx};
+   if(t.k==='id'){if(t.tx==='true'||t.tx==='false')return{k:'lit',val:{t:'boolean',v:t.tx==='true'},tx:t.tx};
+    if(KW.has(t.tx))throw new CE(`"${t.tx}" is a Java keyword or class name; this tool takes only an expression made of values, operators and the variables shown.`,'lab');
+    return{k:'var',name:t.tx}}
+   if(t.k==='op'&&t.tx==='('){const e=asg();need(')');return{k:'paren',e}}
+   throw new CE(`Java does not expect "${t.tx}" here.`,'syntax')}
+  function lit(t,neg){const tx=t.tx;
+   if(t.t==='int'){let b=BigInt(tx);if(neg)b=-b;if(b>2147483647n||b<-2147483648n)throw new CE('integer number too large');return{k:'lit',val:{t:'int',v:Number(b)},tx:(neg?'-':'')+tx}}
+   if(t.t==='long'){let b=BigInt(tx.slice(0,-1));if(neg)b=-b;if(b>9223372036854775807n||b<-9223372036854775808n)throw new CE('integer number too large');return{k:'lit',val:{t:'long',v:b},tx:(neg?'-':'')+tx}}
+   const body=tx.replace(/[dD]$/,''),v=Number(body);
+   if(!isFinite(v))throw new CE('floating-point number too large');if(v===0&&/[1-9]/.test(body.split(/[eE]/)[0]))throw new CE('floating-point number too small');
+   return{k:'lit',val:{t:'double',v},tx}}
+  const root=asg();if(p<T.length)throw new CE(`Java does not expect "${T[p].tx}" here.`,'syntax');return root}
+ const kids=n=>n.k==='bin'?[n.l,n.r]:n.k==='cond'?[n.c,n.a,n.b]:n.e?[n.e]:[];
+ function link(n,par){n.par=par;kids(n).forEach(k=>link(k,n))}
+ const NUM=new Set(['int','long','double','char']),INTG=['int','long','char'];
+ const prom=(a,b)=>a==='double'||b==='double'?'double':a==='long'||b==='long'?'long':'int';
+ const un1=a=>a==='char'?'int':a;
+ function ty(n,env){
+  const have=nm=>{if(!(nm in env))throw new CE('cannot find symbol')};
+  switch(n.k){
+   case'lit':return n.ty=n.val.t;
+   case'var':have(n.name);return n.ty=env[n.name].t;
+   case'paren':return n.ty=ty(n.e,env);
+   case'pre':case'post':have(n.name);return n.ty=env[n.name].t;
+   case'un':{const a=ty(n.e,env),bad=()=>new CE(`bad operand type ${a} for unary operator '${n.op}'`);
+    if(n.op==='!'){if(a!=='boolean')throw bad();return n.ty='boolean'}
+    if(n.op==='~'){if(!INTG.includes(a))throw bad();return n.ty=un1(a)}
+    if(!NUM.has(a))throw bad();return n.ty=un1(a)}
+   case'bin':{const a=ty(n.l,env),b=ty(n.r,env),o=n.op,bad=()=>new CE(`bad operand types for binary operator '${o}'`);
+    if(o==='+'&&(a==='String'||b==='String'))return n.ty='String';
+    if(['+','-','*','/','%'].includes(o)){if(!NUM.has(a)||!NUM.has(b))throw bad();return n.ty=prom(a,b)}
+    if(['<<','>>','>>>'].includes(o)){if(!INTG.includes(a)||!INTG.includes(b))throw bad();return n.ty=un1(a)}
+    if(['<','>','<=','>='].includes(o)){if(!NUM.has(a)||!NUM.has(b))throw bad();return n.ty='boolean'}
+    if(o==='=='||o==='!='){if(NUM.has(a)&&NUM.has(b)||a==='boolean'&&b==='boolean')return n.ty='boolean';
+     if(['String','Object'].includes(a)&&['String','Object'].includes(b))throw new CE('== on Strings compares references, not the text; this tool leaves it out (use equals() for text).','lab');throw bad()}
+    if(['&','|','^'].includes(o)){if(a==='boolean'&&b==='boolean')return n.ty='boolean';if(INTG.includes(a)&&INTG.includes(b))return n.ty=prom(a,b);throw bad()}
+    if(a==='boolean'&&b==='boolean')return n.ty='boolean';throw bad()}
+   case'cond':{const c=ty(n.c,env);if(c!=='boolean')throw new CE(`incompatible types: ${c} cannot be converted to boolean`);const a=ty(n.a,env),b=ty(n.b,env);
+    if(a===b)return n.ty=a;
+    if(NUM.has(a)&&NUM.has(b)){if(a==='char'||b==='char')throw new CE('Mixing char with another number type in ?: follows a special rule; this tool leaves it out.','lab');return n.ty=prom(a,b)}
+    return n.ty='Object'}
+   case'asg':{have(n.name);const vt=env[n.name].t,b=ty(n.e,env);
+    if(n.op==='='){if(b===vt||b==='char'&&vt==='int')return n.ty=vt;
+     if(b==='long'||b==='double')throw new CE(`incompatible types: possible lossy conversion from ${b} to ${vt}`);throw new CE(`incompatible types: ${b} cannot be converted to ${vt}`)}
+    const bo=n.op.slice(0,-1);
+    if(bo==='+'&&b==='String')throw new CE(`incompatible types: String cannot be converted to ${vt}`);
+    if(['<<','>>','>>>','&','|','^'].includes(bo)?!INTG.includes(b):!NUM.has(b))throw new CE(`bad operand types for binary operator '${bo}'`);
+    return n.ty=vt}}}
+ const toI=a=>a.v,toL=a=>a.t==='long'?a.v:BigInt(a.v),toD=a=>a.t==='long'?Number(a.v):a.v;
+ const d2i=v=>Number.isNaN(v)?0:v>=2147483647?2147483647:v<=-2147483648?-2147483648:Math.trunc(v);
+ const B=v=>({t:'boolean',v});
+ function conv(a,T){if(T==='double')return{t:'double',v:toD(a)};if(T==='long')return{t:'long',v:toL(a)};if(T==='int'&&a.t==='char')return{t:'int',v:a.v};return a}
+ function frac(x,y){const q=Number(x)/Number(y),s=String(+q.toFixed(4));return +s===q?s:s+'…'}
+ function binop(o,a,b){
+  if(o==='+'&&(a.t==='String'||b.t==='String'))return{val:{t:'String',v:ptext(a)+ptext(b)},note:' One side is a String, so + <b>joins text</b> instead of adding numbers.'};
+  if(['<','>','<=','>=','==','!='].includes(o)){
+   if(a.t==='boolean')return{val:B(o==='=='?a.v===b.v:a.v!==b.v)};
+   const T=prom(un1(a.t),un1(b.t));let x,y;if(T==='double'){x=toD(a);y=toD(b)}else if(T==='long'){x=toL(a);y=toL(b)}else{x=a.v;y=b.v}
+   return{val:B(o==='<'?x<y:o==='>'?x>y:o==='<='?x<=y:o==='>='?x>=y:o==='=='?x==y:x!=y)}}
+  if(['&','|','^'].includes(o)&&a.t==='boolean')return{val:B(o==='&'?a.v&&b.v:o==='|'?a.v||b.v:a.v!==b.v),note:' (& and | on booleans always evaluate both sides.)'};
+  if(['<<','>>','>>>'].includes(o)){const T=un1(a.t);
+   if(T==='long'){const x=toL(a),s=BigInt.asUintN(6,toL(b));return{val:{t:'long',v:o==='<<'?BigInt.asIntN(64,x<<s):o==='>>'?x>>s:BigInt.asIntN(64,BigInt.asUintN(64,x)>>s)}}}
+   const x=a.v,s=Number(BigInt.asUintN(5,toL(b))),r=o==='<<'?x<<s:o==='>>'?x>>s:(x>>>s)|0;
+   return{val:{t:'int',v:r},note:o==='<<'?` Shifting left by ${s} multiplies by ${2**s} (while the answer fits in an int).`:o==='>>'?` Shifting right by ${s} divides by ${2**s}, rounding down.`:''}}
+  const T=prom(un1(a.t),un1(b.t));
+  if(T==='double'){const x=toD(a),y=toD(b),r=o==='+'?x+y:o==='-'?x-y:o==='*'?x*y:o==='/'?x/y:x%y;
+   let note=(a.t!=='double'||b.t!=='double')?` One side is a double, so the other side is changed to double and the answer is a <b>double</b>${o==='/'?' (the fraction is kept)':''}.`:'';
+   if(o==='/'&&y===0)note+=' Dividing a double by zero gives Infinity or NaN, not an exception.';
+   return{val:{t:'double',v:r},note}}
+  const bits=T==='long'?64:32,x=toL(a),y=toL(b);
+  if((o==='/'||o==='%')&&y===0n)throw{rt:'java.lang.ArithmeticException: / by zero'};
+  const ex=o==='+'?x+y:o==='-'?x-y:o==='*'?x*y:o==='/'?x/y:o==='%'?x%y:o==='&'?x&y:o==='|'?x|y:x^y,w=BigInt.asIntN(bits,ex);
+  let note='';
+  if(w!==ex)note=` The true answer ${ex} does not fit in ${T==='long'?'a long':'an int'} (largest ${grp(T==='long'?'9223372036854775807':'2147483647')}), so it <b>wraps round</b> to ${w}. Java gives no error.`;
+  else if(o==='/'&&x%y!==0n)note=` Both sides are whole numbers (${T}), so the fraction is <b>dropped</b>. The exact answer would be ${frac(x,y)}.`;
+  else if(o==='%')note=` % gives the <b>remainder</b> after whole-number division${x<0n&&w!==0n?'; it takes the sign of the left side':''}.`;
+  if(T==='long'&&(a.t!=='long'||b.t!=='long'))note+=' One side is a long, so the int is widened to long first.';
+  return{val:T==='long'?{t:'long',v:w}:{t:'int',v:Number(w)},note}}
+ const PREC={'*':10,'/':10,'%':10,'+':9,'-':9,'<<':8,'>>':8,'>>>':8,'<':7,'>':7,'<=':7,'>=':7,'==':6,'!=':6,'&':5,'^':4,'|':3,'&&':2,'||':1};
+ const GN={10:'* / %',9:'+ and -',8:'shifts',7:'comparisons',6:'== and !=',5:'&',4:'^',3:'|',2:'&&',1:'||'};
+ function reason(n){let c=n,p=n.par,inP=false;while(p&&p.k==='paren'){inP=true;c=p;p=p.par}
+  if(inP)return p&&p.k==='bin'&&PREC[p.op]>=PREC[n.op]?' The <b>brackets</b> make Java do this part first.':'';
+  if(!p||p.k!=='bin'||n.k!=='bin')return'';const a=PREC[n.op],b=PREC[p.op];
+  if(a>b)return` (${GN[a]} come before ${GN[b]}.)`;if(a===b&&c===p.l)return' (Same level, so Java goes left to right.)';return''}
+ function vspan(n,hl){return`<span class="${n===hl?'hl':'vd'}">${esc(vtext(n.val))}</span>`}
+ function render(n,hl){if(n.done)return vspan(n,hl);const b=body(n,hl);return n.skip?'<s>'+b+'</s>':b}
+ function body(n,hl){switch(n.k){
+  case'lit':return esc(n.tx);case'var':return esc(n.name);
+  case'paren':return n.e.done?render(n.e,hl):'('+render(n.e,hl)+')';
+  case'bin':return render(n.l,hl)+' '+esc(n.op)+' '+render(n.r,hl);
+  case'un':return esc(n.op)+render(n.e,hl);
+  case'pre':return esc(n.op+n.name);case'post':return esc(n.name+n.op);
+  case'cond':return render(n.c,hl)+' ? '+render(n.a,hl)+' : '+render(n.b,hl);
+  case'asg':return esc(n.name)+' '+esc(n.op)+' '+render(n.e,hl)}}
+ function names(n,s=new Set()){if(n.k==='var'||n.k==='pre'||n.k==='post'||n.k==='asg')s.add(n.name);kids(n).forEach(k=>names(k,s));return s}
+ function targets(n,s=new Set()){if(n.k==='pre'||n.k==='post'||n.k==='asg')s.add(n.name);kids(n).forEach(k=>targets(k,s));return s}
+ /* run(src, [[name,value],...]) -> everything the page shows */
+ function run(src,envList){src=src.trim();
+  const env={};envList.forEach(([nm,v])=>env[nm]={t:'int',v});
+  let root;const res={src};
+  try{root=parse(src);link(root,null);ty(root,env)}catch(e){if(e instanceof CE){res.error=e.message;res.kind=e.kind;res.code=program(src,envList,root);return res}throw e}
+  const used=names(root),tg=targets(root);
+  res.code=program(src,envList.filter(([nm])=>used.has(nm)),root,[...tg].filter(nm=>nm in env));
+  const vars={};envList.forEach(([nm,v])=>vars[nm]=v);
+  const steps=[];const snap=(n,note,chg=[],wh='')=>steps.push({html:render(root,n),note,vars:{...vars},chg,wh});
+  steps.push({html:render(root,null),note:'<b class="st">Start.</b> Java will work out this expression for System.out.println. Press <b>Next</b> to apply one operator at a time.',vars:{...vars},chg:[]});
+  function ev(n){switch(n.k){
+   case'lit':return n.val;
+   case'var':{const v={t:'int',v:vars[n.name]};n.val=v;n.done=true;return v}
+   case'paren':return ev(n.e);
+   case'pre':case'post':{const old=vars[n.name],ex=BigInt(old)+(n.op==='++'?1n:-1n),nv=Number(BigInt.asIntN(32,ex));vars[n.name]=nv;
+    n.val={t:'int',v:n.k==='pre'?nv:old};n.done=true;
+    const of=BigInt(nv)!==ex?` The true answer ${ex} does not fit in an int, so ${n.name} wraps round to ${nv}.`:'';
+    snap(n,n.k==='pre'?`<b class="st">${n.op}${n.name}</b> (prefix) first changes ${n.name} from ${old} to ${nv}, then gives the <b>new</b> value, <b>${nv}</b>.${of}`
+     :`<b class="st">${n.name}${n.op}</b> (postfix) gives the <b>old</b> value, <b>${old}</b>, first; then ${n.name} changes to ${nv}.${of}`,[n.name],`${n.k==='pre'?n.op+n.name:n.name+n.op} gives ${n.val.v}; ${n.name} = ${nv}`);return n.val}
+   case'un':{const a=ev(n.e);let r;
+    if(n.op==='!')r=B(!a.v);else if(n.op==='~')r=n.ty==='long'?{t:'long',v:BigInt.asIntN(64,~toL(a))}:{t:'int',v:~a.v};
+    else if(n.op==='+')r=conv(a,n.ty);
+    else r=n.ty==='double'?{t:'double',v:-toD(a)}:n.ty==='long'?{t:'long',v:BigInt.asIntN(64,-toL(a))}:{t:'int',v:Number(BigInt.asIntN(32,-BigInt(a.v)))};
+    n.val=r;if(n.e.k==='lit'&&(n.op==='-'||n.op==='+'))return r;
+    n.done=true;snap(n,`<b class="st">${esc(n.op)}${esc(vtext(a))}</b> gives <b>${esc(vtext(r))}</b>.`,[],`${n.op}${vtext(a)} = ${vtext(r)}`);return r}
+   case'bin':{const o=n.op;
+    if(o==='&&'||o==='||'){const a=ev(n.l);
+     if(o==='&&'?!a.v:a.v){n.r.skip=true;snap(null,`<b class="st">The left side is ${a.v}</b>, so <b>${o}</b> already knows the answer. Java <b>does not evaluate</b> the right side at all (short-circuit): nothing in it runs.`,[],'right side skipped');
+      n.r.skip=false;n.val=B(a.v);n.done=true;snap(n,`So the whole <b>${o}</b> gives <b>${a.v}</b>.`,[],`${o} gives ${a.v}`);return n.val}
+     const b=ev(n.r);n.val=B(b.v);n.done=true;snap(n,`<b class="st">${a.v} ${o} ${b.v}</b> gives <b>${b.v}</b>. ${o==='&&'?'&& is true only when both sides are true.':'|| is true when at least one side is true.'}`,[],`${a.v} ${o} ${b.v} = ${b.v}`);return n.val}
+    const a=ev(n.l),b=ev(n.r),r=binop(o,a,b);n.val=r.val;n.done=true;
+    snap(n,`<b class="st">${esc(vtext(a))} ${esc(o)} ${esc(vtext(b))}</b> gives <b>${esc(vtext(r.val))}</b>.${r.note||''}${reason(n)}`,[],`${vtext(a)} ${o} ${vtext(b)} = ${vtext(r.val)}`);return r.val}
+   case'cond':{const c=ev(n.c),tk=c.v?n.a:n.b,sk=c.v?n.b:n.a;sk.skip=true;
+    snap(null,`<b class="st">The condition is ${c.v}</b>, so ?: takes the ${c.v?'first value (after ?)':'second value (after :)'} and does not evaluate the other one.`,[],`condition is ${c.v}`);
+    const v=ev(tk);sk.skip=false;n.val=n.ty==='Object'?{t:'Object',v}:conv(v,n.ty);n.done=true;snap(n,`The <b>?:</b> expression gives <b>${esc(vtext(n.val))}</b>.`,[],`?: gives ${vtext(n.val)}`);return n.val}
+   case'asg':{const old=vars[n.name],b=ev(n.e);let nv,extra='';
+    if(n.op==='=')nv=b.v;
+    else{const r=binop(n.op.slice(0,-1),{t:'int',v:old},b),rv=r.val;nv=rv.t==='double'?d2i(rv.v):rv.t==='long'?Number(BigInt.asIntN(32,rv.v)):rv.v;
+     extra=(r.note||'')+(rv.t!=='int'?` ${n.name} is an int, so the ${rv.t} result ${vtext(rv)} is cast back to int: ${nv}.`:'')}
+    vars[n.name]=nv;n.val={t:'int',v:nv};n.done=true;
+    snap(n,`<b class="st">${esc(n.name)} ${esc(n.op)} ${esc(vtext(b))}</b>: ${n.op==='='?'':`${esc(n.name)} was ${old}, so `}${esc(n.name)} becomes <b>${nv}</b>. The whole assignment also has that value.${extra}`,[n.name],`${n.name} = ${nv}`);return n.val}}}
+  let final;
+  try{final=ev(root);if(!root.done){root.val=final;root.done=true;snap(root,`The value is <b>${esc(vtext(final))}</b>.`)}}
+  catch(e){if(e&&e.rt){res.rt=e.rt;steps.push({html:steps[steps.length-1].html+'  <span class="ex">✗ exception</span>',note:`<b class="st">Division by zero with whole numbers.</b> Java throws <b>ArithmeticException: / by zero</b> and the program stops here. Nothing is printed.`,vars:{...vars},chg:[]});
+   res.steps=steps;res.out='';res.err=`Exception in thread "main" ${e.rt}`;return res}throw e}
+  res.steps=steps;res.value=final;
+  res.out=[ptext(final),...[...tg].filter(nm=>nm in env).map(nm=>`${nm} = ${vars[nm]}`)].join('\n')+'\n';
+  return res}
+ function program(src,decl,root,after=[]){
+  return['public class ExprDemo {','    public static void main(String[] args) {',
+   ...(decl.length?['        int '+decl.map(([nm,v])=>`${nm} = ${v}`).join(', ')+';']:[]),
+   `        System.out.println(${src});`,...after.map(nm=>`        System.out.println("${nm} = " + ${nm});`),'    }','}'].join('\n')}
+ return{run}})();
+
+const EP=[
+ {x:'10 + 4 * 3 - 8 / 2',v:[]},{x:'(10 + 4) * (3 - 8) / 2',v:[]},
+ {x:'(t1 + t2 + t3) / 3',v:[['t1',18],['t2',15],['t3',20]]},{x:'t1 + t2 + t3 / 3',v:[['t1',18],['t2',15],['t3',20]]},
+ {x:'x++ + ++x',v:[['x',5]]},{x:'7 / 2',v:[]},{x:'7 / 2.0',v:[]},
+ {x:'marks / total * 100',v:[['marks',45],['total',50]]},{x:'marks * 100.0 / total',v:[['marks',45],['total',50]]},
+ {x:'17 % 5',v:[]},{x:'-17 % 5',v:[]},
+ {x:'a > 10 && b > 10',v:[['a',17],['b',5]]},{x:'b > 10 && a++ > 0',v:[['a',17],['b',5]]},
+ {x:'m >= 40 ? "Pass" : "Fail"',v:[['m',72]]},{x:'"Total: " + a + b',v:[['a',17],['b',5]]},{x:'a += 3',v:[['a',17]]},
+ {x:'20 >> 2',v:[]},{x:'2147483647 + 1',v:[]},{x:'2147483647L + 1',v:[]},
+ {x:'total + qty <= limit',v:[['total',2147483000],['qty',1000],['limit',5000]],sec:true}];
+let eEnv=[],eRes=null,eI=0,eSec=false;
+$('#echips').innerHTML=EP.map((p,i)=>`<button class="btn" data-p="${i}" aria-pressed="false">${esc(p.x)}</button>`).join('');
+function evarsDraw(){$('#evars').innerHTML=eEnv.length?'int '+eEnv.map(([nm,v],i)=>`<label>${esc(nm)} =<input data-v="${i}" value="${v}" inputmode="numeric" maxlength="11" aria-label="value of ${esc(nm)}"></label>`).join(', ')+';':'<span class="hint" style="font-size:inherit">(no variables: only literal values)</span>';
+ $$('#evars input').forEach(inp=>inp.addEventListener('keydown',e=>{if(e.key==='Enter')eGo()}))}
+function readVars(){let bad='';$$('#evars input').forEach(inp=>{const t=inp.value.trim(),i=+inp.dataset.v;
+ if(!/^-?\d{1,10}$/.test(t)||+t>2147483647||+t<-2147483648)bad=`Give ${eEnv[i][0]} a whole number that fits in an int (-2,147,483,648 to 2,147,483,647).`;else eEnv[i][1]=+t});return bad}
+function eGo(){const bad=readVars();if(bad){$('#enote').innerHTML=bad;return}
+ eRes=XP.run($('#etext').value,eEnv);eI=0;$('#ecode').innerHTML=codeHTML(eRes.code);erender()}
+function erender(){const r=eRes;
+ if(r.error){$('#eladder').innerHTML=`<div class="el cur"><span class="sn">✗</span><span>${esc(r.src)}</span></div>`;
+  const li=r.code.split('\n').findIndex(l=>l.includes('System.out.println('+r.src))+1,ln=$('#ecode .jl[data-l="'+li+'"]');if(ln)ln.classList.add('err');
+  $('#eout').innerHTML=r.kind==='compile'?`<span class="e">ExprDemo.java:${li}: error: ${esc(r.error)}</span>\n<span class="c">The compiler refuses the program, so nothing runs.</span>`:`<span class="c">(not run)</span>`;
+  $('#enote').innerHTML=r.kind==='compile'?`<b class="no">javac refuses this expression:</b> ${esc(r.error)}.${r.error.startsWith('bad operand')?' The operator cannot be used with those types (for example, a boolean is not a number in Java).':r.error==='cannot find symbol'?' Use only the variables shown above.':''}`:r.kind==='syntax'?`<b class="no">javac would report a syntax error.</b> ${esc(r.error)}`:`<b>This tool cannot show that one.</b> ${esc(r.error)}`;
+  $('#evv').innerHTML='';$('#ecount').textContent='';$('#enext').disabled=$('#eback').disabled=$('#eall').disabled=true;return}
+ const S=r.steps,s=S[eI],last=eI===S.length-1;
+ $('#eladder').innerHTML=S.slice(0,eI+1).map((x,k)=>`<div class="el ${k===eI?'cur':'old'}"><span class="sn">${k?'step '+k:'start'}</span><span>${x.html}</span>${x.wh?`<span class="wh">${esc(x.wh)}</span>`:''}</div>`).join('');
+ const L=$('#eladder');L.scrollTop=L.scrollHeight;
+ $('#evv').innerHTML=Object.keys(s.vars).length?Object.entries(s.vars).map(([nm,v])=>`<span class="${s.chg.includes(nm)?'chg':''}">${esc(nm)} = ${v}</span>`).join(''):'';
+ let note=s.note;if(last&&!r.rt)note+=` <b>Final value: ${esc(ptext(r.value))}</b>${r.value.t==='String'||r.value.t==='Object'?'':' ('+r.value.t+')'}. That is what println prints.`;
+ if(last&&eSec&&!r.rt&&r.value.v===true)note+=' <b class="no">Security:</b> the limit check was fooled, because total + qty wrapped round to a negative number. Safer code checks qty &lt;= limit - total, or uses Math.addExact, which throws an exception on overflow.';
+ $('#enote').innerHTML=note;
+ $('#eout').innerHTML=last?(r.rt?`<span class="e">${esc(r.err)}</span>`:r.out.split('\n').slice(0,-1).map((x,k)=>`<span class="${k?'':'p'}">${esc(x)}</span>`).join('\n')):'<span class="c">(press Next until the last step)</span>';
+ $('#ecount').textContent=S.length>1?`Step ${eI} of ${S.length-1}`:'';
+ $('#eback').disabled=eI===0;$('#enext').disabled=$('#eall').disabled=last;if(last)Lab.done('expr')}
+function epick(i){const p=EP[i];eEnv=p.v.map(x=>x.slice());eSec=!!p.sec;$('#etext').value=p.x;$$('#echips button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));evarsDraw();eGo()}
+$$('#echips [data-p]').forEach(b=>b.onclick=()=>epick(+b.dataset.p));
+$('#ego').onclick=()=>{eSec=false;$$('#echips button').forEach(b=>b.setAttribute('aria-pressed','false'));eGo()};
+$('#etext').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ego').click()});
+$('#enext').onclick=()=>{if(eRes&&eRes.steps&&eI<eRes.steps.length-1){eI++;erender()}};
+$('#eback').onclick=()=>{if(eRes&&eRes.steps&&eI>0){eI--;erender()}};
+$('#eall').onclick=()=>{if(eRes&&eRes.steps){eI=eRes.steps.length-1;erender()}};
+epick(0);
+
+/* ======================================================================
+   TOOL 3: control-flow stepper (JStep from the OOP lab, with a trace table)
+   A program is {id,label,file,param,cols,code(p),run(m,p)}; code(p) is exact Java (checked with javac/java),
+   run(m,p) is a small JS model that does the same work and records the steps.
+   ====================================================================== */
+const J={I:v=>({t:'int',v}),C:v=>({t:'char',v}),U:{t:'unset'}};
+function JMachine(){
+ const m={vars:[],out:'',snaps:[],rows:[],tv:null,chg:[],nOut:false,nTest:false,nRow:false};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ m.let=(n,v,d)=>{const x=m.vars.find(q=>q.n===n);if(x)x.v=v;else m.vars.push({n,v,d});m.chg.push(n)};
+ m.drop=n=>{m.vars=m.vars.filter(q=>q.n!==n)};
+ m.print=s=>{m.out+=s;m.nOut=true};
+ m.test=(src,sub,res)=>{m.tv={src,sub,res};m.nTest=true};
+ m.row=c=>{m.rows.push(c);m.nRow=true};
+ m.at=(line,note,o={})=>{m.snaps.push({line,note,skip:o.skip||[],vars:clone(m.vars),out:m.out,nOut:m.nOut,chg:m.chg.slice(),test:m.tv?{...m.tv}:null,nTest:m.nTest,rows:clone(m.rows),nRow:m.nRow});
+  m.chg=[];m.nOut=m.nTest=m.nRow=false};
+ return m}
+const jval=v=>v.t==='unset'?'<span class="unset">no value yet</span>':v.t==='char'?esc("'"+String.fromCharCode(v.v)+"'"):esc(String(v.v));
+
+const PROGS=[
+{id:'grade',label:'if / else-if ladder',file:'GradeDemo.java',param:{n:'m',def:72,min:0,max:100},cols:['Test','With values','Result','So'],w:[22,22,18,38],
+code:p=>`public class GradeDemo {
+    public static void main(String[] args) {
+        int m = ${p};
+        char grade;
+        if (m >= 90) grade = 'A';
+        else if (m >= 75) grade = 'B';
+        else if (m >= 60) grade = 'C';
+        else if (m >= 40) grade = 'D';
+        else grade = 'F';
+        System.out.println("Grade: " + grade);
+    }
+}`,run(m,p){
+ m.at(2,'<b class="st">The program starts at main.</b> The stack has a frame for main() with no variables yet.');
+ m.let('m',J.I(p),'int');m.at(3,`<b class="st">int m = ${p};</b> puts the variable m on the stack.`);
+ m.let('grade',J.U,'char');m.at(4,'<b class="st">char grade;</b> declares grade but gives it <b>no value yet</b>. Java will not let us print it until a branch sets it.');
+ let g='F',hit=false;
+ for(const [ln,lim,gr] of [[5,90,'A'],[6,75,'B'],[7,60,'C'],[8,40,'D']]){const r=p>=lim;m.test(`m >= ${lim}`,`${p} >= ${lim}`,r);
+  if(r){m.let('grade',J.C(gr.charCodeAt(0)));m.row([`m >= ${lim}`,`${p} >= ${lim}`,'true ✓',`grade = '${gr}'`]);g=gr;hit=true;
+   m.at(ln,`<b class="st">Is ${p} >= ${lim}? Yes, true.</b> This branch runs: grade becomes <b>'${gr}'</b>. ${ln<9?'Everything below it in the ladder is <b>skipped</b>; those tests are not even checked.':''}`,{skip:range(ln+1,9)});break}
+  m.row([`m >= ${lim}`,`${p} >= ${lim}`,'false ✗',ln<8?'try the next else if':'go to else']);
+  m.at(ln,`<b class="st">Is ${p} >= ${lim}? No, false.</b> grade = '${gr}' does not run; Java moves on to the ${ln<8?'next else if':'final else'}.`)}
+ if(!hit){m.let('grade',J.C(70));m.row(['else','(no test)','—',"grade = 'F'"]);m.at(9,'<b class="st">Every test was false</b>, so the final else runs: grade becomes <b>\'F\'</b>.')}
+ m.print('Grade: '+g+'\n');m.at(10,`<b class="st">println</b> prints <b>Grade: ${g}</b>. The + joins the text "Grade: " and the char.`);
+ m.at(11,'<b class="st">main() ends.</b> Exactly one branch of the ladder ran. Try m = 95, 75, 40 and 39 to test the boundaries.')}},
+{id:'day',label:'switch',file:'DayDemo.java',param:{n:'day',def:3,min:0,max:9},cols:['Line','What happened'],w:[14,86],
+code:p=>`public class DayDemo {
+    public static void main(String[] args) {
+        int day = ${p};
+        switch (day) {
+            case 1: System.out.println("Monday"); break;
+            case 2: System.out.println("Tuesday"); break;
+            case 3: System.out.println("Wednesday"); break;
+            default: System.out.println("Other day");
+        }
+    }
+}`,run(m,p){
+ m.at(2,'<b class="st">The program starts at main.</b>');
+ m.let('day',J.I(p),'int');m.at(3,`<b class="st">int day = ${p};</b>`);
+ const W={1:'Monday',2:'Tuesday',3:'Wednesday'},hit=W[p]?4+p:8,word=W[p]||'Other day';
+ m.test('switch (day)',`day is ${p}`,W[p]?`jump to case ${p}`:'no case matches: jump to default');
+ m.row(['4',W[p]?`day is ${p}: jump straight to case ${p}`:`day is ${p}: no case matches, jump to default`]);
+ m.at(4,`<b class="st">switch (day)</b> looks at the value ${p} and <b>jumps straight</b> to ${W[p]?`case ${p}`:'<b>default</b>, because no case matches'}. It does not test the cases one by one like an if ladder.`,{skip:range(5,hit-1)});
+ m.print(word+'\n');m.row([String(hit),W[p]?`print ${word}, then break leaves the switch`:`print ${word}`]);
+ m.at(hit,W[p]?`<b class="st">case ${p}</b> prints <b>${word}</b>, then <b>break</b> jumps out of the switch. The cases below are skipped.`:`<b class="st">default</b> prints <b>${word}</b>. default runs when no case matches.`,{skip:range(5,8).filter(l=>l!==hit)});
+ m.at(9,'<b class="st">The switch ends here.</b>');
+ m.at(10,`<b class="st">main() ends.</b> Output: ${word}. Now open the Missing break program to see what happens without break.`)}},
+{id:'canteen',label:'Missing break',file:'CanteenDemo.java',param:{n:'item',def:2,min:0,max:9},cols:['Line','What happened'],w:[14,86],
+code:p=>`public class CanteenDemo {
+    public static void main(String[] args) {
+        int item = ${p};
+        switch (item) {
+            case 1: System.out.println("Tea");
+            case 2: System.out.println("Coffee");
+            case 3: System.out.println("Juice");
+        }
+    }
+}`,run(m,p){
+ m.at(2,'<b class="st">The program starts at main.</b> A canteen menu: 1 = tea, 2 = coffee, 3 = juice. Look closely: <b>no case has a break</b>.');
+ m.let('item',J.I(p),'int');m.at(3,`<b class="st">int item = ${p};</b>`);
+ const W=['Tea','Coffee','Juice'],ok=p>=1&&p<=3;
+ m.test('switch (item)',`item is ${p}`,ok?`jump to case ${p}`:'no case matches, and there is no default');
+ m.row(['4',ok?`item is ${p}: jump to case ${p}`:`item is ${p}: no case matches, no default`]);
+ if(!ok){m.at(4,`<b class="st">No case matches ${p}</b>, and there is no default, so the whole switch body is skipped.`,{skip:[5,6,7]});m.at(8,'The switch ends. Nothing was printed.');m.at(9,'<b class="st">main() ends</b> with no output.');return}
+ m.at(4,`<b class="st">switch (item)</b> jumps straight to <b>case ${p}</b>.`,{skip:range(5,3+p)});
+ for(let k=p;k<=3;k++){m.print(W[k-1]+'\n');m.row([String(4+k),`print ${W[k-1]}`+(k>p?' (fell through)':'')]);
+  m.at(4+k,k===p?`<b class="st">case ${k}</b> prints <b>${W[k-1]}</b>. There is no break, so Java does not leave the switch...`:`<b class="st">Fall-through!</b> Java runs the next case too, without checking its label, and prints <b>${W[k-1]}</b>.`,{skip:range(5,3+p)})}
+ m.at(8,`<b class="st">The switch ends</b> only at its closing brace. ${p<3?`Without break, one choice printed ${4-p} items.`:'case 3 is the last case, so only one item was printed.'}`,{skip:range(5,3+p)});
+ m.at(9,'<b class="st">main() ends.</b> The fix: end every case with break;. Fall-through is useful only on purpose, for example case \'a\': case \'e\': ... for vowels.')}},
+{id:'digits',label:'while: sum of digits',file:'DigitSum.java',param:{n:'n',def:4728,min:0,max:999999999},cols:['Pass','n > 0 ?','n % 10','sum','n after'],w:[12,34,16,16,22],
+code:p=>`public class DigitSum {
+    public static void main(String[] args) {
+        int n = ${p}, sum = 0;
+        while (n > 0) {
+            sum += n % 10;   // add the last digit
+            n = n / 10;      // drop the last digit
+        }
+        System.out.println(sum);
+    }
+}`,run(m,p){
+ m.at(2,'<b class="st">The program starts at main.</b>');
+ let n=p,sum=0,pass=0;m.let('n',J.I(n),'int');m.let('sum',J.I(0),'int');m.at(3,`<b class="st">n = ${p} and sum = 0.</b> The loop will take the digits off n, one at a time, from the right.`);
+ for(;;){const r=n>0;m.test('n > 0',`${n} > 0`,r);
+  if(!r){m.row(['end',`${n} > 0 false ✗`,'','','loop ends']);m.at(4,`<b class="st">Is ${n} > 0? No.</b> The while loop ends${pass?'':' without running even once, because while tests first'}. Java jumps past the closing brace.`,{skip:[5,6]});break}
+  pass++;m.at(4,`<b class="st">Pass ${pass}: is ${n} > 0? Yes.</b> The loop body runs.`);
+  const d=n%10;sum+=d;m.let('sum',J.I(sum));m.at(5,`<b class="st">n % 10 = ${d}</b>, the last digit of ${n}. sum becomes ${sum-d} + ${d} = <b>${sum}</b>.`);
+  const old=n;n=Math.trunc(n/10);m.let('n',J.I(n));m.row([String(pass),`${old} > 0 true ✓`,String(d),String(sum),String(n)]);
+  m.at(6,`<b class="st">n / 10 = ${n}</b>. Both are int, so the fraction is dropped and the last digit disappears. Back to the test.`)}
+ m.print(sum+'\n');m.at(8,`<b class="st">println</b> prints <b>${sum}</b>.`);
+ m.at(9,`<b class="st">main() ends.</b> ${pass} pass${pass===1?'':'es'}, one per digit. The trace table is exactly the table you write in the exam.`)}},
+{id:'loops',label:'while vs do-while',file:'LoopDemo.java',param:{n:'start',def:6,min:0,max:9},cols:['Loop','Test','Result','Printed'],w:[20,20,20,40],
+code:p=>`public class LoopDemo {
+    public static void main(String[] args) {
+        int i = ${p};
+        while (i <= 5) {
+            System.out.println("while: " + i);
+            i++;
+        }
+        int j = ${p};
+        do {
+            System.out.println("do-while: " + j);
+            j++;
+        } while (j <= 5);
+    }
+}`,run(m,p){
+ m.at(2,'<b class="st">The program starts at main.</b> Two loops with the same start value and the same test: a while loop and a do-while loop.');
+ let i=p,first=true;m.let('i',J.I(i),'int');m.at(3,`<b class="st">int i = ${p};</b>`);
+ for(;;){const r=i<=5;m.test('i <= 5',`${i} <= 5`,r);
+  if(!r){m.row(['while',`${i} <= 5`,'false ✗','(loop ends)']);m.at(4,`<b class="st">Is ${i} <= 5? No.</b> ${first?'while tests <b>first</b>, so its body runs <b>zero times</b>.':'The while loop ends.'}`,{skip:[5,6]});break}
+  first=false;m.at(4,`<b class="st">Is ${i} <= 5? Yes.</b> The body runs.`);
+  m.print(`while: ${i}\n`);m.row(['while',`${i} <= 5`,'true ✓',`while: ${i}`]);m.at(5,`Prints <b>while: ${i}</b>.`);
+  i++;m.let('i',J.I(i));m.at(6,`<b class="st">i++</b> makes i ${i}. Back to the test.`)}
+ let j=p,f2=true;m.let('j',J.I(j),'int');m.at(8,`<b class="st">int j = ${p};</b> Now the do-while loop.`);
+ for(;;){m.at(9,f2?'<b class="st">do</b>: the body runs <b>before</b> any test.':'<b class="st">Back to do</b>: the body runs again.');
+  m.print(`do-while: ${j}\n`);m.at(10,`Prints <b>do-while: ${j}</b>.`);
+  j++;m.let('j',J.I(j));m.at(11,`<b class="st">j++</b> makes j ${j}.`);
+  const r=j<=5;m.test('j <= 5',`${j} <= 5`,r);m.row(['do-while',`${j} <= 5`,r?'true ✓':'false ✗',`do-while: ${j-1}`]);
+  if(!r){m.at(12,`<b class="st">Is ${j} <= 5? No.</b> The do-while ends.${f2?' Its body ran <b>once</b> even though the test is false, because do-while tests at the <b>end</b>.':''}`);break}
+  m.at(12,`<b class="st">Is ${j} <= 5? Yes.</b> Go round again.`);f2=false}
+ m.at(13,`<b class="st">main() ends.</b> ${p>5?'while ran 0 times and do-while ran once: entry-controlled versus exit-controlled loops.':'Now set start to 6 to see the difference between the two loops.'}`)}},
+{id:'jump',label:'break and continue',file:'JumpDemo.java',param:null,cols:['i','i == 4 ?','i == 7 ?','Action'],w:[10,24,24,42],
+code:()=>`public class JumpDemo {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 10; i++) {
+            if (i == 4) continue;   // skip 4
+            if (i == 7) break;      // stop at 7
+            System.out.print(i + " ");
+        }
+        System.out.println();
+        System.out.println("Loop over");
+    }
+}`,run(m){
+ m.at(2,'<b class="st">The program starts at main.</b> A for loop from 1 to 10, with a continue and a break inside.');
+ for(let i=1;;i++){m.let('i',J.I(i),'int');m.test('i <= 10',`${i} <= 10`,true);
+  m.at(3,i===1?'<b class="st">for: i = 1</b>, and the test 1 <= 10 is true.':`<b class="st">i++ makes i ${i}</b>, and the test ${i} <= 10 is true.`);
+  m.test('i == 4',`${i} == 4`,i===4);
+  if(i===4){m.row(['4','true ✓','(not tested)','continue: skip the print']);m.at(4,'<b class="st">4 == 4 is true</b>, so <b>continue</b> skips the rest of this pass and goes straight to i++.',{skip:[5,6]});continue}
+  m.at(4,`${i} == 4 is false: carry on.`);
+  m.test('i == 7',`${i} == 7`,i===7);
+  if(i===7){m.row(['7','false ✗','true ✓','break: leave the loop']);m.at(5,'<b class="st">7 == 7 is true</b>, so <b>break</b> ends the whole loop at once. 8, 9 and 10 never come.',{skip:[6]});break}
+  m.at(5,`${i} == 7 is false: carry on.`);
+  m.print(i+' ');m.row([String(i),'false ✗','false ✗',`print ${i}`]);m.at(6,`Prints <b>${i}</b> and a space. print does not end the line.`)}
+ m.drop('i');m.print('\n');m.at(8,'<b class="st">After the loop.</b> i no longer exists: its scope was the for loop. println() ends the line.');
+ m.print('Loop over\n');m.at(9,'Prints <b>Loop over</b>.');
+ m.at(10,'<b class="st">main() ends.</b> Output: 1 2 3 5 6. continue skipped 4; break stopped the loop at 7.')}},
+{id:'label',label:'Labelled break',file:'LabelDemo.java',param:null,cols:['i','j','i * j','Action'],w:[10,10,14,66],
+code:()=>`public class LabelDemo {
+    public static void main(String[] args) {
+        outer:
+        for (int i = 1; i <= 3; i++) {
+            for (int j = 1; j <= 3; j++) {
+                if (i * j == 4) break outer;
+                System.out.print(i * j + " ");
+            }
+        }
+        System.out.println();
+    }
+}`,run(m){
+ m.at(2,'<b class="st">The program starts at main.</b> Two nested loops. The outer loop has a <b>label</b>, outer:, so a break can name it.');
+ outer:for(let i=1;i<=3;i++){m.drop('j');m.let('i',J.I(i),'int');m.test('i <= 3',`${i} <= 3`,true);m.at(4,`<b class="st">Outer loop: i = ${i}.</b>`);
+  for(let j=1;j<=3;j++){m.let('j',J.I(j),'int');m.test('j <= 3',`${j} <= 3`,true);m.at(5,`Inner loop: <b>j = ${j}</b>.`);
+   const pr=i*j;m.test('i * j == 4',`${i} * ${j} == 4`,pr===4);
+   if(pr===4){m.row([String(i),String(j),'4','break outer: leave BOTH loops']);m.at(6,`<b class="st">${i} * ${j} is 4</b>, so <b>break outer</b> runs. It ends the loop labelled outer, so <b>both</b> loops stop at once.`,{skip:[7]});break outer}
+   m.at(6,`${i} * ${j} is ${pr}, not 4.`);
+   m.print(pr+' ');m.row([String(i),String(j),String(pr),`print ${pr}`]);m.at(7,`Prints <b>${pr}</b>.`)}
+  m.let('j',J.I(4));m.test('j <= 3','4 <= 3',false);m.at(5,'j++ makes j 4. <b>4 <= 3 is false</b>, so the inner loop ends and the outer loop moves on.')}
+ m.drop('i');m.drop('j');m.print('\n');m.at(10,'<b class="st">After both loops.</b> println() ends the line.');
+ m.at(11,'<b class="st">main() ends.</b> Output: 1 2 3 2. A plain break would leave only the inner loop, and the outer loop would go on with i = 3.')}}
+];
+function build(p,v){const m=JMachine();p.run(m,v);return{code:p.code(v),snaps:m.snaps,output:m.out}}
+
+let JP=PROGS[0],JV=72,JB=null,ji=0,jplay=0;
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JB.snaps.length-1,i));const s=JB.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line);d.classList.toggle('skip',s.skip.includes(l))});
+ const rows=s.vars.map(x=>`<div class="vrow ${anim&&s.chg.includes(x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${jval(x.v)}</span></div>`).join('');
+ $('#jstack').innerHTML=`<div class="frame"><div class="fh"><span>main()</span><i>running</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`;
+ const t=s.test,tb=$('#jtest');tb.className='ltest'+(t&&typeof t.res==='boolean'?(t.res?' t':' f'):'')+(anim&&s.nTest?' jflash':'');
+ tb.innerHTML=t?`<div class="lt1">${esc(t.src)}</div><div class="lt2">${esc(t.sub)}</div><div class="lt3">${typeof t.res==='boolean'?(t.res?'✓ true':'✗ false'):'→ '+esc(t.res)}</div>`:'<div class="none">No condition tested yet.</div>';
+ $('#jtrace').innerHTML=`<colgroup>${JP.w.map(x=>`<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${JP.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.length?s.rows.map((r,k)=>`<tr class="${anim&&s.nRow&&k===s.rows.length-1?'new':''}">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${JP.cols.length}" style="font-family:inherit;color:var(--muted)">Rows appear as the program runs.</td></tr>`}</tbody>`;
+ const tbx=$('#jtracebox');tbx.scrollTop=tbx.scrollHeight;
+ const lines=s.out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ $('#jout').innerHTML=lines.length?lines.map((x,k)=>`<div class="${s.nOut&&k===lines.length-1?'last':''}">${esc(x)||' '}</div>`).join(''):'<span class="c">(no output yet)</span>';
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JB.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JB.snaps.length-1;
+ if(ji===JB.snaps.length-1)Lab.done('step')}
+function jload(){JB=build(JP,JV);$('#jcode').innerHTML=codeHTML(JB.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function jpick(id,v){JP=PROGS.find(p=>p.id===id)||PROGS[0];JV=JP.param?(v===undefined?JP.param.def:v):null;
+ $('#jpset').style.display=JP.param?'':'none';if(JP.param){$('#jplab').textContent=JP.param.n+' =';$('#jparam').value=JV}jload()}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+function jsetParam(){const t=$('#jparam').value.trim(),P=JP.param;
+ if(!/^\d{1,9}$/.test(t)||+t<P.min||+t>P.max){$('#jnote').innerHTML=`Type a whole number from ${P.min} to ${grp(P.max)} for ${P.n}.`;$('#jparam').classList.remove('shake');void $('#jparam').offsetWidth;$('#jparam').classList.add('shake');return}
+ JV=+t;jload()}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jpgo').onclick=jsetParam;$('#jparam').addEventListener('keydown',e=>{if(e.key==='Enter')jsetParam()});
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JB.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JB.snaps.length-1){await sleep(Lab.reduce?400:1800);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('grade');
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['How many bytes does an int take in Java?',['2','4','8','It depends on the computer'],1,'int is always 32 bits (4 bytes) in Java, on every computer. Its range is -2,147,483,648 to 2,147,483,647.'],
+ ['long phone = 9847012345; (without L) gives…',['9847012345','A compile error: integer number too large','-1','A run-time exception'],1,'A whole number without L is an int literal, and it is bigger than the largest int. Write 9847012345L.'],
+ ['What is 7 / 2 in Java?',['3.5','3','4','3.0'],1,'Both operands are int, so the fraction is dropped. 7 / 2.0 gives 3.5.'],
+ ['int x = 5; int y = x++; Now…',['y = 6, x = 6','y = 5, x = 6','y = 5, x = 5','y = 6, x = 5'],1,'Postfix x++ gives the old value (5) and then increases x to 6.'],
+ ['What does 10 + 4 * 3 - 8 / 2 give?',['18','38','17','-35'],0,'* and / first: 4 * 3 = 12 and 8 / 2 = 4. Then 10 + 12 - 4 = 18.'],
+ ['int b = 5; In  b > 10 && b++ > 0  what is b afterwards?',['6','5','11','It does not compile'],1,'b > 10 is false, so && skips its right side (short-circuit). b++ never runs.'],
+ ['An int holding 2147483647 is increased by 1. It becomes…',['2147483648','An exception is thrown','-2147483648','0'],2,'int overflow wraps round silently to the smallest int, -2,147,483,648.'],
+ ['Which loop always runs its body at least once?',['while','for','do-while','for-each'],2,'do-while tests at the end (exit-controlled), so the body runs once before the first test.'],
+ ['A switch case has no break. What happens?',['Compile error','Control falls through into the next case','The switch restarts','Only default runs'],1,'Without break, Java goes on running the following cases (fall-through) until a break or the end of the switch.'],
+ ['Which is a valid Java identifier?',['2roll','total-marks','_count','class'],2,'Identifiers may start with a letter, _ or $; not with a digit; no hyphen; not a keyword.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-java-basics');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(sel,text){const i=$(sel);moveTo(i);await sleep(650);i.value='';for(const ch of String(text)){i.value+=ch;await sleep(70)}await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('types');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* data types */
+ typeSet(t,v){dsel(t);$('#dval').value=v;drun()},
+ async declare(t,v){if(dT.n!==t)await tap(`#ttab button.tn[data-t="${t}"]`);await typeIn('#dval',v);await tap('#drun');await sleep(300)},
+ ovSet(t='byte',s='max'){ovT=t;ovS=s;ovOps=[];$$('#ovtype button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===t));$$('#ovstart button').forEach((b,j)=>b.setAttribute('aria-pressed',(j===1)===(s==='min')));ovDraw()},
+ async inc(n=1,gap=500){for(let k=0;k<n;k++){await tap('#ovinc');if(k<n-1)await sleep(gap)}await sleep(300)},
+ async dec(n=1,gap=500){for(let k=0;k<n;k++){await tap('#ovdec');if(k<n-1)await sleep(gap)}await sleep(300)},
+ /* expressions */
+ exprSet(i){epick(i)},
+ async preset(i){await tap(`#echips [data-p="${i}"]`);await sleep(250)},
+ async enext(n=1,gap=900){for(let k=0;k<n;k++){await tap('#enext');if(k<n-1)await sleep(gap)}await sleep(300)},
+ async eall(){await tap('#eall');await sleep(300)},
+ /* stepper */
+ progSet(id,i=0,v){const k=PROGS.findIndex(p=>p.id===id);$$('#jprog button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));jpick(id,v);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ async setParam(v){await typeIn('#jparam',v);await tap('#jpgo');await sleep(300)},
+ get step(){return ji},
+ /* self tests used by check_lab.py */
+ selfTest(vals){return PROGS.flatMap(p=>(p.param?(vals[p.id]||[p.param.def]):[null]).map(v=>{const b=build(p,v);return{id:p.id,v,file:p.file,code:b.code,output:b.output,steps:b.snaps.length}}))},
+ typeTest(t,v){const r=declare(t,v);return{src:r.src.join('\n'),ok:!!r.ok,bad:r.bad||null,err:r.err?r.out:null,out:r.ok?r.out:null,unprintable:!!r.unprintable}},
+ ovTest(t,s,ops){demo.ovSet(t,s);ovOps=ops.slice();ovDraw();return{src:ovSrc().join('\n'),out:String(ovState().v)+'\n'}},
+ exprTest(src,vars){const r=XP.run(src,vars);return{code:r.code,error:r.error||null,kind:r.kind||null,out:r.out===undefined?null:r.out,err:r.err||null,steps:r.steps?r.steps.length:0}}
+};
+
+</script>
+</body>
+</html>

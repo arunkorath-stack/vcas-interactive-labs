@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Management System Labs · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.mod{margin-top:34px}
+.mod h2{font-size:26px;margin-bottom:12px}
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.lab{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--ink);border-top:6px solid var(--c);transition:transform 200ms var(--ease-out),box-shadow 200ms ease}
+@media(hover:hover) and (pointer:fine){a.lab:hover{transform:translateY(-3px);box-shadow:0 18px 36px -24px rgba(11,31,75,.5)}}
+.lab .no{font:500 13px "Red Hat Mono",monospace;color:var(--muted)}
+.lab b{font:900 20px "Red Hat Display",sans-serif;line-height:1.15}
+.lab p{font-size:15px;color:var(--muted);margin:0}
+.lab.soon{opacity:.55}
+.lab .go{margin-top:auto;font-weight:800;color:var(--accent);font-size:15px}
+.hero h1{max-width:20ch}
+.crumb a{color:inherit}
+</style>
+</head>
+<body>
+<header class="hero band">
+ <div class="wrap">
+  <div class="crumb"><a href="../">VCAS Interactive Labs</a> › Semester 4 · B.Sc Cyber Security Honours</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Database Management System labs, chapter by chapter</h1>
+  <p class="lead" style="margin-top:14px">One hands-on lab for every chapter of the syllabus. Each lab is used in the chapter's lecture video, so you can watch the demo and then try it yourself.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>University of Calicut · CUFYUGP 2024</span></div>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap">
+  <p class="hint" id="count"></p>
+  <div id="list"></div>
+ </div>
+</main>
+<footer><div class="wrap">© Vedavyasa College of Arts and Science, Karad Paramba, Malappuram · Affiliated to the University of Calicut · Labs run in the browser; nothing is uploaded.</div></footer>
+<script src="../assets/lab.js"></script>
+<script>
+{
+const {$,esc}=Lab;
+const MODS={"1": "Module I · Database System Concepts", "2": "Module II · Database Design", "3": "Module III · Query Languages", "4": "Module IV · Transactions and Concurrency"};
+/* chapter, module, slug, title, what you do, built */
+const CH=[[1, 1, "database-approach", "Introduction to Databases", "Watch two college offices keep separate files and get out of step, then fix it with one shared database.", 1], [2, 1, "people-and-dbms", "People, Advantages and File System vs DBMS", "Hand out twelve real college tasks to the right people, from the DBA to the operator in the server room, and see the access each one needs written as standard SQL GRANT statements.", 1], [3, 1, "three-schema", "Data Models, Schemas and Three-Schema Architecture", "See one student described by five different data models, from an ER diagram to the bytes of a stored record.", 1], [4, 1, "languages-interfaces", "Database Languages and Interfaces", "Sort real SQL statements into DDL, SDL, VDL, DML (and the DCL and TCL groups) and run them on a small college database to see whether the structure or the data changed.", 1], [5, 1, "data-types-structure", "Structured, Semi-Structured and Unstructured Data", "", 0], [6, 2, "er-entities", "ER Model: Entities, Attributes and Notations", "", 0], [7, 2, "er-relationships", "Relationships, Constraints and Weak Entities", "", 0], [8, 2, "relational-model", "Relational Model Concepts", "", 0], [9, 2, "relational-constraints", "Relational Constraints and Database Schemas", "", 0], [10, 2, "normalization-intro", "Atomic Domains and Normalization", "", 0], [11, 2, "normal-forms", "Normal Forms: 1NF, 2NF, 3NF and BCNF", "", 0], [12, 3, "sql-intro", "Introduction to SQL", "", 0], [13, 3, "sql-ddl", "SQL DDL: Table Definitions and Operations", "", 0], [14, 3, "sql-dml", "SQL DML: Queries on Single and Multiple Tables", "", 0], [15, 3, "nested-grouping-views", "Nested Queries, Grouping, Views and Triggers", "", 0], [16, 3, "nosql-intro", "Introduction to NoSQL Databases", "", 0], [17, 3, "keyvalue-document", "Key-Value (Redis) and Document (MongoDB) Databases", "", 0], [18, 4, "transactions", "Transaction Processing and System Concepts", "", 0], [19, 4, "acid", "Desirable Properties of Transactions", "", 0], [20, 4, "schedules", "Schedules: Recoverability and Serializability", "", 0], [21, 4, "sql-transactions", "Transaction Support in SQL", "", 0], [22, 4, "two-phase-locking", "Concurrency Control and Two-Phase Locking", "", 0]];
+const COL=['c1','c2','c3','c4'];
+$('#list').innerHTML=[1,2,3,4].map(m=>`<div class="mod"><h2>${MODS[m]}</h2><div class="labs">${CH.filter(c=>c[1]===m).map(c=>`<${c[5]?'a href="'+c[2]+'/"':'div'} class="lab${c[5]?'':' soon'}" style="--c:var(--${COL[(c[0]-1)%4]})"><span class="no">Chapter ${c[0]}</span><b>${esc(c[3])}</b>${c[4]?`<p>${esc(c[4])}</p>`:''}<span class="go">${c[5]?'Open lab →':'Coming soon'}</span></${c[5]?'a':'div'}>`).join('')}</div></div>`).join('');
+$('#count').textContent=`${CH.filter(c=>c[5]).length} of ${CH.length} chapter labs ready`;
+}
+</script>
+</body>
+</html>

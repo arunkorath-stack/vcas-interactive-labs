@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOP Concepts Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+/* guard + factory */
+.gctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}
+.chkl{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.chkl input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.chkl code{font-weight:700}
+.stmts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.stmts .btn{font-family:"Red Hat Mono",monospace;font-weight:700;font-size:14.5px}
+.stmts .btn.danger{border-color:var(--bad)}
+.amt{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.amt span{font:700 14.5px "Red Hat Mono",monospace;padding:0 4px 0 12px}
+.amt input{border:0;border-radius:0;width:9ch;font-family:"Red Hat Mono",monospace;font-weight:700;padding:6px 4px;min-height:42px}
+.amt button{border:0;border-left:1px solid var(--line);min-height:44px;padding:0 14px;background:var(--soft);font-weight:800}
+.trace{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:10px;table-layout:fixed}
+.trace col.c1{width:11%}.trace col.c2{width:37%}.trace col.c3{width:20%}
+.trace th,.trace td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.trace th{font-size:13px;color:var(--muted)}
+.trace td.m{font-family:"Red Hat Mono",monospace;font-weight:700;overflow-wrap:anywhere}
+.trace td.n{text-align:right;font-family:"Red Hat Mono",monospace;font-weight:700;white-space:nowrap}
+.trace tr.bad td{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.trace tr.rf td{background:color-mix(in srgb,var(--c4) 12%,transparent)}
+.verdict{margin-top:10px;font:800 19px "Red Hat Display",sans-serif;min-height:28px}
+.gres .term-b{min-height:96px}
+.fform{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.fform label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--muted);gap:3px}
+.fform input{width:14ch;font-family:"Red Hat Mono",monospace;font-weight:700}
+.fform input.short{width:8ch}
+.fform input[type=checkbox]{width:20px}
+.objbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.objbtns .btn{font-family:"Red Hat Mono",monospace}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .stmts .btn{font-size:17px;padding:0 13px}
+body.video .stmts .btn.sm{font-size:17px}
+body.video .fform .chkl{font-size:20px!important}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after{font-size:16px}
+body.video .jmem{min-height:430px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow,body.video .frow{font-size:19px;padding:6px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .og{font-size:14px;padding:6px 12px 0}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:19px;min-height:84px;max-height:150px}
+body.video .jnote{font-size:21px;min-height:118px;padding:14px 20px}
+body.video .empty{font-size:18px}
+body.video .chkl{font-size:20px}
+body.video .chkl input{width:24px;height:24px}
+body.video .amt span,body.video .amt input{font-size:17px}
+body.video .amt button{font-size:19px;min-height:50px}
+body.video .trace{font-size:19px}
+body.video .trace th{font-size:16px}
+body.video .verdict{font-size:26px}
+body.video .gres .term-b{font-size:18.5px;min-height:120px;max-height:300px}
+body.video .fform label{font-size:17px}
+body.video .fform input{font-size:20px}
+body.video .term-h{font-size:16px}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .trace{font-size:13px}
+ .stmts .btn{font-size:13px;padding:0 10px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 1</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>See objects being born, guarded and inherited</h1>
+  <p class="lead" style="margin-top:14px">Step through real Java programs one line at a time and watch the stack and the heap change: objects appear when you say <code style="color:#fff">new</code>, variables point to them with arrows, and methods run with <code style="color:#fff">this</code> set to the right object. Then try to break an encapsulated bank account, and build your own objects from a class. This is Module I, Chapter 1: an overview of the OOP concepts.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 1</span><span>Every program here was compiled and run with javac and java</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: code stepper -->
+<section class="band tool" id="step" data-nav="Code stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Java code stepper: stack and heap</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Java code stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>. The <b>stack</b> shows one frame per method that is running, with its variables; the <b>heap</b> shows every object made with <code>new</code>. An arrow means “this variable holds a reference to that object”. Before each step, guess what will change.</p>
+  <div class="jctl">
+   <div class="seg" id="jprog" aria-label="Program"></div>
+  </div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects made with new</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: encapsulation guard -->
+<section class="band alt tool" id="guard" data-nav="Encapsulation guard">
+ <div class="wrap">
+  <div class="vhead"><h2>Encapsulation guard: try to break the account</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Encapsulation guard</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Add statements to <code>main</code> and see what <code>javac</code> and <code>java</code> would say. Then switch off <code>private</code> or the <code>if (amt &gt; 0)</code> check and attack again. This is the security side of encapsulation: the class itself refuses bad input, so no outside code can put a wrong value in.</p>
+  <div class="gctl">
+   <label class="chkl"><input type="checkbox" id="gpriv" checked> balance is <code>private</code></label>
+   <label class="chkl"><input type="checkbox" id="gchk" checked> deposit() checks <code>amt &gt; 0</code></label>
+  </div>
+  <div class="stmts" id="gstmts">
+   <button class="btn" data-s="dep500">+ acc.deposit(500);</button>
+   <button class="btn" data-s="depNeg">+ acc.deposit(-500);</button>
+   <span class="amt"><span>+ acc.deposit(</span><input id="gamt" value="250.75" inputmode="decimal" aria-label="Amount to deposit" maxlength="10"><span style="padding:0 6px 0 0">);</span><button type="button" id="gaddamt" aria-label="Add deposit statement with this amount">Add</button></span>
+   <button class="btn danger" data-s="assign">+ acc.balance = -500;</button>
+   <button class="btn" data-s="print">+ System.out.println(acc.getBalance());</button>
+   <button class="btn sm" id="gundo">Undo</button>
+   <button class="btn sm" id="gclear">Clear</button>
+  </div>
+  <div class="jstep">
+   <div><div class="k">BankDemo.java</div><div class="jcode" id="gcode"></div></div>
+   <div>
+    <div class="term gres"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="gterm">javac BankDemo.java &amp;&amp; java BankDemo</span></div><div class="term-b" id="gout" aria-live="polite"></div></div>
+    <table class="trace" id="gtrace"></table>
+    <div class="verdict" id="gverdict" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: object factory -->
+<section class="band tool" id="factory" data-nav="Object factory">
+ <div class="wrap">
+  <div class="vhead"><h2>Object factory: one class, many objects</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Object factory: one class, many objects</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The class is the blueprint. Each press of <b>new</b> builds one more object on the heap, with its own field values. Untick <b>set the fields</b> to see Java’s default values (0 and null). Then call <code>show()</code> on any object.</p>
+  <div class="jctl"><div class="seg" id="fcls" aria-label="Class"></div></div>
+  <div class="fform">
+   <label id="flab1">rollNo (int)<input id="ff1" class="short" inputmode="numeric" maxlength="4"></label>
+   <label id="flab2">name (String)<input id="ff2" maxlength="14" spellcheck="false"></label>
+   <label class="chkl" style="flex-direction:row;color:var(--ink);font-size:16px"><input type="checkbox" id="fset" checked> set the fields</label>
+   <button class="btn primary" id="fnew">new Student()</button>
+   <button class="btn" id="fclear">Clear</button>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="ffile">ObjDemo.java</div><div class="jcode" id="fcode"></div></div>
+   <div>
+    <div class="jmem" id="fmem">
+     <svg class="jarrows" id="farrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack: main()</span></div><div class="frames" id="fstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects</small></div><div class="heap" id="fheap"></div></div>
+    </div>
+    <div class="objbtns" id="fcalls"></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output</span></div><div class="term-b" id="fout" aria-live="polite"></div></div>
+    <p class="hint" id="fmsg" style="margin-top:8px" aria-live="polite"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="Four pillars" data-nocheck>
+ <div class="wrap">
+  <h2>The OOP features at a glance</h2>
+  <div class="scroll"><table class="t">
+   <thead><tr><th>Feature</th><th>Meaning</th><th>Java keyword or tool</th><th>Seen in this lab</th></tr></thead>
+   <tbody>
+    <tr><td>Class and object</td><td>Class = blueprint; object = one instance with its own state</td><td><code>class</code>, <code>new</code></td><td>Stepper: Class and object · Object factory</td></tr>
+    <tr><td>Encapsulation</td><td>Data and methods in one unit; data hidden from direct access</td><td><code>private</code> fields, public methods</td><td>Stepper: Encapsulation · Encapsulation guard</td></tr>
+    <tr><td>Abstraction</td><td>Show what an object does, hide how</td><td>abstract classes, interfaces</td><td>Calling <code>deposit()</code> without seeing inside it</td></tr>
+    <tr><td>Inheritance</td><td>Child class acquires parent’s fields and methods (is-a)</td><td><code>extends</code></td><td>Stepper: Inheritance</td></tr>
+    <tr><td>Polymorphism</td><td>One name, many forms</td><td>overloading (compile time), overriding (run time)</td><td>Stepper: Overriding · Overloading</td></tr>
+   </tbody></table></div>
+  <div class="tip"><b>Exam tip:</b> for every feature write one line of meaning, the Java keyword, and one everyday example (ATM for encapsulation, scooter start button for abstraction, Student is a Person for inheritance, the word “open” for polymorphism).</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are a teaching model; the JVM manages real memory. Every program and output here was checked with javac and java (JDK 21).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep: a reusable Java code stepper.
+   A program is {id, label, file, code, run(m)}. code is the exact .java text (checked with javac/java).
+   run(m) is a small JS model of the program: it does the same computation and calls
+     m.call(label, vars)    push a stack frame          m.ret()            pop it
+     m.let(name, val, type) set a local in top frame    m.obj(cls, groups) new object on heap, returns a ref value
+     m.put(ref, f, val)     set a field                  m.get(ref, f)      read a field
+     m.retv(val)            show the return value in the top frame
+     m.print(text)          System.out.println          m.at(line, note, {skip:[lines]})  record a step
+   Values: J.I(int) J.D(double) J.S(String) J.N (null) and refs from m.obj. J.str(v) is Java string conversion.
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},
+ /* Java's Double.toString for the values used in these labs (shortest repr, as in JDK 19+) */
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+function JMachine(){
+ const m={frames:[],heap:[],out:'',snaps:[],nid:1,chg:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ m.call=(label,vars=[])=>{m.frames.push({label,vars:vars.map(([n,v,d])=>({n,v,d})),ret:null});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.retv=v=>{m.frames[m.frames.length-1].ret=v};
+ m.let=(n,v,d)=>{const f=m.frames[m.frames.length-1];const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.obj=(cls,groups)=>{const id=m.nid++;m.heap.push({id,cls,groups:groups.map(([from,fs])=>({from,fs:fs.map(([n,v,d,mod])=>({n,v,d,mod}))}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n)=>{const o=m.heap.find(h=>h.id===r.v);for(const g of o.groups){const f=g.fs.find(x=>x.n===n);if(f)return f}throw Error('no field '+n)};
+ m.put=(r,n,v)=>{fld(r,n).v=v;m.chg.push('f:'+r.v+':'+n)};
+ m.get=(r,n)=>fld(r,n).v;
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.at=(line,note,o={})=>{m.frames.forEach((f,i)=>{if(i===m.frames.length-1)f.line=line});
+  m.snaps.push({line,note,skip:o.skip||[],frames:clone(m.frames),heap:clone(m.heap),out:m.out,newOut:!!m.newOut,chg:m.chg.slice()});m.chg=[];m.newOut=false};
+ /* remember the caller's line before a call */
+ m.from=line=>{m.frames[m.frames.length-1].line=line};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|abstract|interface|implements|super)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|String|System|Math)\b/;
+ return src.split('\n').map(line=>{let out='',rest=line;const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ const ret=f.ret?`<div class="vrow ret"><span class="vn">returns</span><span class="vv">${valHTML(f.ret)}</span></div>`:'';
+ return `<div class="frame ${top?'top':''}"><div class="fh"><span>${esc(f.label)}</span><i>${top?'running':'waiting'}</i></div>${rows||ret?rows+ret:'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`}
+function objHTML(o,chg){const multi=o.groups.length>1;
+ const body=o.groups.map(g=>(multi?`<div class="og">${g.from===o.cls?'declared in '+esc(g.from):'inherited from '+esc(g.from)}</div>`:'')+g.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('')).join('');
+ return `<div class="jobj" data-obj="${o.id}" style="--oc:${ocol(o.id)}${chg.includes('o:'+o.id)?'':';animation:none'}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)} object</div>${body||'<div class="none">(no fields)</div>'}</div>`}
+/* draw arrows from every .ref chip in the stack to its heap object */
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.frames .ref').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(30,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{/* stacked layout (phones): run the arrow down the right-hand margin into the object's header */
+   const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+
+const PROGS=[
+{id:'obj',label:'Class and object',file:'StudentDemo.java',code:
+`class Student {
+    int rollNo;
+    String name;
+    void show() {
+        System.out.println(rollNo + " " + name);
+    }
+}
+public class StudentDemo {
+    public static void main(String[] args) {
+        Student a = new Student();
+        a.rollNo = 1;
+        a.name = "Anu";
+        Student b = new Student();
+        b.rollNo = 2;
+        b.name = "Rahul";
+        a.show();
+        b.show();
+    }
+}`,run(m){
+ const show=(o,from)=>{m.from(from);m.call('show()',[['this',o,'Student']]);
+  const line=J.str(m.get(o,'rollNo'))+' '+J.str(m.get(o,'name'));m.print(line);
+  m.at(5,`<b class="st">Line ${from} calls show() on object @${o.v}.</b> A new frame for show() goes on top of the stack, and <b>this</b> points to @${o.v}. Inside the method, rollNo and name mean this.rollNo and this.name, so it prints <b>${esc(line)}</b>.`);m.ret()};
+ m.call('main()');
+ m.at(9,'<b class="st">The program starts at main.</b> The JVM pushes a frame for main() on the stack. The heap is empty: no object exists yet. (The args parameter is not shown.)');
+ const a=m.obj('Student',[['Student',[['rollNo',J.I(0),'int'],['name',J.N,'String']]]]);m.let('a',a,'Student');
+ m.at(10,'<b class="st">new Student()</b> builds object <b>@1</b> on the heap from the Student blueprint. Its fields start with <b>default values</b>: rollNo is 0 and name is null. The variable <b>a</b> on the stack holds only a <b>reference</b> (the arrow), not the object itself.');
+ m.put(a,'rollNo',J.I(1));m.at(11,'<b class="st">a.rollNo = 1</b> follows the arrow from a and changes rollNo <b>inside object @1</b>.');
+ m.put(a,'name',J.S('Anu'));m.at(12,'<b class="st">a.name = "Anu"</b> fills the second field of @1. Object @1 now has its own state: 1 and "Anu".');
+ const b=m.obj('Student',[['Student',[['rollNo',J.I(0),'int'],['name',J.N,'String']]]]);m.let('b',b,'Student');
+ m.at(13,'<b class="st">A second new Student()</b> builds a separate object <b>@2</b>, again with default values. One class, many objects: each object gets its own copy of every field.');
+ m.put(b,'rollNo',J.I(2));m.at(14,'<b class="st">b.rollNo = 2</b> changes only object @2. Object @1 is not touched.');
+ m.put(b,'name',J.S('Rahul'));m.at(15,'<b class="st">b.name = "Rahul"</b>. Two objects, same class, different state.');
+ show(a,16);show(b,17);
+ m.at(18,'<b class="st">main() ends.</b> The same method show() gave different output for different objects, because each call works on its own object. Real java StudentDemo prints exactly these two lines.')}},
+{id:'enc',label:'Encapsulation',file:'BankDemo.java',code:
+`class Account {
+    private double balance;
+    public void deposit(double amt) {
+        if (amt > 0) balance += amt;
+    }
+    public double getBalance() { return balance; }
+}
+public class BankDemo {
+    public static void main(String[] args) {
+        Account acc = new Account();
+        acc.deposit(500);
+        acc.deposit(-500);
+        System.out.println(acc.getBalance());
+    }
+}`,run(m){
+ m.call('main()');m.at(9,'<b class="st">The program starts at main.</b> A frame for main() is pushed. No objects yet.');
+ const acc=m.obj('Account',[['Account',[['balance',J.D(0),'double','private']]]]);m.let('acc',acc,'Account');
+ m.at(10,'<b class="st">new Account()</b> makes object @1. Its field balance is <b>private</b>, so only code inside the Account class can touch it. A double field starts at 0.0.');
+ const dep=(amt,from)=>{m.from(from);m.call('deposit(double amt)',[['this',acc,'Account'],['amt',J.D(amt),'double']]);
+  const ok=amt>0;if(ok)m.put(acc,'balance',J.D(m.get(acc,'balance').v+amt));
+  m.at(4,ok?`<b class="st">acc.deposit(${amt})</b> pushes a frame for deposit(). The int ${amt} is widened to the double ${J.dbl(amt)}. The check <b>amt &gt; 0</b> is true, so balance becomes <b>${J.dbl(m.get(acc,'balance').v)}</b>.`
+   :`<b class="st">acc.deposit(${amt})</b>: now amt is ${J.dbl(amt)}. The check <b>amt &gt; 0</b> is false, so the method <b>refuses</b> the value and balance stays <b>${J.dbl(m.get(acc,'balance').v)}</b>. The class protects its own data.`);m.ret()};
+ dep(500,11);dep(-500,12);
+ m.from(13);m.call('getBalance()',[['this',acc,'Account']]);const bal=m.get(acc,'balance');m.retv(bal);
+ m.at(6,`<b class="st">getBalance()</b> is the only way outside code can read balance. It returns <b>${J.dbl(bal.v)}</b>.`);m.ret();
+ m.print(J.str(bal));m.at(13,`<b class="st">println</b> prints ${J.dbl(bal.v)}. The bad deposit of -500 never got in.`);
+ m.at(14,'<b class="st">main() ends.</b> Output: 500.0, the same as real java BankDemo. Try the Encapsulation guard below to attack this class directly.')}},
+{id:'inh',label:'Inheritance',file:'FamilyDemo.java',code:
+`class Person {
+    String name, address;
+    void display() {
+        System.out.println(name + ", " + address);
+    }
+}
+class Student extends Person {
+    int rollNo;
+}
+class Teacher extends Person {
+    String subject;
+}
+public class FamilyDemo {
+    public static void main(String[] args) {
+        Student s = new Student();
+        s.name = "Anu"; s.address = "Malappuram";
+        s.rollNo = 1;
+        Teacher t = new Teacher();
+        t.name = "Ravi"; t.address = "Tirur";
+        t.subject = "Java";
+        s.display();
+        t.display();
+    }
+}`,run(m){
+ m.call('main()');m.at(14,'<b class="st">The program starts at main.</b> Person is the parent class. Student and Teacher both say <b>extends Person</b>.');
+ const s=m.obj('Student',[['Person',[['name',J.N,'String'],['address',J.N,'String']]],['Student',[['rollNo',J.I(0),'int']]]]);m.let('s',s,'Student');
+ m.at(15,'<b class="st">new Student()</b> makes object @1. Look at its fields: <b>name and address are inherited from Person</b>, and only rollNo is declared in Student. A Student <b>is a</b> Person, plus a little more.');
+ m.put(s,'name',J.S('Anu'));m.put(s,'address',J.S('Malappuram'));m.at(16,'<b class="st">s.name and s.address</b> are set. The Student class never declared these fields; it reuses them from Person.');
+ m.put(s,'rollNo',J.I(1));m.at(17,'<b class="st">s.rollNo = 1</b> sets the field that Student added itself.');
+ const t=m.obj('Teacher',[['Person',[['name',J.N,'String'],['address',J.N,'String']]],['Teacher',[['subject',J.N,'String']]]]);m.let('t',t,'Teacher');
+ m.at(18,'<b class="st">new Teacher()</b> makes object @2. It also gets name and address from Person, and adds its own field subject.');
+ m.put(t,'name',J.S('Ravi'));m.put(t,'address',J.S('Tirur'));m.at(19,'<b class="st">t.name and t.address</b> are set, again using fields written once, in Person.');
+ m.put(t,'subject',J.S('Java'));m.at(20,'<b class="st">t.subject = "Java"</b> sets the Teacher-only field.');
+ const disp=(o,from,who)=>{m.from(from);m.call('display()',[['this',o,who]]);const line=J.str(m.get(o,'name'))+', '+J.str(m.get(o,'address'));m.print(line);
+  m.at(4,`<b class="st">${from===21?'s':'t'}.display()</b>: ${who} has no display() of its own, so Java uses the one <b>inherited from Person</b> (line 4). this points to @${o.v}, and it prints <b>${esc(line)}</b>.`);m.ret()};
+ disp(s,21,'Student');disp(t,22,'Teacher');
+ m.at(23,'<b class="st">main() ends.</b> One display() method, written once in Person, served both child classes. That is reuse through inheritance. Real java FamilyDemo prints these two lines.')}},
+{id:'ovr',label:'Overriding',file:'ShapeDemo.java',code:
+`class Shape {
+    double area() { return 0; }
+}
+class Circle extends Shape {
+    double r;
+    Circle(double r) { this.r = r; }
+    double area() { return Math.PI * r * r; }
+}
+class Rectangle extends Shape {
+    double l, b;
+    Rectangle(double l, double b) { this.l = l; this.b = b; }
+    double area() { return l * b; }
+}
+public class ShapeDemo {
+    public static void main(String[] args) {
+        Shape s1 = new Circle(1);
+        Shape s2 = new Rectangle(4, 5);
+        System.out.println(s1.area());
+        System.out.println(s2.area());
+    }
+}`,run(m){
+ m.call('main()');m.at(15,'<b class="st">The program starts at main.</b> Shape has an area() method. Circle and Rectangle <b>override</b> it: each writes its own area() with the same name and parameters.');
+ const c=m.obj('Circle',[['Circle',[['r',J.D(0),'double']]]]);m.from(16);m.call('Circle(double r)',[['this',c,'Circle'],['r',J.D(1),'double']]);m.put(c,'r',J.D(1));
+ m.at(6,'<b class="st">new Circle(1)</b> makes object @1 and runs the <b>constructor</b> on line 6. this.r = r copies the parameter 1.0 into the field r.');m.ret();
+ m.let('s1',c,'Shape');m.at(16,'<b class="st">s1 is declared as a Shape</b>, but the object it points to is a <b>Circle</b>. A parent-type variable can refer to a child object.');
+ const r=m.obj('Rectangle',[['Rectangle',[['l',J.D(0),'double'],['b',J.D(0),'double']]]]);m.from(17);m.call('Rectangle(double l, double b)',[['this',r,'Rectangle'],['l',J.D(4),'double'],['b',J.D(5),'double']]);m.put(r,'l',J.D(4));m.put(r,'b',J.D(5));m.ret();
+ m.let('s2',r,'Shape');m.at(17,'<b class="st">new Rectangle(4, 5)</b> makes object @2 (the constructor sets l = 4.0 and b = 5.0). s2 is also declared as a Shape.');
+ const ar=(o,from,line,skip,v,cls)=>{m.from(from);m.call('area()',[['this',o,cls]]);m.retv(J.D(v));
+  m.at(line,`<b class="st">${from===18?'s1':'s2'}.area()</b>: the variable's type is Shape, but the object @${o.v} is a <b>${cls}</b>, so Java runs <b>${cls}'s area()</b> on line ${line}, not Shape's on line 2. This choice is made <b>at run time</b>. It returns ${J.dbl(v)}.`,{skip});m.ret();
+  m.print(J.dbl(v));m.at(from,`<b class="st">println</b> prints ${J.dbl(v)}.`)};
+ ar(c,18,7,[2],Math.PI*m.get(c,'r').v*m.get(c,'r').v,'Circle');
+ ar(r,19,12,[2,7],m.get(r,'l').v*m.get(r,'b').v,'Rectangle');
+ m.at(20,'<b class="st">main() ends.</b> The same call, area(), gave two different answers: run-time polymorphism (method overriding). Real java ShapeDemo prints 3.141592653589793 and 20.0.')}},
+{id:'ovl',label:'Overloading',file:'CalcDemo.java',code:
+`class Calc {
+    int add(int a, int b) {
+        return a + b;
+    }
+    double add(double a, double b) {
+        return a + b;
+    }
+}
+public class CalcDemo {
+    public static void main(String[] args) {
+        Calc c = new Calc();
+        System.out.println(c.add(2, 3));
+        System.out.println(c.add(2.5, 3.5));
+    }
+}`,run(m){
+ m.call('main()');m.at(10,'<b class="st">The program starts at main.</b> Class Calc has <b>two methods named add</b>: one takes two ints, the other two doubles. Same name, different parameter lists: <b>overloading</b>.');
+ const c=m.obj('Calc',[]);m.let('c',c,'Calc');m.at(11,'<b class="st">new Calc()</b> makes object @1. Calc has no fields, only methods.');
+ m.from(12);m.call('add(int a, int b)',[['this',c,'Calc'],['a',J.I(2),'int'],['b',J.I(3),'int']]);const s1=J.I(2+3);m.retv(s1);
+ m.at(3,'<b class="st">c.add(2, 3)</b>: both arguments are int, so the <b>compiler</b> picks add(int, int) on line 2. This is decided at <b>compile time</b>. It returns the int 5.',{skip:[6]});m.ret();
+ m.print(J.str(s1));m.at(12,'<b class="st">println</b> prints 5, an int, so no decimal point.');
+ m.from(13);m.call('add(double a, double b)',[['this',c,'Calc'],['a',J.D(2.5),'double'],['b',J.D(3.5),'double']]);const s2=J.D(2.5+3.5);m.retv(s2);
+ m.at(6,'<b class="st">c.add(2.5, 3.5)</b>: the arguments are double, so the compiler picks add(double, double) on line 5. It returns the double 6.0.',{skip:[3]});m.ret();
+ m.print(J.str(s2));m.at(13,'<b class="st">println</b> prints 6.0: a double always shows a decimal point.');
+ m.at(14,'<b class="st">main() ends.</b> One name, two methods, chosen by the argument types: compile-time polymorphism (method overloading). Real java CalcDemo prints 5 and 6.0.')}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line);d.classList.toggle('skip',s.skip.includes(l));
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=s.heap.length?s.heap.map(o=>objHTML(o,anim?s.chg:[])).join(''):'<div class="empty">empty: no objects yet</div>';
+ const lines=s.out.split('\n').filter((x,k,a)=>k<a.length-1);
+ $('#jout').innerHTML=lines.length?lines.map((x,k)=>`<div class="${s.newOut&&k===lines.length-1?'last':''}">${esc(x)}</div>`).join(''):'<span class="c">(no output yet)</span>';
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('obj');
+
+/* ================= TOOL 2: encapsulation guard ================= */
+let gl=[],gpriv=true,gchk=true;
+const GS={dep500:500,depNeg:-500};
+function gsrc(){const head=['class Account {',gpriv?'    private double balance;':'    double balance;','    public void deposit(double amt) {',gchk?'        if (amt > 0) balance += amt;':'        balance += amt;','    }','    public double getBalance() { return balance; }','}','public class BankDemo {','    public static void main(String[] args) {','        Account acc = new Account();'];
+ const body=gl.map(s=>s.k==='dep'?`        acc.deposit(${s.lit});`:s.k==='assign'?'        acc.balance = -500;':'        System.out.println(acc.getBalance());');
+ return head.concat(body,['    }','}'])}
+function grun(){const src=gsrc();$('#gcode').innerHTML=codeHTML(src.join('\n'));
+ const errs=[];gl.forEach((s,k)=>{if(s.k==='assign'&&gpriv)errs.push(11+k)});
+ errs.forEach(l=>{const d=$(`#gcode .jl[data-l="${l}"]`);if(d)d.classList.add('err')});
+ let out='',bal=0,rows=[];
+ if(errs.length){out=errs.map(l=>`<span class="e">BankDemo.java:${l}: error: balance has private access in Account</span>\n${esc(src[l-1])}\n${' '.repeat(src[l-1].indexOf('.'))}^`).join('\n')+`\n<span class="e">${errs.length} error${errs.length>1?'s':''}</span>\n<span class="c">The compiler refuses the whole program, so nothing runs.</span>`;
+  $('#gtrace').innerHTML='';$('#gverdict').innerHTML='<span class="ok">✓ Blocked at compile time: outside code cannot touch a private field.</span>';$('#gout').innerHTML=out;return{errs}}
+ gl.forEach((s,k)=>{const line=11+k;
+  if(s.k==='dep'){const ok=!gchk||s.v>0;if(ok)bal+=s.v;rows.push({line,st:`deposit(${s.lit})`,bal,note:ok?(s.v>0?'added':'<b>accepted without a check</b>'):'refused: amt is not > 0',cls:ok&&s.v<=0?'bad':(!ok?'rf':'')})}
+  else if(s.k==='assign'){bal=-500;rows.push({line,st:'balance = -500',bal,note:'<b>written directly, no check</b>',cls:'bad'})}
+  else{out+=esc(J.dbl(bal))+'\n';rows.push({line,st:'println(getBalance())',bal,note:'prints '+esc(J.dbl(bal)),cls:''})}});
+ $('#gout').innerHTML=(out||'<span class="c">(compiled and ran: no output yet; add a println)</span>');
+ $('#gtrace').innerHTML=gl.length?'<colgroup><col class="c1"><col class="c2"><col class="c3"><col></colgroup><thead><tr><th>Line</th><th>Statement</th><th class="n">balance after</th><th>What happened</th></tr></thead><tbody>'+rows.map(r=>`<tr class="${r.cls}"><td>${r.line}</td><td class="m">${esc(r.st)}</td><td class="n">${esc(J.dbl(r.bal))}</td><td>${r.note}</td></tr>`).join('')+'</tbody>':'';
+ const bad=rows.some(r=>r.cls==='bad')||bal<0;
+ $('#gverdict').innerHTML=!gl.length?'<span class="hint" style="font-size:inherit">Add a statement above.</span>':bad?`<span class="no">✗ A wrong value got in: balance is ${esc(J.dbl(bal))}. The data was not protected.</span>`:`<span class="ok">✓ balance is ${esc(J.dbl(bal))}. Every change went through deposit()${gchk?' and its check':''}.</span>`;
+ if(gpriv&&gchk&&gl.some(s=>s.k==='assign'))Lab.done('guard');return{bal,out}}
+function gadd(s){if(gl.length>=7){$('#gverdict').innerHTML='<span class="hint" style="font-size:inherit">Seven statements is enough for one program: press Undo or Clear.</span>';return}gl.push(s);grun();const d=$(`#gcode .jl[data-l="${10+gl.length}"]`);if(d){d.classList.add('jflash')}}
+$$('#gstmts [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;gadd(k in GS?{k:'dep',v:GS[k],lit:String(GS[k])}:{k})});
+$('#gaddamt').onclick=()=>{const t=$('#gamt').value.trim();if(!/^-?(0|[1-9]\d{0,6})(\.\d{1,2})?$/.test(t)){$('#gamt').classList.remove('shake');void $('#gamt').offsetWidth;$('#gamt').classList.add('shake');$('#gverdict').innerHTML='<span class="hint" style="font-size:inherit">Type a number such as 250.75 or -100 (up to 7 digits, 2 decimals).</span>';return}gadd({k:'dep',v:+t,lit:t})};
+$('#gundo').onclick=()=>{gl.pop();grun()};$('#gclear').onclick=()=>{gl=[];grun()};
+$('#gpriv').onchange=e=>{gpriv=e.target.checked;grun()};$('#gchk').onchange=e=>{gchk=e.target.checked;grun()};
+grun();
+
+/* ================= TOOL 3: object factory ================= */
+const FC={Student:{f1:'rollNo',f2:'name',sep:' ',v1:[1,2,3,4],v2:['Anu','Rahul','Fathima','Arjun'],vn:'s'},Bus:{f1:'busNo',f2:'route',sep:' ',v1:[101,102,103,104],v2:['Malappuram','Kozhikode','Thrissur','Palakkad'],vn:'bus'}};
+let fcls='Student',fobjs=[],fout=[];
+function fsrc(){const C=FC[fcls];const lines=[`class ${fcls} {`,`    int ${C.f1};`,`    String ${C.f2};`,'    void show() {',`        System.out.println(${C.f1} + " " + ${C.f2});`,'    }','}','public class ObjDemo {','    public static void main(String[] args) {'];
+ fobjs.forEach(o=>{lines.push(`        ${fcls} ${o.vn} = new ${fcls}();`);if(o.set){lines.push(`        ${o.vn}.${C.f1} = ${o.a};`);lines.push(`        ${o.vn}.${C.f2} = "${o.b}";`)}});
+ fout.forEach(i=>lines.push(`        ${fobjs[i].vn}.show();`));
+ return lines.concat(['    }','}'])}
+function fdraw(flashLast){const C=FC[fcls];const src=fsrc();$('#fcode').innerHTML=codeHTML(src.join('\n'));$('#ffile').textContent='ObjDemo.java (this program compiles and gives the output shown)';
+ if(flashLast){const d=$$('#fcode .jl');const t=d[d.length-3];if(t)t.classList.add('on')}
+ $('#fstack').innerHTML=`<div class="frame top"><div class="fh"><span>main()</span><i>running</i></div>${fobjs.length?fobjs.map(o=>`<div class="vrow"><span class="vn">${o.vn}<small>${fcls}</small></span><span class="vv">${valHTML({t:'ref',v:o.id})}</span></div>`).join(''):'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`;
+ $('#fheap').innerHTML=fobjs.length?fobjs.map(o=>objHTML({id:o.id,cls:fcls,groups:[{from:fcls,fs:[{n:C.f1,v:o.set?J.I(o.a):J.I(0)},{n:C.f2,v:o.set?J.S(o.b):J.N}]}]},flashLast&&o===fobjs[fobjs.length-1]?['o:'+o.id]:[])).join(''):'<div class="empty">empty: press new</div>';
+ $('#fcalls').innerHTML=fobjs.map((o,i)=>`<button class="btn sm" data-call="${i}">${o.vn}.show()</button>`).join('');
+ $$('#fcalls [data-call]').forEach(b=>b.onclick=()=>{fout.push(+b.dataset.call);fdraw();const d=$$('#fcode .jl');const t=d[d.length-3];if(t)t.classList.add('on');Lab.done('factory')});
+ const lines=fout.map(i=>{const o=fobjs[i];return o.set?o.a+C.sep+o.b:'0'+C.sep+'null'});
+ $('#fout').innerHTML=lines.length?lines.map((x,k)=>`<div class="${k===lines.length-1?'last':''}">${esc(x)}</div>`).join(''):'<span class="c">(no output yet: call show())</span>';
+ $('#fnew').textContent=`new ${fcls}()`;$('#fnew').disabled=fobjs.length>=4;
+ $('#fmsg').textContent=fobjs.length>=4?'Four objects is enough to see the idea. Press Clear to start again.':fobjs.length?`${fobjs.length} object${fobjs.length>1?'s':''} from one class. Each has its own ${C.f1} and ${C.f2}.`:'';
+ requestAnimationFrame(()=>drawArrows($('#fmem'),$('#farrows')))}
+function fprefill(){const C=FC[fcls],n=fobjs.length%4;$('#ff1').value=C.v1[n];$('#ff2').value=C.v2[n];$('#flab1').firstChild.textContent=C.f1+' (int)';$('#flab2').firstChild.textContent=C.f2+' (String)'}
+$('#fnew').onclick=()=>{const C=FC[fcls],set=$('#fset').checked,a=$('#ff1').value.trim(),b=$('#ff2').value.trim();
+ if(set&&(!/^(0|[1-9]\d{0,3})$/.test(a)||!/^[A-Za-z][A-Za-z .]{0,13}$/.test(b))){$('#fmsg').textContent=`Type a whole number (up to 4 digits) for ${C.f1} and letters for ${C.f2}.`;return}
+ const id=fobjs.length+1;fobjs.push({id,vn:C.vn+id,set,a:set?+a:0,b:set?b:null});fprefill();fdraw(true)};
+$('#fclear').onclick=()=>{fobjs=[];fout=[];fprefill();fdraw()};
+Lab.seg('#fcls',['class Student','class Bus'],i=>{fcls=i?'Bus':'Student';fobjs=[];fout=[];fprefill();fdraw()});
+fprefill();fdraw();
+window.addEventListener('resize',()=>{drawArrows($('#jmem'),$('#jarrows'));drawArrows($('#fmem'),$('#farrows'))});
+if(document.fonts)document.fonts.ready.then(()=>{drawArrows($('#jmem'),$('#jarrows'));drawArrows($('#fmem'),$('#farrows'))});
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A class is best described as…',['One object in memory','A blueprint for objects','A method that prints','A variable on the stack'],1,'A class describes fields and methods; objects are instances made from it with new.'],
+ ['After Student a = new Student(); what does the variable a hold?',['The whole object','A copy of the class','A reference to the object on the heap','Nothing until a field is set'],2,'a holds a reference (shown as an arrow) to the object that new built on the heap.'],
+ ['What does a new Student object’s int field rollNo hold before you set it?',['Garbage','0','null','1'],1,'Fields get default values: 0 for numbers, false for boolean, null for references such as String.'],
+ ['Which keyword hides a field from code outside its class?',['public','static','private','extends'],2,'private fields can be used only inside their own class. Outside code must call public methods.'],
+ ['acc.balance = -500; fails to compile when balance is…',['public','private','double','0.0'],1,'javac reports: balance has private access in Account.'],
+ ['Student extends Person. Which statement is true?',['Person gets Student’s fields','Student acquires Person’s fields and methods','They share one object','extends copies the source code'],1,'Inheritance: the child acquires the parent’s members and can add its own (is-a relationship).'],
+ ['add(int, int) and add(double, double) in one class is an example of…',['Overriding','Overloading','Encapsulation','Inheritance'],1,'Same name, different parameter lists, chosen by the compiler: overloading (compile-time polymorphism).'],
+ ['Shape s = new Circle(1); s.area(); runs which area()?',['Shape’s, because s is a Shape','Circle’s, because the object is a Circle','Both','Neither; it will not compile'],1,'Overriding is resolved at run time from the actual object: Circle’s area() runs.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-oop-concepts');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>{drawArrows($('#jmem'),$('#jarrows'));drawArrows($('#fmem'),$('#farrows'))})}
+if(VIDEO)vshow('step');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);$$('#jprog button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);const b=$$('#jprog button')[k];await tap(b)},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* guard */
+ guardSet(priv,chk,list=[]){gpriv=priv;gchk=chk;$('#gpriv').checked=priv;$('#gchk').checked=chk;gl=list.map(k=>k in GS?{k:'dep',v:GS[k],lit:String(GS[k])}:typeof k==='number'||/^-?[\d.]+$/.test(k)?{k:'dep',v:+k,lit:String(k)}:{k});grun()},
+ async add(k){await tap(`#gstmts [data-s="${k}"]`)},
+ async addAmt(v){const i=$('#gamt');moveTo(i);await sleep(700);i.value='';for(const ch of String(v)){i.value+=ch;await sleep(90)}await tap('#gaddamt')},
+ async toggle(which,on){const el=$(which==='private'?'#gpriv':'#gchk');if(el.checked!==!!on)await tap(el)},
+ async undo(){await tap('#gundo')},
+ /* factory */
+ factorySet(cls){fcls=cls;fobjs=[];fout=[];$$('#fcls button').forEach((b,j)=>b.setAttribute('aria-pressed',(j===1)===(cls==='Bus')));fprefill();fdraw()},
+ async fnew(set=true){const c=$('#fset');if(c.checked!==!!set)await tap(c);await tap('#fnew')},
+ async fshow(i){await tap(`#fcalls [data-call="${i}"]`)},
+ /* self test used by the checker: outputs and code of every stepper program */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,steps:p.snaps.length}))},
+ factoryTest(cls,objs,calls){demo.factorySet(cls);objs.forEach((o,i)=>fobjs.push({id:i+1,vn:FC[cls].vn+(i+1),set:!!o,a:o?o[0]:0,b:o?o[1]:null}));fout=calls.slice();fdraw();return{src:fsrc().join('\n'),out:$('#fout').innerText}},
+ guardTest(priv,chk,list){demo.guardSet(priv,chk,list);return{src:gsrc().join('\n'),out:$('#gout').textContent}}
+};
+</script>
+</body>
+</html>

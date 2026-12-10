@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrays and Strings Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ arrays and strings drawn on the heap ============ */
+.cells{display:flex;flex-wrap:wrap;padding:8px 10px 9px}
+.cell{min-width:42px;border:2px solid color-mix(in srgb,var(--oc,var(--accent)) 45%,var(--line));margin:0 -2px 0 0;display:flex;flex-direction:column;background:var(--panel);text-align:center;position:relative;flex:none}
+.cell .cv{font:700 15px/1.35 "Red Hat Mono",monospace;padding:4px 7px;white-space:pre;min-height:1.35em}
+.cell .ci{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);padding:1px 4px}
+.cell.chg{background:color-mix(in srgb,var(--c4) 24%,var(--panel))}
+.cell.chg .ci{background:color-mix(in srgb,var(--c4) 30%,var(--soft));color:var(--ink)}
+.cell.hl{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+.cell.hl .ci{color:var(--accent)}
+.cell.ghost{border-style:dashed;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel));margin-left:8px}
+.cell.ghost .cv,.cell.ghost .ci{color:var(--bad)}
+.cell .ref{padding:0 6px 0 4px;font-size:13px}
+.nul{color:var(--muted)}
+.jobj .oh .ln2{margin-left:auto;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.tag{display:inline-block;font:800 11px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--c3) 18%,var(--panel));color:var(--ink);border:1px solid var(--c3)}
+.rows2{display:flex;flex-direction:column;gap:10px;padding:8px 10px 10px}
+.r2{display:flex;align-items:center;gap:44px}
+.r2t{flex:1;min-width:0}
+.r2t .jobj{animation:none}
+.jobj.dead{opacity:.55;border-style:dashed}
+.jobj .deadl{font:700 12px "Red Hat Text",sans-serif;color:var(--bad);padding:0 10px 7px}
+.jout .term-b .e{color:#ff8a95}
+/* string playground */
+.sbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.sfield{display:inline-flex;align-items:center;gap:4px;font:700 16px "Red Hat Mono",monospace}
+.sfield input{font:700 16px "Red Hat Mono",monospace;width:19ch;padding:6px 8px}
+.chars{display:flex;flex-wrap:wrap;row-gap:8px;margin:6px 0 14px;min-height:58px;--oc:var(--c2)}
+.chars .cell .cv{font-size:19px;min-width:1ch}
+.chars .cell.sel{background:color-mix(in srgb,var(--accent) 16%,var(--panel));box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+.chars .cell.sel .ci{color:var(--accent)}
+.chars .empty{align-self:center}
+.mlist{flex-wrap:wrap;margin-bottom:10px}
+.mlist button{font-family:"Red Hat Mono",monospace;font-weight:700}
+.sargs{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:12px;min-height:58px}
+.sargs label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--muted);gap:3px}
+.sargs input{font:700 16px "Red Hat Mono",monospace;width:9ch}
+.sargs input.txt{width:16ch}
+.sres .term-b{min-height:110px}
+.sres .term-b .p{display:block;margin-bottom:6px}
+.sres .term-b .big{font-size:22px;color:#fff;font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.kv span{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.warn{color:var(--bad);font-weight:700;font-size:14px;min-height:20px}
+/* == vs equals */
+.cmpbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-bottom:12px}
+.cmpbar label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--muted);gap:3px}
+.cmpbar input{font:700 16px "Red Hat Mono",monospace;width:14ch}
+.mem2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.mem2>div{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:10px;min-height:96px}
+.mem2 .sobj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--panel);font:700 15px "Red Hat Mono",monospace}
+.mem2 .sobj .who{display:inline-flex;gap:4px}
+.mem2 .sobj .who b{font:800 13px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;background:var(--accent);color:#fff}
+.mem2 .sobj .who b.v2{background:var(--c2)}
+.trace td .ok,.trace td .no{font-weight:800}
+/* register number validator */
+.rbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:10px}
+.rbar input{font:700 17px "Red Hat Mono",monospace;width:25ch;padding:6px 8px}
+.rsamp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.rsamp .btn{font-family:"Red Hat Mono",monospace;font-size:14px}
+.rcells{display:flex;flex-wrap:wrap;row-gap:8px;margin:4px 0 10px;min-height:52px}
+.rcells .cell .cv{font-size:17px}
+.rcells .g-p{--oc:var(--c2)}.rcells .g-y{--oc:var(--c3)}.rcells .g-c{--oc:var(--c4)}.rcells .g-s{--oc:var(--c1)}
+.rcells .cell.bad{background:color-mix(in srgb,var(--bad) 18%,var(--panel));box-shadow:inset 0 0 0 3px var(--bad)}
+.rcells .cell.bad .ci{color:var(--bad)}
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rcard{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.rcard h3{font-size:16px;margin-bottom:4px}
+.rcard .rv{font:700 15px/1.5 "Red Hat Mono",monospace;overflow-wrap:anywhere;min-height:46px}
+.rcard.bad{border-color:var(--bad)}.rcard.good{border-color:var(--good)}
+.rcard .why{font-size:14px;margin-top:4px}
+.trace td.st{white-space:nowrap;font-weight:800}
+/* matrix multiplier */
+.msize{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-bottom:12px}
+.msize .lbl{font-weight:800}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:12px}
+.mx{display:inline-grid;gap:4px;padding:6px 8px;border-left:3px solid var(--ink);border-right:3px solid var(--ink);border-radius:8px}
+.mx .mc{width:52px;height:44px;display:flex;align-items:center;justify-content:center;font:700 17px "Red Hat Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center;padding:0}
+.mx input.mc{min-height:0}
+.mx .mc.row{background:color-mix(in srgb,var(--c2) 14%,var(--panel))}
+.mx .mc.col{background:color-mix(in srgb,var(--c3) 16%,var(--panel))}
+.mx .mc.k{box-shadow:inset 0 0 0 3px var(--accent)}
+.mx .mc.cur{box-shadow:inset 0 0 0 3px var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.mx .mc.done{background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.mname{font:800 15px "Red Hat Display",sans-serif;text-align:center;margin-bottom:4px}
+.mop{font:800 26px "Red Hat Display",sans-serif;color:var(--muted)}
+.mstat{font:700 17px "Red Hat Mono",monospace;min-height:28px;margin:6px 0}
+#glance td:first-child code{white-space:nowrap}
+.jcode .jl.dec{background:rgba(126,224,195,.16);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.dec::after{content:"◀ check()";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#7ee0c3}
+.jcode .jl.uns{background:rgba(255,212,121,.13);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.uns::after{content:"◀ unsafe()";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.crash::after{content:"✗ crash"}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jstep{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+body.video #step .jcode{font-size:20px}
+body.video .jcode .jl.dec::after,body.video .jcode .jl.uns::after{font-size:15px}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after{font-size:16px}
+body.video .jmem{min-height:430px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow,body.video .frow{font-size:19px;padding:6px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .oh .ln2,body.video .tag{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:19px;min-height:84px;max-height:150px}
+body.video .jnote{font-size:21px;min-height:118px;padding:14px 20px}
+body.video .empty{font-size:18px}
+body.video .cell .cv{font-size:20px;padding:5px 9px}
+body.video .cell .ci{font-size:14px}
+body.video .cell .ref{font-size:16px}
+body.video .term-h{font-size:16px}
+body.video .sfield,body.video .sfield input{font-size:24px}
+body.video .chars .cell{min-width:58px}
+body.video .chars .cell .cv{font-size:30px}
+body.video .chars .cell .ci{font-size:16px}
+body.video .mlist button{font-size:18px;padding:0 13px}
+body.video .sargs label{font-size:17px}
+body.video .sargs input{font-size:22px}
+body.video .sres .term-b{font-size:22px;min-height:150px}
+body.video .sres .term-b .big{font-size:32px}
+body.video #strs .jnote{font-size:22px}
+body.video .kv span{font-size:19px}
+body.video .cmpbar label{font-size:17px}
+body.video .cmpbar input{font-size:22px}
+body.video .mem2 .sobj{font-size:21px}
+body.video .mem2 .sobj .who b{font-size:16px}
+body.video .trace{font-size:20px}
+body.video .trace th{font-size:16px}
+body.video .rbar input{font-size:24px;width:26ch}
+body.video .rsamp .btn{font-size:17px}
+body.video .rcells .cell .cv{font-size:24px}
+body.video #reg .jcode{font-size:16.5px;line-height:1.45}
+body.video .rcard h3{font-size:20px}
+body.video .rcard .rv{font-size:19px}
+body.video .rcard .why{font-size:17px}
+body.video #reg .trace{font-size:17.5px}
+body.video #reg .trace th{font-size:15px}
+body.video #mat .jcode{font-size:16.5px;line-height:1.42}
+body.video .mx .mc{width:72px;height:58px;font-size:24px}
+body.video .mname{font-size:20px}
+body.video .mop{font-size:34px}
+body.video .mstat{font-size:23px}
+body.video .msize .lbl{font-size:20px}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .cell{min-width:34px}.cell .cv{font-size:13px;padding:3px 5px}
+ .r2{gap:30px}
+ .trace{font-size:13px}
+ .rcards,.mem2{grid-template-columns:minmax(0,1fr)}
+ .sfield input{width:13ch}
+ .rbar input{width:100%}
+ .mx .mc{width:42px;height:38px;font-size:15px}
+ .chars .cell{min-width:30px}.chars .cell .cv{font-size:16px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 5</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Arrays as rows of boxes, Strings that never change</h1>
+  <p class="lead" style="margin-top:14px">Step through real Java programs and watch arrays appear on the heap as rows of numbered boxes, a 2-D array become an array of row arrays, and an index one past the end stop the program. Then try every important <code style="color:#fff">String</code> method on your own text, see why <code style="color:#fff">==</code> and <code style="color:#fff">equals()</code> differ, validate a register number before using it, and multiply two matrices one step at a time. This is Module I, Chapter 5: Arrays and String.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 5</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: code stepper -->
+<section class="band tool" id="step" data-nav="Code stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Java code stepper: arrays and Strings on the heap</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Java code stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>. An array is one object on the heap, drawn as a row of boxes with its <b>index</b> under each box; a box with a pink border is the element being read. A variable on the stack holds only an arrow (a reference). Before each step, guess what will change.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>arrays and objects</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: String playground -->
+<section class="band alt tool" id="strs" data-nav="String playground">
+ <div class="wrap">
+  <div class="vhead"><h2>String playground: one method at a time</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">String playground</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Type any text, pick a method and give its argument. The result is worked out with Java’s own rules (the same answers <code>java</code> prints), including the exceptions for a bad index. Watch the original string: it never changes.</p>
+  <div class="sbar">
+   <label class="sfield"><span>String s = "</span><input id="sin" value="Vedavyasa" maxlength="24" spellcheck="false" autocomplete="off" aria-label="Value of s"><span>";</span></label>
+   <div class="seg" id="ssample" aria-label="Sample strings"></div>
+  </div>
+  <div class="warn" id="swarn" aria-live="polite"></div>
+  <div class="chars" id="schars" aria-label="Characters of s with their indexes"></div>
+  <div class="seg mlist" id="smeth" aria-label="Method"></div>
+  <div class="sargs" id="sargs">
+   <label id="sl_i">index i<input id="sa_i" type="number" value="2" min="-99" max="99"></label>
+   <label id="sl_e">end index<input id="sa_e" type="number" value="4" min="-99" max="99"></label>
+   <label id="sl_x">argument<input id="sa_x" class="txt" value="a" maxlength="16" spellcheck="false" autocomplete="off"></label>
+  </div>
+  <div class="jstep">
+   <div><div class="term sres"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Statement and output</span></div><div class="term-b" id="sout" aria-live="polite"></div></div>
+    <div class="kv" id="skv"></div></div>
+   <div class="explain jnote" id="snote" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: == vs equals -->
+<section class="band tool" id="cmp" data-nav="== or equals()">
+ <div class="wrap">
+  <div class="vhead"><h2>Comparing strings: == or equals()?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Comparing strings: == or equals()?</h2>
+  <p class="hint not-video" style="margin-bottom:12px"><code>==</code> asks “are these the same object?”; <code>equals()</code> asks “are the characters the same?”. Make <code>b</code> with a literal or with <code>new String(...)</code> and watch the answers change. Text typed by a user arrives as a new object, just like <code>new String</code>.</p>
+  <div class="cmpbar">
+   <label>String a =<input id="ca" value="Anu" maxlength="14" spellcheck="false" autocomplete="off"></label>
+   <label>String b =<input id="cb" value="anu" maxlength="14" spellcheck="false" autocomplete="off"></label>
+   <div><div class="k" style="margin-bottom:4px">b is made with</div><div class="seg" id="cnew" aria-label="How b is made"></div></div>
+  </div>
+  <div class="warn" id="cwarn" aria-live="polite"></div>
+  <div class="jstep">
+   <div><div class="k">CompareDemo.java (main)</div><div class="jcode" id="ccode"></div>
+    <div class="mem2"><div><div class="k">String pool (literals, shared)</div><div id="cpool"></div></div><div><div class="k">Other heap objects</div><div id="cheap"></div></div></div></div>
+   <div><table class="trace" id="ctab"></table><div class="explain jnote" id="cnote" style="margin-top:10px" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: register number validation -->
+<section class="band alt tool" id="reg" data-nav="Validate input">
+ <div class="wrap">
+  <div class="vhead"><h2>Validate input before you use it: a register number</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Validate input before you use it</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A program that cuts a register number with <code>substring(6, 9)</code> trusts its input. A short input crashes it, and junk such as a quote or <code>OR</code> passes straight through to the next step (for example a database query). The safe version checks the length, the prefix and every character first. The format used here (<code>VCAS</code>, a 2-digit year, a 3-letter course, a 3-digit serial) is the sample from this chapter’s slides, not an official college format.</p>
+  <div class="rbar"><label class="sfield"><span>r =</span><input id="rin" value="VCAS24CYS012" maxlength="30" spellcheck="false" autocomplete="off" aria-label="Register number input"></label></div>
+  <div class="rsamp" id="rsamp"></div>
+  <div class="warn" id="rwarn" aria-live="polite"></div>
+  <div class="jstep">
+   <div><div class="k">RegCheck.java</div><div class="jcode" id="rcode"></div></div>
+   <div>
+    <div class="k">After r.trim().toUpperCase()</div>
+    <div class="rcells" id="rcells"></div>
+    <div class="rcards">
+     <div class="rcard" id="rc1"><h3>unsafe(r): no checks</h3><div class="rv" id="ru"></div><div class="why" id="ruw"></div></div>
+     <div class="rcard" id="rc2"><h3>check(r): validated</h3><div class="rv" id="rs"></div><div class="why" id="rsw"></div></div>
+    </div>
+    <table class="trace" id="rtab"></table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 5: matrix multiplier -->
+<section class="band tool" id="mat" data-nav="Matrix multiplier">
+ <div class="wrap">
+  <div class="vhead"><h2>Matrix multiplication, one k at a time</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Matrix multiplier</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Set the sizes and the numbers of <code>a</code> and <code>b</code>, then press <b>Next step</b>. Each step runs the innermost line once: <code>c[i][j] += a[i][k] * b[k][j]</code>. Row <code>i</code> of <code>a</code> is shaded blue, column <code>j</code> of <code>b</code> green, and the two numbers being multiplied have a pink border. If the columns of <code>a</code> do not equal the rows of <code>b</code>, the program refuses.</p>
+  <div class="msize" id="msize"></div>
+  <div class="mrow" id="mgrids"></div>
+  <div class="jctl"><button class="btn primary" id="mnext">Next step →</button><button class="btn" id="mrun">Run all</button><button class="btn" id="mreset">Reset</button></div>
+  <div class="mstat" id="mstat" aria-live="polite"></div>
+  <div class="jstep">
+   <div><div class="k">MatMul.java</div><div class="jcode" id="mcode"></div></div>
+   <div><div class="term jout"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output of java MatMul</span></div><div class="term-b" id="mout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="mnote" style="margin-top:10px" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Arrays and Strings at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Arrays</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>You write</th><th>Meaning</th></tr></thead><tbody>
+     <tr><td><code>int[] m = new int[5];</code></td><td>5 elements, all 0; indexes 0 to 4</td></tr>
+     <tr><td><code>int[] m = {78, 65, 90};</code></td><td>create and initialise in one line</td></tr>
+     <tr><td><code>m.length</code></td><td>number of elements (a field, no brackets)</td></tr>
+     <tr><td><code>int[][] a = new int[3][4];</code></td><td>3 rows, 4 columns: an array of 3 row arrays</td></tr>
+     <tr><td><code>int[][] j = new int[3][];</code></td><td>rows made later, each any length (jagged)</td></tr>
+     <tr><td><code>m[m.length]</code></td><td>always out of bounds: ArrayIndexOutOfBoundsException</td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>String methods on <code>"Vedavyasa"</code></h3><p class="hint" style="margin-bottom:6px">Results below are computed by this page’s Java model and were checked with java.</p>
+    <div class="scroll"><table class="t" id="gtab"></table></div></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for an output question, write the indexes 0, 1, 2 … under the string or array first. charAt, substring and every array access then become easy, and you will not forget that substring’s end index is not included.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are a teaching model; the JVM manages real memory. Every program, output and exception message here was checked with javac and java (JDK 21).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts lab), extended for arrays and Strings.
+   m.arr(type, vals)  new array object      m.aget(ref,i) / m.aset(ref,i,v)  element access with Java's bounds check
+   m.str(text, pool)  new String object (pool=true: a literal, shared in the string pool)
+   m.print / m.printRaw (System.out.println / print)   m.eprint (standard error)
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),N:{t:'null'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+function JMachine(){
+ const m={frames:[],heap:[],out:'',err:'',snaps:[],nid:1,chg:[],hl:[],pool:{}};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[])=>{m.frames.push({label,vars:vars.map(([n,v,d])=>({n,v,d})),ret:null});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.unlet=n=>{const f=top();f.vars=f.vars.filter(x=>x.n!==n)};
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.arr=(et,vals)=>{const id=m.nid++;m.heap.push({id,arr:true,et,cls:et+'[]',vals:vals.slice()});m.chg.push('o:'+id);return{t:'ref',v:id,cls:et+'[]'}};
+ const chk=(o,i)=>{if(i<0||i>=o.vals.length){const e=new Error('bounds');e.java=`java.lang.ArrayIndexOutOfBoundsException: Index ${i} out of bounds for length ${o.vals.length}`;e.cell=[o.id,i];throw e}};
+ m.aget=(r,i)=>{const o=m.ob(r);chk(o,i);m.hl.push('c:'+o.id+':'+i);return o.vals[i]};
+ m.aset=(r,i,v)=>{const o=m.ob(r);chk(o,i);o.vals[i]=v;m.chg.push('c:'+o.id+':'+i)};
+ m.str=(text,pool)=>{if(pool&&m.pool[text])return m.pool[text];const id=m.nid++;m.heap.push({id,cls:'String',sv:text,pool:!!pool});m.chg.push('o:'+id);const r={t:'ref',v:id,cls:'String'};if(pool)m.pool[text]=r;return r};
+ m.sv=r=>m.ob(r).sv;
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.printRaw=s=>{m.out+=s;m.newOut=true};
+ m.eprint=s=>{m.err+=s+'\n'};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],err:!!o.err,errCell:o.errCell||null,frames:clone(m.frames),heap:clone(m.heap),out:m.out,errOut:m.err,newOut:!!m.newOut,chg:m.chg.slice(),hl:m.hl.slice()});m.chg=[];m.hl=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|break|true|false|null)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|String|System|Math|StringBuilder)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ return `<div class="frame ${top?'top':''}"><div class="fh"><span>${esc(f.label)}</span><i>${top?'running':'waiting'}</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`}
+/* heap drawing: arrays as rows of indexed boxes; a 2-D array as a column of reference boxes, each pointing to its row array */
+function heapHTML(s,anim){const chg=anim?s.chg:[],hl=s.hl||[];const byId={};s.heap.forEach(o=>byId[o.id]=o);
+ const owned=new Set();s.heap.forEach(o=>{if(o.arr&&o.et.endsWith('[]'))o.vals.forEach(v=>{if(v.t==='ref')owned.add(v.v)})});
+ const live=new Set(),walk=id=>{if(live.has(id))return;live.add(id);const o=byId[id];if(o&&o.arr)o.vals.forEach(v=>{if(v.t==='ref')walk(v.v)})};
+ s.frames.forEach(f=>f.vars.forEach(x=>{if(x.v.t==='ref')walk(x.v.v)}));
+ const cell=(o,i,v)=>{const k='c:'+o.id+':'+i;return `<div class="cell${chg.includes(k)?' chg':''}${hl.includes(k)?' hl':''}"><span class="cv">${v.t==='ref'?valHTML(v):v.t==='null'?'<span class="nul">null</span>':esc(J.lit(v))}</span><span class="ci">[${i}]</span></div>`};
+ const one=o=>{const pop=chg.includes('o:'+o.id)?'':';animation:none';const dead=!live.has(o.id)&&!o.pool;
+  if(o.arr&&o.et.endsWith('[]'))return `<div class="jobj jarr" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)} array<span class="ln2">length ${o.vals.length}</span></div><div class="rows2">${o.vals.map((v,i)=>`<div class="r2">${cell(o,i,v)}<div class="r2t">${v.t==='ref'&&byId[v.v]?one(byId[v.v]):''}</div></div>`).join('')}</div></div>`;
+  if(o.arr){const ghost=s.errCell&&s.errCell[0]===o.id?`<div class="cell ghost"><span class="cv">✗</span><span class="ci">[${s.errCell[1]}]</span></div>`:'';
+   return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)} array<span class="ln2">length ${o.vals.length}</span></div><div class="cells">${o.vals.map((v,i)=>cell(o,i,v)).join('')}${ghost}</div></div>`}
+  return `<div class="jobj jstr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}"><div class="oh"><b>@${o.id}</b>String "${esc(o.sv)}"${o.pool?'<span class="tag" style="margin-left:auto">string pool</span>':''}</div><div class="cells">${[...o.sv].map((c,i)=>`<div class="cell"><span class="cv">${esc(c)}</span><span class="ci">${i}</span></div>`).join('')}</div>${dead?'<div class="deadl">no reference left: garbage</div>':''}</div>`};
+ const tops=s.heap.filter(o=>!owned.has(o.id));
+ return tops.length?tops.map(one).join(''):'<div class="empty">empty: no objects yet</div>'}
+/* arrows from every reference chip (stack or array box) to its heap object */
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+const PROGS=[
+{id:'avg',label:'Average',file:'Average.java',code:
+`public class Average {
+    public static void main(String[] args) {
+        int[] m = {78, 65, 90, 55, 82};
+        int sum = 0;
+        for (int i = 0; i < m.length; i++) sum += m[i];
+        double avg = sum / (double) m.length;
+        System.out.println("Average = " + avg);
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E+' A frame for main() is pushed on the stack. No array exists yet, so the heap is empty.');
+ const a=m.arr('int',[78,65,90,55,82].map(J.I));m.let('m',a,'int[]');const n=m.ob(a).vals.length;
+ m.at(3,`${B}The initialiser {78, 65, 90, 55, 82}${E} builds ONE array object <b>@1</b> on the heap with ${n} int elements, at indexes <b>[0] to [${n-1}]</b>. m.length is ${n}. The variable m holds only a reference: the arrow.`);
+ let sum=0;m.let('sum',J.I(sum),'int');m.at(4,B+'int sum = 0.'+E+' A plain int lives inside the stack frame itself, not on the heap.');
+ for(let i=0;i<n;i++){m.let('i',J.I(i),'int');const v=m.aget(a,i).v;sum+=v;m.let('sum',J.I(sum),'int');
+  m.at(5,`${B}i = ${i}:${E} ${i} &lt; ${n} is true, so sum += m[${i}] adds ${v}. sum is now <b>${sum}</b>.`)}
+ m.let('i',J.I(n),'int');m.at(5,`${B}i = ${n}:${E} ${n} &lt; ${n} is false, so the loop stops. There is no m[${n}]: the last index is ${n-1}. That is why we write i &lt; m.length, never i &lt;= m.length.`);m.unlet('i');
+ const avg=sum/n;m.let('avg',J.D(avg),'double');
+ m.at(6,`${B}sum / (double) m.length${E} = ${sum} / ${J.dbl(n)} = <b>${J.dbl(avg)}</b>. The cast makes it a double division, so any decimal part is kept. i has gone: it belonged to the loop only.`);
+ m.print('Average = '+J.dbl(avg));m.at(7,`${B}println${E} joins the text and the double: Average = ${J.dbl(avg)}.`);
+ m.at(8,B+'main() ends.'+E+' Real java Average prints exactly this line.')}},
+{id:'alias',label:'Two references',file:'Alias.java',code:
+`public class Alias {
+    public static void main(String[] args) {
+        int[] a = new int[3];
+        int[] b = a;
+        b[0] = 9;
+        System.out.println(a[0]);
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E+' The heap is empty.');
+ const a=m.arr('int',[0,0,0].map(J.I));m.let('a',a,'int[]');
+ m.at(3,`${B}new int[3]${E} builds array object @1 with three elements. Each starts with the <b>default value 0</b>. The variable a holds only a reference to it.`);
+ m.let('b',a,'int[]');m.at(4,`${B}int[] b = a${E} copies the <b>reference</b>, not the array. Now two arrows point to the same object @1. There is still only one array.`);
+ m.aset(a,0,J.I(9));m.at(5,`${B}b[0] = 9${E} follows b’s arrow and changes element [0] of @1.`);
+ const v=m.aget(a,0);m.print(J.str(v));m.at(6,`${B}a[0]${E} follows a’s arrow to the same object, so it prints <b>${J.str(v)}</b>, although the program never wrote to a[0].`);
+ m.at(7,B+'main() ends.'+E+' Real java Alias prints 9. To get a separate copy, use Arrays.copyOf(a, a.length) or a loop.')}},
+{id:'oob',label:'Past the end',file:'PastEnd.java',code:
+`public class PastEnd {
+    public static void main(String[] args) {
+        int[] a = new int[5];
+        for (int i = 0; i <= 5; i++) a[i] = i;
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E+' Look at line 4 carefully before you press Next: is the condition right?');
+ const a=m.arr('int',[0,0,0,0,0].map(J.I));m.let('a',a,'int[]');m.at(3,`${B}new int[5]${E}: five zeros, at indexes [0] to [4]. The length is 5, so the last index is 4.`);
+ try{for(let i=0;i<=5;i++){m.let('i',J.I(i),'int');m.aset(a,i,J.I(i));m.at(4,`${B}i = ${i}:${E} ${i} &lt;= 5 is true, so a[${i}] = ${i}.`)}}
+ catch(e){if(!e.java)throw e;m.eprint('Exception in thread "main" '+e.java);m.eprint('\tat PastEnd.main(PastEnd.java:4)');
+  m.at(4,`${B}i = ${e.cell[1]}:${E} ${e.cell[1]} &lt;= 5 is still true, so Java tries a[${e.cell[1]}]. That box does not exist. The JVM checks every index and throws <b>ArrayIndexOutOfBoundsException</b>, and the program stops. C would not check, and could silently overwrite other memory.`,{err:true,errCell:e.cell})}}},
+{id:'rows',label:'2-D row totals',file:'RowTotal.java',code:
+`public class RowTotal {
+    public static void main(String[] args) {
+        int[][] m = { {70, 80, 65}, {55, 60, 75} };
+        for (int i = 0; i < m.length; i++) {
+            int s = 0;
+            for (int j = 0; j < m[i].length; j++) s += m[i][j];
+            System.out.println("Student " + (i+1) + ": " + s);
+        }
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E);
+ const data=[[70,80,65],[55,60,75]];const outer=m.arr('int[]',data.map(()=>J.N));
+ data.forEach((r,i)=>{const row=m.arr('int',r.map(J.I));m.ob(outer).vals[i]=row});m.let('m',outer,'int[][]');
+ m.at(3,`${B}A 2-D array is an array of arrays.${E} The initialiser builds three objects: the outer array @1 of length ${data.length}, and row arrays @2 and @3. Each box of @1 holds a reference to one row. m.length is ${data.length} (rows); m[0].length is ${data[0].length} (columns).`);
+ for(let i=0;i<data.length;i++){m.let('i',J.I(i),'int');const row=m.aget(outer,i);
+  m.at(4,`${B}i = ${i}:${E} ${i} &lt; m.length (${data.length}) is true. m[${i}] is the row array @${row.v}.`);
+  let s=0;m.let('s',J.I(0),'int');m.at(5,B+'s = 0:'+E+' a fresh total for this row.');
+  const L=m.ob(row).vals.length;
+  for(let j=0;j<L;j++){m.let('j',J.I(j),'int');m.aget(outer,i);const v=m.aget(row,j).v;s+=v;m.let('s',J.I(s),'int');
+   m.at(6,`${B}j = ${j}:${E} m[${i}][${j}] means: go to row m[${i}], then box [${j}]. s += ${v}, so s = ${s}.`)}
+  m.unlet('j');m.print('Student '+(i+1)+': '+s);m.at(7,`${B}println${E} prints Student ${i+1}: ${s}. (i+1) turns index ${i} into student number ${i+1}.`);m.unlet('s')}
+ m.unlet('i');m.at(9,`${B}i = ${data.length}:${E} ${data.length} &lt; ${data.length} is false, so the outer loop ends, and main() ends. Real java RowTotal prints these two lines.`)}},
+{id:'jag',label:'Jagged array',file:'Jagged.java',code:
+`public class Jagged {
+    public static void main(String[] args) {
+        int[][] credits = new int[2][];
+        credits[0] = new int[] {4, 4, 3};
+        credits[1] = new int[] {4, 3};
+        for (int[] row : credits) {
+            for (int c : row) System.out.print(c + " ");
+            System.out.println();
+        }
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E);
+ const outer=m.arr('int[]',[J.N,J.N]);m.let('credits',outer,'int[][]');
+ m.at(3,`${B}new int[2][]${E} builds only the outer array @1. The row size is left empty, so both boxes hold <b>null</b>: no rows exist yet.`);
+ const rows=[[4,4,3],[4,3]];
+ rows.forEach((r,i)=>{const row=m.arr('int',r.map(J.I));m.aset(outer,i,row);
+  m.at(4+i,`${B}credits[${i}] = new int[] {${r.join(', ')}}${E} builds row @${row.v} of length ${r.length} and stores its reference in box [${i}].${i?' The two rows have different lengths: this is a <b>jagged</b> array.':''}`)});
+ for(let i=0;i<rows.length;i++){const row=m.aget(outer,i);m.let('row',row,'int[]');
+  m.at(6,`${B}for-each:${E} row now refers to credits[${i}], the array @${row.v} of length ${m.ob(row).vals.length}.`);
+  const vals=m.ob(row).vals;vals.forEach((v,k)=>{m.aget(row,k);m.printRaw(J.str(v)+' ')});
+  m.at(7,`${B}The inner for-each${E} visits all ${vals.length} values of this row and prints each with a space. It needs no index, so it can never run past the end of a short row.`);
+  m.print('');m.at(8,B+'println()'+E+' ends the line.');m.unlet('row')}
+ m.at(10,B+'main() ends.'+E+' Output: 4 4 3 and then 4 3, as real java Jagged prints.')}},
+{id:'imm',label:'Immutable String',file:'ImmutDemo.java',code:
+`public class ImmutDemo {
+    public static void main(String[] args) {
+        String s = "java";
+        s.toUpperCase();
+        System.out.println(s);
+        s = s.toUpperCase();
+        System.out.println(s);
+        String t = s.concat(" Lab");
+        System.out.println(s);
+        System.out.println(t);
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E);
+ const s1=m.str('java',true);m.let('s',s1,'String');
+ m.at(3,`${B}"java" is a literal,${E} so it is a String object kept in the <b>string pool</b>. s refers to it. Its characters have indexes 0 to ${m.sv(s1).length-1}, just like an array.`);
+ const u1=m.str(m.sv(s1).toUpperCase());
+ m.at(4,`${B}s.toUpperCase()${E} cannot change "java": Strings are immutable. It builds a <b>new</b> String "${esc(m.sv(u1))}" (@${u1.v}). The result is not stored in any variable, so @${u1.v} has no reference and is garbage.`);
+ m.print(m.sv(s1));m.at(5,`${B}println(s)${E} still prints <b>${esc(m.sv(s1))}</b>.`);
+ const u2=m.str(m.sv(s1).toUpperCase());m.let('s',u2,'String');
+ m.at(6,`${B}s = s.toUpperCase()${E} builds another new object @${u2.v} "${esc(m.sv(u2))}", and this time its reference is stored in s. The arrow moves. The pool object "java" is still there, unchanged.`);
+ m.print(m.sv(u2));m.at(7,`${B}println(s)${E} prints <b>${esc(m.sv(u2))}</b>.`);
+ const t=m.str(m.sv(u2).concat(' Lab'));m.let('t',t,'String');
+ m.at(8,`${B}s.concat(" Lab")${E} returns a new object @${t.v} "${esc(m.sv(t))}" for t. s is not changed. (The literal " Lab" also sits in the pool; it is not drawn.)`);
+ m.print(m.sv(u2));m.at(9,`${B}println(s)${E} prints <b>${esc(m.sv(u2))}</b>: concat did not touch s.`);
+ m.print(m.sv(t));m.at(10,`${B}println(t)${E} prints <b>${esc(m.sv(t))}</b>.`);
+ m.at(11,B+'main() ends.'+E+' Every “change” made a new object. Real java ImmutDemo prints these four lines.')}},
+{id:'eq',label:'== and equals',file:'PoolEq.java',code:
+`public class PoolEq {
+    public static void main(String[] args) {
+        String a = "VCAS";
+        String b = "VCAS";
+        String c = new String("VCAS");
+        System.out.println(a == b);
+        System.out.println(a == c);
+        System.out.println(a.equals(c));
+    }
+}`,run(m){
+ m.call('main()');m.at(2,B+'The program starts at main.'+E);
+ const a=m.str('VCAS',true);m.let('a',a,'String');m.at(3,`${B}String a = "VCAS"${E}: the literal is put in the string pool as @${a.v}.`);
+ const b=m.str('VCAS',true);m.let('b',b,'String');m.at(4,`${B}String b = "VCAS"${E}: the same literal again. Java reuses the pool object, so b gets the <b>same reference</b> @${b.v}. Two arrows, one object.`);
+ const c=m.str('VCAS',false);m.let('c',c,'String');m.at(5,`${B}new String("VCAS")${E} always builds a separate object @${c.v} outside the pool, with the same characters.`);
+ m.print(String(a.v===b.v));m.at(6,`${B}a == b${E} compares references: both are @${a.v}, so it prints <b>${a.v===b.v}</b>.`);
+ m.print(String(a.v===c.v));m.at(7,`${B}a == c${E}: @${a.v} and @${c.v} are different objects, so it prints <b>${a.v===c.v}</b>, even though the text is the same.`);
+ const eq=m.sv(a)===m.sv(c);m.print(String(eq));m.at(8,`${B}a.equals(c)${E} compares the characters one by one: V, C, A, S. They match, so it prints <b>${eq}</b>. Always use equals() to compare text.`);
+ m.at(9,B+'main() ends.'+E+' Output true, false, true: the same as real java PoolEq.')}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out;p.errout=m.err});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function outHTML(out,errOut,newOut){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${newOut&&k===lines.length-1&&!errOut?'last':''}">${esc(x)||' '}</div>`).join('')+(errOut?errOut.split('\n').filter(x=>x).map(x=>`<div class="e">${esc(x)}</div>`).join(''):'');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line&&!s.err);d.classList.toggle('err',l===s.line&&s.err);d.classList.toggle('skip',s.skip.includes(l));
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=heapHTML(s,anim);
+ $('#jout').innerHTML=outHTML(s.out,s.errOut,s.newOut);
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('avg');
+</script>
+<script>
+/* ================= shared Java String model (printable ASCII only, where JS and Java agree exactly) ================= */
+const ASCII=/^[\x20-\x7e]*$/;
+const jq=x=>'"'+x.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const jc=c=>"'"+(c==="'"||c==='\\'?'\\'+c:c)+"'";
+const SIOOBE='java.lang.StringIndexOutOfBoundsException: ';
+function jsub(s,b,e){const n=s.length;if(b<0||b>e||e>n)return{exc:SIOOBE+`Range [${b}, ${e}) out of bounds for length ${n}`};return{v:s.slice(b,e)}}
+function jtrim(s){return s.replace(/^[\x00-\x20]+/,'').replace(/[\x00-\x20]+$/,'')}
+function jcmp(a,b){const L=Math.min(a.length,b.length);let k=0;while(k<L&&a.charCodeAt(k)===b.charCodeAt(k))k++;
+ return k<L?{v:a.charCodeAt(k)-b.charCodeAt(k),k}:{v:a.length-b.length,k:-1}}
+const jeqic=(a,b)=>a.length===b.length&&a.toLowerCase()===b.toLowerCase();
+const show=x=>'<code>'+esc(jq(x))+'</code>';
+/* every method: returns {expr, type, v (printed text) | exc, sel:[indexes], ghost, note, made} */
+const METHODS=[
+ ['length','length()',[]],['charAt','charAt(i)',['i']],['sub2','substring(b, e)',['i','e']],['sub1','substring(b)',['i']],
+ ['indexOf','indexOf(x)',['x']],['upper','toUpperCase()',[]],['lower','toLowerCase()',[]],['concat','concat(x)',['x']],
+ ['equals','equals(x)',['x']],['eqic','equalsIgnoreCase(x)',['x']],['compareTo','compareTo(x)',['x']],['isEmpty','isEmpty()',[]],
+ ['trim','trim()',[]],['startsWith','startsWith(x)',['x']]];
+function sEval(s,id,a){const n=s.length,i=a.i,e=a.e,x=a.x;const all=[...Array(n).keys()];
+ const rng=(b,en)=>{const r=[];for(let k=b;k<en;k++)r.push(k);return r};
+ const newStr=v=>({type:'String',v,made:true});
+ switch(id){
+ case 'length':return{expr:'s.length()',type:'int',v:String(n),sel:all,note:n?`There are <b>${n}</b> characters, so length() is ${n}. The last index is ${n-1}: always one less than the length.`:'The string has no characters, so length() is 0.'};
+ case 'charAt':return i<0||i>=n?{expr:`s.charAt(${i})`,exc:SIOOBE+`Index ${i} out of bounds for length ${n}`,ghost:i,note:`Valid indexes are 0 to ${n-1}. Index ${i} does not exist, so Java throws StringIndexOutOfBoundsException and the program stops.`}
+  :{expr:`s.charAt(${i})`,type:'char',v:s[i],sel:[i],note:`Index ${i} holds ${esc(jc(s[i]))}. charAt returns a <b>char</b> (single quotes), not a String.`};
+ case 'sub2':case 'sub1':{const en=id==='sub1'?n:e,ex=id==='sub1'?`s.substring(${i})`:`s.substring(${i}, ${e})`;const r=jsub(s,i,en);
+  if(r.exc)return{expr:ex,exc:r.exc,note:`substring needs 0 ≤ begin ≤ end ≤ length (${n}). Here begin is ${i} and end is ${en}, so Java throws StringIndexOutOfBoundsException.`};
+  return{...newStr(r.v),expr:ex,sel:rng(i,en),note:id==='sub1'?`substring(${i}) takes index ${i} to the end. The result ${show(r.v)} is a <b>new</b> String.`:`substring(${i}, ${e}) takes indexes ${i} to ${e-1}: the end index ${e} is <b>not</b> included. Result length = ${e} − ${i} = ${e-i}. It is a <b>new</b> String: ${show(r.v)}.`}}
+ case 'indexOf':{const k=s.indexOf(x),ex=x.length===1?`s.indexOf(${jc(x)})`:`s.indexOf(${jq(x)})`;
+  return{expr:ex,type:'int',v:String(k),sel:k>=0?rng(k,k+x.length):[],note:k>=0?(x.length?`The first ${x.length===1?'occurrence of '+esc(jc(x)):'match of '+show(x)} starts at index <b>${k}</b>. Searching starts from the left.`:'An empty string is found at index 0.'):`${show(x)} does not occur in s, so indexOf returns <b>-1</b>. Check for -1 before you use the result as an index.`}}
+ case 'upper':case 'lower':{const v=id==='upper'?s.toUpperCase():s.toLowerCase();return{...newStr(v),expr:id==='upper'?'s.toUpperCase()':'s.toLowerCase()',sel:[],note:`Returns ${show(v)}. s itself is not changed: Strings are immutable. Write s = s.${id==='upper'?'toUpperCase':'toLowerCase'}(); if you want s to refer to the new text.`}}
+ case 'concat':return{...newStr(s+x),expr:`s.concat(${jq(x)})`,sel:[],note:`Joins the two strings into a new String ${show(s+x)}. s is still ${show(s)}. s + ${esc(jq(x))} gives the same text.`};
+ case 'equals':{const v=s===x;return{expr:`s.equals(${jq(x)})`,type:'boolean',v:String(v),sel:[],note:v?'Every character matches, in the same case and the same order: true.':`The characters are not all the same${jeqic(s,x)?' (only the case differs)':''}, so equals() is false. Upper and lower case count as different.`}}
+ case 'eqic':{const v=jeqic(s,x);return{expr:`s.equalsIgnoreCase(${jq(x)})`,type:'boolean',v:String(v),sel:[],note:v?'Same letters when case is ignored: true.':'Even ignoring case, the characters differ: false.'}}
+ case 'compareTo':{const r=jcmp(s,x);let note;
+  if(r.k>=0)note=`First difference at index ${r.k}: ${esc(jc(s[r.k]))} (${s.charCodeAt(r.k)}) and ${esc(jc(x[r.k]))} (${x.charCodeAt(r.k)}). Result = ${s.charCodeAt(r.k)} − ${x.charCodeAt(r.k)} = <b>${r.v}</b>.`;
+  else note=r.v===0?'The strings are identical, so the result is 0.':`No character differs, but the lengths do: ${n} − ${x.length} = <b>${r.v}</b>.`;
+  if(r.v)note+=` ${r.v<0?'Negative: s comes first':'Positive: s comes after'} in dictionary (Unicode) order.`;
+  return{expr:`s.compareTo(${jq(x)})`,type:'int',v:String(r.v),sel:r.k>=0?[r.k]:[],note}}
+ case 'isEmpty':return{expr:'s.isEmpty()',type:'boolean',v:String(n===0),sel:[],note:n?`length() is ${n}, not 0, so isEmpty() is false.${jtrim(s)===''?' (Spaces still count as characters.)':''}`:'length() is 0, so isEmpty() is true.'};
+ case 'trim':{const v=jtrim(s);return{...newStr(v),expr:'s.trim()',sel:[],note:v===s?`No spaces at the ends, so the text is the same: ${show(v)}.`:`Removes the spaces at both ends: ${show(v)} (length ${v.length}). Use trim() on anything a user types.`}}
+ case 'startsWith':{const v=s.startsWith(x);return{expr:`s.startsWith(${jq(x)})`,type:'boolean',v:String(v),sel:v?rng(0,x.length):[],note:v?`s begins with ${show(x)}: true.`:`s does not begin with ${show(x)}: false.`}}
+ }}
+
+/* ================= TOOL 2: String playground ================= */
+let SM='charAt';const SAMPLES=['Vedavyasa','Cyber Security','VCAS24CYS012','  Anu  ',''];
+function sargs(){return{i:parseInt($('#sa_i').value,10)||0,e:parseInt($('#sa_e').value,10)||0,x:$('#sa_x').value}}
+function srun(){let s=$('#sin').value,w='';if(!ASCII.test(s)){s=s.replace(/[^\x20-\x7e]/g,'');$('#sin').value=s;w='This lab accepts plain keyboard characters only (letters, digits, spaces, symbols).'}
+ const a=sargs();if(!ASCII.test(a.x)){a.x=a.x.replace(/[^\x20-\x7e]/g,'');$('#sa_x').value=a.x;w='This lab accepts plain keyboard characters only.'}
+ $('#swarn').textContent=w;const need=METHODS.find(m=>m[0]===SM)[2];
+ $('#sl_i').style.display=need.includes('i')?'':'none';$('#sl_e').style.display=need.includes('e')?'':'none';$('#sl_x').style.display=need.includes('x')?'':'none';
+ $('#sl_i').firstChild.textContent=SM==='charAt'?'index i':'begin index';
+ const r=sEval(s,SM,a);
+ $('#schars').innerHTML=(s.length?[...s].map((c,k)=>`<div class="cell${r.sel&&r.sel.includes(k)?' sel':''}"><span class="cv">${c===' '?'␣':esc(c)}</span><span class="ci">${k}</span></div>`).join(''):'<div class="empty">empty string: length 0</div>')+(r.ghost!==undefined?`<div class="cell ghost"><span class="cv">✗</span><span class="ci">${r.ghost}</span></div>`:'');
+ $('#sout').innerHTML=`<span class="p">System.out.println(${esc(r.expr)});</span>`+(r.exc?`<span class="e">Exception in thread "main" ${esc(r.exc)}</span>`:`<span class="big">${esc(r.v)||' '}</span>`);
+ $('#skv').innerHTML=r.exc?'<span>throws an exception</span>':`<span>result type: ${r.type}</span>`+(r.made?'<span>a new String object</span>':'')+`<span>s is still ${esc(jq(s))}</span>`;
+ $('#snote').innerHTML=r.note;SEEN.add(SM);if(SEEN.size>=5)Lab.done('strs');return r}
+const SEEN=new Set();
+Lab.seg('#ssample',SAMPLES.map(x=>x===''?'"" (empty)':jq(x).replace(/ /g,'␣')),i=>{$('#sin').value=SAMPLES[i];srun()},-1);
+Lab.seg('#smeth',METHODS.map(m=>m[1]),i=>{SM=METHODS[i][0];if(SM==='sub2'||SM==='sub1'){$('#sa_i').value=SM==='sub2'?0:5;$('#sa_e').value=4}srun()},1);
+['#sin','#sa_i','#sa_e','#sa_x'].forEach(k=>$(k).addEventListener('input',srun));
+srun();
+
+/* ================= TOOL 3: == vs equals ================= */
+let CNEW=false;
+function crun(){let a=$('#ca').value,b=$('#cb').value,w='';
+ if(!ASCII.test(a+b)){a=a.replace(/[^\x20-\x7e]/g,'');b=b.replace(/[^\x20-\x7e]/g,'');$('#ca').value=a;$('#cb').value=b;w='Plain keyboard characters only.'}$('#cwarn').textContent=w;
+ const r=cEval(a,b,CNEW);
+ $('#ccode').innerHTML=codeHTML(r.src);
+ const pool=[{t:a,who:['a']}];if(b!==a||CNEW){if(b!==a)pool.push({t:b,who:CNEW?[]:['b'],lit:CNEW})}else pool[0].who.push('b');
+ const sobj=(o)=>`<div class="sobj">${esc(jq(o.t))}<span class="who">${o.who.map(v=>`<b class="${v==='b'?'v2':''}">← ${v}</b>`).join('')}${!o.who.length?'<span class="hint" style="font-size:13px">literal used by new String</span>':''}</span></div>`;
+ $('#cpool').innerHTML=pool.map(sobj).join('');
+ $('#cheap').innerHTML=CNEW?sobj({t:b,who:['b']}):'<div class="empty">none: b is a literal</div>';
+ const mk=(v)=>`<span class="${v==='true'?'ok':'no'}">${v}</span>`;
+ $('#ctab').innerHTML='<thead><tr><th>Expression</th><th>Output</th><th>Why</th></tr></thead><tbody>'+r.rows.map(x=>`<tr><td class="m">${esc(x.e)}</td><td class="m">${/^(true|false)$/.test(x.v)?mk(x.v):esc(x.v)}</td><td>${x.why}</td></tr>`).join('')+'</tbody>';
+ $('#cnote').innerHTML=CNEW?'<b class="st">b was made with new,</b> so it is a separate object even when the text is the same. == compares the arrows (references), so it is false. A login screen gets the typed name as a new object too: compare it with <b>equals()</b>, never ==.'
+  :a===b?'<b class="st">Both are the same literal,</b> so Java shares one pool object and == happens to be true. Do not rely on this: change b to new String and it becomes false.'
+  :'<b class="st">Different text,</b> so == and equals() are both false. compareTo() tells you which comes first in dictionary order.';
+ if(CNEW&&a===b)Lab.done('cmp');return r}
+function cEval(a,b,isNew){const same=!isNew&&a===b,eq=a===b,ic=jeqic(a,b),c=jcmp(a,b);
+ const src=[`String a = ${jq(a)};`,isNew?`String b = new String(${jq(b)});`:`String b = ${jq(b)};`,'System.out.println(a == b);','System.out.println(a.equals(b));','System.out.println(a.equalsIgnoreCase(b));','System.out.println(a.compareTo(b));'].join('\n');
+ const rows=[{e:'a == b',v:String(same),why:same?'same pool object':isNew?'b is a new object, so a different reference':'different text, so different pool objects'},
+  {e:'a.equals(b)',v:String(eq),why:eq?'every character matches':'the characters differ'+(ic?' (case only)':'')},
+  {e:'a.equalsIgnoreCase(b)',v:String(ic),why:ic?'same letters when case is ignored':'different even ignoring case'},
+  {e:'a.compareTo(b)',v:String(c.v),why:c.k>=0?`index ${c.k}: ${esc(jc(a[c.k]))} (${a.charCodeAt(c.k)}) − ${esc(jc(b[c.k]))} (${b.charCodeAt(c.k)})`:c.v?`length ${a.length} − ${b.length}`:'identical text'}];
+ return{src,rows,out:rows.map(x=>x.v).join('\n')+'\n'}}
+Lab.seg('#cnew',['a literal "…"','new String("…")'],i=>{CNEW=!!i;crun()},0);
+['#ca','#cb'].forEach(k=>$(k).addEventListener('input',crun));
+crun();
+
+/* ================= TOOL 4: register number validation ================= */
+const RCODE=`public class RegCheck {
+    // trusts the input: no checks
+    static String unsafe(String r) {
+        String course = r.substring(6, 9);
+        String serial = r.substring(9);
+        return "Course " + course + ", serial " + serial;
+    }
+    // validates every rule before using the input
+    static String check(String r) {
+        r = r.trim().toUpperCase();
+        if (r.length() != 12)
+            return "Rejected: length " + r.length() + ", need 12";
+        if (!r.startsWith("VCAS"))
+            return "Rejected: must start with VCAS";
+        for (int i = 4; i < 12; i++) {
+            char c = r.charAt(i);
+            boolean ok = (i >= 6 && i <= 8) ? (c >= 'A' && c <= 'Z')
+                                            : (c >= '0' && c <= '9');
+            if (!ok) return "Rejected: wrong character at index " + i;
+        }
+        return "Accepted: course " + r.substring(6, 9)
+             + ", serial " + r.substring(9);
+    }
+}`;
+function rUnsafe(r){const a=jsub(r,6,9);if(a.exc)return{exc:a.exc,line:4};const b=jsub(r,9,r.length);if(b.exc)return{exc:b.exc,line:5};return{v:'Course '+a.v+', serial '+b.v,line:6}}
+function rCheck(r0){const r=jtrim(r0).toUpperCase();const rows=[];let v=null,line=0,badAt=-1;
+ const grp=[['year',4,6,'digits 0-9'],['course',6,9,'letters A-Z'],['serial',9,12,'digits 0-9']];
+ rows.push({st:'ok',e:'r = r.trim().toUpperCase()',d:'gives '+jq(r)});
+ if(r.length!==12){v='Rejected: length '+r.length+', need 12';line=12;rows.push({st:'no',e:'r.length() != 12',d:`length is ${r.length}`})}
+ else{rows.push({st:'ok',e:'r.length() != 12',d:'length is 12'});
+  if(!r.startsWith('VCAS')){v='Rejected: must start with VCAS';line=14;rows.push({st:'no',e:'r.startsWith("VCAS")',d:`starts with ${jq(r.slice(0,4))}`})}
+  else{rows.push({st:'ok',e:'r.startsWith("VCAS")',d:'true'});
+   for(let i=4;i<12&&v===null;i++){const c=r.charCodeAt(i),letter=i>=6&&i<=8;const ok=letter?(c>=65&&c<=90):(c>=48&&c<=57);
+    if(!ok){v='Rejected: wrong character at index '+i;line=19;badAt=i}}
+   grp.forEach(([nm,b,e,want])=>{const st=badAt<0||badAt>=e?'ok':badAt>=b?'no':'skip';rows.push({st,e:`index ${b}–${e-1}: ${nm}`,d:st==='no'?`${jc(r[badAt])} at index ${badAt} is not one of the ${want}`:st==='ok'?`${jq(r.slice(b,e))}: all ${want}`:'not checked'})});
+   if(v===null){v='Accepted: course '+r.slice(6,9)+', serial '+r.slice(9);line=21}}}
+ const rest=['r.length() != 12','r.startsWith("VCAS")','index 4–5: year','index 6–8: course','index 9–11: serial'];
+ rest.forEach(e=>{if(!rows.some(x=>x.e===e))rows.push({st:'skip',e,d:'not checked'})});
+ return{norm:r,v,line,rows,badAt}}
+const RSAMP=['VCAS24CYS012','  vcas24cys012 ','VCAS24',"VCAS24CYS012' OR '1'='1",'VCAS2XCYS012','ABCD24CYS012'];
+function rrun(){let r=$('#rin').value,w='';if(!ASCII.test(r)){r=r.replace(/[^\x20-\x7e]/g,'');$('#rin').value=r;w='Plain keyboard characters only.'}$('#rwarn').textContent=w;
+ const u=rUnsafe(r),c=rCheck(r);
+ $('#rcode').innerHTML=codeHTML(RCODE);
+ const mark=(l,cls)=>{const d=$(`#rcode .jl[data-l="${l}"]`);if(d)d.classList.add(cls)};
+ if(u.exc){mark(u.line,'err');mark(u.line,'crash')}else mark(u.line,'uns');mark(c.line,'dec');
+ const g=k=>k<4?'g-p':k<6?'g-y':k<9?'g-c':'g-s';
+ $('#rcells').innerHTML=c.norm.length?[...c.norm].map((ch,k)=>`<div class="cell ${k<12?g(k):''}${k===c.badAt?' bad':''}"><span class="cv">${ch===' '?'␣':esc(ch)}</span><span class="ci">${k}</span></div>`).join(''):'<div class="empty">empty after trim()</div>';
+ $('#ru').innerHTML=u.exc?`<span class="no">Exception in thread "main" ${esc(u.exc)}</span>`:esc(u.v);
+ const junk=!u.exc&&!c.v.startsWith('Acc');
+ $('#ruw').innerHTML=u.exc?'The program <b>crashes</b> on line '+u.line+'. A crash can also leak details to an attacker.':junk?'<b class="no">Junk got through</b> and would reach the next step (a query, a file name, a report).':'Works, but only because this input happens to be good.';
+ $('#rc1').className='rcard'+(u.exc||junk?' bad':'');
+ $('#rs').innerHTML=`<span class="${c.v.startsWith('Acc')?'ok':'no'}">${esc(c.v)}</span>`;
+ $('#rsw').innerHTML=c.v.startsWith('Acc')?'Every rule passed, so substring() is now safe to use.':'Rejected politely before any substring() runs. No crash, no junk.';
+ $('#rc2').className='rcard good';
+ const ic={ok:'<span class="ok">✓ pass</span>',no:'<span class="no">✗ fail</span>',skip:'<span class="hint">· skipped</span>'};
+ $('#rtab').innerHTML='<thead><tr><th>Check in order</th><th>Result</th><th>Detail</th></tr></thead><tbody>'+c.rows.map(x=>`<tr><td class="m">${esc(x.e)}</td><td class="st">${ic[x.st]}</td><td>${esc(x.d)}</td></tr>`).join('')+'</tbody>';
+ if(!c.v.startsWith('Acc'))Lab.done('reg');return{u,c}}
+$('#rsamp').innerHTML=RSAMP.map((x,k)=>`<button class="btn sm" data-r="${k}">${esc(jq(x).replace(/ /g,'␣'))}</button>`).join('');
+$$('#rsamp [data-r]').forEach(b=>b.onclick=()=>{$('#rin').value=RSAMP[+b.dataset.r];rrun()});
+$('#rin').addEventListener('input',rrun);
+rrun();
+</script>
+<script>
+/* ================= TOOL 5: matrix multiplier ================= */
+let MA=[[1,2],[3,4]],MB=[[5,6],[7,8]],MS=0,MP=null;
+function mplan(A,B){const r1=A.length,c1=A[0].length,r2=B.length,c2=B[0].length;
+ if(c1!==r2)return{bad:true,r1,c1,r2,c2,steps:[],out:`Cannot multiply: ${c1} != ${r2}\n`};
+ const C=Array.from({length:r1},()=>Array(c2).fill(0)),steps=[];
+ for(let i=0;i<r1;i++)for(let j=0;j<c2;j++)for(let k=0;k<c1;k++){const before=C[i][j];C[i][j]=(C[i][j]+A[i][k]*B[k][j])|0;steps.push({i,j,k,before,a:A[i][k],b:B[k][j],after:C[i][j]})}
+ return{r1,c1,r2,c2,steps,C,out:C.map(r=>r.map(x=>x+' ').join('')+'\n').join('')}}
+const mlit=M=>'{ '+M.map(r=>'{'+r.join(', ')+'}').join(', ')+' }';
+function msrc(A,B){return `public class MatMul {
+    public static void main(String[] args) {
+        int[][] a = ${mlit(A)};
+        int[][] b = ${mlit(B)};
+        int r1 = a.length, c1 = a[0].length;
+        int r2 = b.length, c2 = b[0].length;
+        if (c1 != r2) {
+            System.out.println("Cannot multiply: " + c1 + " != " + r2);
+            return;
+        }
+        int[][] c = new int[r1][c2];
+        for (int i = 0; i < r1; i++)
+            for (int j = 0; j < c2; j++)
+                for (int k = 0; k < c1; k++)
+                    c[i][j] += a[i][k] * b[k][j];
+        for (int[] row : c) {
+            for (int x : row) System.out.print(x + " ");
+            System.out.println();
+        }
+    }
+}`}
+function mdraw(){MP=mplan(MA,MB);const P=MP,st=MS>0&&!P.bad?P.steps[MS-1]:null,done=!P.bad&&MS===P.steps.length;
+ const C=Array.from({length:P.r1},()=>Array(P.bad?0:P.c2).fill(0));for(let q=0;q<MS&&!P.bad;q++){const s=P.steps[q];C[s.i][s.j]=s.after}
+ const filled=(i,j)=>!P.bad&&P.steps.findIndex(s=>s.i===i&&s.j===j&&s.k===P.c1-1)<MS;
+ const grid=(M,nm,cls)=>`<div><div class="mname">${nm} (${M.length} × ${M[0].length})</div><div class="mx" style="grid-template-columns:repeat(${M[0].length},auto)">${M.map((r,i)=>r.map((v,j)=>{let c='';
+   if(st&&nm==='a'&&i===st.i)c+=' row';if(st&&nm==='b'&&j===st.j)c+=' col';if(st&&nm==='a'&&i===st.i&&j===st.k)c+=' k';if(st&&nm==='b'&&i===st.k&&j===st.j)c+=' k';
+   return `<input class="mc${c}" data-m="${nm}" data-r="${i}" data-c="${j}" value="${v}" inputmode="numeric" maxlength="3" aria-label="${nm}[${i}][${j}]">`}).join('')).join('')}</div></div>`;
+ const cg=P.bad?`<div><div class="mname">c</div><div class="mx" style="grid-template-columns:auto"><div class="mc" style="width:auto;padding:0 12px;color:var(--bad)">✗ not defined</div></div></div>`
+  :`<div><div class="mname">c (${P.r1} × ${P.c2})</div><div class="mx" style="grid-template-columns:repeat(${P.c2},auto)">${C.map((r,i)=>r.map((v,j)=>`<div class="mc${st&&st.i===i&&st.j===j?' cur':filled(i,j)?' done':''}" aria-label="c[${i}][${j}]">${v}</div>`).join('')).join('')}</div></div>`;
+ $('#mgrids').innerHTML=grid(MA,'a')+'<span class="mop">×</span>'+grid(MB,'b')+'<span class="mop">=</span>'+cg;
+ $$('#mgrids input.mc').forEach(inp=>inp.addEventListener('change',()=>{const t=inp.value.trim();const M=inp.dataset.m==='a'?MA:MB;
+  if(/^-?\d{1,2}$/.test(t)){M[+inp.dataset.r][+inp.dataset.c]=+t;MS=0;mdraw()}else{inp.value=M[+inp.dataset.r][+inp.dataset.c];inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}}));
+ $('#mcode').innerHTML=codeHTML(msrc(MA,MB));
+ const mk=(l,c)=>{const d=$(`#mcode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ if(P.bad)mk(8,'err');else if(done){mk(17,'on')}else if(st)mk(15,'on');else mk(11,'on');
+ $('#mstat').innerHTML=P.bad?`<span class="no">columns of a (${P.c1}) ≠ rows of b (${P.r2}): the product is not defined.</span>`
+  :st?`i = ${st.i}, j = ${st.j}, k = ${st.k}:  c[${st.i}][${st.j}] += a[${st.i}][${st.k}] * b[${st.k}][${st.j}]  →  ${st.before} + ${st.a} × ${st.b} = <b>${st.after}</b>`
+  :`c = new int[${P.r1}][${P.c2}]: every cell starts at 0. Press Next step.`;
+ $('#mout').innerHTML=P.bad?`<div class="last">${esc(P.out.trim())}</div>`:done?P.out.split('\n').filter(x=>x).map((x,k,a)=>`<div class="${k===a.length-1?'last':''}">${esc(x)}</div>`).join(''):'<span class="c">(the program prints c after all the loops finish)</span>';
+ $('#mnote').innerHTML=P.bad?`Matrix multiplication needs <b>columns of a = rows of b</b>. Here a is ${P.r1} × ${P.c1} and b is ${P.r2} × ${P.c2}, so the program prints a message and stops at return.`
+  :done?`<b class="st">Done in ${P.steps.length} steps:</b> c has ${P.r1} × ${P.c2} = ${P.r1*P.c2} cells, and each cell needs ${P.c1} multiplications (the k loop). The result size is rows of a × columns of b.`
+  :st?`<b class="st">Cell c[${st.i}][${st.j}]</b> is row ${st.i} of a times column ${st.j} of b: multiply pairs and add. ${st.k===P.c1-1?'This cell is now complete.':`${P.c1-1-st.k} more k step${P.c1-2-st.k?'s':''} for this cell.`}`
+  :`a is ${P.r1} × ${P.c1} and b is ${P.r2} × ${P.c2}. Columns of a (${P.c1}) = rows of b (${P.r2}), so c will be ${P.r1} × ${P.c2}.`;
+ $('#mnext').disabled=P.bad||done;$('#mrun').disabled=P.bad||done;
+ if(done)Lab.done('mat')}
+function mresize(which,n){const fix=(M,r,c)=>Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>M[i]&&M[i][j]!==undefined?M[i][j]:1));
+ if(which==='ar')MA=fix(MA,n,MA[0].length);if(which==='ac')MA=fix(MA,MA.length,n);if(which==='br')MB=fix(MB,n,MB[0].length);if(which==='bc')MB=fix(MB,MB.length,n);MS=0;mdraw()}
+$('#msize').innerHTML=[['ar','a rows'],['ac','a columns'],['br','b rows'],['bc','b columns']].map(([k,t])=>`<span class="lbl">${t}</span><div class="seg" id="ms_${k}" aria-label="${t}"></div>`).join('');
+function msegs(){const cur={ar:MA.length,ac:MA[0].length,br:MB.length,bc:MB[0].length};['ar','ac','br','bc'].forEach(k=>{const el=$('#ms_'+k);el.innerHTML='';Lab.seg(el,['1','2','3'],i=>mresize(k,i+1),cur[k]-1)})}
+msegs();
+$('#mnext').onclick=()=>{if(MP&&!MP.bad&&MS<MP.steps.length){MS++;mdraw()}};
+$('#mrun').onclick=()=>{if(MP&&!MP.bad){MS=MP.steps.length;mdraw()}};
+$('#mreset').onclick=()=>{MS=0;mdraw()};
+mdraw();
+
+/* ================= at a glance: computed by the same model ================= */
+(()=>{const s='Vedavyasa';const rows=[['length',{}],['charAt',{i:2}],['sub2',{i:0,e:4}],['indexOf',{x:'a'}],['upper',{}],['concat',{x:' College'}],['equals',{x:'vedavyasa'}],['eqic',{x:'vedavyasa'}],['isEmpty',{}]];
+ $('#gtab').innerHTML='<thead><tr><th>Call</th><th>Prints</th><th>Type</th></tr></thead><tbody>'+rows.map(([id,a])=>{const r=sEval(s,id,{i:0,e:0,x:'',...a});return `<tr><td><code>${esc(r.expr)}</code></td><td><code>${esc(r.v)}</code></td><td>${r.type}</td></tr>`}).join('')+'</tbody>'})();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['int[] m = new int[5]; The valid indexes are…',['1 to 5','0 to 5','0 to 4','0 to 6'],2,'Indexes start at 0 and end at length − 1, so 0 to 4. m[5] throws ArrayIndexOutOfBoundsException.'],
+ ['For int[] m = {78, 65, 90}; m.length is…',['3','2','4','an error: length needs ()'],0,'length is a field of every array (no brackets) and gives the number of elements: 3.'],
+ ['int[] a = new int[3]; int[] b = a; b[0] = 9; Now a[0] is…',['0','9','an error','a separate copy, still 0'],1,'b = a copies the reference. Both variables point to one array, so a[0] is 9.'],
+ ['For int[][] t = new int[3][4]; t.length is…',['4','12','3','7'],2,'A 2-D array is an array of rows. t.length is the number of rows (3); t[0].length is 4.'],
+ ['"Vedavyasa".substring(0, 4) gives…',['"Veda"','"Vedav"','"edav"','"Ved"'],0,'Indexes 0, 1, 2 and 3: the end index 4 is not included.'],
+ ['String s = "java"; s.toUpperCase(); System.out.println(s); prints…',['JAVA','java','Java','nothing'],1,'Strings are immutable. toUpperCase() returns a new String, but the result was not stored, so s is still "java".'],
+ ['To check a password typed at login against the stored one, use…',['==','equals()','compareTo() > 0','='],1,'Typed text is a new object, so == compares references and is usually false. equals() compares the characters.'],
+ ['"Anu".compareTo("anu") is…',['0','32','-32','true'],2,"The first characters differ: 'A' is 65 and 'a' is 97, so the result is 65 − 97 = −32."],
+ ['new StringBuilder("Malappuram").reverse() gives…',['marupparalaM','maruppalaM','Malappuram','MALAPPURAM'],1,'Reverse the 10 characters M-a-l-a-p-p-u-r-a-m: m-a-r-u-p-p-a-l-a-M. Checked with java.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-arrays-strings');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=85){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}el.dispatchEvent(new Event('change'));await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO)vshow('step');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* string playground */
+ strSet(s,meth,a={}){$('#sin').value=s;SM=meth;pressSeg('#smeth',METHODS.findIndex(m=>m[0]===meth));if('i'in a)$('#sa_i').value=a.i;if('e'in a)$('#sa_e').value=a.e;if('x'in a)$('#sa_x').value=a.x;srun()},
+ async meth(id){await tap($$('#smeth button')[METHODS.findIndex(m=>m[0]===id)])},
+ async arg(k,v){await typeIn('#sa_'+k,v,120)},
+ async strType(v){await typeIn('#sin',v)},
+ /* == vs equals */
+ cmpSet(a,b,isNew){$('#ca').value=a;$('#cb').value=b;CNEW=!!isNew;pressSeg('#cnew',isNew?1:0);crun()},
+ async cmpNew(on){await tap($$('#cnew button')[on?1:0])},
+ async cmpType(which,v){await typeIn(which==='a'?'#ca':'#cb',v,110)},
+ /* validator */
+ regSet(v){$('#rin').value=v;rrun()},
+ async regSample(k){await tap(`#rsamp [data-r="${k}"]`)},
+ async regType(v){await typeIn('#rin',v,70)},
+ /* matrix */
+ matSet(A,B){MA=A.map(r=>r.slice());MB=B.map(r=>r.slice());MS=0;msegs();mdraw()},
+ async matNext(n=1,gap=600){for(let k=0;k<n;k++){await tap('#mnext');if(k<n-1)await sleep(gap)}await sleep(300)},
+ async matRun(){await tap('#mrun');await sleep(300)},
+ async matSize(which,n){await tap($$('#ms_'+which+' button')[n-1]);await sleep(300)},
+ /* self tests used by check_lab.py */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,errout:p.errout,steps:p.snaps.length}))},
+ strTest(cases){return cases.map(([s,id,a])=>{const r=sEval(s,id,{i:0,e:0,x:'',...a});return{s,expr:r.expr,out:r.exc||r.v}})},
+ cmpTest(cases){return cases.map(([a,b,n])=>{const r=cEval(a,b,n);return{src:r.src,out:r.out}})},
+ regTest(list){return list.map(x=>{const u=rUnsafe(x),c=rCheck(x);return{r:x,u:u.exc||u.v,c:c.v}})},
+ regCode(){return RCODE},
+ matTest(cases){return cases.map(([A,B])=>({src:msrc(A,B),out:mplan(A,B).out}))},
+ shownTest(){return{str:$('#sout').innerText,reg:[$('#ru').innerText,$('#rs').innerText],mat:$('#mout').innerText,cmp:$$('#ctab tbody tr').map(t=>t.children[1].innerText)}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

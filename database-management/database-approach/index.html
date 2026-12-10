@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Database Approach Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.02em;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.t-def{color:var(--c1)}.t-con{color:var(--c3)}.t-man{color:var(--c2)}.t-mai{color:var(--c4)}.t-pro{color:var(--bad)}.t-cat{color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}
+/* ---------- tool 1: files vs database ---------- */
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.office{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;transition:border-color 200ms ease,box-shadow 200ms ease}
+.office.on{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.office h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:19px;margin-bottom:8px}
+.office h3 small{font:700 13px "Red Hat Mono",monospace;color:var(--muted)}
+.prog{font:500 13.5px/1.5 "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:8px;overflow-wrap:anywhere}
+.prog b{font-family:"Red Hat Text",sans-serif;color:var(--muted);font-size:12px;display:block}
+.dfile{font:500 15px/1.65 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:10px;padding:8px 12px;overflow-x:auto;white-space:pre}
+.dfile .hd{color:#8a9bcc}
+.fld{border-radius:3px}
+.f-reg{color:#9fd0ff}.f-name{color:#e8ecf7}.f-phone{color:#7ee0c3}.f-abc{color:#ffb86b}.f-x{color:#ffd479}
+.dfile .hot{background:rgba(255,212,121,.22);outline:1px solid #ffd479}
+.dfile .badf{background:rgba(255,93,108,.25);outline:1px solid #ff5d6c}
+.dfile .row-on{background:rgba(255,79,142,.14)}
+.dbcentre{grid-column:1/-1}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tbl tr td.hot{background:color-mix(in srgb,var(--c4) 22%,transparent)}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 10px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.sms{display:flex;flex-direction:column;gap:6px;min-height:46px}
+.smsm{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--panel);font-size:15px;animation:pop 350ms var(--ease-out) both}
+.smsm.good{border-color:var(--good)}.smsm.bad{border-color:var(--bad)}
+.smsm b.to{font-family:"Red Hat Mono",monospace}
+.smsm .st{margin-left:auto;font-weight:800;white-space:nowrap}
+.fstats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.fnote{margin-top:12px;font-size:16px;min-height:64px}
+/* ---------- tool 2: console + catalog ---------- */
+.cgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.presets button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700}
+.presets button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.presets .tag{font-size:11px;padding:1px 6px}
+#csql{width:100%;min-height:118px;resize:vertical;font-size:15px;line-height:1.5}
+.cout{margin-top:10px}
+.cmsg{border-radius:12px;padding:10px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}
+.cfun{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:15px}
+.cat{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.cat h3{font-size:18px;margin-bottom:2px}
+.cat .ct{border-top:1px solid var(--line);padding:8px 0}
+.cat .ct:first-of-type{border-top:0}
+.ctn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;font:800 16px "Red Hat Mono",monospace;text-align:left;color:var(--ink)}
+.ctn .n{margin-left:auto;font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.ccols{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.ccol{font:500 12.5px "Red Hat Mono",monospace;border:1px solid var(--line);border-radius:8px;padding:1px 7px;background:var(--soft)}
+.ccol i{font-style:normal;color:var(--muted)}
+.ccol.pk{border-color:var(--c2)}
+.ccol.new,.ct.new .ctn{animation:pop 400ms var(--ease-out) both}
+.ccol.new{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 18%,var(--panel))}
+.ccol.new::after,.ct.new .ctn::after{content:" new";color:var(--good);font:800 11px "Red Hat Text",sans-serif}
+.ct .chg{color:var(--accent)!important}
+/* ---------- tool 3: views + request path ---------- */
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.pst{position:relative;border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 10px;min-height:104px;transition:border-color 200ms ease,background-color 200ms ease,opacity 200ms ease}
+.pst b{display:block;font:800 16px "Red Hat Display",sans-serif}
+.pst small{display:block;font-size:13px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.pst .st{font-weight:800;font-size:13px}
+.pst:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:50%;transform:translate(50%,-50%);font:900 18px "Red Hat Display",sans-serif;color:var(--muted);z-index:1}
+.pst.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.pst.ok{border-color:var(--good)}.pst.ok .st{color:var(--good)}
+.pst.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel))}.pst.no .st{color:var(--bad)}
+.pst.skip{opacity:.38;border-style:dashed}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.vq{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.vq input{flex:1 1 260px;font-family:"Red Hat Mono",monospace}
+/* ---------- tool 4: last berth ---------- */
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:stretch;margin-top:6px}
+.who{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px;transition:border-color 200ms ease}
+.who.on{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.who h3{font-size:19px;margin-bottom:6px}
+.who .loc{font:500 14px "Red Hat Mono",monospace;color:var(--muted)}
+.who .tk{margin-top:8px;font-weight:800;min-height:28px}
+.dbbox{border:2px solid var(--c2);border-radius:16px;background:color-mix(in srgb,var(--c2) 6%,var(--panel));padding:10px 14px;text-align:center}
+.dbbox .seats{font:900 46px "Red Hat Display",sans-serif;line-height:1.1}
+.dbbox .lk{margin-top:6px;font-weight:800}
+.dbbox .lk.held{color:var(--accent)}
+.bres{margin-top:10px;font:800 19px "Red Hat Display",sans-serif;min-height:30px}
+.btl td,.btl th{padding:5px 8px}
+.btl tr.on td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.btl tr.future td{opacity:.35}
+.btl td.w{color:var(--c4);font-weight:700}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 60px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .tag{font-size:15px}
+body.video .badge{font-size:20px;padding:6px 16px}
+body.video .office h3{font-size:25px}
+body.video .office h3 small{font-size:17px}
+body.video .prog{font-size:18px}
+body.video .prog b{font-size:15px}
+body.video .dfile{font-size:21px}
+body.video .tbl table{font-size:19px}
+body.video .tbl th{font-size:16px}
+body.video .tname{font-size:19px}
+body.video .tname small{font-size:15px}
+body.video .smsm{font-size:20px;padding:8px 16px}
+body.video .fnote{font-size:21px;min-height:70px;padding:14px 20px}
+body.video .sqlbox{font-size:18px}
+body.video .presets button{font-size:17px;min-height:46px}
+body.video .presets .tag{font-size:13px}
+body.video #csql{font-size:20px;min-height:150px}
+body.video .cmsg,body.video .cfun{font-size:19px}
+body.video .cat h3{font-size:23px}
+body.video .ctn{font-size:20px}
+body.video .ctn .n{font-size:16px}
+body.video .ccol{font-size:16px}
+body.video .pst{min-height:130px;padding:10px 14px}
+body.video .pst b{font-size:21px}
+body.video .pst small,body.video .pst .st{font-size:16.5px}
+body.video .vq input{font-size:19px}
+body.video .who h3{font-size:24px}
+body.video .who .loc{font-size:18px}
+body.video .who .tk{font-size:20px}
+body.video .dbbox .seats{font-size:62px}
+body.video .dbbox .lk{font-size:20px}
+body.video .bres{font-size:25px}
+body.video .btl{font-size:19px}
+body.video .btl td,body.video .btl th{padding:7px 10px}
+body.video .btl thead th{font-size:17px}
+body.video .explain{font-size:20px}
+@media(max-width:820px){
+ .fgrid,.cgrid,.vgrid{grid-template-columns:minmax(0,1fr)}
+ .bgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .bgrid .dbbox{grid-column:1/-1;order:-1}
+ .path{grid-template-columns:minmax(0,1fr)}
+ .pst{min-height:0}
+ .pst:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-14px;transform:translateX(-50%)}
+ .dfile{font-size:13px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 1</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>One database, many users: see the database approach at work</h1>
+  <p class="lead" style="margin-top:14px">Watch two college offices keep separate files and get out of step, then fix it with one shared database. Run SQL on a small college database and read the DBMS catalog live. Log in as a student, a tutor and the principal to see different views of the same data, and book the last train berth with two users at once. This is Module I, Chapter 1: introduction and characteristics of the database approach.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module I · Chapter 1</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: two offices, two files -->
+<section class="band tool" id="files" data-nav="Files vs database">
+ <div class="wrap">
+  <div class="vhead"><h2>Two offices, two files</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Two offices, two files</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The fee office and the exam office of the college keep student records. In <b>file processing</b> each office has its own data file, and the record layout is written inside each office's program. In the <b>database approach</b> both offices use one shared table through the DBMS. Press the numbered buttons in order, in both modes, and compare.</p>
+  <div class="row ctl"><div class="seg" id="fmode" aria-label="Approach"></div></div>
+  <div class="row ctl">
+   <button class="btn primary" id="fphone">1 · Anu changes her phone at the fee office</button>
+   <button class="btn" id="fsms">2 · Exam office sends result SMS</button>
+   <button class="btn" id="fabc">3 · Add an ABC ID field</button>
+   <button class="btn" id="freset">Reset</button>
+  </div>
+  <div id="fstage" aria-live="polite"></div>
+  <div class="fstats" id="fstats"></div>
+  <div class="explain fnote" id="fnote"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: SQL console + live catalog -->
+<section class="band alt tool" id="console" data-nav="College database">
+ <div class="wrap">
+  <div class="vhead"><h2>The college database: run SQL, read the catalog</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">The college database: run SQL, read the catalog</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A small college database (tables student, course, marks, fees) runs inside your browser on a real SQLite engine. Pick a ready-made statement or type your own, then press <b>Run</b> (or Ctrl+Enter). Each statement is labelled with the DBMS function it performs. The <b>catalog</b> on the right is read live from the DBMS, so it changes when you define or maintain the database. Click a table name to see its rows. The data is fictional.</p>
+  <div class="cgrid">
+   <div>
+    <div class="presets" id="cpre"></div>
+    <textarea id="csql" spellcheck="false" aria-label="SQL statement"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="crun">▶ Run</button><button class="btn" id="creset">Reset database</button><span class="hint" id="cst" aria-live="polite">Loading SQLite…</span></div>
+    <div class="cout" id="cout" aria-live="polite"></div>
+   </div>
+   <div class="cat" id="cat"><h3>Catalog (metadata)</h3><p class="hint">Loading…</p></div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> “self-describing” means the description of the database (tables, columns, types, constraints, users) is stored <i>inside</i> the database system, in the catalog. Standard SQL systems such as MySQL and PostgreSQL show it through <code>INFORMATION_SCHEMA</code>; SQLite, used here, keeps it in <code>sqlite_master</code> and <code>pragma_table_info</code>.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: views and the request path -->
+<section class="band tool" id="views" data-nav="Views and access">
+ <div class="wrap">
+  <div class="vhead"><h2>One stored database, three views</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">One stored database, three views</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose who is logged in. Each user is given a <b>view</b>: a window into the same stored tables. Press <b>Send request</b> and follow the request through the DBMS: it checks the catalog and the user's permission before touching the stored data. Then try to read the whole <code>marks</code> table directly. Permissions here are simulated in the page (SQLite has no GRANT); the GRANT lines shown are standard SQL.</p>
+  <div class="row ctl"><div class="seg" id="vrole" aria-label="Logged in as"></div></div>
+  <div class="path" id="vpath"></div>
+  <div class="vgrid">
+   <div>
+    <div class="k">View given to this user</div>
+    <div class="sqlbox" id="vdef"></div>
+    <div class="vq"><input id="vsql" spellcheck="false" aria-label="Request (SQL)"><button class="btn primary" id="vsend">▶ Send request</button><button class="btn" id="vpeek">Try: SELECT * FROM marks</button></div>
+   </div>
+   <div><div class="k" id="vrk">Result</div><div id="vres" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: last berth -->
+<section class="band alt tool" id="berth" data-nav="Last berth">
+ <div class="wrap">
+  <div class="vhead"><h2>The last berth: two users, one seat</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">The last berth: two users, one seat</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Only one berth is left on a train. Passenger A and passenger B press <b>Book</b> at the same moment, so the DBMS runs their two transactions interleaved. Step through it without concurrency control, then with locking, and compare the result.</p>
+  <div class="row ctl"><div class="seg" id="bmode" aria-label="Concurrency control"></div></div>
+  <div class="row ctl">
+   <button class="btn" id="bback">← Back</button><button class="btn primary" id="bnext">Next step →</button><button class="btn" id="bplay">▶ Play</button><button class="btn" id="breset">Reset</button><span class="hint" id="bstep" aria-live="polite"></span>
+  </div>
+  <div class="bgrid">
+   <div class="who" id="bA"></div>
+   <div class="dbbox" id="bdb"></div>
+   <div class="who" id="bB"></div>
+  </div>
+  <div class="bres" id="bres" aria-live="polite"></div>
+  <div class="scroll" style="margin-top:8px"><table class="t btl" id="btl"></table></div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, phone numbers and marks are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs. Later chapters can copy this block (also saved as college_db.sql). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newCollegeDB(SQL){const db=new SQL.Database();db.run(COLLEGE_SQL);return db}
+/* run one query and return {columns, rows} (empty when the statement returns nothing) */
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{hiRow,hiCols=[],hotCells=[],caption=''}={}){
+ if(!res.columns.length)return '<p class="hint">No rows.</p>';
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th class="${hiCols.includes(c)?'newc':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.map((r,i)=>`<tr class="${hiRow&&hiRow(r)?'on':''}">${r.map((v,j)=>`<td class="${hiCols.includes(res.columns[j])?'newc':''} ${hotCells.some(h=>h[0]===i&&h[1]===res.columns[j])?'hot':''}">${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function sqlHTML(s){return esc(s).replace(/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|CREATE VIEW|CREATE TABLE|AS|AND|JOIN|ON|GROUP BY|ORDER BY|INSERT INTO|VALUES|GRANT|TO|COUNT|ROUND|AVG|PRIMARY KEY|NOT NULL)\b/g,'<span class="kw">$1</span>')}
+const ANU='VCAS24CY0001',NEWPHONE='9000000099',ABC='ABC0000001';
+
+/* ================= TOOL 1: two offices, two files ================= */
+/* File processing: each office keeps a fixed-width text file; the layout is coded in its program. */
+const W={regno:12,name:10,phone:10,fee:4,mark:3,abc:10};
+const LAYOUT={fee:['regno','name','phone','fee'],exam:['regno','name','phone','mark'],examAbc:['regno','name','abc','phone','mark']};
+const LBL={regno:'REGNO',name:'NAME',phone:'PHONE',fee:'FEE',mark:'MARK',abc:'ABC_ID'};
+const FCLS={regno:'f-reg',name:'f-name',phone:'f-phone',fee:'f-x',mark:'f-x',abc:'f-abc'};
+let fmode='file',fdb=null,fs=null,fbase=[];
+function fFresh(){
+ fs={fee:fbase.map(r=>({...r})),exam:fbase.map(r=>({...r})),abc:false,phoneDone:false,sms:[],last:'',truePhone:fbase[0].phone};
+ if(fdb){fdb.close();fdb=null}
+ if(window._SQL)fdb=newCollegeDB(window._SQL);
+}
+function pos(layout,f){let p=0;for(const k of layout){if(k===f)return[p+1,p+W[k]];p+=W[k]}}
+function recText(r,layout){return layout.map(k=>String(r[k]??'').padEnd(W[k]).slice(0,W[k])).join('')}
+/* the exam office's SMS program was written for the ORIGINAL layout: phone = characters 23 to 32 */
+const SMS_FROM=pos(LAYOUT.exam,'phone');
+function readPhoneFromExamFile(){const lay=fs.abc?LAYOUT.examAbc:LAYOUT.exam;const line=recText(fs.exam[0],lay);return line.slice(SMS_FROM[0]-1,SMS_FROM[1]).trim()}
+function fileHTML(name,rows,layout,{hot,bad}={}){
+ const hd=layout.map(k=>LBL[k].padEnd(W[k])).join('');
+ let body='';
+ rows.forEach((r,i)=>{let line='';let p=0;
+  for(const k of layout){const t=String(r[k]??'').padEnd(W[k]).slice(0,W[k]);const s=p+1,e=p+W[k];
+   const isBad=bad&&i===0&&bad[0]<=e&&bad[1]>=s;
+   line+=`<span class="fld ${FCLS[k]} ${(hot&&i===0&&hot===k)?'hot':''} ${isBad?'badf':''}">${esc(t)}</span>`;p=e}
+  body+=`<span class="${i===0?'row-on':''}">${line}</span>\n`});
+ return `<div class="dfile" role="img" aria-label="${esc(name)} file contents"><span class="hd">${esc(name)}\n${esc(hd)}</span>\n${body.trimEnd()}</div>`}
+function progHTML(lines){return `<div class="prog"><b>Program (record layout coded inside it)</b>${lines.map(esc).join('<br>')}</div>`}
+function frender(){
+ if(!fs)return;
+ const st=$('#fstage');
+ if(fmode==='file'){
+  const lay=fs.abc?LAYOUT.examAbc:LAYOUT.exam;
+  const smsBad=fs.sms.length&&fs.sms[fs.sms.length-1].bad&&fs.abc?SMS_FROM:null;
+  const p=pos(LAYOUT.fee,'phone');
+  st.innerHTML=`<div class="fgrid">
+   <div class="office ${fs.last==='phone'?'on':''}"><h3>Fee office <small>FEES.DAT</small></h3>${progHTML(['fee_entry: phone = characters '+p[0]+' to '+p[1]])}${fileHTML('FEES.DAT',fs.fee,LAYOUT.fee,{hot:fs.phoneDone?'phone':null})}</div>
+   <div class="office ${fs.last==='sms'||fs.last==='abc'?'on':''}"><h3>Exam office <small>EXAM.DAT</small></h3>${progHTML(['send_sms: phone = characters '+SMS_FROM[0]+' to '+SMS_FROM[1]].concat(fs.abc?['(file layout changed: ABC_ID now sits at 23 to 32)']:[]))}${fileHTML('EXAM.DAT',fs.exam,lay,{hot:fs.abc?'abc':null,bad:smsBad})}</div>
+  </div><div class="k" style="margin-top:10px">SMS sent by the exam office</div><div class="sms">${smsHTML()}</div>`;
+ }else{
+  const cols=q(fdb,"SELECT name FROM pragma_table_info('student')").rows.map(r=>r[0]);
+  const show=['regno','name','phone'].concat(cols.includes('abc_id')?['abc_id']:[]);
+  const res=q(fdb,`SELECT ${show.join(', ')} FROM student ORDER BY regno LIMIT 3`);
+  const hot=fs.phoneDone?[[0,'phone']]:[];
+  st.innerHTML=`<div class="fgrid">
+   <div class="office ${fs.last==='phone'?'on':''}"><h3>Fee office app <small>uses the DBMS</small></h3><div class="sqlbox">${sqlHTML("UPDATE student SET phone = '"+NEWPHONE+"'\nWHERE regno = '"+ANU+"';")}</div></div>
+   <div class="office ${fs.last==='sms'?'on':''}"><h3>Exam office app <small>uses the DBMS</small></h3><div class="sqlbox">${sqlHTML("SELECT name, phone FROM student\nWHERE regno = '"+ANU+"';")}</div></div>
+   <div class="dbcentre ${fs.last==='abc'?'office on':''}" style="${fs.last==='abc'?'padding:10px':''}">${fs.abc?'<div class="sqlbox" style="margin-bottom:8px">'+sqlHTML('ALTER TABLE student ADD COLUMN abc_id CHAR(10);')+'</div>':''}${tableHTML(res,{hiRow:r=>r[0]===ANU,hiCols:fs.abc?['abc_id']:[],hotCells:hot,caption:'<div class="tname">STUDENT table, stored once by the DBMS <small>· first 3 of 8 rows</small></div>'})}</div>
+  </div><div class="k" style="margin-top:10px">SMS sent by the exam office</div><div class="sms">${smsHTML()}</div>`;
+ }
+ /* stats, computed from what is stored */
+ let copies,vals;
+ if(fmode==='file'){copies=[['FEES.DAT',fs.fee[0].phone],['EXAM.DAT',fs.exam[0].phone]];vals=copies.map(c=>c[1])}
+ else{const n=q(fdb,"SELECT COUNT(*) FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = 'phone'").rows[0][0];
+  const v=q(fdb,`SELECT phone FROM student WHERE regno = '${ANU}'`).rows[0][0];copies=Array.from({length:n},()=>['student',v]);vals=copies.map(c=>c[1])}
+ const same=vals.every(v=>v===vals[0]);
+ $('#fstats').innerHTML=`<span class="badge">Copies of Anu’s phone stored: ${copies.length}</span><span class="badge ${same?'good':'bad'}">${same?'✓ Consistent':'✗ Inconsistent: copies differ'}</span>`;
+ $('#fnote').innerHTML=fnote();
+ $('#fphone').disabled=fs.phoneDone;$('#fabc').disabled=fs.abc;
+}
+function smsHTML(){if(!fs.sms.length)return '<span class="hint">No SMS sent yet.</span>';
+ return fs.sms.slice(-2).map(m=>`<div class="smsm ${m.bad?'bad':'good'}"><span>To <b class="to">${esc(m.to)}</b>: “Anu, your CYS4CJ204 total is ${esc(m.total)}”</span><span class="st">${m.bad?'✗ '+esc(m.why):'✓ reached Anu'}</span></div>`).join('')}
+function fnote(){const L=fs.last,F=fmode==='file';
+ if(!L)return F?'<b>File processing.</b> The same student data, <b>name and phone</b>, is stored in <b>two</b> files: that is <b>redundancy</b>. Each program knows its file layout by character positions.':'<b>Database approach.</b> Anu’s phone is stored <b>once</b>, in the STUDENT table. Both offices’ apps send SQL to the DBMS; neither app reads the data file directly.';
+ if(L==='phone')return F?'Anu gave her new number at the fee office, so only <b>FEES.DAT</b> was updated. <b>EXAM.DAT</b> still has the old number. The two copies now disagree: <b>inconsistency</b>, caused by redundancy.':'The fee office app ran one UPDATE. There is only one copy of the phone, so <b>every</b> app now sees the new number.';
+ if(L==='sms'){const m=fs.sms[fs.sms.length-1];
+  if(!F)return m.bad?'The SMS failed.':`The exam app’s SELECT returned <b>${esc(m.to)}</b>, Anu’s current number. The message reached her.`+(fs.abc?' The program never mentions abc_id, so adding the column did not affect it: <b>program-data independence</b>.':'');
+  return m.why==='old number'?'The exam office program read phone from <b>its own</b> file and sent the result to the <b>old</b> number. Anu never got the message.':m.why==='not a phone number'?`The SMS program still reads characters ${SMS_FROM[0]} to ${SMS_FROM[1]}, but there it now finds the <b>ABC ID</b>, “${esc(m.to)}”. Changing the file structure broke a program that never used ABC_ID: there is <b>no program-data independence</b> in file processing. Every program that reads EXAM.DAT must be rewritten.`:'The SMS reached Anu.'}
+ if(L==='abc')return F?`The exam office inserted an <b>ABC_ID</b> field into every record of EXAM.DAT. Everything after it moved 10 characters to the right. Now press <b>2</b> again and see what the old SMS program reads.`:'The DBA ran ALTER TABLE. The DBMS stored the new column and updated its <b>catalog</b>. Programs ask for columns by <b>name</b>, not by position, so old programs keep working. Press <b>2</b> to check.';
+ return ''}
+async function fdo(a){
+ if(!fs)return;
+ if(a==='phone'&&!fs.phoneDone){fs.phoneDone=true;fs.truePhone=NEWPHONE;if(fmode==='file')fs.fee[0].phone=NEWPHONE;else fdb.run(`UPDATE student SET phone = '${NEWPHONE}' WHERE regno = '${ANU}'`)}
+ if(a==='abc'&&!fs.abc){fs.abc=true;if(fmode==='file')fs.exam.forEach(r=>r.abc='ABC000000'+r.regno.slice(-1));else{fdb.run('ALTER TABLE student ADD COLUMN abc_id CHAR(10)');fdb.run(`UPDATE student SET abc_id = 'ABC000000' || substr(regno, 12, 1)`)}}
+ if(a==='sms'){let to,total;
+  if(fmode==='file'){to=readPhoneFromExamFile();total=String(+fs.exam[0].mark)}
+  else{const r=q(fdb,`SELECT s.phone, m.internal + m.external FROM student s JOIN marks m ON m.regno = s.regno WHERE s.regno = '${ANU}' AND m.course_code = 'CYS4CJ204'`).rows[0];to=r[0];total=String(r[1])}
+  const why=!/^\d{10}$/.test(to)?'not a phone number':to!==fs.truePhone?'old number':'';
+  fs.sms.push({to,total,bad:!!why,why})}
+ fs.last=a;frender();
+ if(a==='sms'&&fmode==='db'&&fs.phoneDone&&fs.abc)Lab.done('files');
+}
+async function fInit(){const SQL=await SQLready;if(!SQL){$('#fnote').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;const d=newCollegeDB(SQL);
+ fbase=q(d,`SELECT s.regno, s.name, s.phone, f.status, m.internal + m.external FROM student s JOIN fees f ON f.regno = s.regno JOIN marks m ON m.regno = s.regno AND m.course_code = 'CYS4CJ204' ORDER BY s.regno LIMIT 3`).rows.map(r=>({regno:r[0],name:r[1],phone:r[2],fee:r[3],mark:String(r[4]).padStart(3,'0')}));
+ d.close();fFresh();frender()}
+Lab.seg('#fmode',['File processing','Database approach'],i=>{fmode=i?'db':'file';fFresh();frender()});
+$('#fphone').onclick=()=>fdo('phone');$('#fsms').onclick=()=>fdo('sms');$('#fabc').onclick=()=>fdo('abc');$('#freset').onclick=()=>{fFresh();frender()};
+
+/* ================= TOOL 2: SQL console + live catalog ================= */
+const FUN={def:['Define','t-def'],con:['Construct','t-con'],man:['Manipulate','t-man'],mai:['Maintain','t-mai'],pro:['Protect','t-pro'],cat:['Catalog','t-cat']};
+const PRESETS=[
+ ['Read the catalog','cat',"SELECT type, name FROM sqlite_master\nWHERE type IN ('table', 'view');"],
+ ['Columns of student','cat',"SELECT name, type, \"notnull\", pk\nFROM pragma_table_info('student');"],
+ ['Attendance below 75','man',"SELECT regno, name, attendance\nFROM student\nWHERE attendance < 75;"],
+ ['Fee dues','man',"SELECT regno, semester\nFROM fees\nWHERE status = 'DUE';"],
+ ['Define a table','def',"CREATE TABLE notice (\n  notice_id INTEGER NOT NULL PRIMARY KEY,\n  title     VARCHAR(80) NOT NULL\n);"],
+ ['Construct: add rows','con',"INSERT INTO notice VALUES (1, 'Internal exam timetable published');\nINSERT INTO notice VALUES (2, 'Seminar on cyber hygiene');"],
+ ['Maintain: add ABC ID','mai',"ALTER TABLE student ADD COLUMN abc_id CHAR(10);"],
+ ['Protect: duplicate key','pro',"INSERT INTO student (regno, name, programme, semester)\nVALUES ('VCAS24CY0001', 'Anu K', 'CYS', 4);"]
+];
+let cdb=null,snap=null,lastChg={tables:[],cols:[],counts:[]};
+function classify(s,err){const t=s.trim().toUpperCase();
+ if(err)return /CONSTRAINT|UNIQUE|NOT NULL|CHECK|FOREIGN/.test(err)?'pro':null;
+ if(/SQLITE_MASTER|SQLITE_SCHEMA|PRAGMA/.test(t))return 'cat';
+ if(/^CREATE/.test(t))return 'def';if(/^INSERT/.test(t))return 'con';if(/^(ALTER|DROP)/.test(t))return 'mai';
+ if(/^(SELECT|UPDATE|DELETE|WITH)/.test(t))return 'man';return null}
+const FUNTXT={def:'Define: the DBMS stored a new description in its catalog.',con:'Construct: new data was stored in the database.',man:'Manipulate: the data was queried or changed.',mai:'Maintain: the structure of the database was changed as needs changed.',pro:'Protect: the DBMS refused a change that breaks a rule stored in the catalog.',cat:'Self-describing: this query reads the catalog, the data about the data.'};
+function catalog(){
+ const objs=q(cdb,"SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, rowid").rows;
+ return objs.map(([n,t])=>({n,t,cols:q(cdb,`SELECT name, type, "notnull", pk FROM pragma_table_info('${n}')`).rows.map(c=>({n:c[0],ty:c[1],nn:!!c[2],pk:!!c[3]})),rows:q(cdb,`SELECT COUNT(*) FROM "${n}"`).rows[0][0]}))}
+function crenderCat(){const cat=catalog(),prev=snap;
+ const isNewT=n=>prev&&!prev.some(p=>p.n===n);
+ const isNewC=(n,c)=>prev&&prev.some(p=>p.n===n)&&!prev.find(p=>p.n===n).cols.some(x=>x.n===c);
+ const chgRows=(n,r)=>prev&&prev.some(p=>p.n===n)&&prev.find(p=>p.n===n).rows!==r;
+ $('#cat').innerHTML='<h3>Catalog (metadata)</h3><p class="hint" style="margin-bottom:6px">Read live from the DBMS · click a table to see its rows</p>'+cat.map(o=>`<div class="ct ${isNewT(o.n)?'new':''}"><button type="button" class="ctn" data-t="${esc(o.n)}">${esc(o.n)}<span class="n ${chgRows(o.n,o.rows)?'chg':''}">${o.t==='view'?'view · ':''}${o.rows} row${o.rows===1?'':'s'}${chgRows(o.n,o.rows)?' (changed)':''}</span></button><div class="ccols">${o.cols.map(c=>`<span class="ccol ${c.pk?'pk':''} ${isNewC(o.n,c.n)?'new':''}">${esc(c.n)} <i>${esc(c.ty||'')}${c.pk?' · PK':''}${c.nn&&!c.pk?' · NOT NULL':''}</i></span>`).join('')}</div></div>`).join('');
+ $$('#cat .ctn').forEach(b=>b.onclick=()=>{$('#csql').value=`SELECT * FROM ${b.dataset.t};`;$$('#cpre button').forEach(x=>x.setAttribute('aria-pressed','false'));crun()});
+ snap=cat}
+function crun(user=true){if(!cdb)return;const s=$('#csql').value.trim();if(!s)return;const out=$('#cout');
+ try{const r=cdb.exec(s);const ch=cdb.getRowsModified();const f=classify(s);
+  let h='';
+  if(r.length){const x=r[r.length-1];h=tableHTML({columns:x.columns,rows:x.values})+`<p class="hint" style="margin-top:6px">${x.values.length} row${x.values.length===1?'':'s'} returned</p>`}
+  else h=`<div class="cmsg ok">✓ Done.${/^\s*(INSERT|UPDATE|DELETE)/i.test(s)?' Rows changed: '+ch+'.':''}</div>`;
+  out.innerHTML=h+(f?`<div class="cfun"><span class="tag ${FUN[f][1]}">${FUN[f][0]}</span>${FUNTXT[f]}</div>`:'');
+  if(user)Lab.done('console');
+ }catch(e){const f=classify(s,e.message);out.innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div>`+(f?`<div class="cfun"><span class="tag ${FUN[f][1]}">${FUN[f][0]}</span>${FUNTXT[f]}</div>`:'')}
+ crenderCat()}
+function cfresh(){if(cdb)cdb.close();cdb=newCollegeDB(window._SQL);snap=null;crenderCat();$('#cout').innerHTML=''}
+$('#cpre').innerHTML=PRESETS.map((p,i)=>`<button type="button" aria-pressed="false" data-i="${i}"><span class="tag ${FUN[p[1]][1]}">${FUN[p[1]][0]}</span>${esc(p[0])}</button>`).join('');
+$$('#cpre button').forEach(b=>b.onclick=()=>{$$('#cpre button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#csql').value=PRESETS[+b.dataset.i][2];crun()});
+$('#crun').onclick=()=>crun();$('#csql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();crun()}});
+$('#creset').onclick=()=>{if(window._SQL){cfresh();$('#cout').innerHTML='<div class="cmsg">Sample data restored.</div>'}};
+async function cInit(){const SQL=await SQLready;if(!SQL){$('#cst').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;cfresh();
+ $('#cst').textContent='SQLite ready';$('#csql').value="SELECT regno, name, phone, attendance\nFROM student;";crun(false)}
+
+/* ================= TOOL 3: views and the request path ================= */
+const ROLES=[
+ {id:'anu',label:'Anu (student)',user:'anu',view:'my_marks',base:['marks'],who:'Anu clicks “View result”',
+  def:"CREATE VIEW my_marks AS\nSELECT course_code, internal, external,\n       internal + external AS total\nFROM marks\nWHERE regno = 'VCAS24CY0001';\n\nGRANT SELECT ON my_marks TO anu;"},
+ {id:'tutor',label:'Class tutor',user:'tutor',view:'class_list',base:['student'],who:'The tutor opens the class list',
+  def:"CREATE VIEW class_list AS\nSELECT regno, name, attendance\nFROM student\nWHERE programme = 'CYS' AND semester = 4;\n\nGRANT SELECT ON class_list TO tutor;"},
+ {id:'principal',label:'Principal',user:'principal',view:'course_summary',base:['marks'],who:'The principal opens the summary',
+  def:"CREATE VIEW course_summary AS\nSELECT course_code, COUNT(*) AS students,\n       ROUND(AVG(internal + external), 1) AS average_total\nFROM marks\nGROUP BY course_code;\n\nGRANT SELECT ON course_summary TO principal;"}];
+let vdb=null,role=ROLES[0],vbusy=false;
+function vpathHTML(st){const S=[['User','who'],['Query','q'],['DBMS','d'],['Stored data','s'],['Result','r']];
+ return S.map(([t,k],i)=>`<div class="pst ${st[k]?.c||''}" data-s="${k}"><b>${i+1} · ${t}</b><small>${st[k]?.t||({who:'A person uses an app',q:'Request sent to the DBMS',d:'Checks catalog and permission',s:'Tables read on disk',r:'Rows returned'})[k]}</small>${st[k]?.s?`<span class="st">${st[k].s}</span>`:''}</div>`).join('')}
+function vsetRole(i){role=ROLES[i];$('#vdef').innerHTML=sqlHTML(role.def);$('#vsql').value=`SELECT * FROM ${role.view};`;$('#vpath').innerHTML=vpathHTML({});$('#vres').innerHTML='<p class="hint">Press Send request.</p>';$('#vrk').textContent='Result'}
+function refs(s){const out=[];const re=/\b(?:from|join)\s+([A-Za-z_][A-Za-z0-9_]*)/gi;let m;while((m=re.exec(s)))out.push(m[1].toLowerCase());return [...new Set(out)]}
+async function vsend(sqlText){if(!vdb||vbusy)return;vbusy=true;try{
+ const s=(sqlText??$('#vsql').value).trim();if(sqlText)$('#vsql').value=sqlText;
+ const objs=q(vdb,"SELECT name, type FROM sqlite_master WHERE type IN ('table','view')").rows;const known=Object.fromEntries(objs);
+ const R=refs(s),isSel=/^\s*select\b/i.test(s);
+ const st={};const paint=()=>{$('#vpath').innerHTML=vpathHTML(st)};const gap=Lab.reduce?0:520;
+ st.who={c:'on',t:role.who,s:'logged in as '+role.user};paint();await sleep(gap);st.who.c='ok';
+ st.q={c:'on',t:s.length>46?s.slice(0,44)+'…':s};paint();await sleep(gap);st.q.c='ok';
+ const unknown=R.filter(r=>!known[r]),denied=isSel?R.filter(r=>known[r]&&r!==role.view):R;
+ let ok=true,msg='';
+ if(!R.length){ok=false;st.d={c:'no',t:'Catalog: the request names no table or view',s:'✗ refused'};msg='ERROR: no table or view named in the request'}
+ else if(unknown.length){ok=false;st.d={c:'no',t:'Catalog: no table or view named '+unknown.join(', '),s:'✗ refused'};msg=`ERROR: relation "${unknown[0]}" does not exist`}
+ else if(!isSel){ok=false;st.d={c:'no',t:`Permission: ${role.user} may only SELECT`,s:'✗ refused'};msg=`ERROR: permission denied (${role.user} has SELECT only)`}
+ else if(denied.length){ok=false;st.d={c:'no',t:`Catalog ✓ · Permission: ${role.user} may not read ${denied.join(', ')}`,s:'✗ access denied'};msg=`ERROR: permission denied for table ${denied[0]}`}
+ else st.d={c:'on',t:`Catalog: ${role.view} is a view on ${role.base.join(', ')} ✓ · ${role.user} may SELECT ✓`};
+ paint();await sleep(gap);
+ if(!ok){st.s={c:'skip',t:'Not reached'};st.r={c:'no',t:'Error returned',s:'✗ no data'};paint();
+  $('#vrk').textContent='Result (simulated permission check)';$('#vres').innerHTML=`<div class="cmsg err">${esc(msg)}</div><p class="hint" style="margin-top:8px">The DBMS stopped the request before reading any stored data. ${esc(role.user)} was granted only <b>${esc(role.view)}</b>.</p>`;return}
+ st.d.c='ok';st.d.s='✓ allowed';st.s={c:'on',t:`Reads table ${role.base.join(', ')}, stored once`};paint();await sleep(gap);st.s.c='ok';
+ let res;try{res=q(vdb,s)}catch(e){st.r={c:'no',t:e.message,s:'✗'};paint();$('#vres').innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div>`;return}
+ st.r={c:'ok',t:`${res.rows.length} row${res.rows.length===1?'':'s'} sent back to ${role.user}`,s:'✓'};paint();
+ $('#vrk').textContent=`Result for ${role.label}`;$('#vres').innerHTML=tableHTML(res);Lab.done('views');
+}finally{vbusy=false}}
+Lab.seg('#vrole',ROLES.map(r=>r.label),i=>vsetRole(i));
+$('#vsend').onclick=()=>vsend();$('#vpeek').onclick=()=>vsend('SELECT * FROM marks;');$('#vsql').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();vsend()}});
+async function vInit(){const SQL=await SQLready;if(!SQL)return;vdb=newCollegeDB(SQL);ROLES.forEach(r=>vdb.run(r.def.split('\n\nGRANT')[0]));vsetRole(0)}
+
+/* ================= TOOL 4: the last berth ================= */
+/* Each step is an operation by A or B on the shared value seats_left. The interpreter computes every value. */
+const PROG={
+ none:[['A','read'],['B','read'],['A','write'],['B','write']],
+ lock:[['A','lock'],['B','lock'],['A','read'],['A','write'],['A','unlock'],['B','lock'],['B','read'],['B','write'],['B','unlock']]};
+let bmode='none',bi=0,bplaying=0;
+const OPL={read:'read seats_left',write:'write seats_left',lock:'lock(berth)',unlock:'commit; unlock(berth)'};
+function bsim(mode,n){const S={seats:1,lock:null,wait:null,tickets:[],loc:{A:null,B:null},done:{A:false,B:false},log:[]};
+ const ops=PROG[mode];
+ for(let k=0;k<n;k++){const [u,op]=ops[k];let txt='',w=false;
+  if(op==='lock'){if(S.lock===null||S.lock===u){S.lock=u;if(S.wait===u)S.wait=null;txt='lock(berth) → granted'}else{S.wait=u;w=true;txt=`lock(berth) → must WAIT (held by ${S.lock})`}}
+  else if(op==='read'){S.loc[u]=S.seats;txt=`read seats_left → sees ${S.seats}`}
+  else if(op==='write'){if(S.loc[u]>0){S.seats=S.loc[u]-1;S.tickets.push(u);txt=`seats_left = ${S.loc[u]} − 1 = ${S.seats}; ticket issued to ${u}`}else{txt='seats_left is 0: no berth, put on waiting list';S.wl=u}S.done[u]=true}
+  else if(op==='unlock'){S.lock=null;txt='commit; unlock(berth)'+(S.wait?` → ${S.wait} may go on`:'')}
+  S.log.push({u,txt,w,seats:S.seats,lock:S.lock?S.lock+(S.wait?` (${S.wait} waiting)`:''):'free'})}
+ return S}
+function brender(){const ops=PROG[bmode],S=bsim(bmode,bi),cur=bi?S.log[bi-1]:null;
+ const who=u=>{const t=S.tickets.includes(u),wl=S.wl===u;
+  return `<h3>Passenger ${u}</h3><div class="loc">local copy: ${S.loc[u]===null?'not read yet':'seats_left = '+S.loc[u]}</div><div class="tk ${t?'':'hint'}">${t?'🎫 Ticket for the last berth':wl?'Waiting list (no berth)':S.wait===u?'⏳ Waiting for the lock':'No ticket yet'}</div>`};
+ $('#bA').innerHTML=who('A');$('#bB').innerHTML=who('B');
+ $('#bA').classList.toggle('on',!!cur&&cur.u==='A');$('#bB').classList.toggle('on',!!cur&&cur.u==='B');
+ $('#bdb').innerHTML=`<div class="k">Stored in the database</div><div>seats_left</div><div class="seats">${S.seats}</div><div class="lk ${S.lock?'held':''}">${bmode==='lock'?(S.lock?'🔒 Lock held by '+S.lock+(S.wait?' · '+S.wait+' waiting':''):'🔓 Lock free'):'No locking'}</div>`;
+ $('#btl').innerHTML='<thead><tr><th>Step</th><th>Passenger A</th><th>Passenger B</th><th>seats_left</th>'+(bmode==='lock'?'<th>Lock</th>':'')+'</tr></thead><tbody>'+
+  ops.map((o,k)=>{const L=k<bi?S.log[k]:null;return `<tr class="${k===bi-1?'on':''} ${k>=bi?'future':''}"><td>${k+1}</td><td class="${L&&L.w&&o[0]==='A'?'w':''}">${o[0]==='A'?(L?esc(L.txt):esc(OPL[o[1]])):''}</td><td class="${L&&L.w&&o[0]==='B'?'w':''}">${o[0]==='B'?(L?esc(L.txt):esc(OPL[o[1]])):''}</td><td>${L?L.seats:''}</td>${bmode==='lock'?`<td>${L?esc(L.lock):''}</td>`:''}</tr>`}).join('')+'</tbody>';
+ const end=bi===ops.length;
+ $('#bres').innerHTML=!end?'':S.tickets.length>1?`<span class="no">✗ ${S.tickets.length} tickets sold for 1 berth: double booking. B’s write overwrote A’s update (a lost update).</span>`:`<span class="ok">✓ Correct: exactly ${S.tickets.length} ticket for 1 berth. B waited for the lock, then saw 0 seats.</span>`;
+ $('#bstep').textContent=`Step ${bi} of ${ops.length}`;$('#bback').disabled=bi===0;$('#bnext').disabled=end;
+ if(end&&bmode==='lock')Lab.done('berth')}
+function bgo(i){bi=Math.max(0,Math.min(PROG[bmode].length,i));brender()}
+function bstop(){bplaying++;$('#bplay').textContent='▶ Play'}
+Lab.seg('#bmode',['No concurrency control','With locking'],i=>{bmode=i?'lock':'none';bstop();bgo(0)});
+$('#bnext').onclick=()=>{bstop();bgo(bi+1)};$('#bback').onclick=()=>{bstop();bgo(bi-1)};$('#breset').onclick=()=>{bstop();bgo(0)};
+async function bplay(gap=1300){const id=++bplaying;$('#bplay').textContent='❚❚ Pause';if(bi===PROG[bmode].length)bgo(0);
+ while(id===bplaying&&bi<PROG[bmode].length){await sleep(Lab.reduce?200:gap);if(id!==bplaying)break;bgo(bi+1)}if(id===bplaying)$('#bplay').textContent='▶ Play'}
+$('#bplay').onclick=()=>{if($('#bplay').textContent.includes('Pause')){bstop();return}bplay()};
+bgo(0);
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['“Anu scored 85 in CYS4CJ204” is an example of…',['Raw data','Information','Metadata','A DBMS'],1,'Raw facts such as Anu, 85 and CYS4CJ204 become information when they are put together with meaning.'],
+ ['A DBMS is…',['A collection of related data','Software that lets users define, construct, manipulate and share a database','A single data file','A spreadsheet'],1,'The database is the data; the DBMS is the software (a collection of programs) that manages it.'],
+ ['Adding a new column to an existing table is which DBMS function?',['Define','Construct','Manipulate','Maintain'],3,'Letting the database evolve as needs change is maintaining it.'],
+ ['The DBMS catalog stores…',['Only the data','Backups','Metadata: the description of tables, columns, types and constraints','User passwords only'],2,'This is the self-describing nature of a database system: the catalog holds data about the data.'],
+ ['A phone number stored in two files gets updated in only one. This problem is…',['Program-data independence','Inconsistency caused by redundancy','Concurrency control','A view'],1,'Redundancy (storing the same data many times) leads to inconsistency when one copy is not updated.'],
+ ['Old programs keep working after a column is added to a table. This is…',['Program-data independence','Data redundancy','Multiple views','Atomicity'],0,'Structure is stored in the catalog, separately from programs, so programs are insulated from such changes.'],
+ ['A student sees only her own marks; the principal sees only averages. The DBMS feature used is…',['Indexes','Views','Backups','Files'],1,'Each user group gets a view: a subset of the data or data derived from it.'],
+ ['Two users book the last berth at the same moment. The DBMS feature that prevents double booking is…',['Concurrency control','Self-description','Data abstraction','Program-operation independence'],0,'Concurrency control (for example locking) makes sure concurrent transactions do not interfere.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-database-approach');
+const ALLREADY=Promise.all([fInit(),cInit(),vInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('files');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* files vs database */
+ async filesInit(m='file'){await ALLREADY;fmode=m;$$('#fmode button').forEach((b,k)=>b.setAttribute('aria-pressed',(k===0)===(m==='file')));fFresh();frender()},
+ async fmode(m){const b=$$('#fmode button')[m==='file'?0:1];if(b.getAttribute('aria-pressed')!=='true')await tap(b)},
+ async f(a){await tap({phone:'#fphone',sms:'#fsms',abc:'#fabc',reset:'#freset'}[a])},
+ /* console */
+ async consoleInit(){await ALLREADY;cfresh();$('#csql').value="SELECT regno, name, phone, attendance\nFROM student;";crun(false);$$('#cpre button').forEach(x=>x.setAttribute('aria-pressed','false'))},
+ async preset(label){const i=PRESETS.findIndex(p=>p[0]===label);await tap(`#cpre button[data-i="${i}"]`)},
+ async table(name){await tap(`#cat .ctn[data-t="${name}"]`)},
+ /* views */
+ async viewsInit(i=0){await ALLREADY;$$('#vrole button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));vsetRole(i)},
+ async role(i){await tap($$('#vrole button')[i])},
+ async send(){await tap('#vsend');while(vbusy)await sleep(100)},
+ async peek(){await tap('#vpeek');while(vbusy)await sleep(100)},
+ /* berth */
+ berthInit(m='none'){bmode=m;bstop();$$('#bmode button').forEach((b,k)=>b.setAttribute('aria-pressed',(k===0)===(m==='none')));bgo(0)},
+ async bmode(m){const b=$$('#bmode button')[m==='none'?0:1];if(b.getAttribute('aria-pressed')!=='true')await tap(b)},
+ async bnext(n=1,gap=900){for(let k=0;k<n;k++){await tap('#bnext');if(k<n-1)await sleep(gap)}}
+};
+</script>
+</body>
+</html>

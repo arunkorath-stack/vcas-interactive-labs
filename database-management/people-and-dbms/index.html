@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People and the DBMS Approach Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl td.hot{background:color-mix(in srgb,var(--c4) 22%,transparent)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}
+/* ---------- tool 1: role board ---------- */
+.rgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);gap:20px;align-items:start}
+.taskcard{border:2px solid var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 6%,var(--panel));padding:12px 16px}
+.taskcard .tt{font:800 20px/1.35 "Red Hat Display",sans-serif;margin-top:2px}
+.rfb{margin-top:12px;min-height:150px;font-size:15.5px}
+.rfb .v{font:800 18px "Red Hat Display",sans-serif;margin-bottom:4px}
+.rfb .sqlbox{margin-top:6px}
+.grp+.grp{margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 10px;min-height:92px;color:var(--ink);font:inherit;transition:border-color 160ms ease,background-color 160ms ease,transform 160ms var(--ease-out)}
+.tile:hover:not(:disabled){border-color:var(--c2)}
+.tile:active:not(:disabled){transform:scale(.98)}
+.tile b{font:800 15px/1.2 "Red Hat Display",sans-serif}
+.tile small{font-size:12.5px;color:var(--muted);line-height:1.3}
+.tiles.wrk .tile{border-style:dashed}
+.tile.ok{border-color:var(--good);border-style:solid;background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.tile.no{border-color:var(--bad);border-style:solid;background:color-mix(in srgb,var(--bad) 9%,var(--panel))}
+.tile .mark{font-weight:800;font-size:13px}.tile.ok .mark{color:var(--good)}.tile.no .mark{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.chip{font:700 11.5px "Red Hat Text",sans-serif;border-radius:999px;padding:1px 8px;background:var(--soft);border:1px solid var(--line);animation:pop 350ms var(--ease-out) both}
+.chip.first{border-color:var(--good)}
+/* ---------- tool 2: file system vs DBMS ---------- */
+.xtests{display:flex;flex-wrap:wrap;gap:6px}
+.xtests button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14.5px;color:var(--ink)}
+.xtests button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.xtests button.done::after{content:" ✓";color:var(--good)}
+.xq{font:800 17px "Red Hat Display",sans-serif;margin:4px 0 8px;min-height:24px}
+.xgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.xside{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.xside h3{font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.xside h3 small{font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.xside.bad{border-color:var(--bad)}.xside.good{border-color:var(--good)}
+.xv{font-weight:800;font-size:15.5px;margin-top:auto}
+.xv.bad{color:var(--bad)}.xv.good{color:var(--good)}
+.xbody{display:flex;flex-direction:column;gap:6px;min-height:60px}
+.xbody .note{font-size:14.5px}
+.dfile{font:500 14px/1.55 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:10px;padding:6px 10px;overflow-x:auto;white-space:pre}
+.dfile .hd{color:#8a9bcc}
+.f-r{color:#ffa3cf}.f-reg{color:#9fd0ff}.f-name{color:#e8ecf7}.f-phone{color:#7ee0c3}.f-abc{color:#ffb86b}.f-x{color:#ffd479}.f-att{color:#c7a6ff}
+.dfile .hot{background:rgba(255,212,121,.25);outline:1px solid #ffd479}
+.dfile .badf{background:rgba(255,93,108,.28);outline:1px solid #ff5d6c}
+.steps{margin:0;padding-left:0;list-style:none;font-size:14.5px;display:flex;flex-direction:column;gap:3px}
+.steps li{display:flex;gap:8px}
+.steps li b{min-width:1.6em}
+.steps li.bad{color:var(--bad);font-weight:700}.steps li.good{color:var(--good);font-weight:700}
+.xtab{margin-top:12px}
+.xtab td{white-space:normal!important;font-family:"Red Hat Text",sans-serif!important}
+.xtab td:first-child{font-weight:800;white-space:nowrap!important}
+.xtab tr.wait td:not(:first-child){color:var(--muted);font-style:italic}
+.xtab tr.new td{animation:pop 400ms var(--ease-out) both}
+.xtab .cb{color:var(--bad);font-weight:700}.xtab .cg{color:var(--good);font-weight:700}
+/* ---------- tool 3: least privilege ---------- */
+.pgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.acct{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px;margin-bottom:10px}
+.acct .an{font:800 19px "Red Hat Mono",monospace}
+.acct .ar{color:var(--muted);font-size:14.5px}
+.acct .risk{margin-top:6px;font-size:14.5px}
+.acct .risk b{color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.presets button{min-height:38px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;color:var(--ink)}
+.presets button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+#psql{width:100%;min-height:84px;resize:vertical;font:500 15px/1.5 "Red Hat Mono",monospace}
+.pout{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.pmat td,.pmat th{text-align:center!important}
+.pmat td:first-child,.pmat th:first-child{text-align:left!important}
+.pmat tr.me td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.pmat .pv{letter-spacing:.12em;font-weight:700}
+.pmat .pv i{font-style:normal;color:var(--muted);opacity:.55}
+.pmat .pv.chg{background:color-mix(in srgb,var(--c4) 24%,transparent)}
+.plog{font:500 13.5px/1.45 "Red Hat Mono",monospace;display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.plog div{border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--panel);overflow-wrap:anywhere}
+.plog .al{color:var(--good);font-weight:700}.plog .de{color:var(--bad);font-weight:700}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 60px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:20px;padding:6px 16px}
+body.video .sqlbox{font-size:19px}
+body.video .tbl table{font-size:19px}
+body.video .tbl th{font-size:16px}
+body.video .cmsg{font-size:20px}
+body.video .taskcard .tt{font-size:30px}
+body.video .rfb{font-size:21px;min-height:330px}
+body.video .rfb .v{font-size:25px}
+body.video .tile{min-height:128px;padding:10px 14px}
+body.video .tile b{font-size:21px}
+body.video .tile small{font-size:16px}
+body.video .tile .mark{font-size:17px}
+body.video .chip{font-size:15px;padding:2px 10px}
+body.video .xtests button{font-size:19px;min-height:48px}
+body.video .xq{font-size:24px}
+body.video .xside h3{font-size:24px}
+body.video .xside h3 small{font-size:16px}
+body.video .dfile{font-size:19px}
+body.video .xbody .note,body.video .steps{font-size:19px}
+body.video .xv{font-size:21px}
+body.video .xtab table{font-size:18px}
+body.video .xtab td,body.video .xtab th{padding:5px 12px}
+body.video .acct .an{font-size:25px}
+body.video .acct .ar,body.video .acct .risk{font-size:19px}
+body.video .presets button{font-size:17px;min-height:46px}
+body.video #psql{font-size:20px;min-height:100px}
+body.video .plog{font-size:17px}
+@media(max-width:820px){
+ .rgrid,.xgrid,.pgrid{grid-template-columns:minmax(0,1fr)}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dfile{font-size:12.5px}
+ .rfb{min-height:0}
+ .xtab td:first-child{white-space:normal!important}
+ .xtab td,.xtab th{padding:6px 7px!important}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 2</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Who works with a database, and why a DBMS beats plain files</h1>
+  <p class="lead" style="margin-top:14px">Hand out twelve real college tasks to the right people, from the DBA to the operator in the server room, and see the access each one needs written as standard SQL GRANT statements. Then put the file system and a real DBMS through the same six tests and watch the comparison table fill itself in. Finally, log in with different accounts and see least privilege protect the college data. This is Module I, Chapter 2: actors on the scene, workers behind the scene, advantages of the DBMS approach, and file system vs database.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module I · Chapter 2</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: who does what -->
+<section class="band tool" id="roles" data-nav="Who does what">
+ <div class="wrap">
+  <div class="vhead"><h2>Who does what? Actors and workers</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Who does what? Actors and workers</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Each card is a real task around the college database. Click the person (role) who does it. The board shows <b>actors on the scene</b> (people who use or manage the database) and <b>workers behind the scene</b> (people who build and run the DBMS software and its environment). After each answer you see the access that role needs in the college database, written as standard SQL <code>GRANT</code> statements. Least privilege: nobody gets more than the job needs.</p>
+  <div class="rgrid">
+   <div>
+    <div class="taskcard" id="rtask"></div>
+    <div class="explain rfb" id="rfb" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="rnext">Next task →</button><button class="btn" id="rreset">Start again</button><span class="badge" id="rscore"></span></div>
+   </div>
+   <div id="rboard"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: file system vs DBMS -->
+<section class="band alt tool" id="compare" data-nav="File system vs DBMS">
+ <div class="wrap">
+  <div class="vhead"><h2>File system vs DBMS: six tests on the same data</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">File system vs DBMS: six tests on the same data</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The same college data is kept two ways. On the left, the fee office, exam office and library each keep their own fixed-width data file (FEES.DAT, EXAM.DAT, LIBRARY.DAT). On the right, one database runs on a real SQLite engine in your browser. Each test starts from the same fresh data and does the same job both ways. The comparison table at the bottom is filled in from what each test actually measured. Power failure and the student's permission check are simulated; everything else is computed.</p>
+  <div class="row ctl"><div class="xtests" id="xtests"></div><button class="btn" id="xreset">Reset</button></div>
+  <div class="xq" id="xq" aria-live="polite"></div>
+  <div class="xgrid">
+   <div class="xside" id="xfile"><h3>File system <small>separate files per office</small></h3><div class="xbody"></div><div class="xv"></div></div>
+   <div class="xside" id="xdb"><h3>Database system (DBMS) <small>one database, SQL</small></h3><div class="xbody"></div><div class="xv"></div></div>
+  </div>
+  <div class="tbl xtab"><table id="xtab"></table></div>
+ </div>
+</section>
+
+<!-- TOOL 3: least privilege -->
+<section class="band tool" id="priv" data-nav="Least privilege">
+ <div class="wrap">
+  <div class="vhead"><h2>Least privilege: the DBA account vs end-user accounts</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Least privilege: the DBA account vs end-user accounts</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Log in as one of five accounts and run SQL on the college database. Before any statement touches the data, the DBMS checks the privileges table on the right. Only the DBA may change privileges, with <code>GRANT</code> and <code>REVOKE</code>. Every request is written to the audit log. The SQL runs on a real SQLite engine; the privilege check is simulated in the page, because SQLite has no users or GRANT. The GRANT and REVOKE statements are standard SQL.</p>
+  <div class="row ctl"><span class="k" style="margin:0">Logged in as</span><div class="seg" id="puser" aria-label="Logged in as"></div></div>
+  <div class="pgrid">
+   <div>
+    <div class="acct" id="pacct"></div>
+    <div class="presets" id="ppre"></div>
+    <textarea id="psql" spellcheck="false" aria-label="SQL statement"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="prun">▶ Run</button><button class="btn" id="preset">Reset database and privileges</button><span class="hint" id="pst" aria-live="polite">Loading SQLite…</span></div>
+    <div class="pout" id="pout" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="k">Privileges stored by the DBMS <span class="hint">· S = SELECT, I = INSERT, U = UPDATE, D = DELETE</span></div>
+    <div class="tbl pmat" id="pmat"></div>
+    <div class="k" style="margin-top:12px">Audit log (latest first)</div>
+    <div class="plog" id="plog"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, phone numbers, receipts and marks are fictional sample data. User accounts, GRANT/REVOKE checks and the power failure are simulated in the page.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (copied from Chapter 1; this copy adds CHECK on marks.internal). Also saved as college_db.sql. -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+-- Chapter 2 copy: marks.internal has CHECK (internal BETWEEN 0 AND 30), the rule on deck slide 24.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER CHECK (internal BETWEEN 0 AND 30),
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+/* SQLite enforces REFERENCES only with foreign_keys ON (standard SQL systems always enforce them) */
+function newCollegeDB(SQL){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE_SQL);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{hot=[],max=0,caption=''}={}){
+ if(!res.columns.length)return '<p class="hint">No rows.</p>';
+ const rows=max&&res.rows.length>max?res.rows.slice(0,max):res.rows;
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${hot.some(h=>h[0]===i&&h[1]===res.columns[j])?'hot':''}">${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+(rows.length<res.rows.length?`<p class="hint">Showing ${rows.length} of ${res.rows.length} rows.</p>`:'')}
+const KW=/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|CREATE VIEW|CREATE TABLE|AS|AND|JOIN|ON|GROUP BY|ORDER BY|INSERT INTO|VALUES|GRANT|REVOKE|TO|BEGIN|COMMIT|ROLLBACK|DELETE|IN|NULL|IS)\b/g;
+function sqlHTML(s){return esc(s).split('\n').map(l=>l.trim().startsWith('--')?`<span class="cm">${l}</span>`:l.replace(KW,'<span class="kw">$1</span>')).join('\n')}
+
+/* ================= shared: accounts and privileges (simulated, standard SQL semantics) ================= */
+const OBJS=['student','marks','fees','my_marks'];
+const PRIVS=['SELECT','INSERT','UPDATE','DELETE'];
+const USERS=[
+ {id:'dba',label:'DBA',role:'Database administrator · actor on the scene · owns the database and may GRANT and REVOKE'},
+ {id:'office_clerk',label:'Fee clerk',role:'Naive (parametric) end user · records fee payments'},
+ {id:'teacher_a',label:'Teacher',role:'End user · enters and corrects marks for her course'},
+ {id:'anu',label:'Anu (student)',role:'Naive end user · sees only her own marks through the view my_marks'},
+ {id:'data_analyst',label:'Data analyst',role:'Sophisticated end user · writes her own read-only queries'}];
+function freshPriv(){const P={};USERS.forEach(u=>{P[u.id]={};OBJS.forEach(o=>P[u.id][o]=new Set(u.id==='dba'?PRIVS:[]))});
+ const g=(u,o,...p)=>p.forEach(x=>P[u][o].add(x));
+ g('office_clerk','student','SELECT');g('office_clerk','fees','SELECT','UPDATE');
+ g('teacher_a','student','SELECT');g('teacher_a','marks','SELECT','INSERT','UPDATE');
+ g('anu','my_marks','SELECT');
+ g('data_analyst','student','SELECT');g('data_analyst','marks','SELECT');
+ return P}
+const MY_MARKS="CREATE VIEW my_marks AS\nSELECT course_code, internal, external, internal + external AS total\nFROM marks\nWHERE regno = 'VCAS24CY0001';";
+function refs(s){const out=[];const re=/\b(?:from|join|into|update)\s+([A-Za-z_][A-Za-z0-9_]*)/gi;let m;while((m=re.exec(s)))out.push(m[1].toLowerCase());return [...new Set(out)]}
+/* decide whether user may run statement s; returns {ok, msg, kind, need:[[priv,obj]], grant} */
+function checkPriv(P,user,s,known){
+ const t=s.replace(/;\s*$/,'').trim(),T=t.toUpperCase();
+ if(/;/.test(t.replace(/'[^']*'/g,'')))return{ok:false,msg:'One statement at a time in this tool.'};
+ let m;
+ if(/^(GRANT|REVOKE)\b/.test(T)){
+  if(user!=='dba')return{ok:false,msg:`ERROR: permission denied: only the DBA may ${T.slice(0,T.indexOf(' ')||5)} privileges`,kind:'grant'};
+  m=t.match(/^(grant|revoke)\s+(.+?)\s+on\s+(?:table\s+)?([A-Za-z_]\w*)\s+(to|from)\s+(.+)$/i);
+  if(!m)return{ok:false,msg:'Write it as: GRANT SELECT, UPDATE ON fees TO office_clerk;  or  REVOKE UPDATE ON fees FROM office_clerk;'};
+  const isG=m[1].toUpperCase()==='GRANT';if((m[4].toUpperCase()==='TO')!==isG)return{ok:false,msg:isG?'GRANT … TO user':'REVOKE … FROM user'};
+  if(/\(/.test(m[2]))return{ok:false,msg:'Column-level privileges, such as UPDATE (status), are standard SQL, but this lab keeps table-level privileges only.'};
+  let pv=m[2].toUpperCase().split(',').map(x=>x.trim());if(pv.length===1&&/^ALL( PRIVILEGES)?$/.test(pv[0]))pv=PRIVS.slice();
+  const bad=pv.filter(x=>!PRIVS.includes(x));if(bad.length)return{ok:false,msg:'Unknown privilege '+bad[0]+'. Use SELECT, INSERT, UPDATE, DELETE or ALL PRIVILEGES.'};
+  const obj=m[3].toLowerCase();if(!OBJS.includes(obj))return{ok:false,msg:`This lab tracks privileges on ${OBJS.join(', ')}.`};
+  const us=m[5].split(',').map(x=>x.trim().toLowerCase());const bu=us.filter(x=>!P[x]);if(bu.length)return{ok:false,msg:'No account named '+bu[0]+'.'};
+  if(us.includes('dba'))return{ok:false,msg:'The DBA owns every object; its privileges are not changed here.'};
+  return{ok:true,kind:'grant',grant:{isG,pv,obj,us}}}
+ const R=refs(t);const unknown=R.filter(r=>!known.includes(r));
+ let kind=null,need=[];
+ if(/^SELECT\b/.test(T)){kind='SELECT';need=R.map(o=>['SELECT',o])}
+ else if((m=t.match(/^insert\s+into\s+([A-Za-z_]\w*)/i))){kind='INSERT';need=[['INSERT',m[1].toLowerCase()]]}
+ else if((m=t.match(/^update\s+([A-Za-z_]\w*)/i))){kind='UPDATE';need=[['UPDATE',m[1].toLowerCase()]]}
+ else if((m=t.match(/^delete\s+from\s+([A-Za-z_]\w*)/i))){kind='DELETE';need=[['DELETE',m[1].toLowerCase()]]}
+ else if(/^(CREATE|ALTER|DROP)\b/.test(T)){kind='DDL';if(user!=='dba')return{ok:false,msg:'ERROR: permission denied: only the DBA (the owner) may change the structure of the database',kind};return{ok:true,kind}}
+ else return{ok:false,msg:'This tool runs SELECT, INSERT, UPDATE, DELETE, GRANT and REVOKE.'};
+ if(!R.length)return{ok:false,msg:'ERROR: the statement names no table or view'};
+ if(unknown.length)return{ok:false,msg:`ERROR: relation "${unknown[0]}" does not exist`};
+ if(user==='dba')return{ok:true,kind,need};
+ const miss=need.find(([p,o])=>!(P[user][o]&&P[user][o].has(p)));
+ if(miss)return{ok:false,kind,need,msg:`ERROR: permission denied for ${miss[1]==='my_marks'?'view':'table'} ${miss[1]} (${user} has no ${miss[0]} privilege on it)`};
+ return{ok:true,kind,need}}
+
+/* ================= TOOL 1: who does what ================= */
+const ROLES=[
+ {id:'dba',g:'act',n:'Database administrator (DBA)',d:'Authorises access, monitors, tunes, plans backup'},
+ {id:'designer',g:'act',n:'Database designer',d:'Decides what data to keep and its structure'},
+ {id:'casual',g:'act',n:'Casual end user',d:'Occasional, different need each time'},
+ {id:'naive',g:'act',n:'Naive (parametric) end user',d:'Ready-made (canned) transactions, again and again'},
+ {id:'soph',g:'act',n:'Sophisticated end user',d:'Writes own complex queries'},
+ {id:'standalone',g:'act',n:'Standalone user',d:'Personal database, ready-made package'},
+ {id:'analyst',g:'act',n:'System analyst',d:'Finds needs, specifies canned transactions'},
+ {id:'programmer',g:'act',n:'Application programmer',d:'Writes, tests, debugs, maintains the programs'},
+ {id:'dbmsdev',g:'wrk',n:'DBMS designer and implementer',d:'Builds the DBMS software itself'},
+ {id:'tooldev',g:'wrk',n:'Tool developer',d:'Builds design, monitoring and testing tools'},
+ {id:'operator',g:'wrk',n:'Operator and maintenance staff',d:'Runs and maintains hardware and software'}];
+const RN=Object.fromEntries(ROLES.map(r=>[r.id,r]));
+const NONE='No privilege on the college tables is needed.';
+const TASKS=[
+ {id:'newacc',chip:'New teacher accounts',t:'Give two newly joined teachers accounts with mark-entry rights.',r:'dba',
+  why:'Authorising access to the database is the DBA’s job.',sql:'-- run by the DBA, who owns the database\nGRANT SELECT, INSERT, UPDATE ON marks TO teacher_b;\nGRANT SELECT, INSERT, UPDATE ON marks TO teacher_c;'},
+ {id:'receipt',chip:'Fee receipts',t:'Issue fee receipts all day, using the same fixed fee screen of the office software.',r:'naive',
+  why:'The same ready-made (canned) transaction, repeated all day: a naive or parametric end user.',sql:'GRANT SELECT ON fees TO office_clerk;\nGRANT UPDATE ON fees TO office_clerk;\n-- no right to touch marks at all'},
+ {id:'patterns',chip:'Own SQL analysis',t:'Write her own SQL queries to study how attendance relates to marks.',r:'soph',
+  why:'Writing one’s own complex queries is what a sophisticated end user does.',sql:'GRANT SELECT ON student TO data_analyst;\nGRANT SELECT ON marks TO data_analyst;\n-- read only: no INSERT, UPDATE or DELETE'},
+ {id:'disk',chip:'Failed disk',t:'Replace a failed disk in the database server and keep the server running.',r:'operator',
+  why:'Running and maintaining the hardware and software environment is the work of operators and maintenance personnel.',sql:null,note:'Needs the server room and the operating system, not GRANTs on tables.'},
+ {id:'hostel',chip:'Hostel design',t:'Meet the warden, the accounts office and students, and decide the tables ROOM, STUDENT, ALLOTMENT and FEE for the new hostel system.',r:'designer',
+  why:'Identifying the data to be stored and choosing structures, before the database is built, is database design.',sql:null,note:'Works on the design, before implementation. '+NONE},
+ {id:'passpc',chip:'Pass % report',t:'Once in a while, the principal asks for the pass percentage of each class.',r:'casual',
+  why:'Occasional use, with a different need each time: a casual end user (often a manager).',sql:'GRANT SELECT ON course_summary TO principal;\n-- a view with only totals and averages'},
+ {id:'personal',chip:'Personal marks list',t:'A teacher keeps her own seminar marks in a desktop database package on her laptop.',r:'standalone',
+  why:'A personal database kept with a ready-made package: a standalone user.',sql:null,note:'Owns her personal database. '+NONE},
+ {id:'spec',chip:'Hall ticket spec',t:'Find out what the exam section needs, and write the specification for “generate hall tickets for eligible students”.',r:'analyst',
+  why:'Finding users’ needs and specifying canned transactions is the system analyst’s job.',sql:null,note:'Works on requirements and specifications. '+NONE},
+ {id:'program',chip:'Hall ticket program',t:'Write, test and debug the program that prints the hall tickets.',r:'programmer',
+  why:'Implementing the specification as a program, then testing, debugging and maintaining it: an application programmer.',sql:'-- tested on a copy of the database; the finished\n-- program then runs under its own account:\nGRANT SELECT ON student TO hallticket_app;\nGRANT SELECT ON fees TO hallticket_app;'},
+ {id:'recovery',chip:'DBMS recovery module',t:'Write the recovery module of a DBMS product, used by thousands of organisations.',r:'dbmsdev',
+  why:'Building the DBMS software itself (catalog, query processing, concurrency, recovery) is done by DBMS designers and implementers.',sql:null,note:'Behind the scene: never sees the college’s data. '+NONE},
+ {id:'monitor',chip:'Monitoring tool',t:'Build a performance-monitoring tool that database teams can install.',r:'tooldev',
+  why:'Tools for design, performance monitoring, interfaces and testing are built by tool developers.',sql:null,note:'Behind the scene. '+NONE},
+ {id:'left',chip:'Teacher left',t:'A teacher has left the college. Make sure she can no longer change marks.',r:'dba',
+  why:'Revoking access is part of authorising access: the DBA’s job.',sql:'REVOKE INSERT, UPDATE ON marks FROM teacher_a;'}];
+let rcur=0,rans={};
+function rboardHTML(){const tile=r=>{const a=TASKS.filter(t=>rans[t.id]&&t.r===r.id);const cur=TASKS[rcur],A=rans[cur.id];
+  const cls=A?(r.id===cur.r?'ok':A.pick===r.id?'no':''):'';
+  return `<button type="button" class="tile ${cls}" data-r="${r.id}" ${A?'disabled':''}><b>${esc(r.n)}</b><small>${esc(r.d)}</small>${cls==='ok'?'<span class="mark">✓ this task</span>':cls==='no'?'<span class="mark">✗ your choice</span>':''}<span class="chips">${a.map(t=>`<span class="chip ${rans[t.id].first?'first':''}">${esc(t.chip)}</span>`).join('')}</span></button>`};
+ return `<div class="grp"><div class="k">Actors on the scene · use or manage the database</div><div class="tiles act">${ROLES.filter(r=>r.g==='act').map(tile).join('')}</div></div><div class="grp"><div class="k">Workers behind the scene · build and run the DBMS and its environment</div><div class="tiles wrk">${ROLES.filter(r=>r.g==='wrk').map(tile).join('')}</div></div>`}
+function rrender(){const T=TASKS[rcur],A=rans[T.id];
+ $('#rtask').innerHTML=`<div class="k">Task ${rcur+1} of ${TASKS.length}${A?'':' · click the role who does it'}</div><div class="tt">${esc(T.t)}</div>`;
+ $('#rboard').innerHTML=rboardHTML();$$('#rboard .tile').forEach(b=>b.onclick=()=>rpick(b.dataset.r));
+ if(!A)$('#rfb').innerHTML='<p class="hint">Who does this? Click a role on the board.</p>';
+ else{const R=RN[T.r],scene=R.g==='act'?'actor on the scene':'worker behind the scene';
+  $('#rfb').innerHTML=`<div class="v ${A.first?'ok':'no'}">${A.first?'✓ Correct: '+esc(R.n):'✗ Not quite. It is the '+esc(R.n.replace(/^[A-Z][a-z]/,m=>m.toLowerCase()))} · ${scene}</div><p>${A.first?'':'You chose '+esc(RN[A.pick].n)+'. '}${esc(T.why)}</p><div class="k" style="margin-top:8px">Access this role needs in the college database</div>${T.sql?`<div class="sqlbox">${sqlHTML(T.sql)}</div>`:`<p>${esc(T.note)}</p>`}`}
+ const n=Object.keys(rans).length,c=Object.values(rans).filter(a=>a.first).length;
+ $('#rscore').textContent=`Right first time: ${c} of ${n}`+(n<TASKS.length?` · ${TASKS.length-n} tasks left`:' · all tasks placed');
+ $('#rscore').className='badge'+(n&&c===n?' good':'');
+ $('#rnext').textContent=n===TASKS.length?'All tasks placed ✓':'Next task →';$('#rnext').disabled=!A||n===TASKS.length;
+ if(n===TASKS.length)Lab.done('roles')}
+function rpick(id){const T=TASKS[rcur];if(rans[T.id])return;rans[T.id]={pick:id,first:id===T.r};rrender()}
+function rnext(){const n=TASKS.length;for(let k=1;k<=n;k++){const j=(rcur+k)%n;if(!rans[TASKS[j].id]){rcur=j;rrender();return}}}
+$('#rnext').onclick=rnext;$('#rreset').onclick=()=>{rans={};rcur=0;rrender()};
+rrender();
+
+/* ================= TOOL 2: file system vs DBMS ================= */
+/* File world: each office keeps a fixed-width file; record layouts are coded inside each program. */
+const W={regno:12,name:8,phone:10,status:4,receipt:4,att:3,int:2,ext:2,abc:10};
+const LBL={regno:'REGNO',name:'NAME',phone:'PHONE',status:'STAT',receipt:'RCPT',att:'ATT',int:'IN',ext:'EX',abc:'ABC_ID'};
+const FCLS={regno:'f-reg',name:'f-name',phone:'f-phone',status:'f-x',receipt:'f-r',att:'f-att',int:'f-x',ext:'f-r',abc:'f-abc'};
+const LAY={FEES:['regno','name','phone','status','receipt'],EXAM:['regno','name','phone','att','int','ext'],LIB:['regno','name','phone'],EXAMABC:['regno','name','abc','phone','att','int','ext']};
+const FNAME={FEES:'FEES.DAT',EXAM:'EXAM.DAT',LIB:'LIBRARY.DAT',EXAMABC:'EXAM.DAT'};
+let xbase=[];
+/* fields are fixed width, separated by one space; positions are counted in characters from 1 */
+function pos(lay,f){let p=0;for(const k of lay){if(k===f)return[p+1,p+W[k]];p+=W[k]+1}}
+function rec(r,lay){return lay.map(k=>String(r[k]??'').padEnd(W[k]).slice(0,W[k])).join(' ')}
+function cut(line,[a,b]){return line.slice(a-1,b).trim()}
+function fileHTML(key,rows,{hot=[],bad=[],head=true}={}){const lay=LAY[key];
+ const hd=lay.map(k=>LBL[k].padEnd(W[k])).join(' ');
+ const body=rows.map((r,i)=>lay.map(k=>{const t=String(r[k]??'').padEnd(W[k]).slice(0,W[k]);const h=hot.some(x=>x[0]===i&&x[1]===k),b=bad.some(x=>x[0]===i&&x[1]===k);return `<span class="${FCLS[k]} ${h?'hot':''} ${b?'badf':''}">${esc(t)}</span>`}).join(' ')).join('\n');
+ return `<div class="dfile" role="img" aria-label="${FNAME[key]} contents"><span class="hd">${FNAME[key]}${head?'\n'+esc(hd):''}</span>\n${body}</div>`}
+function fresh(){return xbase.map(r=>({...r}))}
+const ANU='VCAS24CY0001',RAHUL='VCAS24CY0002',NEWPHONE='9000000099',RPHONE='9000000098';
+const TESTS=[
+ {k:'red',b:'Redundancy',q:'Test 1 · Redundancy: where is Anu’s phone number stored?'},
+ {k:'con',b:'Consistency',q:'Test 2 · Consistency: Anu changes her phone at the fee office, and a teacher types internal mark 45 (out of 30) for Rahul by mistake.'},
+ {k:'ind',b:'Data independence',q:'Test 3 · Data independence: the exam office adds an ABC ID field to every student record.'},
+ {k:'qry',b:'Querying',q:'Test 4 · Querying: a new question from the principal. Which students have fees due AND attendance below 75?'},
+ {k:'cc',b:'Concurrent access',q:'Test 5 · Concurrent access: at the same moment, the fee clerk records Rahul’s payment and the office clerk corrects Rahul’s phone.'},
+ {k:'sec',b:'Security and recovery',q:'Test 6 · Security and recovery: Anu tries to read everyone’s marks; then the power fails while one grace mark is added to every internal mark.'}];
+let xres={},xbusy=false,xcur=null;
+function xpaint(side,body,verdict,good){const el=$('#x'+side);el.querySelector('.xbody').innerHTML=body;const v=el.querySelector('.xv');v.innerHTML=verdict;v.className='xv '+(verdict?(good?'good':'bad'):'');el.classList.toggle('good',!!verdict&&good);el.classList.toggle('bad',!!verdict&&!good)}
+function xtable(newk){$('#xtab').innerHTML='<thead><tr><th>Basis</th><th>File system (measured)</th><th>DBMS (measured)</th></tr></thead><tbody>'+TESTS.map((t,i)=>{const r=xres[t.k];
+ return r?`<tr class="${newk===t.k?'new':''}"><td>${esc(t.b)}</td><td class="cb">✗ ${esc(r.f)}</td><td class="cg">✓ ${esc(r.d)}</td></tr>`:`<tr class="wait"><td>${esc(t.b)}</td><td>run test ${i+1}</td><td>run test ${i+1}</td></tr>`}).join('')+'</tbody>'}
+function xbuttons(){$('#xtests').innerHTML=TESTS.map((t,i)=>`<button type="button" data-k="${t.k}" aria-pressed="${xcur===t.k}" class="${xres[t.k]?'done':''}">${i+1} · ${esc(t.b)}</button>`).join('');$$('#xtests button').forEach(b=>b.onclick=()=>xrun(b.dataset.k))}
+const RUN={
+ async red(db){const F=fresh(),a=F.filter(r=>r.regno===ANU);
+  const copies=['FEES','EXAM','LIB'].filter(k=>LAY[k].includes('phone'));
+  xpaint('file',copies.map(k=>fileHTML(k,a,{hot:[[0,'phone']]})).join('')+`<div class="note">Each office keeps its own file, so name and phone are typed and stored again in every file.</div>`,'');
+  await sleep(gap());
+  const n=q(db,"SELECT COUNT(*) FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = 'phone'").rows[0][0];
+  const where=q(db,"SELECT m.name FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = 'phone'").rows.map(r=>r[0]);
+  const s=`SELECT regno, name, phone FROM student\nWHERE regno = '${ANU}';`;
+  xpaint('db',`<div class="sqlbox">${sqlHTML(s)}</div>`+tableHTML(q(db,s),{hot:[[0,'phone']]})+`<div class="note">The catalog shows a phone column in ${n} table${n===1?'':'s'}: ${esc(where.join(', '))}. Other tables keep only the register number.</div>`,'');
+  xpaint('file',$('#xfile .xbody').innerHTML,`✗ Anu’s phone is stored ${copies.length} times`,false);
+  xpaint('db',$('#xdb .xbody').innerHTML,`✓ Stored once: ${where.join(', ')}.phone`,true);
+  return{f:`Anu’s phone stored in ${copies.length} files`,d:`Stored once (${where.join(', ')}.phone)`}},
+ async con(db){const F=fresh();const a=F.find(r=>r.regno===ANU),r=F.find(x=>x.regno===RAHUL);
+  const fees=[{...a,phone:NEWPHONE}],exam=[{...a},{...r,int:45}],lib=[{...a}];
+  const copies=[fees[0].phone,exam[0].phone,lib[0].phone],old=copies.filter(p=>p!==NEWPHONE).length;
+  xpaint('file',fileHTML('FEES',fees,{hot:[[0,'phone']]})+fileHTML('EXAM',exam,{bad:[[0,'phone'],[1,'int']]})+fileHTML('LIB',lib,{bad:[[0,'phone']],head:false})+`<div class="note">Only FEES.DAT got the new phone. The file just stores the characters “45”: no rule checks it.</div>`,'');
+  await sleep(gap());
+  const s1=`UPDATE student SET phone = '${NEWPHONE}'\nWHERE regno = '${ANU}';`,s2=`UPDATE marks SET internal = 45\nWHERE regno = '${RAHUL}' AND course_code = 'CYS4CJ204';`;
+  db.run(s1);let err='';try{db.run(s2)}catch(e){err=e.message}
+  const ph=q(db,`SELECT phone FROM student WHERE regno = '${ANU}'`).rows[0][0],mk=q(db,`SELECT internal FROM marks WHERE regno = '${RAHUL}' AND course_code = 'CYS4CJ204'`).rows[0][0];
+  xpaint('db',`<div class="sqlbox">${sqlHTML(s1)}</div><div class="cmsg ok">✓ 1 row changed. Every office now reads ${esc(ph)}.</div><div class="sqlbox">${sqlHTML(s2)}</div>`+(err?`<div class="cmsg err">Error: ${esc(err)}</div><div class="note">Rahul’s internal mark is still ${esc(mk)}. The rule is stored once, in the table definition: <code>CHECK (internal BETWEEN 0 AND 30)</code>.</div>`:`<div class="cmsg">Saved ${esc(mk)}</div>`),'');
+  xpaint('file',$('#xfile .xbody').innerHTML,`✗ ${old} of ${copies.length} copies still have the old phone; 45 out of 30 was saved`,false);
+  xpaint('db',$('#xdb .xbody').innerHTML,err?'✓ One current phone; the integrity constraint refused 45':'Mark saved',!!err);
+  return{f:`${old} of ${copies.length} phone copies old; 45/30 accepted`,d:err?'One current phone; 45/30 rejected by CHECK':'?'}},
+ async ind(db){const F=fresh();const a=F.find(r=>r.regno===ANU);a.abc='ABC0000001';
+  const PROGS=[['send_sms','phone',pos(LAY.EXAM,'phone')],['print_marklist','int',pos(LAY.EXAM,'int')]];
+  const lineNew=rec(a,LAY.EXAMABC);
+  const reads=PROGS.map(([p,f,ps])=>({p,f,ps,got:cut(lineNew,ps),want:String(a[f])}));const broken=reads.filter(x=>x.got!==x.want).length;
+  xpaint('file',fileHTML('EXAMABC',[a],{hot:[[0,'abc']],bad:[[0,'phone']]})+`<ul class="steps">${reads.map(x=>`<li class="${x.got===x.want?'good':'bad'}"><b>${x.got===x.want?'✓':'✗'}</b><span>${x.p} reads characters ${x.ps[0]} to ${x.ps[1]} as the ${x.f==='int'?'internal mark':x.f}: gets “${esc(x.got)}”, should be “${esc(x.want)}”</span></li>`).join('')}</ul><div class="note">The layout is coded inside every program, so each program that reads EXAM.DAT must be rewritten.</div>`,'');
+  await sleep(gap());
+  const apps=[["SELECT phone FROM student WHERE regno = '"+ANU+"';"],["SELECT internal FROM marks WHERE regno = '"+ANU+"' AND course_code = 'CYS4CJ204';"]];
+  const before=apps.map(([s])=>JSON.stringify(q(db,s)));const alt='ALTER TABLE student ADD COLUMN abc_id CHAR(10);';db.run(alt);
+  const after=apps.map(([s])=>JSON.stringify(q(db,s)));const changed=before.filter((b,i)=>b!==after[i]).length;
+  xpaint('db',`<div class="sqlbox">${sqlHTML(alt)}</div><ul class="steps">${apps.map(([s],i)=>`<li class="${before[i]===after[i]?'good':'bad'}"><b>${before[i]===after[i]?'✓':'✗'}</b><span>${['send_sms','print_marklist'][i]}: same result before and after (${esc(q(db,s).rows[0].join(', '))})</span></li>`).join('')}</ul><div class="note">Programs ask for columns by name. The catalog records the new column; programs that do not use it are not affected.</div>`,'');
+  xpaint('file',$('#xfile .xbody').innerHTML,`✗ ${broken} of ${PROGS.length} programs now read wrong data`,false);
+  xpaint('db',$('#xdb .xbody').innerHTML,`✓ ${changed} of ${apps.length} programs affected`,changed===0);
+  return{f:`${broken} of ${PROGS.length} programs broken by a new field`,d:`${changed} of ${apps.length} programs affected by ADD COLUMN`}},
+ async qry(db){const F=fresh();
+  const due=F.filter(r=>r.status==='DUE').map(r=>r.regno);const ans=F.filter(r=>due.includes(r.regno)&&+r.att<75);
+  const ps=pos(LAY.FEES,'status'),pa=pos(LAY.EXAM,'att');
+  const code=['open FEES.DAT, open EXAM.DAT','for each record in FEES.DAT:',`  if characters ${ps[0]}-${ps[1]} = "DUE ":`,'    find same REGNO in EXAM.DAT',`    if characters ${pa[0]}-${pa[1]} < 75: print it`];
+  xpaint('file',`<div class="note">No existing program answers this. A programmer must write, test and run a new one, for example:</div><div class="dfile">${esc(code.join('\n'))}</div><div class="note">Only after that: ${ans.map(r=>esc(r.name)+' ('+r.att.trim()+')').join(', ')}.</div>`,'');
+  await sleep(gap());
+  const s="SELECT s.regno, s.name, s.attendance\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE f.status = 'DUE' AND s.attendance < 75;";const r=q(db,s);
+  xpaint('db',`<div class="sqlbox">${sqlHTML(s)}</div>`+tableHTML(r)+`<div class="note">An ad hoc query: typed and answered at once, no new program.</div>`,'');
+  xpaint('file',$('#xfile .xbody').innerHTML,'✗ New program needed for every new question',false);
+  xpaint('db',$('#xdb .xbody').innerHTML,`✓ One SQL query, ${r.rows.length} rows at once`,true);
+  return{f:'New program for each new question',d:`One ad hoc SQL query (${r.rows.length} rows)`}},
+ async cc(db){const F=fresh();const r0=F.find(x=>x.regno===RAHUL);
+  /* both programs read the whole record, change one field, write the whole record back */
+  const c1={...r0},c2={...r0};let file={...r0};const steps=[];
+  steps.push(['Fee clerk',`reads Rahul’s record: status ${c1.status.trim()}`]);
+  steps.push(['Office clerk',`reads the same record: status ${c2.status.trim()}`]);
+  c1.status='PAID';c1.receipt='4107';file={...c1};steps.push(['Fee clerk',`writes record back: PAID, receipt ${file.receipt}`]);
+  c2.phone=RPHONE;file={...c2};steps.push(['Office clerk',`writes record back: new phone, and the old status ${file.status.trim()} it read`]);
+  const lost=file.status!=='PAID';
+  xpaint('file',`<ul class="steps">${steps.map((s,i)=>`<li class="${i===3&&lost?'bad':''}"><b>${i+1}</b><span>${esc(s[0])} ${esc(s[1])}</span></li>`).join('')}</ul>`+fileHTML('FEES',[file],{hot:[[0,'phone']],bad:lost?[[0,'status'],[0,'receipt']]:[]})+`<div class="note">${lost?'Rahul paid, but the file says DUE: the payment was lost (a lost update).':''}</div>`,'');
+  await sleep(gap());
+  const s1=`UPDATE fees SET status = 'PAID', receipt_no = 4107\nWHERE regno = '${RAHUL}' AND semester = 4;`,s2=`UPDATE student SET phone = '${RPHONE}'\nWHERE regno = '${RAHUL}';`;
+  db.run('BEGIN');db.run(s1);db.run('COMMIT');db.run('BEGIN');db.run(s2);db.run('COMMIT');
+  const s3=`SELECT s.phone, f.status, f.receipt_no\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE s.regno = '${RAHUL}';`;const r=q(db,s3);
+  const kept=(r.rows[0][1]==='PAID'?1:0)+(r.rows[0][0]===RPHONE?1:0);
+  xpaint('db',`<div class="sqlbox">${sqlHTML('-- fee clerk (transaction 1)\n'+s1+'\n-- office clerk (transaction 2)\n'+s2)}</div>`+tableHTML(r,{hot:[[0,'phone'],[0,'status'],[0,'receipt_no']]})+`<div class="note">Each UPDATE changes only the columns it names, inside a transaction; concurrency control keeps two transactions from overwriting the same data.</div>`,'');
+  xpaint('file',$('#xfile .xbody').innerHTML,`✗ ${lost?1:0} of 2 changes lost`,false);
+  xpaint('db',$('#xdb .xbody').innerHTML,`✓ ${kept} of 2 changes kept`,kept===2);
+  return{f:`Lost update: ${lost?1:0} of 2 changes lost`,d:`Concurrency control: ${kept} of 2 changes kept`}},
+ async sec(db){const F=fresh();
+  const N=F.length,DONE=3;const after=F.map((r,i)=>i<DONE?{...r,int:String(+r.int+1)}:r);
+  xpaint('file',`<ul class="steps"><li class="bad"><b>✗</b><span>Anu copies EXAM.DAT from the shared office computer: she can read the marks of all ${N} students. File permission is all or nothing.</span></li><li class="bad"><b>⚡</b><span>Power fails after ${DONE} of ${N} records got the grace mark:</span></li></ul>`+fileHTML('EXAM',after,{hot:after.map((r,i)=>[i,'int']).slice(0,DONE)})+`<div class="note">${N-DONE} records still have the old mark, and nothing records which ones were done.</div>`,'');
+  await sleep(gap());
+  const P=freshPriv(),known=q(db,"SELECT name FROM sqlite_master WHERE type IN ('table','view')").rows.map(r=>r[0]);
+  const c=checkPriv(P,'anu','SELECT * FROM marks;',known);
+  const sum=()=>q(db,"SELECT SUM(internal) FROM marks WHERE course_code = 'CYS4CJ204'").rows[0][0];const s0=sum();
+  const regs=q(db,"SELECT regno FROM marks WHERE course_code = 'CYS4CJ204' ORDER BY regno").rows.map(r=>r[0]);
+  db.run('BEGIN');for(let i=0;i<DONE;i++)db.run(`UPDATE marks SET internal = internal + 1 WHERE regno = '${regs[i]}' AND course_code = 'CYS4CJ204'`);
+  const mid=sum()-s0;db.run('ROLLBACK');const end=sum()-s0;
+  xpaint('db',`<div class="sqlbox">${sqlHTML('-- logged in as anu\nSELECT * FROM marks;')}</div><div class="cmsg ${c.ok?'ok':'err'}">${esc(c.ok?'allowed':c.msg)}</div><ul class="steps"><li><b>1</b><span>BEGIN; ${DONE} of ${regs.length} UPDATEs done (internal total +${mid})</span></li><li class="bad"><b>⚡</b><span>Power fails before COMMIT</span></li><li class="good"><b>✓</b><span>Restart: recovery uses the log to undo the unfinished transaction. Change kept: +${end}. Run it again in full.</span></li></ul>`,'');
+  xpaint('file',$('#xfile .xbody').innerHTML,`✗ Whole file readable; ${DONE} of ${N} records half-updated`,false);
+  xpaint('db',$('#xdb .xbody').innerHTML,`✓ Access refused; crash undone, no half-updated data`,!c.ok&&end===0);
+  return{f:`All marks readable; ${DONE} of ${N} records half-updated`,d:`Access refused; unfinished change undone (+${end})`}}};
+const gap=()=>Lab.reduce?0:650;
+async function xrun(k){if(xbusy||!window._SQL)return;xbusy=true;xcur=k;xbuttons();
+ try{const t=TESTS.find(x=>x.k===k);$('#xq').textContent=t.q;xpaint('file','','');xpaint('db','<p class="hint">Waiting…</p>','');
+  const db=newCollegeDB(window._SQL);try{xres[k]=await RUN[k](db)}finally{db.close()}
+  xtable(k);xbuttons();if(TESTS.every(t=>xres[t.k]))Lab.done('compare')}finally{xbusy=false}}
+function xreset(){xres={};xcur=null;xbuttons();xtable();$('#xq').textContent='Press a test. Each test starts from the same fresh sample data.';xpaint('file','<p class="hint">FEES.DAT, EXAM.DAT and LIBRARY.DAT</p>','');xpaint('db','<p class="hint">Tables student, course, marks, fees</p>','')}
+$('#xreset').onclick=xreset;
+async function xInit(){const SQL=await SQLready;if(!SQL){$('#xq').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;
+ const d=newCollegeDB(SQL);
+ xbase=q(d,"SELECT s.regno, s.name, s.phone, s.attendance, f.status, f.receipt_no, m.internal, m.external FROM student s JOIN fees f ON f.regno = s.regno AND f.semester = 4 JOIN marks m ON m.regno = s.regno AND m.course_code = 'CYS4CJ204' ORDER BY s.regno").rows
+  .map(r=>({regno:r[0],name:r[1],phone:r[2],att:String(r[3]),status:r[4],receipt:r[5]===null?'':String(r[5]),int:String(r[6]),ext:String(r[7])}));
+ d.close();xreset()}
+
+/* ================= TOOL 3: least privilege ================= */
+const PRE=[
+ ['My marks (view)',"SELECT * FROM my_marks;"],
+ ['All marks',"SELECT * FROM marks;"],
+ ['Correct a mark',"UPDATE marks SET internal = 14\nWHERE regno = 'VCAS24CY0002' AND course_code = 'CYS4CJ204';"],
+ ['Record a fee',"UPDATE fees SET status = 'PAID', receipt_no = 4107\nWHERE regno = 'VCAS24CY0002' AND semester = 4;"],
+ ['Delete all DBMS marks',"DELETE FROM marks WHERE course_code = 'CYS4CJ204';"],
+ ['REVOKE from teacher',"REVOKE INSERT, UPDATE ON marks FROM teacher_a;"],
+ ['GRANT to teacher',"GRANT INSERT, UPDATE ON marks TO teacher_a;"]];
+let pdb=null,P=null,puser='anu',plog=[],pchg=new Set(),pbusy=false;
+function pknown(){return q(pdb,"SELECT name FROM sqlite_master WHERE type IN ('table','view')").rows.map(r=>r[0])}
+function prisk(u){if(u==='dba')return `If this password is stolen: <b>everything</b> (read and change all ${OBJS.length} objects, and GRANT rights to others). Use it only for DBA work.`;
+ const rd=OBJS.filter(o=>P[u][o].has('SELECT')),ch=OBJS.filter(o=>['INSERT','UPDATE','DELETE'].some(x=>P[u][o].has(x)));
+ return `If this password is stolen: can read <b>${rd.length}</b> of ${OBJS.length} objects${rd.length?' ('+rd.join(', ')+')':''}, can change <b>${ch.length}</b>${ch.length?' ('+ch.join(', ')+')':''}, cannot GRANT.`}
+function prender(){const U=USERS.find(u=>u.id===puser);
+ $('#pacct').innerHTML=`<div class="an">${esc(U.id)}</div><div class="ar">${esc(U.role)}</div><div class="risk">${prisk(U.id)}</div>`;
+ $('#prun').textContent='▶ Run as '+U.id;
+ $('#pmat').innerHTML=`<table><thead><tr><th>Account</th>${OBJS.map(o=>`<th>${esc(o)}</th>`).join('')}</tr></thead><tbody>${USERS.map(u=>`<tr class="${u.id===puser?'me':''}"><td>${esc(u.id)}</td>${OBJS.map(o=>`<td class="pv ${pchg.has(u.id+'.'+o)?'chg':''}">${u.id==='dba'?'owner':PRIVS.map(p=>P[u.id][o].has(p)?p[0]:'<i>–</i>').join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ $('#plog').innerHTML=plog.length?plog.slice(-5).reverse().map(l=>`<div>#${l.n} ${esc(l.u)}: ${esc(l.s.length>60?l.s.slice(0,58)+'…':l.s)} → <span class="${l.ok?'al':'de'}">${l.ok?'ALLOWED':'DENIED'}</span></div>`).join(''):'<p class="hint">No requests yet.</p>'}
+async function prun(sqlText){if(!pdb||pbusy)return;pbusy=true;try{
+ if(sqlText!==undefined)$('#psql').value=sqlText;const s=$('#psql').value.trim();if(!s)return;
+ const c=checkPriv(P,puser,s,pknown());pchg=new Set();const flat=s.replace(/\s+/g,' ');
+ plog.push({n:plog.length+1,u:puser,s:flat,ok:c.ok});
+ let h='';
+ if(!c.ok){h=`<div class="cmsg err">${esc(c.msg)}</div><p class="hint">Stopped by the privilege check. No data was read or changed.</p>`}
+ else if(c.kind==='grant'){const g=c.grant;g.us.forEach(u=>g.pv.forEach(p=>{const had=P[u][g.obj].has(p);if(g.isG)P[u][g.obj].add(p);else P[u][g.obj].delete(p);if(had!==g.isG)pchg.add(u+'.'+g.obj)}));
+  h=`<div class="cmsg ok">✓ ${g.isG?'GRANT':'REVOKE'} done. The privileges table changed in ${pchg.size} place${pchg.size===1?'':'s'} (highlighted).</div>`}
+ else{try{const r=pdb.exec(s);const ch=pdb.getRowsModified();
+   if(r.length){const x=r[r.length-1];h=tableHTML({columns:x.columns,rows:x.values},{max:8})+`<p class="hint">${x.values.length} row${x.values.length===1?'':'s'} returned.</p>`}
+   else h=`<div class="cmsg ok">✓ Done.${/^\s*(INSERT|UPDATE|DELETE)/i.test(s)?' Rows changed: '+ch+'.':''}</div>`;
+  }catch(e){h=`<div class="cmsg err">Error: ${esc(e.message)}</div><p class="hint">The privilege check passed, but the DBMS refused the statement.</p>`;plog[plog.length-1].ok=true}}
+ $('#pout').innerHTML=h;prender();if(plog.length>=4)Lab.done('priv')}finally{pbusy=false}}
+function pfresh(){if(pdb)pdb.close();pdb=newCollegeDB(window._SQL);pdb.run(MY_MARKS);P=freshPriv();plog=[];pchg=new Set();$('#pout').innerHTML='';prender()}
+Lab.seg('#puser',USERS.map(u=>u.label),i=>{puser=USERS[i].id;pchg=new Set();$('#pout').innerHTML='';prender()},3);
+$('#ppre').innerHTML=PRE.map((p,i)=>`<button type="button" aria-pressed="false" data-i="${i}">${esc(p[0])}</button>`).join('');
+$$('#ppre button').forEach(b=>b.onclick=()=>{$$('#ppre button').forEach(x=>x.setAttribute('aria-pressed',x===b));prun(PRE[+b.dataset.i][1])});
+$('#prun').onclick=()=>prun();$('#psql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();prun()}});
+$('#preset').onclick=()=>{if(window._SQL){pfresh();$('#pout').innerHTML='<div class="cmsg">Sample data and privileges restored.</div>'}};
+async function pInit(){const SQL=await SQLready;if(!SQL){$('#pst').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;pfresh();$('#pst').textContent='SQLite ready';$('#psql').value='SELECT * FROM my_marks;'}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Who grants and revokes permissions, monitors performance and plans backup and recovery?',['A casual end user','The database administrator (DBA)','A tool developer','A standalone user'],1,'Authorising access, coordinating and monitoring use, and acquiring resources are the DBA’s responsibilities.'],
+ ['A railway reservation clerk who books tickets all day with the same fixed screens is…',['A sophisticated end user','A casual end user','A naive (parametric) end user','A system analyst'],2,'Naive or parametric end users repeatedly use ready-made (canned) transactions.'],
+ ['A data analyst who writes her own complex SQL queries is…',['A sophisticated end user','A naive end user','An operator','A DBMS implementer'],0,'Sophisticated end users (engineers, scientists, analysts) write their own queries.'],
+ ['Which of these is a worker behind the scene?',['The DBA','A database designer','A tool developer','A casual end user'],2,'Workers behind the scene build and run the DBMS software and environment: DBMS designers and implementers, tool developers, operators and maintenance personnel.'],
+ ['Storing a student’s name once in STUDENT, and only the register number in MARKS, is an example of…',['Controlling redundancy','Concurrency control','A trigger','Backup'],0,'Data stored once means less duplication and no inconsistent copies.'],
+ ['A rule that rejects an internal mark of 45 out of 30 is…',['A view','An integrity constraint','An index','A transaction'],1,'Integrity constraints keep data valid; the DBMS checks them on every change.'],
+ ['The power fails in the middle of a transaction. On restart the DBMS…',['Keeps the half-done changes','Deletes the whole database','Uses the log to undo the unfinished changes','Asks every user to retype the data'],2,'Backup and recovery: the DBMS restores a correct state, so the database is not left half-updated.'],
+ ['“Least privilege” means…',['Every user gets the DBA password','Each account gets only the rights its job needs','Nobody may read data','Privileges are never revoked'],1,'If an account is stolen, least privilege limits the damage. The DBA uses GRANT and REVOKE to set the rights.'],
+ ['When may plain files be enough, instead of a DBMS?',['A bank’s accounts','The university exam system','One person’s small list that rarely changes','Railway reservation'],2,'Simple, single-user, rarely changing data does not need the cost and overhead of a DBMS.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-people-and-dbms');
+const ALLREADY=Promise.all([xInit(),pInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('roles');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* who does what */
+ rolesInit(){rans={};rcur=0;rrender()},
+ task(id){rcur=TASKS.findIndex(t=>t.id===id);rrender()},
+ async assign(r){await tap(`#rboard .tile[data-r="${r}"]`)},
+ async next(id){await tap('#rnext');if(id){rcur=TASKS.findIndex(t=>t.id===id);rrender()}},
+ /* file system vs DBMS */
+ async compareInit(){await ALLREADY;xreset()},
+ async test(k){await tap(`#xtests button[data-k="${k}"]`);await sleep(50);while(xbusy)await sleep(100)},
+ /* least privilege */
+ async privInit(u='anu'){await ALLREADY;pfresh();puser=u;$$('#puser button').forEach(b=>b.setAttribute('aria-pressed',USERS[+b.dataset.i].id===u));$$('#ppre button').forEach(x=>x.setAttribute('aria-pressed','false'));$('#psql').value='';prender()},
+ async login(u){const b=$$('#puser button')[USERS.findIndex(x=>x.id===u)];if(b.getAttribute('aria-pressed')!=='true')await tap(b)},
+ async preset(label){const i=PRE.findIndex(p=>p[0]===label);await tap(`#ppre button[data-i="${i}"]`);while(pbusy)await sleep(50)}
+};
+</script>
+</body>
+</html>

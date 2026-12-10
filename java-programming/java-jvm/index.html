@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java and the JVM Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code listing (same look as the Chapter 1 code stepper) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.tam{background:rgba(255,212,121,.16);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.tam::after{content:"✎ tampered";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.bad{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.bad::after{content:"✗ rejected";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jcode .op{color:#7ee0c3;font-weight:700}
+.jstep{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.jctl .hint{min-width:110px}
+.chkl{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.chkl input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.mk{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mk label{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--muted)}
+.mk input{width:6ch;font-family:"Red Hat Mono",monospace;font-weight:700;text-align:right}
+/* pipeline */
+.pipe{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.pipe li{position:relative;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--panel);transition:border-color 250ms ease,background-color 250ms ease,opacity 250ms ease}
+.pipe li b{display:block;font:800 15px/1.2 "Red Hat Display",sans-serif;overflow-wrap:anywhere}
+.pipe li small{display:block;font-size:12.5px;color:var(--muted);line-height:1.3}
+.pipe li .tag{display:block;font:700 12px "Red Hat Text",sans-serif;margin-top:4px;color:var(--muted)}
+.pipe li:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--muted);font:900 16px sans-serif;z-index:1}
+.pipe li.done{border-color:var(--c3)}.pipe li.done .tag{color:var(--c3)}
+.pipe li.now{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.pipe li.now .tag{color:var(--accent)}
+.pipe li.stop{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}.pipe li.stop .tag{color:var(--bad)}
+.pipe li.skip{opacity:.45;border-style:dashed}
+.pipeg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px;margin:4px 0 0;font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.pipeg span{border-top:3px solid var(--line);padding-top:2px;text-align:center}
+.pipeg .g1{grid-column:2/3;border-color:var(--c4)}.pipeg .g2{grid-column:4/7;border-color:var(--c2)}
+/* stage box */
+.sbox{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:236px}
+.sbox h3{font-size:18px;margin-bottom:6px}
+.sbox .row{gap:8px}
+.bytes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bytes span{display:inline-flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:10px;background:var(--panel);border:2px solid var(--line);font:700 17px "Red Hat Mono",monospace}
+.bytes span i{font:700 11px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.bytes span.mg{border-color:var(--accent)}.bytes span.vr{border-color:var(--c2)}
+.cl{display:grid;gap:6px;margin-top:6px}
+.cl div{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px;animation:pop 300ms var(--ease-out) both}
+.cl div b.y{color:var(--good)}.cl div b.n{color:var(--bad)}
+.cl div.f{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.cl code{font-weight:700}
+.mem2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:6px}
+.mem2 .k2{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);margin-bottom:4px}
+.slots{display:grid;gap:6px}
+.slot{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font:500 15px "Red Hat Mono",monospace}
+.slot small{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);display:block}
+.slot .v{font-weight:700;text-align:right}
+.slot.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--panel))}
+.ostack{display:flex;flex-direction:column-reverse;gap:6px;min-height:120px;padding:8px;border:2px dashed var(--line);border-top:0;border-radius:0 0 12px 12px;justify-content:flex-start}
+.ostack .it{padding:5px 10px;border-radius:10px;background:var(--panel);border:2px solid var(--c2);font:700 15px "Red Hat Mono",monospace;text-align:center;animation:pop 280ms var(--ease-out) both;overflow-wrap:anywhere}
+.ostack .it.top{border-color:var(--accent)}
+.ostack .em{color:var(--muted);font:500 13px "Red Hat Text",sans-serif;text-align:center}
+.stk-h{display:flex;justify-content:space-between;font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.jout .term-b{min-height:96px;max-height:190px}
+.term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.banner{margin-top:8px;font:800 17px "Red Hat Display",sans-serif}
+/* write once run anywhere */
+.wtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start;margin-bottom:14px}
+.fcard{display:flex;gap:14px;align-items:center;border:2px solid var(--c2);border-radius:16px;padding:12px 14px;background:var(--panel)}
+.fcard .ic{flex:none;width:56px;height:68px;border-radius:8px 18px 8px 8px;background:color-mix(in srgb,var(--c2) 16%,var(--panel));border:2px solid var(--c2);display:grid;place-items:center;font:800 13px "Red Hat Mono",monospace;color:var(--c2)}
+.fcard.c{border-color:var(--c4)}.fcard.c .ic{border-color:var(--c4);color:var(--c4);background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.fcard .fn{font:800 19px "Red Hat Mono",monospace}
+.fcard p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pc{border:2px solid var(--line);border-radius:18px;padding:12px;background:var(--soft);display:flex;flex-direction:column;gap:8px;transition:border-color 250ms ease}
+.pc.ok{border-color:var(--good)}.pc.no{border-color:var(--bad)}
+.pc h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pc h3 small{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.pc .jvmtag{font:700 13px "Red Hat Text",sans-serif;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);align-self:flex-start}
+.pc .term-b{min-height:118px;max-height:180px}
+.pc .st{font-size:14.5px;min-height:46px}
+.pc .st.ok{color:var(--good);font-weight:700}.pc .st.no{color:var(--bad);font-weight:700}
+.tally{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700}
+.tally b{font:900 22px "Red Hat Display",sans-serif;color:var(--accent)}
+.fly{position:fixed;z-index:60;padding:6px 12px;border-radius:10px;background:var(--c2);color:#fff;font:800 15px "Red Hat Mono",monospace;pointer-events:none;transition:transform 750ms var(--ease-io),opacity 250ms ease}
+.fly.c{background:var(--c4)}
+/* sorter */
+.sort{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px;align-items:start}
+.tray{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-height:60px}
+.chipb{min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);text-align:left;font-weight:700;font-size:14.5px;line-height:1.25;transition:border-color 160ms ease,background-color 160ms ease,transform 160ms var(--ease-out)}
+.chipb small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.chipb[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.chipb.placed{border-color:var(--good);cursor:default}
+.chipb.placed::before{content:"✓ ";color:var(--good)}
+.nest{border:3px solid var(--c4);border-radius:20px;padding:10px;background:color-mix(in srgb,var(--c4) 6%,var(--panel))}
+.nest.jre{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 6%,var(--panel));margin-top:10px}
+.nest.jvm{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));margin-top:10px}
+.nest>.nh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
+.nest>.nh b{font:900 18px "Red Hat Display",sans-serif}
+.nest>.nh small{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.nest .put{min-height:40px;font-size:14px}
+.nest .slotz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:10px}
+.sfb{margin-top:12px;min-height:72px;font-size:16px}
+.sfb .ok,.sfb .no{font-weight:800}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .chkl{font-size:20px}
+body.video .chkl input{width:24px;height:24px}
+body.video .mk label{font-size:19px}
+body.video .mk input{font-size:20px}
+body.video #journey .jctl{display:inline-flex;margin-right:16px;vertical-align:middle}
+body.video .pipe li{padding:10px 14px}
+body.video .pipe li b{font-size:21px}
+body.video .pipe li small{font-size:16px}
+body.video .pipe li .tag{font-size:16px}
+body.video .pipe li:not(:last-child)::after{font-size:24px;right:-17px}
+body.video .pipeg{font-size:16px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video .jcode .jl.on::after,body.video .jcode .jl.err::after,body.video .jcode .jl.tam::after,body.video .jcode .jl.bad::after{font-size:16px}
+body.video .sbox{min-height:280px;padding:14px 18px}
+body.video .sbox h3{font-size:23px}
+body.video .sbox p{font-size:19px}
+body.video .bytes span{font-size:24px;padding:6px 12px}
+body.video .bytes span i{font-size:14px}
+body.video .cl div{font-size:19px;padding:7px 12px}
+body.video .mem2 .k2{font-size:16px}
+body.video .slot{font-size:20px;padding:6px 12px}
+body.video .slot small{font-size:14px}
+body.video .ostack{min-height:150px}
+body.video .ostack .it{font-size:20px}
+body.video .ostack .em,body.video .stk-h{font-size:15px}
+body.video .jout .term-b{font-size:19.5px;min-height:150px;max-height:300px}
+body.video .term-h{font-size:16px}
+body.video .jnote{font-size:21px;min-height:112px;padding:14px 20px}
+body.video .banner{font-size:22px}
+body.video .fcard .fn{font-size:24px}
+body.video .fcard p{font-size:18px}
+body.video .fcard .ic{width:70px;height:84px;font-size:16px}
+body.video .pc h3{font-size:25px}
+body.video .pc h3 small,body.video .pc .jvmtag{font-size:17px}
+body.video .pc .term-b{font-size:22px;min-height:230px;max-height:300px}
+body.video .wsub{font-size:19px}
+body.video .pc .st{font-size:19px;min-height:84px}
+body.video .tally{font-size:21px}
+body.video .tally b{font-size:28px}
+body.video .fly{font-size:21px}
+body.video .chipb{font-size:19px;min-height:54px}
+body.video .chipb small{font-size:15px}
+body.video .nest>.nh b{font-size:24px}
+body.video .nest>.nh small{font-size:17px}
+body.video .nest .put{font-size:18px}
+body.video .sfb{font-size:21px}
+body.video .nest .slotz{min-height:120px;align-content:flex-start}
+body.video .nest.jvm .slotz{min-height:150px}
+@media(max-width:1100px){.pipe,.pipeg{gap:10px}.pipe li b{font-size:13.5px}.pipe li small{font-size:11.5px}}
+@media(max-width:900px){.jstep,.wtop,.sort{grid-template-columns:minmax(0,1fr)}
+ .pipe{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pipe li:not(:last-child)::after{display:none}.pipeg{display:none}
+ .pcs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.err::after,.jcode .jl.tam::after,.jcode .jl.bad::after{display:none}
+ .mem2{grid-template-columns:minmax(0,1fr)}
+ .slot{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 2</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Follow one Java program from source code to output</h1>
+  <p class="lead" style="margin-top:14px">Watch <code style="color:#fff">javac</code> turn your source code into bytecode, then go inside the Java Virtual Machine: the class loader, the bytecode verifier and the interpreter running one instruction at a time. Copy the same <code style="color:#fff">.class</code> file to three different computers, and sort the parts of the JDK, JRE and JVM. This is Module I, Chapter 2: History of Java and Java Virtual Machine.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 2</span><span>Every program, bytecode listing and error here came from real javac, javap and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: bytecode journey -->
+<section class="band tool" id="journey" data-nav="Bytecode journey">
+ <div class="wrap">
+  <div class="vhead"><h2>From source code to output: one program's journey</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Bytecode journey</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The boxes show where the program is now: the <b>javac</b> compiler (a JDK tool) and then the parts <b>inside the JVM</b>. In the execution engine every press runs <b>one bytecode instruction</b>: watch the local variables and the operand stack. For <b>Marks.java</b>, change the two marks, or tamper with the class file and see the verifier stop it.</p>
+  <div class="jctl">
+   <div class="seg" id="pprog" aria-label="Program"></div>
+   <span class="mk" id="pmk"><label>theory <input id="pt" value="45" inputmode="numeric" maxlength="3" aria-label="theory mark"></label><label>practical <input id="pp" value="38" inputmode="numeric" maxlength="3" aria-label="practical mark"></label></span>
+   <label class="chkl" id="ptaml"><input type="checkbox" id="ptam"> tamper with Marks.class</label>
+  </div>
+  <div class="jctl">
+   <button class="btn" id="pback">← Back</button>
+   <button class="btn primary" id="pnext">Next →</button>
+   <button class="btn" id="pplay">▶ Play</button>
+   <button class="btn" id="preset">Reset</button>
+   <span class="hint" id="pcount" aria-live="polite"></span>
+  </div>
+  <ol class="pipe" id="pipe" aria-label="Stages"></ol>
+  <div class="pipeg" aria-hidden="true"><span class="g1">JDK tool</span><span class="g2">inside the JVM (started by the java command)</span></div>
+  <div class="jstep">
+   <div><div class="k" id="pfile">Program</div><div class="jcode" id="pcode" role="region" aria-label="Program listing"></div></div>
+   <div>
+    <div class="sbox" id="pstage" aria-live="polite"></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Terminal</span></div><div class="term-b" id="pterm" aria-live="polite"></div></div>
+    <div class="explain jnote" id="pnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: write once, run anywhere -->
+<section class="band alt tool" id="wora" data-nav="Run anywhere">
+ <div class="wrap">
+  <div class="vhead"><h2>Write once, run anywhere: one .class file, three computers</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Write once, run anywhere</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Copy the same <code>Marks.class</code> to a Windows laptop, a Linux lab PC and a Mac, and run it. Then switch to <b>C</b>: a C compiler makes machine code for one kind of computer, so it must be compiled again for each platform. The file details below are read from the real <code>Marks.class</code> bytes inside this page.</p>
+  <div class="wtop">
+   <div><div class="seg" id="wmode" aria-label="Language"></div><p class="hint wsub" id="wsub" style="margin-top:10px"></p></div>
+   <div class="fcard" id="wfile"></div>
+  </div>
+  <div class="pcs" id="wpcs"></div>
+  <div class="tally" id="wtally" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: JDK JRE JVM sorter -->
+<section class="band tool" id="sorter" data-nav="JDK, JRE, JVM">
+ <div class="wrap">
+  <div class="vhead"><h2>JDK, JRE or JVM? Put each part in its box</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">JDK, JRE or JVM? Sort the parts</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The boxes are nested: <b>JDK = JRE + development tools</b>, and <b>JRE = JVM + core class libraries</b>. Tap a part, then press <b>Put here</b> on the smallest box it belongs to.</p>
+  <div class="sort">
+   <div>
+    <div class="k">Parts to sort</div>
+    <div class="tray" id="stray"></div>
+    <div class="explain sfb" id="sfb" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="sreset">Start again</button><span class="hint" id="scount" aria-live="polite"></span></div>
+   </div>
+   <div class="nest" id="nest-jdk">
+    <div class="nh"><div><b>JDK</b><small>Java Development Kit = JRE + development tools · for programmers</small></div><button class="btn put" data-box="jdk">Put here</button></div>
+    <div class="slotz" data-slots="jdk"></div>
+    <div class="nest jre" id="nest-jre">
+     <div class="nh"><div><b>JRE</b><small>Java Runtime Environment = JVM + core class libraries · to run programs</small></div><button class="btn put" data-box="jre">Put here</button></div>
+     <div class="slotz" data-slots="jre"></div>
+     <div class="nest jvm" id="nest-jvm">
+      <div class="nh"><div><b>JVM</b><small>Java Virtual Machine · loads, checks and runs bytecode</small></div><button class="btn put" data-box="jvm">Put here</button></div>
+      <div class="slotz" data-slots="jvm"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>JDK, JRE and JVM at a glance</h2>
+  <div class="scroll"><table class="t">
+   <thead><tr><th>Part</th><th>Contains</th><th>Needed by</th><th>Seen in this lab</th></tr></thead>
+   <tbody>
+    <tr><td>JVM</td><td>Class loader, bytecode verifier, execution engine (interpreter + JIT compiler), runtime data areas (method area, heap, stack, PC register), garbage collector</td><td>Part of the JRE</td><td>Bytecode journey: loader, verifier, interpreter</td></tr>
+    <tr><td>JRE</td><td>JVM + core class libraries (java.lang, java.util, java.io …)</td><td>Users who only run programs</td><td>System and PrintStream loaded from the libraries</td></tr>
+    <tr><td>JDK</td><td>JRE + tools: javac, java, jar, javadoc, jdb, javap</td><td>Programmers</td><td>javac compiles; javap shows the bytecode</td></tr>
+   </tbody></table></div>
+  <div class="tip"><b>Exam tip:</b> draw the flow <code>Hello.java → javac → Hello.class (bytecode) → JVM → output</code>, then label the four parts of the JVM: class loader, bytecode verifier, execution engine and runtime data areas. Add one line on why it gives platform independence: only the JVM is different for each operating system.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The JVM pictures are a teaching model of what the real JVM does. Every program, bytecode listing, compiler error and verifier error shown here was produced with javac, javap and java (JDK 21); the class file bytes are real.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* Real class files compiled with javac (JDK 21) from the sources shown in this page. */
+const B64={
+ Marks:'yv66vgAAAEEAGwoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsKAA4ADwcAEAwAEQASAQATamF2YS9pby9QcmludFN0cmVhbQEAB3ByaW50bG4BAAQoSSlWBwAUAQAFTWFya3MBAARDb2RlAQAPTGluZU51bWJlclRhYmxlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApTb3VyY2VGaWxlAQAKTWFya3MuamF2YQAhABMAAgAAAAAAAgABAAUABgABABUAAAAdAAEAAQAAAAUqtwABsQAAAAEAFgAAAAYAAQAAAAEACQAXABgAAQAVAAAAOgACAAQAAAASEC08ECY9GxxgPrIABx22AA2xAAAAAQAWAAAAFgAFAAAAAwADAAQABgAFAAoABgARAAcAAQAZAAAAAgAa',
+ Hello:'yv66vgAAAEEAHQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEAEGphdmEvbGFuZy9TeXN0ZW0BAANvdXQBABVMamF2YS9pby9QcmludFN0cmVhbTsIAA4BABFIZWxsbywgVmVkYXZ5YXNhIQoAEAARBwASDAATABQBABNqYXZhL2lvL1ByaW50U3RyZWFtAQAHcHJpbnRsbgEAFShMamF2YS9sYW5nL1N0cmluZzspVgcAFgEABUhlbGxvAQAEQ29kZQEAD0xpbmVOdW1iZXJUYWJsZQEABG1haW4BABYoW0xqYXZhL2xhbmcvU3RyaW5nOylWAQAKU291cmNlRmlsZQEACkhlbGxvLmphdmEAIQAVAAIAAAAAAAIAAQAFAAYAAQAXAAAAHQABAAEAAAAFKrcAAbEAAAABABgAAAAGAAEAAAABAAkAGQAaAAEAFwAAACUAAgABAAAACbIABxINtgAPsQAAAAEAGAAAAAoAAgAAAAMACAAEAAEAGwAAAAIAHA=='};
+const bytesOf=k=>Uint8Array.from(atob(B64[k]),c=>c.charCodeAt(0));
+const hex2=x=>x.toString(16).padStart(2,'0').toUpperCase();
+function header(b){const hx=[...b.slice(0,8)].map(hex2);const minor=b[4]<<8|b[5],major=b[6]<<8|b[7];
+ return{hx,magic:hx.slice(0,4).join(''),magicOk:hx.slice(0,4).join('')==='CAFEBABE',minor,major,java:major>=49?major-44:null,size:b.length}}
+
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|int|double)\b/;
+ const TY=/\b(String|System)\b/;
+ return src.split('\n').map(line=>{let out='',re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g,last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+
+/* ===================== TOOL 1: the journey (computed by a small JVM model) ===================== */
+const SRC={
+ hello:()=>'public class Hello {\n    public static void main(String[] args) {\n        System.out.println("Hello, Vedavyasa!");\n    }\n}',
+ err:()=>'public class Hello {\n    public static void main(String[] args) {\n        System.out.println("Hello, Vedavyasa!")\n    }\n}',
+ marks:(t,p)=>`public class Marks {\n    public static void main(String[] args) {\n        int theory = ${t};\n        int practical = ${p};\n        int total = theory + practical;\n        System.out.println(total);\n    }\n}`};
+/* the real javac message for the missing semicolon (checked) */
+const ERR_TXT=["Hello.java:3: error: ';' expected",'        System.out.println("Hello, Vedavyasa!")','                                               ^','1 error'];
+/* bytecode of main(), as javac 21 writes it (checked against javap -c) */
+const GETOUT={op:'getstatic',arg:'#7',cm:'Field java/lang/System.out:Ljava/io/PrintStream;',sc:'System.out',size:3};
+function pushInt(v){return v>=-1&&v<=5?{op:v<0?'iconst_m1':'iconst_'+v,size:1,val:v}:{op:'bipush',arg:String(v),size:2,val:v}}
+function mainCode(id,t,p,tamper){let c;
+ if(id==='hello')c=[GETOUT,{op:'ldc',arg:'#13',cm:'String Hello, Vedavyasa!',sc:'"Hello, Vedavyasa!"',size:2,val:'Hello, Vedavyasa!'},{op:'invokevirtual',arg:'#15',cm:'Method java/io/PrintStream.println:(Ljava/lang/String;)V',sc:'println(String)',size:3,desc:'String'},{op:'return',size:1}];
+ else{c=[pushInt(t),{op:'istore_1',size:1},pushInt(p),{op:'istore_2',size:1},{op:'iload_1',size:1},{op:'iload_2',size:1},{op:'iadd',size:1},{op:'istore_3',size:1},GETOUT,{op:'iload_3',size:1},{op:'invokevirtual',arg:'#13',cm:'Method java/io/PrintStream.println:(I)V',sc:'println(int)',size:3,desc:'int'},{op:'return',size:1}];
+  if(tamper)c[5]={op:'nop',size:1,tam:true,was:'iload_2'}}
+ let off=0;return c.map(x=>{const y=Object.assign({},x,{off});off+=x.size;return y})}
+const javapLine=x=>`${x.off}: ${x.op}${x.arg?' '+x.arg:''}${x.cm?' // '+x.cm:''}`;
+const LNAME={hello:['args'],marks:['args','theory','practical','total']};
+/* type check, as the bytecode verifier does it */
+function verify(code,nloc){const st=[],loc=['String[]'].concat(Array(nloc-1).fill(null));let max=0,n=0;const pop=(want,x)=>{if(!st.length)return{bci:x.off,op:x.op,why:'Operand stack underflow',reason:'Attempt to pop empty stack.'};const g=st.pop();if(g!==want)return{bci:x.off,op:x.op,why:'Bad type on operand stack'};return null};
+ for(const x of code){n++;let f=null;const o=x.op;
+  if(o==='getstatic')st.push('PrintStream');else if(o==='ldc')st.push('String');else if(/^iconst|^bipush/.test(o))st.push('int');
+  else if(/^istore_/.test(o)){f=pop('int',x);loc[+o.slice(-1)]='int'}
+  else if(/^iload_/.test(o)){if(loc[+o.slice(-1)]!=='int')f={bci:x.off,op:o,why:'Bad local variable type'};else st.push('int')}
+  else if(o==='iadd'){f=pop('int',x)||pop('int',x);if(!f)st.push('int')}
+  else if(o==='invokevirtual'){f=pop(x.desc,x)||pop('PrintStream',x)}
+  if(f)return{ok:false,fail:f,max,n};max=Math.max(max,st.length)}
+ return{ok:true,max,n}}
+function cls(id){return id==='marks'?'Marks':'Hello'}
+function build(id,t,p,tamper){const C=cls(id),src=SRC[id](t,p),snaps=[],term=[];
+ const S=o=>snaps.push(Object.assign({term:term.slice(),view:'byte',locals:null,stack:null,pc:-1},o));
+ S({stage:0,view:'src',note:`<b class="st">This is the source code, ${C}.java.</b> A person writes it, and a person can read it. The file name must match the public class name, ${C}. The computer cannot run this text directly: first it must be compiled.`});
+ term.push({c:'p',t:`$ javac ${C}.java`});
+ if(id==='err'){ERR_TXT.forEach(t=>term.push({c:'e',t}));
+  S({stage:1,view:'src',errLine:3,stop:1,note:'<b class="st">javac found a mistake</b>: a semicolon is missing at the end of line 3. The compiler prints the line and a ^ under the place. <b>No Hello.class is made</b>, so there is nothing for the JVM to run. Fix the code and compile again.'});return{src,snaps,code:[]}}
+ term.push({c:'c',t:`(no messages: ${C}.class created)`});
+ S({stage:1,view:'src',note:`<b class="st">javac ${C}.java</b> runs the Java compiler, a tool in the JDK. It checks the syntax and the types, and writes <b>${C}.class</b>. When javac succeeds it prints nothing.`});
+ const code=mainCode(id,t,p,tamper),nloc=LNAME[id].length,len=code.reduce((a,x)=>a+x.size,0);
+ S({stage:2,note:`<b class="st">${C}.class holds bytecode</b>, not the machine code of any one processor. On the left is main() as <b>javap -c ${C}</b> shows it: ${code.length} instructions, ${len} bytes.${tamper?' <b>Someone has changed one byte</b>: iload_2 became nop (the yellow line).':''} javac also added a default constructor ${C}(), not shown here.`});
+ term.push({c:'p',t:`$ java ${C}`});
+ S({stage:3,note:`<b class="st">java ${C}</b> starts the JVM. The <b>class loader</b> reads ${C}.class into the method area and checks that it begins with the magic number CAFEBABE. It also loads the library classes the code uses, such as System and PrintStream, from the core class libraries.`});
+ const v=verify(code,nloc);
+ if(!v.ok){[`Error: Unable to initialize main class ${C}`,`Caused by: java.lang.VerifyError: ${v.fail.why}`,'Exception Details:','  Location:',`    ${C}.main([Ljava/lang/String;)V @${v.fail.bci}: ${v.fail.op}`,'  Reason:','    '+v.fail.reason].forEach(t=>term.push({c:'e',t}));term.push({c:'c',t:'(more details follow)'});
+  S({stage:4,stop:4,v,badOff:v.fail.bci,note:`<b class="st">The bytecode verifier rejects the class.</b> At offset ${v.fail.bci}, iadd needs two ints on the operand stack but finds only one, because the iload_2 before it was replaced. The JVM throws <b>VerifyError</b> and runs <b>nothing</b>. Tampered or broken bytecode never gets to execute.`});return{src,snaps,code}}
+ S({stage:4,v,note:`<b class="st">The bytecode verifier</b> checks every instruction before anything runs: the types are right, the operand stack never goes below empty, and no jump leaves the method. All ${v.n} instructions pass, so the class is safe to execute.`});
+ const L=[{t:'String[]',v:'String[0]'}].concat(Array(nloc-1).fill(null)),st=[];let chg=[];
+ code.forEach((x,i)=>{const o=x.op;let note='';chg=[];
+  if(o==='getstatic'){st.push({t:'ref',v:'System.out'});note='<b class="st">getstatic #7</b> pushes a reference to <b>System.out</b>, the PrintStream object that writes to the screen.'}
+  else if(o==='ldc'){st.push({t:'String',v:x.val});note=`<b class="st">ldc #13</b> pushes the string "${esc(x.val)}" from the class file's constant pool.`}
+  else if(/^iconst/.test(o)){st.push({t:'int',v:x.val});note=`<b class="st">${o}</b> pushes the int ${x.val}. javac uses these one-byte iconst instructions for the numbers -1 to 5.`}
+  else if(o==='bipush'){st.push({t:'int',v:x.val});note=`<b class="st">bipush ${x.val}</b> pushes the int ${x.val} onto the operand stack. bipush means “push a number that fits in one byte”.`}
+  else if(/^istore_/.test(o)){const k=+o.slice(-1),a=st.pop();L[k]={t:'int',v:a.v};chg=[k];note=`<b class="st">${o}</b> pops ${a.v} off the stack and stores it in local variable slot ${k}, which is <b>${LNAME[id][k]}</b>.`}
+  else if(/^iload_/.test(o)){const k=+o.slice(-1);st.push({t:'int',v:L[k].v});note=`<b class="st">${o}</b> copies ${LNAME[id][k]} (${L[k].v}) from slot ${k} onto the stack.`}
+  else if(o==='iadd'){const b=st.pop(),a=st.pop();st.push({t:'int',v:(a.v+b.v)|0});note=`<b class="st">iadd</b> pops two ints, ${a.v} and ${b.v}, adds them and pushes <b>${(a.v+b.v)|0}</b>.`}
+  else if(o==='invokevirtual'){const a=st.pop();st.pop();term.push({c:'o',t:String(a.v)});note=`<b class="st">invokevirtual ${x.arg}</b> calls println on System.out. It pops ${x.desc==='int'?'the int '+a.v:'the string'} and the reference, and <b>${esc(String(a.v))}</b> appears in the terminal.`}
+  else if(o==='return')note=`<b class="st">return</b> ends main(). This code ran only once, so the <b>interpreter</b> was enough. When a method runs many times, the <b>JIT compiler</b> turns it into native machine code, and later calls run at that speed.`;
+  S({stage:5,pc:i,locals:L.map(q=>q&&Object.assign({},q)),stack:st.map(q=>Object.assign({},q)),chg,note})});
+ S({stage:6,locals:L.map(q=>q&&Object.assign({},q)),stack:[],chg:[],pc:-1,note:`<b class="st">Done.</b> The output came from the same ${C}.class that would run on Windows, Linux or a Mac: only the JVM underneath is different. That is <b>write once, run anywhere</b>.`});
+ return{src,snaps,code}}
+
+const STAGES=[['Source','.java file'],['javac','compiler'],['Bytecode','.class file'],['Class loader','loads classes'],['Verifier','checks bytecode'],['Execution engine','interpreter + JIT'],['Output','on any OS']];
+const PIDS=['hello','marks','err'],PLAB=['Hello.java','Marks.java','Hello.java with a mistake'];
+let PID='hello',PT=45,PP=38,PTAM=false,PR=null,pi=0,pplay=0;
+function stageName(k){const C=cls(PID);return k===0?C+'.java':k===2?C+'.class':STAGES[k][0]}
+function pipeHTML(s){const last=PR.snaps[PR.snaps.length-1],stop=last.stop;
+ return STAGES.map((g,k)=>{let c='',tag='waiting';
+  if(s.stop===k){c='stop';tag='✗ stopped here'}else if(k<s.stage||(k===6&&s.stage===6)){c='done';tag='✓ done'}else if(k===s.stage){c='now';tag='◀ now'}
+  else if(stop!==undefined&&k>stop){c='skip';tag='not reached'}
+  return `<li class="${c}"><b>${esc(stageName(k))}</b><small>${esc(g[1])}</small><span class="tag">${tag}</span></li>`}).join('')}
+function srcHTML(src,s){return hiJava(src).map((h,i)=>`<div class="jl ${s.errLine===i+1?'err':''}" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function byteHTML(code,s){return code.map((x,i)=>{const c=s.badOff===x.off?'bad':s.pc===i?'on':x.tam?'tam':'';
+ return `<div class="jl ${c}" data-i="${i}"><span class="ln">${x.off}:</span><span class="op">${esc(x.op)}</span>${x.arg?' '+esc(x.arg):''}${x.sc?` <span class="cm">// ${esc(x.sc)}</span>`:''}${x.tam?` <span class="cm">// was ${x.was}</span>`:''}</div>`}).join('')}
+function valTxt(q){return q.t==='String'?'"'+q.v+'"':q.t==='ref'?'→ '+q.v:String(q.v)}
+function memHTML(s){const names=LNAME[PID];
+ const slots=s.locals.map((q,k)=>`<div class="slot ${s.chg&&s.chg.includes(k)?'chg':''}"><span>${k}<small>${esc(names[k])}${q?' · '+q.t:''}</small></span><span class="v">${q?esc(q.t==='String[]'?q.v:valTxt(q)):'—'}</span></div>`).join('');
+ const stk=s.stack.length?s.stack.map((q,k)=>`<div class="it ${k===s.stack.length-1?'top':''}">${esc(valTxt(q))}</div>`).join(''):'<div class="em">empty</div>';
+ return `<div class="mem2"><div><div class="k2">Local variables (slots)</div><div class="slots">${slots}</div></div><div><div class="k2">Operand stack</div><div class="stk-h"><span>top ↑</span><span>${s.stack.length} item${s.stack.length===1?'':'s'}</span></div><div class="ostack">${stk}</div></div></div>`}
+function stageHTML(s){const C=cls(PID),hd=header(bytesOf(PID==='marks'?'Marks':'Hello'));
+ if(s.stage===0)return `<h3>${C}.java: source code</h3><p>Plain text written by a programmer. Next, the compiler <b>javac</b> (part of the JDK) will check it and translate it.</p><div class="cl"><div><b>1</b> Compile: <code>javac ${C}.java</code></div><div><b>2</b> Run: <code>java ${C}</code></div></div>`;
+ if(s.stage===1)return s.stop===1?`<h3>javac: compile error</h3><div class="cl"><div class="f"><b class="n">✗</b> 1 error on line 3: ';' expected</div><div class="f"><b class="n">✗</b> No Hello.class file is created</div><div class="f"><b class="n">✗</b> The JVM is never started</div></div>`
+  :`<h3>javac: the Java compiler</h3><div class="cl"><div><b class="y">✓</b> Syntax and types checked</div><div><b class="y">✓</b> ${C}.class written: bytecode</div><div><b class="y">✓</b> Compiled once; the .class file runs on any JVM</div></div>`;
+ if(s.stage===2)return `<h3>Inside ${C}.class</h3><p style="margin:0">The first 8 bytes of every class file made by this JDK:</p><div class="bytes">${hd.hx.map((h,k)=>`<span class="${k<4?'mg':k>=6?'vr':''}">${h}<i>${k<4?'magic':k<6?'minor':'major'}</i></span>`).join('')}</div><div class="cl"><div><b class="y">✓</b> Magic number ${hd.magic}: “this is a Java class file”</div><div><b class="y">✓</b> Version ${hd.major}.${hd.minor}: made by Java ${hd.java} (JDK 21)</div></div>`;
+ if(s.stage===3)return `<h3>Class loader → method area</h3><div class="cl"><div><b class="y">✓</b> <code>${C}</code> from ${C}.class (magic CAFEBABE checked)</div><div><b class="y">✓</b> <code>java.lang.System</code> from the core libraries</div><div><b class="y">✓</b> <code>java.io.PrintStream</code> from the core libraries</div>${PID==='hello'?'<div><b class="y">✓</b> <code>java.lang.String</code> from the core libraries</div>':''}</div>`;
+ if(s.stage===4){const v=s.v;if(!v.ok)return `<h3>Bytecode verifier</h3><div class="cl"><div><b class="y">✓</b> Every opcode is a real JVM instruction</div><div class="f"><b class="n">✗</b> Offset ${v.fail.bci}, ${v.fail.op}: needs two ints, finds one (stack underflow)</div><div class="f"><b class="n">✗</b> VerifyError: the class is rejected, nothing runs</div></div>`;
+  return `<h3>Bytecode verifier</h3><div class="cl"><div><b class="y">✓</b> All ${v.n} opcodes are real JVM instructions</div><div><b class="y">✓</b> Types match at every step${PID==='marks'?' (iadd gets two ints)':''}</div><div><b class="y">✓</b> Stack never underflows; deepest point ${v.max}</div><div><b class="y">✓</b> No jump leaves the method</div></div>`}
+ return `<h3>${s.stage===6?'Program finished':'Execution engine: interpreter'} · main() frame</h3>${memHTML(s)}${s.stage===6?'<div class="banner ok">✓ Output printed. Same .class, any OS with a JVM.</div>':''}`}
+function prender(i){pi=Math.max(0,Math.min(PR.snaps.length-1,i));const s=PR.snaps[pi],C=cls(PID);
+ $('#pipe').innerHTML=pipeHTML(s);
+ if(s.view==='src'){$('#pfile').textContent=`${C}.java (source code)`;$('#pcode').innerHTML=srcHTML(PR.src,s)}
+ else{$('#pfile').textContent=`javap -c ${C}: bytecode of main() (comments shortened)`;$('#pcode').innerHTML=byteHTML(PR.code,s)}
+ $('#pstage').innerHTML=stageHTML(s);
+ const outIdx=s.term.map((x,k)=>x.c==='o'?k:-1).filter(k=>k>=0),lastOut=outIdx.length?outIdx[outIdx.length-1]:-1;
+ const fresh=s.stage===5&&PR.snaps[pi-1]&&PR.snaps[pi-1].term.length<s.term.length;
+ $('#pterm').innerHTML=s.term.map((x,k)=>`<div class="${x.c==='p'?'p':x.c==='e'?'e':x.c==='c'?'c':(fresh&&k===lastOut)||(s.stage===6&&k===lastOut)?'last':''}">${esc(x.t)}</div>`).join('')||'<span class="c">(nothing yet)</span>';
+ $('#pnote').innerHTML=s.note;$('#pcount').textContent=`Step ${pi+1} of ${PR.snaps.length}`;
+ $('#pback').disabled=pi===0;$('#pnext').disabled=pi===PR.snaps.length-1;
+ const tb=$('#pterm');tb.scrollTop=tb.scrollHeight;
+ if(pi===PR.snaps.length-1)Lab.done('journey')}
+function pbuild(keep){PR=build(PID,PT,PP,PID==='marks'&&PTAM);$('#pmk').style.display=$('#ptaml').style.display=PID==='marks'?'':'none';stopP();prender(keep?Math.min(pi,PR.snaps.length-1):0)}
+function stopP(){pplay++;$('#pplay').textContent='▶ Play'}
+Lab.seg('#pprog',PLAB,i=>{PID=PIDS[i];pbuild()});
+$('#pnext').onclick=()=>{stopP();prender(pi+1)};$('#pback').onclick=()=>{stopP();prender(pi-1)};$('#preset').onclick=()=>{stopP();prender(0)};
+$('#pplay').onclick=async()=>{if($('#pplay').textContent.includes('Pause')){stopP();return}const id=++pplay;$('#pplay').textContent='❚❚ Pause';if(pi===PR.snaps.length-1)prender(0);
+ while(id===pplay&&pi<PR.snaps.length-1){await sleep(Lab.reduce?400:2000);if(id!==pplay)break;prender(pi+1)}if(id===pplay)$('#pplay').textContent='▶ Play'};
+function readMark(el){const t=el.value.trim();if(!/^(0|[1-9]\d?|100)$/.test(t)){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return null}return +t}
+['#pt','#pp'].forEach(q=>$(q).addEventListener('change',()=>{const a=readMark($('#pt')),b=readMark($('#pp'));if(a===null||b===null){$('#pnote').innerHTML='Type a whole-number mark from 0 to 100 in each box.';return}PT=a;PP=b;pbuild()}));
+$('#ptam').onchange=e=>{PTAM=e.target.checked;pbuild(true)};
+pbuild();
+
+/* ===================== TOOL 2: write once, run anywhere ===================== */
+const MB=bytesOf('Marks'),MH=header(MB);let MSHA='';
+(async()=>{try{const d=await crypto.subtle.digest('SHA-256',MB);MSHA=[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('');wdraw()}catch(e){MSHA=''}})();
+const OSL=[{id:'win',name:'Windows laptop',jvm:'JVM for Windows',prompt:'C:\\lab>',cc:null},{id:'lin',name:'Linux lab PC',jvm:'JVM for Linux',prompt:'student@lab:~$',cc:'cc marks.c -o marks'},{id:'mac',name:'Mac',jvm:'JVM for macOS',prompt:'anu@mac ~ %',cc:'cc marks.c -o marks'}];
+let WM='java',WS={},WC=0;
+function wreset(){WS={};OSL.forEach(o=>WS[o.id]={lines:[],st:'',cls:''});WC=WM==='java'?1:1}
+function wfile(){return WM==='java'?`<div class="ic">.class</div><div><b class="fn">Marks.class</b><p>${MH.size} bytes of bytecode · magic ${MH.magic} · version ${MH.major} (Java ${MH.java})${MSHA?' · SHA-256 '+MSHA.slice(0,12)+'…':''}</p><p>Compiled <b>once</b> with <code>javac Marks.java</code></p></div>`
+ :`<div class="ic">.exe</div><div><b class="fn">marks.exe</b><p>Machine code for Windows, made by a C compiler from <code>marks.c</code> on the Windows laptop.</p><p>Same program idea: prints theory + practical.</p></div>`}
+function wdraw(){$('#wfile').innerHTML=wfile();$('#wsub').innerHTML=WM==='java'?'javac ran <b>once</b>, on the Windows laptop. Each computer has its own JVM.':'A C compiler makes machine code for <b>one</b> kind of computer only.';$('#wfile').className='fcard'+(WM==='c'?' c':'');
+ $('#wpcs').innerHTML=OSL.map(o=>{const s=WS[o.id],needCc=WM==='c'&&s.cls==='no';
+  return `<div class="pc ${s.cls}" id="pc-${o.id}"><h3>${o.name}<small>${WM==='java'?'has its own JVM':'no JVM needed'}</small></h3>${WM==='java'?`<span class="jvmtag">${o.jvm}</span>`:''}
+  <div class="term"><div class="term-b" id="scr-${o.id}">${s.lines.length?s.lines.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join(''):'<span class="c">(no file here yet)</span>'}</div></div>
+  <div class="st ${s.cls}">${s.st}</div>
+  <button class="btn ${needCc?'':'primary'}" data-run="${o.id}" ${s.cls==='ok'?'disabled':''}>${needCc?'Recompile here: '+o.cc:WM==='java'?'Copy Marks.class here and run':'Copy marks.exe here and run'}</button></div>`}).join('');
+ $$('#wpcs [data-run]').forEach(b=>b.onclick=()=>wrun(b.dataset.run));
+ const ok=OSL.filter(o=>WS[o.id].cls==='ok').length;
+ $('#wtally').innerHTML=`<span>Computers that ran it: <b>${ok}</b> of 3</span><span>Compilations needed so far: <b>${WC}</b></span><span class="hint" style="font-size:inherit">${WM==='java'?'javac ran once; each JVM runs the same bytes.':'C: one compile per kind of computer.'}</span>`;
+ if(WM==='java'&&ok===3)Lab.done('wora')}
+async function fly(id){const a=$('#wfile .ic').getBoundingClientRect(),b=$('#scr-'+id).getBoundingClientRect();const f=document.createElement('div');f.className='fly'+(WM==='c'?' c':'');f.textContent=WM==='java'?'Marks.class':'marks.exe';
+ f.style.left=a.left+'px';f.style.top=a.top+'px';document.body.appendChild(f);await sleep(30);f.style.transform=`translate(${b.left+b.width/2-a.left-60}px,${b.top+20-a.top}px)`;await sleep(Lab.reduce?60:800);f.style.opacity=0;await sleep(250);f.remove()}
+let wbusy=false;
+async function wrun(id){if(wbusy)return;wbusy=true;const o=OSL.find(x=>x.id===id),s=WS[id];
+ if(WM==='java'){await fly(id);s.lines=[{t:`${o.prompt} java Marks`,c:'p'},{t:String(45+38),c:'last'}];s.cls='ok';s.st=`✓ Same ${MH.size} bytes${MSHA?' (SHA-256 '+MSHA.slice(0,8)+'…)':''}. The ${o.jvm} turned the bytecode into this computer's own machine code.`}
+ else if(s.cls==='no'){WC++;s.lines=[{t:`${o.prompt} ${o.cc}`,c:'p'},{t:`${o.prompt} ./marks`,c:'p'},{t:String(45+38),c:'last'}];s.cls='ok';s.st='✓ Recompiled from marks.c for this computer, now it runs.'}
+ else{await fly(id);if(id==='win'){s.lines=[{t:`${o.prompt} marks.exe`,c:'p'},{t:String(45+38),c:'last'}];s.cls='ok';s.st='✓ Native machine code for this computer: it runs directly.'}
+  else{s.lines=[{t:`${o.prompt} ./marks.exe`,c:'p'}];s.cls='no';s.st='✗ Will not run here: marks.exe is machine code for Windows. Recompile marks.c on this computer.'}}
+ wdraw();wbusy=false}
+Lab.seg('#wmode',['Java: Marks.class','C: marks.exe'],i=>{WM=i?'c':'java';wreset();wdraw()});
+wreset();wdraw();
+
+/* ===================== TOOL 3: JDK / JRE / JVM sorter ===================== */
+const ITEMS=[
+ {id:'javac',t:'javac',d:'the Java compiler',a:'jdk',why:'javac turns .java into .class. Only programmers need it, so it is a JDK tool, outside the JRE.'},
+ {id:'loader',t:'Class loader',d:'loads .class files',a:'jvm',why:'The class loader is part of the JVM: it reads .class files into memory.'},
+ {id:'lang',t:'java.lang',d:'String, System',a:'jre',why:'java.lang is a core class library. Every running program needs it, so it is in the JRE, around the JVM.'},
+ {id:'jar',t:'jar',d:'packs .class files into one archive',a:'jdk',why:'jar is a development tool for packing classes, so it is in the JDK.'},
+ {id:'verifier',t:'Bytecode verifier',d:'checks bytecode',a:'jvm',why:'The verifier is inside the JVM: it checks bytecode before it runs.'},
+ {id:'java',t:'java',d:'launcher: starts the JVM',a:'jre',why:'Anyone who runs a program needs the java launcher, so it is in the JRE. The JDK contains the JRE, so the JDK has it too: that is why slide 8 lists java among the JDK tools.'},
+ {id:'jit',t:'JIT compiler',d:'hot bytecode to machine code',a:'jvm',why:'The JIT compiler is part of the JVM’s execution engine.'},
+ {id:'util',t:'java.util',d:'Scanner, ArrayList',a:'jre',why:'java.util is a core class library, so it is in the JRE.'},
+ {id:'javadoc',t:'javadoc',d:'HTML docs from comments',a:'jdk',why:'javadoc is a development tool, so it is in the JDK.'},
+ {id:'interp',t:'Interpreter',d:'runs bytecode one by one',a:'jvm',why:'The interpreter is part of the JVM’s execution engine.'},
+ {id:'gc',t:'Garbage collector',d:'frees unused objects',a:'jvm',why:'Garbage collection is done by the JVM while the program runs.'},
+ {id:'io',t:'java.io',d:'PrintStream, File',a:'jre',why:'java.io is a core class library, so it is in the JRE.'},
+ {id:'jdb',t:'jdb',d:'the Java debugger',a:'jdk',why:'jdb is a development tool for finding bugs, so it is in the JDK.'},
+ {id:'areas',t:'Heap and stack',d:'runtime data areas',a:'jvm',why:'The heap, stacks, method area and PC registers are the JVM’s runtime data areas.'},
+ {id:'javap',t:'javap',d:'shows bytecode (used in this lab)',a:'jdk',why:'javap is a JDK tool: it disassembles a .class file. We used it to show bytecode in the journey above.'}];
+const BOXN={jdk:'the JDK (outside the JRE)',jre:'the JRE (outside the JVM)',jvm:'the JVM'};
+let SP={},SSEL=null,SWRONG=0;
+function sdraw(msg){$('#stray').innerHTML=ITEMS.filter(x=>!SP[x.id]).map(x=>`<button class="chipb" data-it="${x.id}" aria-pressed="${SSEL===x.id}">${esc(x.t)}<small>${esc(x.d)}</small></button>`).join('')||'<span class="hint">All parts placed.</span>';
+ ['jdk','jre','jvm'].forEach(k=>$(`[data-slots="${k}"]`).innerHTML=ITEMS.filter(x=>SP[x.id]===k).map(x=>`<span class="chipb placed">${esc(x.t)}</span>`).join(''));
+ $$('#stray [data-it]').forEach(b=>b.onclick=()=>{SSEL=SSEL===b.dataset.it?null:b.dataset.it;sdraw()});
+ $$('.nest .put').forEach(b=>b.disabled=!SSEL);
+ const n=Object.keys(SP).length;$('#scount').textContent=`Placed ${n} of ${ITEMS.length} · wrong tries ${SWRONG}`;
+ if(msg!==undefined)$('#sfb').innerHTML=msg;
+ if(n===ITEMS.length)Lab.done('sorter')}
+function sput(box){if(!SSEL)return;const it=ITEMS.find(x=>x.id===SSEL);let m;
+ if(it.a===box){SP[it.id]=box;m=`<span class="ok">✓ Correct.</span> ${esc(it.why)}`}else{SWRONG++;m=`<span class="no">✗ Not ${esc(BOXN[box])}.</span> ${esc(it.why)}`}
+ SSEL=null;sdraw(m)}
+$$('.nest .put').forEach(b=>b.onclick=()=>sput(b.dataset.box));
+$('#sreset').onclick=()=>{SP={};SSEL=null;SWRONG=0;sdraw('')};
+sdraw('<span class="hint" style="font-size:inherit">Tap a part on the left, then press Put here on the smallest box that contains it.</span>');
+
+/* ===================== quiz ===================== */
+Lab.quiz($('#quiz'),[
+ ['Java was created at Sun Microsystems by a team led by…',['Dennis Ritchie','James Gosling','Bjarne Stroustrup','Guido van Rossum'],1,'James Gosling led the Green project team at Sun, which began in 1991.'],
+ ['What was the first name of the language that became Java?',['Green','Oak','HotJava','Pine'],1,'It was called Oak, and renamed Java in 1995.'],
+ ['javac Hello.java creates…',['Hello.exe with machine code','Hello.class with bytecode','Hello.obj','Nothing until you run java'],1,'javac compiles source code into bytecode and writes Hello.class.'],
+ ['Which part of the JVM rejects bytecode that would pop an empty operand stack?',['Class loader','Bytecode verifier','Garbage collector','javac'],1,'The bytecode verifier checks every instruction before it runs and throws VerifyError for bad bytecode.'],
+ ['Which of these is in the JDK but not in the JRE?',['Class loader','java.lang library','javac','Garbage collector'],2,'javac is a development tool. JDK = JRE + tools such as javac, jar, javadoc and jdb.'],
+ ['Why can the same Marks.class run on Windows, Linux and a Mac?',['It holds machine code for all three','Each computer has its own JVM that runs the same bytecode','javac runs again on each computer','The OS reads .java files'],1,'Bytecode is the same everywhere; only the JVM is different for each OS. This is write once, run anywhere.'],
+ ['What does the JIT compiler do?',['Turns .java into .class','Turns frequently used bytecode into native machine code while the program runs','Deletes unused objects','Loads class files'],1,'Just-In-Time compilation makes hot methods run at native speed.'],
+ ['After Student s = new Student(); s = null; the Student object…',['is deleted at once','can be reclaimed later by the garbage collector','causes a compile error','stays for ever'],1,'No variable refers to it, so it is unreachable; the garbage collector may free it at any later time.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-java-jvm');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('journey');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* journey */
+ jSet(id,i=0,tamper=false,t=45,p=38){PID=id;PT=t;PP=p;PTAM=tamper;$('#pt').value=t;$('#pp').value=p;$('#ptam').checked=tamper;$$('#pprog button').forEach((b,j)=>b.setAttribute('aria-pressed',PIDS[j]===id));pbuild();prender(i)},
+ async jprog(id){await tap($$('#pprog button')[PIDS.indexOf(id)])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#pnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ async tamper(on=true){const el=$('#ptam');if(el.checked!==!!on)await tap(el);await sleep(300)},
+ get step(){return pi},
+ /* run anywhere */
+ woraSet(mode='java'){WM=mode;$$('#wmode button').forEach((b,j)=>b.setAttribute('aria-pressed',(j===1)===(mode==='c')));wreset();wdraw()},
+ async wmode(mode){await tap($$('#wmode button')[mode==='c'?1:0]);await sleep(300)},
+ async run(id){await tap(`#wpcs [data-run="${id}"]`);while(wbusy)await sleep(50);await sleep(300)},
+ /* sorter */
+ sortSet(placed={}){SP=Object.assign({},placed);SSEL=null;SWRONG=0;sdraw('')},
+ async sort(id,box){await tap(`#stray [data-it="${id}"]`);await sleep(250);await tap(`.nest .put[data-box="${box}"]`);await sleep(300)},
+ /* self test used by the checker */
+ selfTest(cfgs){return cfgs.map(([id,t,p,tam])=>{const r=build(id,t,p,tam);const last=r.snaps[r.snaps.length-1];
+  return{id,t,p,tam,src:r.src,javap:r.code.map(javapLine),out:last.term.filter(x=>x.c==='o').map(x=>x.t).join('\n'),err:last.term.filter(x=>x.c==='e').map(x=>x.t),maxStack:(r.snaps.find(s=>s.v)||{}).v?.max,steps:r.snaps.length}})},
+ headerTest(){return{marks:header(bytesOf('Marks')),hello:header(bytesOf('Hello')),sha:MSHA}}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Languages and Interfaces Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc}.sqlbox .str{color:#7ee0c3}
+.sqlbox .prm{display:block;margin-top:6px;color:#9fd0ff}
+.sqlbox .pv{display:inline-block;white-space:nowrap;margin-right:18px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tbl .more{font:600 13px "Red Hat Text",sans-serif;color:var(--muted);padding:5px 10px}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}
+.lt{display:inline-block;font:800 12px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.L-DDL{color:var(--c2)}.L-SDL{color:var(--c4)}.L-VDL{color:var(--c1)}.L-DML{color:var(--c3)}.L-DCL{color:var(--accent)}.L-TCL{color:var(--muted)}
+/* ---------- tool 1: statement sorter ---------- */
+.lgrid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.5fr);gap:20px;align-items:start}
+.slist{display:flex;flex-direction:column;gap:6px}
+.sitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 10px;font:500 13.5px "Red Hat Mono",monospace;color:var(--ink);min-height:40px}
+.sitem:hover{border-color:var(--c2)}
+.sitem[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.sitem .n{font:800 12px "Red Hat Text",sans-serif;color:var(--muted);min-width:18px}
+.sitem .tx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem .mk{margin-left:auto}
+#lsql{width:100%;min-height:112px;resize:vertical;font-size:15px;line-height:1.5}
+.bins{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+.bin{display:flex;flex-direction:column;align-items:center;gap:1px;border:2px solid var(--line);border-top-width:6px;border-radius:12px;background:var(--panel);padding:6px 4px;font:900 18px "Red Hat Display",sans-serif;color:var(--ink);min-height:58px}
+.bin small{font:600 11.5px/1.2 "Red Hat Text",sans-serif;color:var(--muted);text-align:center}
+.bin.B-DDL{border-top-color:var(--c2)}.bin.B-SDL{border-top-color:var(--c4)}.bin.B-VDL{border-top-color:var(--c1)}.bin.B-DML{border-top-color:var(--c3)}.bin.B-DCL{border-top-color:var(--accent)}.bin.B-TCL{border-top-color:var(--muted)}
+.bin.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.bin.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.lfb{min-height:50px;font-size:15.5px;margin-bottom:8px}
+.lfb .v{font-weight:800}
+.chg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.cc{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 12px;min-height:96px}
+.cc h4{font:800 15px "Red Hat Display",sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:6px}
+.cc h4 span{font:800 13px "Red Hat Text",sans-serif;white-space:nowrap}
+.cc.yes{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 7%,var(--panel))}
+.cc.yes h4 span{color:var(--c3)}.cc h4 span{color:var(--muted)}
+.cc ul{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.45}
+.cc ul li{overflow-wrap:anywhere}
+.txs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.lres{margin-top:10px}
+/* ---------- tool 2: procedural vs non-procedural ---------- */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.pcol{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:12px 16px}
+.pcol h3{font-size:19px;margin-bottom:2px}
+.pcol .sub{color:var(--muted);font-size:14px;margin-bottom:8px}
+.pcode{background:var(--term);color:#d6def5;border-radius:12px;padding:8px 0;overflow-x:auto;font:500 15px/1.6 "Red Hat Mono",monospace}
+.pcode div{padding:0 14px;white-space:pre;border-left:4px solid transparent}
+.pcode div.on{background:rgba(255,79,142,.18);border-left-color:#ff4f8e}
+.rec{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:38px;align-items:center}
+.rec .var{font:500 14px "Red Hat Mono",monospace;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--soft)}
+.rec .var b{font-family:"Red Hat Text",sans-serif;color:var(--muted);font-size:12px;margin-right:4px}
+.rec .var.t{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--panel))}
+.verd{font-weight:800}
+.cnt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.outp{background:var(--term);color:#d6def5;border-radius:12px;padding:8px 14px;font:500 15px/1.5 "Red Hat Mono",monospace;min-height:44px;margin-top:8px;white-space:pre-wrap}
+.py{margin-top:12px}
+.py .hl{background:rgba(126,224,195,.16);outline:1px dashed #7ee0c3;border-radius:3px}
+.plab{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:14px}
+.pcmp{margin-top:14px;font:800 19px "Red Hat Display",sans-serif;min-height:30px}
+/* ---------- tool 3: interfaces ---------- */
+.itabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.itabs button{min-height:42px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font:800 15px "Red Hat Text",sans-serif;color:var(--ink)}
+.itabs button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.igrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+.iwho{border-left:5px solid var(--c2);padding:4px 12px;margin-bottom:10px;font-size:15px;background:var(--soft);border-radius:0 10px 10px 0}
+.iwho b{font-family:"Red Hat Display",sans-serif}
+.iui{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:12px 16px;min-height:300px}
+.mcrumb{font:700 14px "Red Hat Text",sans-serif;color:var(--muted);margin-bottom:8px}
+.mlist{display:flex;flex-direction:column;gap:6px;max-width:440px}
+.mlist button{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:44px;padding:4px 14px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font:700 16px "Red Hat Text",sans-serif;color:var(--ink)}
+.mlist button[aria-pressed=true]{border-color:var(--accent)}
+.mcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mcols .k{margin-bottom:4px}
+.fform{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:center;max-width:560px}
+.fform label{font-weight:700}
+.fform input,.fform select{width:100%}
+.fhead{font:900 19px "Red Hat Display",sans-serif;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.gui{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);align-items:center}
+.gbox{border:2px solid var(--c2);border-radius:12px;background:var(--panel);overflow:hidden}
+.gbox .gh{background:var(--c2);color:#fff;font:800 15px "Red Hat Mono",monospace;padding:4px 10px}
+.gbox label{display:flex;align-items:center;gap:6px;padding:4px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px solid var(--line);cursor:pointer}
+.gbox label.on{background:color-mix(in srgb,var(--c3) 14%,var(--panel))}
+.glink{height:3px;background:var(--c2);position:relative}
+.glink::after{content:attr(data-k);position:absolute;top:6px;left:50%;transform:translateX(-50%);font:600 10px "Red Hat Mono",monospace;color:var(--muted);white-space:nowrap}
+.phone{width:300px;max-width:100%;margin:0 auto;border:10px solid #1b2440;border-radius:34px;background:var(--soft);padding:14px 12px 18px;min-height:330px}
+.phone .ph{font:900 18px "Red Hat Display",sans-serif;text-align:center;margin-bottom:2px}
+.phone .ps{font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px}
+.phone button{display:block;width:100%;margin-bottom:8px;min-height:48px;border-radius:14px;border:0;background:var(--c2);color:#fff;font:800 16px "Red Hat Text",sans-serif}
+.phone button[aria-pressed=true]{background:var(--accent)}
+.nlq{display:flex;gap:8px;flex-wrap:wrap}
+.nlq input{flex:1 1 260px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;padding:2px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font:600 14px "Red Hat Text",sans-serif;color:var(--ink);text-align:left}
+.nlu{margin-top:10px;font-size:15px;min-height:40px}
+.nlu .amb{border:2px solid var(--c4);border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--c4) 10%,var(--panel))}
+.pos{background:#0b1430;color:#7ee0c3;border-radius:14px;padding:12px 14px;font:500 16px/1.5 "Red Hat Mono",monospace;min-height:120px}
+.pos .big{font-size:22px;color:#fff}
+.pos .dim{color:#8a9bcc}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;max-width:470px}
+.keys button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font:800 16px "Red Hat Mono",monospace;color:var(--ink)}
+.keys button.f{background:color-mix(in srgb,var(--c2) 14%,var(--panel));border-color:var(--c2)}
+.keys button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.dbacmd{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.dbacmd button{text-align:left;min-height:42px;padding:4px 12px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font:500 14px "Red Hat Mono",monospace;color:var(--ink)}
+.isqlk{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.iout{margin-top:10px}
+/* ---------- tool 4: injection ---------- */
+.jgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.portal{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:12px 16px}
+.portal .fhead{margin-bottom:8px}
+.jin{display:flex;gap:8px;flex-wrap:wrap}
+.jin input{flex:1 1 240px;font-family:"Red Hat Mono",monospace}
+.jpre{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.jpre button{text-align:left;min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font:500 14px "Red Hat Mono",monospace;color:var(--ink)}
+.jpre button b{font-family:"Red Hat Text",sans-serif}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:3px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font:700 15px "Red Hat Text",sans-serif;color:var(--ink)}
+.tog[aria-pressed=true]{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.tog .bx{width:18px;height:18px;border:2px solid currentColor;border-radius:4px;display:inline-grid;place-items:center;font-size:13px}
+mark.inj{background:rgba(255,93,108,.35);color:#fff;outline:1px solid #ff5d6c;border-radius:3px;padding:0 1px}
+mark.dat{background:rgba(126,224,195,.2);color:#7ee0c3;outline:1px dashed #7ee0c3;border-radius:3px;padding:0 1px}
+.jverd{margin-top:10px;font:800 18px/1.35 "Red Hat Display",sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px 14px;min-height:44px}
+.jverd.bad{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--panel))}
+.jverd.good{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--panel))}
+.jwhy{font-size:15px;margin-top:8px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:19px;padding:5px 14px}
+body.video .lt{font-size:15px}
+body.video .sqlbox{font-size:19px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .tbl .more{font-size:16px}
+body.video .cmsg{font-size:19px}
+body.video .sitem{font-size:19px;min-height:52px;padding:6px 12px}
+body.video .sitem .n{font-size:15px;min-width:24px}
+body.video #lsql{font-size:22px;min-height:160px}
+body.video .bin{font-size:25px;min-height:74px}
+body.video .bin small{font-size:15px}
+body.video .lfb{font-size:21px;min-height:66px}
+body.video .cc{min-height:120px;padding:10px 14px}
+body.video .cc h4{font-size:20px}
+body.video .cc h4 span{font-size:16px}
+body.video .cc ul{font-size:20px}
+body.video .cc .hint{font-size:19px}
+body.video .pcol h3{font-size:25px}
+body.video .pcol .sub{font-size:17px}
+body.video .pcode{font-size:20px}
+body.video .rec .var{font-size:18px}
+body.video .rec .var b{font-size:15px}
+body.video .outp{font-size:20px}
+body.video .plab{font-size:17px}
+body.video .pcmp{font-size:25px}
+body.video .itabs button{font-size:19px;min-height:50px;padding:4px 18px}
+body.video .iwho{font-size:19px}
+body.video .mcrumb{font-size:18px}
+body.video .mlist button{font-size:20px;min-height:52px}
+body.video .fform{grid-template-columns:190px minmax(0,1fr);max-width:none}
+body.video .fform label{font-size:20px}
+body.video .fform input,body.video .fform select{font-size:20px;min-height:48px}
+body.video .fhead{font-size:24px}
+body.video .gbox .gh{font-size:19px}
+body.video .gbox label{font-size:18px;padding:5px 12px}
+body.video .glink::after{font-size:13px}
+body.video .phone{width:340px}
+body.video .phone .ph{font-size:23px}
+body.video .phone .ps{font-size:16px}
+body.video .phone button{font-size:20px;min-height:56px}
+body.video .nlq input{font-size:20px;min-height:50px}
+body.video .chips button{font-size:17px;min-height:42px}
+body.video .nlu{font-size:19px}
+body.video .pos{font-size:20px}
+body.video .pos .big{font-size:27px}
+body.video .keys{max-width:560px}
+body.video .keys button{font-size:20px;min-height:52px}
+body.video .dbacmd button{font-size:18px;min-height:50px}
+body.video .jin input{font-size:21px;min-height:52px}
+body.video .jpre button{font-size:18px;min-height:50px}
+body.video .tog{font-size:19px;min-height:50px}
+body.video .jverd{font-size:24px}
+body.video .jwhy{font-size:19px}
+body.video .explain{font-size:19px}
+body.video .tip{font-size:18px}
+@media(max-width:900px){
+ .lgrid,.pgrid,.igrid,.jgrid{grid-template-columns:minmax(0,1fr)}
+ .bins{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .chg3{grid-template-columns:minmax(0,1fr)}
+ .mcols{grid-template-columns:minmax(0,1fr)}
+ .gui{grid-template-columns:minmax(0,1fr);gap:0}
+ .glink{width:3px;height:22px;margin:0 auto}
+ .glink::after{top:50%;left:10px;transform:translateY(-50%)}
+ .fform{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 4</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Database languages and interfaces: one database, many ways in</h1>
+  <p class="lead" style="margin-top:14px">Sort real SQL statements into DDL, SDL, VDL, DML (and the DCL and TCL groups) and run them on a small college database to see whether the <b>structure</b> or the <b>data</b> changed. Find students record by record and then with one SELECT. Use a menu, a form, a diagram, a phone app, plain English, a fee-counter keypad and the DBA console, and read the SQL each one sends. Finally, attack a badly built form with SQL injection and stop it with a parameterised query. This is Module I, Chapter 4: database languages and interfaces.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module I · Chapter 4</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: statement sorter + runner -->
+<section class="band tool" id="langs" data-nav="Which language?">
+ <div class="wrap">
+  <div class="vhead"><h2>Which language? Sort the statement, then run it</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Which language? Sort the statement, then run it</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a statement on the left (or type your own), decide which language it belongs to, then press <b>Run</b>. The college database (tables student, course, marks, fees) runs on a real SQLite engine in your browser. The panel shows what changed: the <b>schema</b> in the catalog, the <b>data</b> in the tables, or the <b>access rights</b>. As in a DBMS with auto-commit turned off, your changes wait in an open transaction until you run COMMIT or ROLLBACK. The data is fictional.</p>
+  <div class="lgrid">
+   <div><div class="k" style="margin-bottom:6px">Statements</div><div class="slist" id="slist"></div></div>
+   <div>
+    <textarea id="lsql" spellcheck="false" aria-label="SQL statement"></textarea>
+    <div class="bins" id="bins" role="group" aria-label="Which language?"></div>
+    <div class="lfb" id="lfb" aria-live="polite"></div>
+    <div class="row"><button class="btn primary" id="lrun">▶ Run on the college database</button><button class="btn" id="lreset">Reset database</button><span class="badge" id="lscore"></span><span class="hint" id="lst" aria-live="polite">Loading SQLite…</span></div>
+    <div class="chg3" id="lchg" aria-live="polite"></div>
+    <div class="txs" id="ltx"></div>
+    <div class="lres" id="lres"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> the deck's four languages are DDL (conceptual schema), SDL (internal schema), VDL (views) and DML (use the data). In SQL, CREATE INDEX and CREATE VIEW are written with the DDL, so “DDL” is also accepted for them here. CREATE INDEX is not part of the SQL standard, but most DBMSs offer it. Many SQL books also group GRANT and REVOKE as the <b>DCL</b> (data control language) and COMMIT and ROLLBACK as the <b>TCL</b> (transaction control language). SQLite has no users, so GRANT and REVOKE are simulated in this page.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: procedural vs non-procedural DML -->
+<section class="band alt tool" id="proc" data-nav="Two kinds of DML">
+ <div class="wrap">
+  <div class="vhead"><h2>Same question, two kinds of DML</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Same question, two kinds of DML</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a question. On the left, a <b>low-level (procedural)</b> program reads the STUDENT records <b>one at a time</b> and tests each one: press <b>Next record</b> to follow it. On the right, a <b>high-level (non-procedural)</b> SQL statement asks for the whole <b>set</b> at once. Both read the same database. Compare the answers and the work you had to write.</p>
+  <div class="row ctl"><div class="seg" id="pcond" aria-label="Question"></div></div>
+  <div class="pgrid">
+   <div class="pcol">
+    <h3>Low-level DML · record at a time</h3><div class="sub">You say HOW: open, loop, read, test, print</div>
+    <div class="pcode" id="pcode"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="pnext">Next record ▸</button><button class="btn" id="pall">Run to the end</button><button class="btn" id="preset">Reset</button></div>
+    <div class="rec" id="prec"></div>
+    <div class="cnt" id="pcnt"></div>
+    <div class="outp" id="pout" aria-live="polite"></div>
+   </div>
+   <div class="pcol">
+    <h3>High-level DML · set at a time</h3><div class="sub">You say WHAT: one SQL statement; the DBMS decides how</div>
+    <div class="sqlbox" id="hsql"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="hrun">▶ Run the query</button></div>
+    <div class="cnt" id="hcnt"></div>
+    <div id="hres" style="margin-top:8px" aria-live="polite"></div>
+    <div class="py"><div class="k">The same SQL embedded in a Python program</div><div class="sqlbox" id="pyc"></div>
+     <div class="plab"><span class="badge">Host language: Python</span><span class="badge" style="border-color:#2a9d8f">Data sublanguage: the SQL string</span></div></div>
+   </div>
+  </div>
+  <div class="pcmp" id="pcmp" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: interfaces gallery -->
+<section class="band tool" id="ifaces" data-nav="Interfaces">
+ <div class="wrap">
+  <div class="vhead"><h2>One database, seven interfaces: see the SQL underneath</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">One database, seven interfaces: see the SQL underneath</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Every interface below works on the <b>same</b> college database. Use each one like its real users would, and watch the SQL panel: it shows the SQL the interface sends to the DBMS and the rows that come back. Changes made in one interface (a new admission, a fee payment) are seen by all the others.</p>
+  <div class="itabs" id="itabs" role="group" aria-label="Interface"></div>
+  <div class="iwho" id="iwho"></div>
+  <div class="igrid">
+   <div class="iui" id="iui"></div>
+   <div>
+    <div class="isqlk"><div class="k">SQL sent to the DBMS</div><button class="btn sm" id="ireset">Reset data</button></div>
+    <div class="sqlbox" id="isql"><span class="cm">-- Use the interface on the left.</span></div>
+    <div class="iout" id="iout" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: SQL injection in a forms-based interface -->
+<section class="band alt tool" id="inject" data-nav="Form security">
+ <div class="wrap">
+  <div class="vhead"><h2>A form that builds SQL: unsafe vs safe</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">A form that builds SQL: unsafe vs safe</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A student portal has a form: type your register number to see your fee status. Behind the form, a Python program (the host language) builds an SQL query from what you type. Try a normal register number, then the two attack inputs, first with <b>string concatenation</b> and then with a <b>parameterised query</b>. Everything runs inside this page on the sample database; nothing is sent anywhere.</p>
+  <div class="row ctl"><div class="seg" id="jmode" aria-label="How the program builds the query"></div><button class="tog" id="jval" aria-pressed="false"><span class="bx"></span>Validate the input format first</button></div>
+  <div class="jgrid">
+   <div>
+    <div class="portal">
+     <div class="fhead">Student portal · Fee status</div>
+     <label class="k" for="jin">Register number</label>
+     <div class="jin"><input id="jin" spellcheck="false" autocomplete="off" value="VCAS24CY0002"><button class="btn primary" id="jgo">Look up</button></div>
+     <div class="jpre" id="jpre"></div>
+    </div>
+    <div class="k" style="margin-top:12px">The program behind the form (Python)</div>
+    <div class="sqlbox" id="jprog"></div>
+   </div>
+   <div>
+    <div class="k">Query that reached the DBMS</div>
+    <div class="sqlbox" id="jq"><span class="cm">-- Press Look up.</span></div>
+    <div id="jres" style="margin-top:10px" aria-live="polite"></div>
+    <div class="jverd" id="jverd" aria-live="polite"></div>
+    <div class="jwhy" id="jwhy"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. User accounts, GRANT, REVOKE and speech input are simulated in the page. All names, register numbers, phone numbers and marks are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (also saved as college_db.sql). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+/* SQLite enforces REFERENCES only with foreign_keys ON (standard SQL systems always enforce them) */
+function newCollegeDB(SQL){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE_SQL);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+/* run ONE statement with bound parameters (a prepared statement) */
+function runP(db,sql,params=[]){const st=db.prepare(sql);try{st.bind(params);const columns=st.getColumnNames();const rows=[];while(st.step())rows.push(st.get());return{columns,rows,changed:db.getRowsModified()}}finally{st.free()}}
+function tableHTML(res,{max=8,hiRow,caption=''}={}){
+ if(!res.columns.length)return '<p class="hint">No rows.</p>';
+ if(!res.rows.length)return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead></table><div class="more">0 rows returned</div></div>`;
+ const rows=res.rows.slice(0,max);
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${hiRow&&hiRow(r)?'on':''}">${r.map(v=>`<td>${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="more">${res.rows.length} row${res.rows.length===1?'':'s'} returned${res.rows.length>max?` · first ${max} shown`:''}</div></div>`}
+const KW=['CREATE TABLE','CREATE VIEW','CREATE INDEX','CREATE USER','ALTER TABLE','ADD COLUMN','DROP TABLE','INSERT INTO','DELETE FROM','PRIMARY KEY','NOT NULL','GROUP BY','ORDER BY','SELECT','FROM','WHERE','UPDATE','SET','AS','AND','OR','JOIN','ON','VALUES','GRANT','REVOKE','TO','COUNT','MAX','SUM','COMMIT','ROLLBACK','UNION','LIKE','CASE','WHEN','THEN','ELSE','END','DESC','WITH','INTEGER','VARCHAR','CHAR'];
+const KWRE=new RegExp('\\b('+KW.map(k=>k.replace(' ','\\s+')).join('|')+')\\b','g');
+function sqlHTML(s){return s.split(/('(?:[^']|'')*')/).map((p,i)=>i%2?`<span class="str">${esc(p)}</span>`:esc(p).replace(KWRE,'<span class="kw">$1</span>').replace(/(--[^\n]*)/g,'<span class="cm">$1</span>')).join('')}
+function prmHTML(params){return params.length?`<span class="prm">${params.map((p,i)=>`<span class="pv">? ${i+1} = ${esc(typeof p==='string'?"'"+p+"'":p)}</span>`).join('')}</span>`:''}
+
+/* ================= TOOL 1: statement sorter + runner ================= */
+const LANG={DDL:['Define structure','DDL: it defines or changes the structure (the schema). The DDL compiler stores the description in the DBMS catalog.'],
+ SDL:['Storage, access paths','SDL idea: it decides how the data is stored and found (an access path, here an index). The DBA staff control this. In SQL it is written like DDL.'],
+ VDL:['User views','VDL idea: it defines a user view and its mapping to the stored tables. In SQL, CREATE VIEW is part of the DDL.'],
+ DML:['Use the data','DML: it retrieves, inserts, deletes or modifies data. The structure stays the same.'],
+ DCL:['Control access','DCL: it controls who may do what (privileges). Many SQL books call GRANT and REVOKE the data control language.'],
+ TCL:['End transactions','TCL: it ends a transaction. COMMIT makes the changes permanent; ROLLBACK undoes them.']};
+const LORDER=['DDL','SDL','VDL','DML','DCL','TCL'];
+const STM=[
+ {id:'ctab',show:'CREATE TABLE notice (…)',s:"CREATE TABLE notice (\n  notice_id INTEGER NOT NULL PRIMARY KEY,\n  title     VARCHAR(80) NOT NULL\n);"},
+ {id:'alter',show:'ALTER TABLE student ADD …',s:"ALTER TABLE student ADD COLUMN abc_id CHAR(10);"},
+ {id:'index',show:'CREATE INDEX idx_name …',s:"CREATE INDEX idx_name ON student (name);"},
+ {id:'view',show:'CREATE VIEW fee_due AS …',s:"CREATE VIEW fee_due AS\nSELECT s.regno, s.name\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE f.status = 'DUE';"},
+ {id:'commit',show:'COMMIT;',s:"COMMIT;"},
+ {id:'ins',show:"INSERT INTO notice VALUES …",s:"INSERT INTO notice VALUES (1, 'Internal exam timetable published');"},
+ {id:'upd',show:"UPDATE fees SET status = 'PAID' …",s:"UPDATE fees SET status = 'PAID', receipt_no = 4107\nWHERE regno = 'VCAS24CY0002' AND semester = 4;"},
+ {id:'sel',show:'SELECT * FROM fee_due;',s:"SELECT * FROM fee_due;"},
+ {id:'grant',show:'GRANT SELECT ON fee_due …',s:"GRANT SELECT ON fee_due TO accounts;"},
+ {id:'rollback',show:'ROLLBACK;',s:"ROLLBACK;"},
+ {id:'del',show:'DELETE FROM notice …',s:"DELETE FROM notice WHERE notice_id = 1;"},
+ {id:'revoke',show:'REVOKE SELECT ON fee_due …',s:"REVOKE SELECT ON fee_due FROM accounts;"},
+ {id:'drop',show:'DROP TABLE notice;',s:"DROP TABLE notice;"}];
+function strip(sql){return sql.replace(/--[^\n]*/g,'').trim()}
+function langOf(sql){const t=strip(sql).toUpperCase();
+ if(/^CREATE\s+(UNIQUE\s+)?INDEX\b/.test(t))return 'SDL';if(/^CREATE\s+VIEW\b/.test(t))return 'VDL';
+ if(/^(CREATE|ALTER|DROP)\b/.test(t))return 'DDL';if(/^(SELECT|INSERT|UPDATE|DELETE|WITH)\b/.test(t))return 'DML';
+ if(/^(GRANT|REVOKE)\b/.test(t))return 'DCL';if(/^(COMMIT|ROLLBACK|START\s+TRANSACTION|BEGIN)\b/.test(t))return 'TCL';return null}
+let ldb=null,tx=false,txN=0,lcur=0,lsorted={},lguess=null;
+function lsel(i){lcur=i;lguess=null;$$('#slist .sitem').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));if(i>=0)$('#lsql').value=STM[i].s;lpaintBins();$('#lfb').innerHTML='<span class="hint">Which language is this statement? Pick one of the six boxes.</span>'}
+function lpaintBins(){$$('#bins .bin').forEach(b=>{b.classList.toggle('ok',lguess&&lguess.g===b.dataset.l&&lguess.r!=='no');b.classList.toggle('no',lguess&&lguess.g===b.dataset.l&&lguess.r==='no')})}
+function lsort(g){const sql=$('#lsql').value,real=langOf(sql);
+ if(!real){$('#lfb').innerHTML='<span class="v">This is not one of the statements this lab knows.</span> Start with CREATE, ALTER, DROP, SELECT, INSERT, UPDATE, DELETE, GRANT, REVOKE, COMMIT or ROLLBACK.';return}
+ const r=g===real?'ok':(g==='DDL'&&(real==='SDL'||real==='VDL'))?'also':'no';lguess={g,r};lpaintBins();
+ const tag=l=>`<span class="lt L-${l}">${l}</span>`;
+ $('#lfb').innerHTML=r==='ok'?`<span class="v" style="color:var(--good)">✓ Correct: ${tag(real)}</span> ${esc(LANG[real][1])}`:
+  r==='also'?`<span class="v" style="color:var(--good)">✓ Also right in SQL: ${tag('DDL')}</span> In the deck's three-level terms it is the ${tag(real)} idea. ${esc(LANG[real][1])}`:
+  `<span class="v" style="color:var(--bad)">✗ Not ${esc(g)}. It is ${tag(real)}</span> ${esc(LANG[real][1])}`;
+ if(lcur>=0&&STM[lcur].s===sql&&r!=='no'){lsorted[STM[lcur].id]=real;lpaintList()}
+ if(Object.keys(lsorted).length===STM.length)Lab.done('langs')}
+function lpaintList(){$('#slist').innerHTML=STM.map((t,i)=>`<button type="button" class="sitem" aria-pressed="${i===lcur}" data-i="${i}"><span class="n">${i+1}</span><span class="tx">${esc(t.show)}</span><span class="mk">${lsorted[t.id]?`<span class="lt L-${lsorted[t.id]}">✓ ${lsorted[t.id]}</span>`:''}</span></button>`).join('');
+ $$('#slist .sitem').forEach(b=>b.onclick=()=>lsel(+b.dataset.i));$('#lscore').textContent=`Sorted: ${Object.keys(lsorted).length} of ${STM.length}`}
+/* snapshot of what the user can see: schema (catalog), data, privileges */
+function lsnap(){const objs=q(ldb,"SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'lab_%' AND type IN ('table','view','index') AND sql IS NOT NULL ORDER BY rowid").rows;
+ const S={},D={};for(const [t,n,tb] of objs){S[n]={t,tb,cols:t==='index'?[]:q(ldb,`SELECT name FROM pragma_table_info('${n}')`).rows.map(r=>r[0])};
+  if(t==='table'){const r=q(ldb,`SELECT * FROM "${n}"`);D[n]={cols:r.columns.length?r.columns:S[n].cols,rows:r.rows,pk:q(ldb,`SELECT name FROM pragma_table_info('${n}') WHERE pk > 0 ORDER BY pk`).rows.map(x=>x[0])}}}
+ const P=q(ldb,"SELECT grantee || ' may ' || privilege || ' on ' || object FROM lab_priv ORDER BY 1").rows.map(r=>r[0]);return{S,D,P}}
+function sdiff(a,b){const out=[],kind={table:'table',view:'view',index:'index'};
+ for(const n in b.S)if(!a.S[n])out.push(`+ new ${kind[b.S[n].t]} <b>${esc(n)}</b>${b.S[n].t==='index'?' on '+esc(b.S[n].tb):b.S[n].t==='table'?` (${b.S[n].cols.length} columns, empty)`:''}`);
+ for(const n in a.S)if(!b.S[n])out.push(`− ${kind[a.S[n].t]} <b>${esc(n)}</b> removed`);
+ for(const n in b.S)if(a.S[n]&&b.S[n].t!=='index'){b.S[n].cols.filter(c=>!a.S[n].cols.includes(c)).forEach(c=>out.push(`+ column <b>${esc(c)}</b> in ${esc(n)}`));a.S[n].cols.filter(c=>!b.S[n].cols.includes(c)).forEach(c=>out.push(`− column <b>${esc(c)}</b> in ${esc(n)}`))}
+ return out}
+function ddiff(a,b){const out=[];
+ for(const n in b.D){const A=a.D[n],B=b.D[n];if(!A)continue;
+  const common=B.cols.filter(c=>A.cols.includes(c));const ia=common.map(c=>A.cols.indexOf(c)),ib=common.map(c=>B.cols.indexOf(c));
+  const pa=A.rows.map(r=>ia.map(i=>r[i])),pb=B.rows.map(r=>ib.map(i=>r[i]));const k=r=>JSON.stringify(r);
+  const SA=new Set(pa.map(k)),SB=new Set(pb.map(k));let rem=pa.filter(r=>!SB.has(k(r))),add=pb.filter(r=>!SA.has(k(r)));
+  const pki=B.pk.map(c=>common.indexOf(c)).filter(i=>i>=0);const pkk=r=>JSON.stringify(pki.map(i=>r[i]));
+  const changed=[];if(pki.length){add=add.filter(r=>{const j=rem.findIndex(x=>pkk(x)===pkk(r));if(j<0)return true;changed.push([rem[j],r]);rem.splice(j,1);return false})}
+  if(add.length)out.push(`+ ${add.length} row${add.length>1?'s':''} in <b>${esc(n)}</b>`);
+  if(rem.length)out.push(`− ${rem.length} row${rem.length>1?'s':''} from <b>${esc(n)}</b>`);
+  changed.forEach(([x,y])=>{const d=common.map((c,i)=>x[i]!==y[i]?`${esc(c)} ${x[i]===null?'NULL':esc(x[i])} → ${y[i]===null?'NULL':esc(y[i])}`:null).filter(Boolean);out.push(`~ <b>${esc(n)}</b> ${esc(pki.map(i=>y[i]).join(', '))}: ${d.join('; ')}`)})}
+ return out}
+function pdiff(a,b){return b.P.filter(p=>!a.P.includes(p)).map(p=>'+ '+esc(p)).concat(a.P.filter(p=>!b.P.includes(p)).map(p=>'− '+esc(p)))}
+function card(title,items,none){return `<div class="cc ${items.length?'yes':''}"><h4>${title}<span>${items.length?'✓ changed':'— no change'}</span></h4>${items.length?'<ul>'+items.map(i=>`<li>${i}</li>`).join('')+'</ul>':`<span class="hint">${none}</span>`}</div>`}
+function ltxPaint(){$('#ltx').innerHTML=tx?`<span class="badge" style="border-color:var(--c4);color:var(--c4)">⏳ Open transaction · ${txN} uncommitted change${txN===1?'':'s'}</span><span class="hint">COMMIT keeps them, ROLLBACK undoes them.</span>`:`<span class="badge">No open transaction</span>`}
+function ldo(sql){/* one statement; returns {res, note} or throws */
+ const t=strip(sql).replace(/;\s*$/,''),U=t.toUpperCase();
+ if(/;/.test(t.replace(/'(?:[^']|'')*'/g,'')))throw new Error('Run one statement at a time.');
+ if(/^COMMIT\b/.test(U)){if(!tx)return{note:'No open transaction: nothing to commit.'};ldb.run('COMMIT');const n=txN;tx=false;txN=0;return{note:`COMMIT: ${n} change${n===1?'':'s'} made permanent.`,tcl:1}}
+ if(/^ROLLBACK\b/.test(U)){if(!tx)return{note:'No open transaction: nothing to roll back.'};ldb.run('ROLLBACK');const n=txN;tx=false;txN=0;return{note:`ROLLBACK: ${n} change${n===1?'':'s'} undone.`,tcl:1}}
+ if(/^(BEGIN|START\s+TRANSACTION)\b/.test(U)){if(tx)return{note:'A transaction is already open.'};ldb.run('BEGIN');tx=true;txN=0;return{note:'Transaction started.',tcl:1}}
+ if(!tx){ldb.run('BEGIN');tx=true;txN=0}
+ let m;
+ if((m=t.match(/^GRANT\s+(.+?)\s+ON\s+(?:TABLE\s+)?(\w+)\s+TO\s+(\w+)$/i))||(m=t.match(/^REVOKE\s+(.+?)\s+ON\s+(?:TABLE\s+)?(\w+)\s+FROM\s+(\w+)$/i))){
+  const g=/^GRANT/i.test(t),obj=m[2].toLowerCase(),who=m[3].toLowerCase();
+  if(!q(ldb,`SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = '${obj.replace(/'/g,"''")}'`).rows.length)throw new Error(`relation "${obj}" does not exist`);
+  const privs=m[1].toUpperCase().replace(/\s+PRIVILEGES/,'').split(/\s*,\s*/).flatMap(p=>p==='ALL'?['SELECT','INSERT','UPDATE','DELETE']:[p]);
+  for(const p of privs){if(!['SELECT','INSERT','UPDATE','DELETE'].includes(p))throw new Error('This lab simulates SELECT, INSERT, UPDATE and DELETE privileges only.');
+   if(g)runP(ldb,'INSERT OR IGNORE INTO lab_priv VALUES (?, ?, ?)',[who,p,obj]);else runP(ldb,'DELETE FROM lab_priv WHERE grantee = ? AND privilege = ? AND object = ?',[who,p,obj])}
+  txN++;return{note:(g?'GRANT':'REVOKE')+' recorded (simulated: SQLite has no user accounts).'}}
+ const r=ldb.exec(t);const isSel=/^(SELECT|WITH)\b/.test(U);if(!isSel)txN++;
+ return{res:r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:null,changed:/^(INSERT|UPDATE|DELETE)\b/.test(U)?ldb.getRowsModified():null,isSel}}
+function lrun(user=true){if(!ldb)return;const sql=$('#lsql').value.trim();if(!sql)return;
+ const before=lsnap();let r,err=null;try{r=ldo(sql)}catch(e){err=e.message}
+ const after=lsnap();
+ const sd=sdiff(before,after),dd=ddiff(before,after),pd=pdiff(before,after);
+ $('#lchg').innerHTML=card('Schema (catalog)',sd,'Structure unchanged')+card('Data (rows)',dd,r&&r.isSel?'A query only reads data':'No rows changed')+card('Access rights',pd,'Privileges unchanged');
+ let h='';
+ if(err)h=`<div class="cmsg err">Error: ${esc(err)}</div>`;
+ else if(r.note)h=`<div class="cmsg ok">✓ ${esc(r.note)}</div>`;
+ else if(r.res)h=tableHTML(r.res,{max:6});
+ else h=`<div class="cmsg ok">✓ Done.${r.changed!==null?' Rows changed: '+r.changed+'.':''}</div>`;
+ $('#lres').innerHTML=h;ltxPaint();if(user)Lab.done('langs-run')}
+function lfresh(){if(ldb)ldb.close();ldb=newCollegeDB(window._SQL);ldb.run('CREATE TABLE lab_priv (grantee TEXT, privilege TEXT, object TEXT, PRIMARY KEY (grantee, privilege, object))');tx=false;txN=0;
+ $('#lchg').innerHTML=card('Schema (catalog)',[],'Structure unchanged')+card('Data (rows)',[],'No rows changed')+card('Access rights',[],'Privileges unchanged');$('#lres').innerHTML='';ltxPaint()}
+$('#bins').innerHTML=LORDER.map(l=>`<button type="button" class="bin B-${l}" data-l="${l}">${l}<small>${LANG[l][0]}</small></button>`).join('');
+$$('#bins .bin').forEach(b=>b.onclick=()=>lsort(b.dataset.l));
+$('#lsql').addEventListener('input',()=>{lcur=-1;lguess=null;lpaintBins();$$('#slist .sitem').forEach(b=>b.setAttribute('aria-pressed','false'))});
+$('#lsql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();lrun()}});
+$('#lrun').onclick=()=>lrun();$('#lreset').onclick=()=>{if(window._SQL){lfresh();$('#lres').innerHTML='<div class="cmsg">Sample data restored.</div>'}};
+lpaintList();lsel(0);
+async function lInit(){const SQL=await SQLready;if(!SQL){$('#lst').textContent='Could not load the SQL engine. Reload the page.';return}window._SQL=SQL;lfresh();$('#lst').textContent='SQLite ready'}
+
+/* ================= TOOL 2: procedural vs non-procedural ================= */
+const PCOND=[{lab:'Semester = 4',sql:'semester = 4',show:'r.semester == 4',f:'semester',t:r=>r.semester===4},
+ {lab:'Attendance below 75',sql:'attendance < 75',show:'r.attendance < 75',f:'attendance',t:r=>r.attendance<75}];
+let pdb=null,pc=PCOND[1],pst=null,pS=null,pbusy=false,hans=null;
+function pfresh(){if(pst){pst.free();pst=null}pS={line:-1,open:false,eof:false,read:0,tests:0,out:[],rec:null,hit:null};hans=null;ppaint();hpaint(false)}
+function ppaint(){const L=['open STUDENT file','while not end of file:','    read next record r',`    if ${pc.show}: print r.name`,'close file'];
+ $('#pcode').innerHTML=L.map((l,i)=>`<div class="${pS.line===i?'on':''}">${esc(l)}</div>`).join('');
+ const r=pS.rec;$('#prec').innerHTML=r?`<span class="k">Record ${pS.read}:</span>`+['regno','name','semester','attendance'].map(k=>`<span class="var ${k===pc.f?'t':''}"><b>${k}</b>${esc(r[k])}</span>`).join('')+(pS.hit===null?'':pS.hit?'<span class="verd" style="color:var(--good)">✓ test true: printed</span>':'<span class="verd" style="color:var(--muted)">✗ test false: skipped</span>'):(pS.eof?`<span class="verd">End of file: all ${pS.read} records read. File closed.</span>`:'<span class="hint">No record read yet.</span>');
+ $('#pcnt').innerHTML=`<span class="badge">Records read: ${pS.read}</span><span class="badge">Tests made: ${pS.tests}</span><span class="badge">Lines of program: 5</span>`;
+ $('#pout').textContent=pS.out.length?pS.out.join('\n'):(pS.eof?'(nothing printed)':'');
+ $('#pnext').disabled=pS.eof;$('#pall').disabled=pS.eof;pcompare()}
+async function pstep(gap=260){if(pS.eof||!pdb)return;
+ if(!pS.open){pS.line=0;ppaint();await sleep(gap);pst=pdb.prepare('SELECT regno, name, semester, attendance FROM student');pS.open=true}
+ pS.line=1;pS.hit=null;ppaint();await sleep(gap);
+ if(!pst.step()){pS.line=4;pS.eof=true;pS.rec=null;pst.free();pst=null;ppaint();return}
+ pS.rec=pst.getAsObject();pS.read++;pS.line=2;ppaint();await sleep(gap);
+ pS.line=3;pS.tests++;pS.hit=pc.t(pS.rec);if(pS.hit)pS.out.push(pS.rec.name);ppaint()}
+async function pguard(fn){if(pbusy)return;pbusy=true;try{await fn()}finally{pbusy=false}}
+function hpaint(ran){$('#hsql').innerHTML=sqlHTML(`SELECT name\nFROM student\nWHERE ${pc.sql};`);
+ $('#pyc').innerHTML=esc('import sqlite3\ncon = sqlite3.connect(\'college.db\')\ncur = con.cursor()\ncur.execute(')+`<span class="hl">${esc('"SELECT name FROM student WHERE '+pc.sql+'"')}</span>`+esc(')\nfor row in cur.fetchall():\n    print(row[0])');
+ $('#hcnt').innerHTML=`<span class="badge">Statements written: 1</span><span class="badge">Loops written: 0</span>`;
+ if(!ran){$('#hres').innerHTML='<p class="hint">Press Run the query.</p>';return}
+ const r=q(pdb,`SELECT name FROM student WHERE ${pc.sql};`);hans=r.rows.map(x=>x[0]);$('#hres').innerHTML=tableHTML(r,{max:8});pcompare()}
+function pcompare(){const el=$('#pcmp');if(!el)return;
+ if(!(pS&&pS.eof)||!hans){el.innerHTML=`<span class="hint">Finish the loop and run the query to compare the two answers.</span>`;return}
+ const same=JSON.stringify([...pS.out].sort())===JSON.stringify([...hans].sort());
+ el.innerHTML=same?`<span style="color:var(--good)">✓ Same answer (${esc(hans.join(', ')||'no rows')}): the loop read and tested ${pS.read} records; the SELECT was one statement.</span>`:`<span style="color:var(--bad)">✗ The answers differ.</span>`;
+ if(same)Lab.done('proc')}
+Lab.seg('#pcond',PCOND.map(c=>c.lab),i=>{pc=PCOND[i];pfresh()},1);
+$('#pnext').onclick=()=>pguard(()=>pstep());$('#pall').onclick=()=>pguard(async()=>{while(!pS.eof)await pstep(Lab.reduce?0:90)});$('#preset').onclick=()=>pguard(async()=>pfresh());
+$('#hrun').onclick=()=>hpaint(true);
+async function pInit(){const SQL=await SQLready;if(!SQL)return;pdb=newCollegeDB(SQL);pfresh()}
+
+/* ================= TOOL 3: interfaces gallery ================= */
+let idb=null,itab=0,ikeys=0;
+const IFS=[
+ ['Menu','<b>Menu-based</b> · pick options from lists, no commands to remember (web pages work this way) · casual users'],
+ ['Form','<b>Forms-based</b> · fill in boxes; Submit runs an INSERT · naive users such as the admission clerk'],
+ ['GUI','<b>Graphical (GUI)</b> · the schema is shown as a diagram; tick what you want · casual and sophisticated users'],
+ ['Mobile app','<b>Mobile app</b> · sign in, then a fixed set of options · students, customers'],
+ ['Natural language','<b>Natural language, keyword and speech</b> · ask in plain English, by keywords or by voice · casual users'],
+ ['Parametric','<b>Interface for parametric users</b> · one key per repeated task, very few keystrokes · the fee counter clerk'],
+ ['DBA','<b>DBA interface</b> · privileged commands that only DBA staff can run']];
+function ishowSQL(sql,params=[],note=''){$('#isql').innerHTML=sqlHTML(sql)+prmHTML(params)+(note?`<span class="prm" style="color:#8a9bcc">${esc(note)}</span>`:'')}
+function iexec(sql,params=[],{note='',max=8,msg}={}){ishowSQL(sql,params,note);try{const r=runP(idb,sql,params);
+  $('#iout').innerHTML=r.columns.length?tableHTML(r,{max}):`<div class="cmsg ok">✓ ${esc(msg||'Done. Rows changed: '+r.changed+'.')}</div>`;Lab.done('ifaces');return r}
+ catch(e){$('#iout').innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div>`;return null}}
+function itabs(){$('#itabs').innerHTML=IFS.map((f,i)=>`<button type="button" aria-pressed="${i===itab}" data-i="${i}">${esc(f[0])}</button>`).join('');$$('#itabs button').forEach(b=>b.onclick=()=>iset(+b.dataset.i))}
+function iset(i){itab=i;$$('#itabs button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#iwho').innerHTML=IFS[i][1];$('#isql').innerHTML='<span class="cm">-- Use the interface on the left.</span>';$('#iout').innerHTML='';[mMenu,mForm,mGui,mApp,mNl,mPos,mDba][i]()}
+/* menu */
+const MENU={Students:[['Class list',"SELECT regno, name, attendance\nFROM student\nWHERE programme = 'CYS' AND semester = 4;"],['Attendance below 75',"SELECT regno, name, attendance\nFROM student\nWHERE attendance < 75;"]],
+ Fees:[['Fee dues',"SELECT s.regno, s.name, f.semester\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE f.status = 'DUE';"],['Fees paid',"SELECT s.name, f.receipt_no\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE f.status = 'PAID';"]],
+ Marks:null};
+let mpath=[],mclicks=0;
+function mMenu(){mpath=[];mclicks=0;mMenuPaint()}
+function mMenuPaint(){const lvl1=Object.keys(MENU);let col2='',col3='';
+ if(mpath[0]){const items=mpath[0]==='Marks'?q(idb,'SELECT course_code, title FROM course ORDER BY course_code').rows.map(r=>[r[0]+' '+r[1],"SELECT s.name, m.internal, m.external\nFROM student s JOIN marks m ON m.regno = s.regno\nWHERE m.course_code = ?;",[r[0]]]):MENU[mpath[0]];
+  col2=`<div><div class="k">${esc(mpath[0])}</div><div class="mlist">${items.map((it,i)=>`<button type="button" data-j="${i}" aria-pressed="${mpath[1]===i}">${esc(it[0])}<span>›</span></button>`).join('')}</div></div>`;
+  window._mitems=items}
+ $('#iui').innerHTML=`<div class="mcrumb">Reports${mpath[0]?' › '+esc(mpath[0]):''}${mpath[1]!=null?' › '+esc(window._mitems[mpath[1]][0]):''} · clicks: ${mclicks}</div><div class="mcols"><div><div class="k">Reports</div><div class="mlist">${lvl1.map(k=>`<button type="button" data-k="${k}" aria-pressed="${mpath[0]===k}">${k}<span>›</span></button>`).join('')}</div></div>${col2}${col3}</div><p class="hint" style="margin-top:12px">The user never types SQL: every choice in the menu adds a piece of the query.</p>`;
+ $$('#iui [data-k]').forEach(b=>b.onclick=()=>{mpath=[b.dataset.k];mclicks++;mMenuPaint()});
+ $$('#iui [data-j]').forEach(b=>b.onclick=()=>{mpath[1]=+b.dataset.j;mclicks++;mMenuPaint();const it=window._mitems[mpath[1]];iexec(it[1],it[2]||[])})}
+/* form */
+function nextReg(){const n=q(idb,"SELECT MAX(CAST(substr(regno, 9) AS INTEGER)) FROM student WHERE regno LIKE 'VCAS24CY%'").rows[0][0]||0;return 'VCAS24CY'+String(n+1).padStart(4,'0')}
+function mForm(){$('#iui').innerHTML=`<div class="fhead">Admissions › New application</div><div class="fform">
+ <label for="fname">Name</label><input id="fname" autocomplete="off" placeholder="Name of the student">
+ <label for="fphone">Phone</label><input id="fphone" inputmode="numeric" autocomplete="off" placeholder="10 digits">
+ <label for="fprog">Programme</label><select id="fprog"><option value="CYS">CYS · B.Sc Cyber Security</option></select>
+ <label for="fsem">Semester</label><select id="fsem">${[1,2,3,4,5,6,7,8].map(s=>`<option ${s===1?'selected':''}>${s}</option>`).join('')}</select>
+ <span class="k">Register no.</span><span class="mono" id="freg">${nextReg()} <small class="hint">(given by the office program)</small></span></div>
+ <div class="row" style="margin-top:12px"><button class="btn primary" id="fsub">Submit</button><span class="hint" id="fmsg" aria-live="polite"></span></div>`;
+ $('#fsub').onclick=fSubmit}
+function fSubmit(){const name=$('#fname').value.trim(),phone=$('#fphone').value.trim();
+ if(!/^[A-Za-z][A-Za-z .]{1,39}$/.test(name)){$('#fmsg').textContent='Please type a name (letters only).';return}
+ if(!/^\d{10}$/.test(phone)){$('#fmsg').textContent='Phone must be 10 digits.';return}
+ const reg=nextReg(),p=[reg,name,$('#fprog').value,+$('#fsem').value,phone];
+ const r=iexec('INSERT INTO student (regno, name, programme, semester, phone)\nVALUES (?, ?, ?, ?, ?);',p,{note:'The form sends the values separately as parameters.'});
+ if(r){$('#fmsg').textContent='Saved.';const row=runP(idb,'SELECT regno, name, programme, semester, phone FROM student WHERE regno = ?',[reg]);
+  $('#iout').innerHTML=`<div class="cmsg ok">✓ 1 row inserted into student. The clerk never wrote SQL.</div><div style="margin-top:8px">${tableHTML(row)}</div>`;$('#freg').innerHTML=esc(nextReg())+' <small class="hint">(given by the office program)</small>'}}
+/* GUI: query by clicking */
+const GT={s:['student',['regno','name','attendance']],m:['marks',['internal','external']],c:['course',['course_code','title']]};
+let gsel={},gcourse='';
+function mGui(){gsel={};gcourse='';const box=k=>`<div class="gbox"><div class="gh">${GT[k][0].toUpperCase()}</div>${GT[k][1].map(c=>`<label data-g="${k}.${c}"><input type="checkbox" data-g="${k}.${c}"> ${c}</label>`).join('')}</div>`;
+ $('#iui').innerHTML=`<div class="gui">${box('s')}<div class="glink" data-k="regno"></div>${box('m')}<div class="glink" data-k="course_code"></div>${box('c')}</div>
+ <div class="row" style="margin-top:14px"><label class="k" for="gcourse" style="margin:0">Only course</label><select id="gcourse"><option value="">all courses</option>${q(idb,'SELECT course_code FROM course ORDER BY 1').rows.map(r=>`<option>${r[0]}</option>`).join('')}</select></div>
+ <p class="hint" style="margin-top:10px">Tick columns in the diagram. The lines are the links between the tables; the tool follows them to build the joins.</p>`;
+ $$('#iui input[type=checkbox]').forEach(c=>c.onchange=()=>{gsel[c.dataset.g]=c.checked;c.closest('label').classList.toggle('on',c.checked);gRun()});
+ $('#gcourse').onchange=e=>{gcourse=e.target.value;gRun()}}
+function gRun(){const cols=Object.keys(gsel).filter(k=>gsel[k]);if(!cols.length){$('#isql').innerHTML='<span class="cm">-- Tick a column.</span>';$('#iout').innerHTML='';return}
+ const need={s:false,m:false,c:false};cols.forEach(k=>need[k[0]]=true);if(need.s&&need.c)need.m=true;if(gcourse&&!need.m&&!need.c)need.m=true;
+ let from='';if(need.s)from='student s';if(need.m)from+=from?'\nJOIN marks m ON m.regno = s.regno':'marks m';if(need.c)from+=from?'\nJOIN course c ON c.course_code = m.course_code':'course c';
+ const sql=`SELECT ${cols.join(', ')}\nFROM ${from}${gcourse?`\nWHERE ${need.m?'m':'c'}.course_code = ?`:''};`;iexec(sql,gcourse?[gcourse]:[],{max:8})}
+/* mobile app */
+function mApp(){const B=[['My marks',"SELECT c.title, m.internal + m.external AS total\nFROM marks m JOIN course c ON c.course_code = m.course_code\nWHERE m.regno = ?;"],['Fee status',"SELECT semester, status, receipt_no\nFROM fees\nWHERE regno = ?;"],['My attendance',"SELECT name, attendance\nFROM student\nWHERE regno = ?;"]];
+ $('#iui').innerHTML=`<div class="phone"><div class="ph">VCAS Student</div><div class="ps">Signed in as Anu · VCAS24CY0001</div>${B.map((b,i)=>`<button type="button" data-a="${i}" aria-pressed="false">${b[0]}</button>`).join('')}</div>`;
+ $$('#iui [data-a]').forEach(b=>b.onclick=()=>{$$('#iui [data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));const x=B[+b.dataset.a];iexec(x[1],['VCAS24CY0001'],{note:'The app fills in the signed-in student’s register number.'})})}
+/* natural language + keyword + speech (rule-based, simulated) */
+const NLS=['Which students of semester 4 have fees due?','Show students with attendance below 75','What are the marks of Fathima?','How many students are there?','Show the top student'];
+let nlmode=0;
+function mNl(){$('#iui').innerHTML=`<div class="row ctl"><div class="seg" id="nlmode" aria-label="Mode"></div><button class="btn sm" id="nlspeak">🎤 Speak (simulated)</button></div>
+ <div class="nlq"><input id="nlin" autocomplete="off" aria-label="Your question"><button class="btn primary" id="nlgo">Ask</button></div>
+ <div class="chips" id="nlchips"></div><div class="nlu" id="nlu" aria-live="polite"></div>`;
+ Lab.seg('#nlmode',['Plain English','Keywords'],i=>{nlmode=i;nlChips()},nlmode);nlChips();
+ $('#nlgo').onclick=()=>nlAsk();$('#nlin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nlAsk()}});
+ $('#nlspeak').onclick=()=>nlSpeak()}
+function nlChips(){const L=nlmode?['fees due','Rahul','attendance 68']:NLS;$('#nlin').value=L[0];$('#nlin').placeholder=nlmode?'Type keywords':'Ask a question in English';
+ $('#nlchips').innerHTML=L.map(s=>`<button type="button">${esc(s)}</button>`).join('');$$('#nlchips button').forEach(b=>b.onclick=()=>{$('#nlin').value=b.textContent;nlAsk()});$('#nlu').innerHTML=''}
+async function nlSpeak(){const s=nlmode?'fees due':NLS[0];$('#nlin').value='';$('#nlu').innerHTML='<span class="hint">🎤 Listening… speech is turned into text (simulated)</span>';
+ for(let i=1;i<=s.length;i++){$('#nlin').value=s.slice(0,i);await sleep(Lab.reduce?0:28)}nlAsk('Speech input became the text above, then it is handled like a typed question.')}
+function nlAsk(extra=''){const t=$('#nlin').value.trim();if(!t)return;
+ if(nlmode){const kws=t.toLowerCase().split(/\s+/).filter(Boolean).slice(0,4);
+  const doc="(s.name || ' ' || s.regno || ' fees ' || f.status || ' attendance ' || s.attendance)";
+  const sql=`SELECT name, status, attendance, score FROM (\n  SELECT s.name, f.status, s.attendance,\n    ${kws.map(()=>`CASE WHEN LOWER${doc} LIKE ? THEN 1 ELSE 0 END`).join('\n    + ')} AS score\n  FROM student s JOIN fees f ON f.regno = s.regno\n) AS r\nWHERE score > 0\nORDER BY score DESC, name;`;
+  $('#nlu').innerHTML=`Keyword search: each row gets one point for each keyword it contains; results are <b>ranked</b> by points.${extra?' '+esc(extra):''}`;
+  iexec(sql,kws.map(k=>'%'+k+'%'),{max:8});return}
+ const s=t.toLowerCase();const names=q(idb,'SELECT name FROM student').rows.map(r=>r[0]);const nm=names.find(n=>new RegExp('\\b'+n.toLowerCase()+'\\b').test(s));
+ const say=(found,sql,p)=>{$('#nlu').innerHTML=`<b>Understood:</b> ${found}${extra?' <span class="hint">'+esc(extra)+'</span>':''}`;iexec(sql,p,{max:8})};
+ if(/\b(top|best|topper)\b/.test(s)&&!/(mark|attendance|total)/.test(s)){
+  $('#nlu').innerHTML=`<div class="amb"><b>Ambiguous:</b> “top” by what? The schema has marks and attendance. <span class="row" style="margin-top:6px"><button class="btn sm" id="nla">Top by total marks</button><button class="btn sm" id="nlb">Top by attendance</button></span></div>`;
+  $('#isql').innerHTML='<span class="cm">-- No query yet: the interface must ask the user first.</span>';$('#iout').innerHTML='';
+  $('#nla').onclick=()=>say('top → highest total of internal + external over all courses',"WITH t AS (\n  SELECT s.name, SUM(m.internal + m.external) AS total\n  FROM student s JOIN marks m ON m.regno = s.regno\n  GROUP BY s.regno, s.name)\nSELECT name, total FROM t\nWHERE total = (SELECT MAX(total) FROM t);",[]);
+  $('#nlb').onclick=()=>say('top → highest attendance',"SELECT name, attendance\nFROM student\nWHERE attendance = (SELECT MAX(attendance) FROM student);",[]);return}
+ if(nm&&/mark/.test(s))return say(`“marks” → table marks · “${esc(nm)}” → student.name`,"SELECT c.title, m.internal, m.external\nFROM student s JOIN marks m ON m.regno = s.regno\nJOIN course c ON c.course_code = m.course_code\nWHERE s.name = ?;",[nm]);
+ const cond=[],p=[],found=[];let from='student s',cols='s.regno, s.name';
+ const sem=s.match(/semester\s*(\d)/);if(sem){cond.push('s.semester = ?');p.push(+sem[1]);found.push(`“semester ${sem[1]}” → student.semester`)}
+ if(/fee/.test(s)&&/(due|pending|unpaid|not paid)/.test(s)){from+='\nJOIN fees f ON f.regno = s.regno';cond.push('f.status = ?');p.push('DUE');found.push('“fees due” → fees.status = DUE')}
+ const at=s.match(/attendance\s+(?:below|less than|under|lower than)\s*(\d+)/);if(at){cond.push('s.attendance < ?');p.push(+at[1]);cols+=', s.attendance';found.push(`“attendance below ${at[1]}” → student.attendance < ${at[1]}`)}
+ if(/how many/.test(s)&&/student/.test(s))return say('“how many students” → COUNT(*) on student'+(found.length?' · '+found.join(' · '):''),`SELECT COUNT(*) AS students\nFROM ${from}${cond.length?'\nWHERE '+cond.join(' AND '):''};`,p);
+ if(!found.length){$('#nlu').innerHTML='<div class="amb"><b>Sorry, I could not match your words to the schema.</b> Natural language interfaces understand only what their schema and word list cover. Try one of the examples.</div>';$('#isql').innerHTML='<span class="cm">-- No query: the request was not understood.</span>';$('#iout').innerHTML='';return}
+ say(found.join(' · '),`SELECT ${cols}\nFROM ${from}\nWHERE ${cond.join(' AND ')};`,p)}
+/* parametric: fee counter */
+let pk={fn:'',digits:'',keys:0,msg:'Press F1 to take a fee payment or F2 to see a fee status.'};
+function mPos(){pk={fn:'',digits:'',keys:0,msg:'Press F1 to take a fee payment or F2 to see a fee status.'};mPosPaint()}
+function mPosPaint(){const K=[['F1','f'],['F2','f'],['Clear','f'],['Enter','f'],['',''],...'1234567890'.split('').map(d=>[d,''])];
+ $('#iui').innerHTML=`<div class="pos" aria-live="polite"><div class="dim">VCAS FEE COUNTER · F1 Pay fee · F2 Fee status</div><div class="big">${pk.fn?esc(pk.fn==='F1'?'PAY FEE':'FEE STATUS'):'READY'}  ›  VCAS24CY${esc(pk.digits.padEnd(4,'_'))}</div><div>${esc(pk.msg)}</div><div class="dim">Keystrokes: ${pk.keys}</div></div>
+ <div class="keys">${K.map(([k,c])=>k?`<button type="button" class="${c}" data-key="${k}" aria-pressed="${pk.fn===k}">${k}</button>`:'<span></span>').join('')}</div>
+ <p class="hint" style="margin-top:10px">A canned transaction: the clerk types only the last four digits of the register number. The program fills in everything else.</p>`;
+ $$('#iui [data-key]').forEach(b=>b.onclick=()=>posKey(b.dataset.key))}
+function posKey(k){pk.keys++;
+ if(k==='F1'||k==='F2'){pk.fn=k;pk.digits='';pk.msg='Type the last 4 digits, then Enter.'}
+ else if(k==='Clear'){pk.fn='';pk.digits='';pk.msg='Cleared.'}
+ else if(k==='Enter'){if(!pk.fn||pk.digits.length!==4){pk.msg='Press F1 or F2, then 4 digits.'}else{const reg='VCAS24CY'+pk.digits;
+   if(pk.fn==='F2'){const r=iexec('SELECT s.name, f.semester, f.status, f.receipt_no\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE s.regno = ?;',[reg]);pk.msg=r&&r.rows.length?`${r.rows[0][0]}: ${r.rows[0][2]}`:'No such student.'}
+   else{const r=iexec("UPDATE fees\nSET status = 'PAID',\n    receipt_no = (SELECT MAX(receipt_no) + 1 FROM fees)\nWHERE regno = ? AND semester = 4 AND status = 'DUE';",[reg]);
+    if(r){const x=runP(idb,'SELECT s.name, f.status, f.receipt_no FROM student s JOIN fees f ON f.regno = s.regno WHERE s.regno = ?',[reg]);
+     if(!x.rows.length)pk.msg='No such student.';else if(r.changed){pk.msg=`Receipt ${x.rows[0][2]} printed for ${x.rows[0][0]}. PAID.`;$('#iout').innerHTML=`<div class="cmsg ok">✓ 1 row changed. Receipt ${esc(x.rows[0][2])} for ${esc(x.rows[0][0])}.</div><div style="margin-top:8px">${tableHTML(x)}</div>`}
+     else{pk.msg=`${x.rows[0][0]} has no fee due.`;$('#iout').innerHTML=`<div class="cmsg">0 rows changed: ${esc(x.rows[0][0])}'s fee is already ${esc(x.rows[0][1])}.</div>`}}}
+   pk.fn='';pk.digits=''}}
+ else if(/\d/.test(k)&&pk.fn&&pk.digits.length<4)pk.digits+=k;
+ mPosPaint()}
+/* DBA console */
+let dbaUser=0,dbaUsers=['dba','office_clerk'];
+const DBAC=[['Create an account for a new clerk','CREATE USER clerk2;','sim'],['Grant only fee-counter rights','GRANT SELECT, UPDATE ON fees TO clerk2;','sim'],['Add an index (storage)','CREATE INDEX idx_fee_status ON fees (status);','real'],['Change the schema','ALTER TABLE student ADD COLUMN email VARCHAR(60);','real']];
+function mDba(){$('#iui').innerHTML=`<div class="row ctl"><span class="k" style="margin:0">Logged in as</span><div class="seg" id="dbau" aria-label="Logged in as"></div></div><div class="dbacmd">${DBAC.map((c,i)=>`<button type="button" data-d="${i}"><b style="font-family:'Red Hat Text',sans-serif">${esc(c[0])}</b><br>${esc(c[1])}</button>`).join('')}</div><div class="k" style="margin-top:12px">Accounts and rights (simulated)</div><div id="dbaacc"></div>`;
+ Lab.seg('#dbau',['DBA','Office clerk'],i=>{dbaUser=i},dbaUser);dbaAcc();
+ $$('#iui [data-d]').forEach(b=>b.onclick=()=>dbaRun(+b.dataset.d))}
+function dbaAcc(){const r=q(idb,"SELECT grantee AS account, group_concat(privilege || ' on ' || object, ', ') AS rights FROM lab_acct LEFT JOIN lab_priv USING (grantee) GROUP BY grantee ORDER BY grantee");$('#dbaacc').innerHTML=tableHTML(r)}
+function dbaRun(i){const c=DBAC[i];
+ if(dbaUser!==0){ishowSQL(c[1],[],'Sent by office_clerk');$('#iout').innerHTML=`<div class="cmsg err">ERROR: permission denied. Only DBA staff can run this command.</div><p class="hint" style="margin-top:8px">The DBMS checked the account first. The clerk's interface does not even show these commands; here the clerk tried to type one.</p>`;return}
+ if(c[2]==='sim'){ishowSQL(c[1],[],c[1].startsWith('CREATE USER')?'Simulated. CREATE USER is not in the SQL standard; MySQL, PostgreSQL and Oracle each have their own form of it.':'Simulated: SQLite has no user accounts.');
+  if(i===0)runP(idb,"INSERT OR IGNORE INTO lab_acct VALUES ('clerk2')");else{if(!q(idb,"SELECT 1 FROM lab_acct WHERE grantee = 'clerk2'").rows.length){$('#iout').innerHTML='<div class="cmsg err">ERROR: role "clerk2" does not exist. Create the account first.</div>';return}['SELECT','UPDATE'].forEach(p=>runP(idb,'INSERT OR IGNORE INTO lab_priv VALUES (?, ?, ?)',['clerk2',p,'fees']))}
+  $('#iout').innerHTML=`<div class="cmsg ok">✓ Done by the DBA.</div>`;dbaAcc();Lab.done('ifaces');return}
+ try{idb.run(c[1]);ishowSQL(c[1]);$('#iout').innerHTML=`<div class="cmsg ok">✓ Done by the DBA. ${c[1].startsWith('CREATE INDEX')?'New index on fees(status) in the catalog.':'student now has an email column.'}</div>`}catch(e){ishowSQL(c[1]);$('#iout').innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div>`}}
+function ifresh(){if(idb)idb.close();idb=newCollegeDB(window._SQL);idb.run("CREATE TABLE lab_acct (grantee TEXT PRIMARY KEY); INSERT INTO lab_acct VALUES ('dba'), ('office_clerk'), ('anu'); CREATE TABLE lab_priv (grantee TEXT, privilege TEXT, object TEXT, PRIMARY KEY (grantee, privilege, object)); INSERT INTO lab_priv VALUES ('dba','ALL','database'), ('office_clerk','SELECT','fees'), ('office_clerk','UPDATE','fees'), ('office_clerk','INSERT','student'), ('anu','SELECT','her own marks')");iset(itab)}
+itabs();$('#ireset').onclick=()=>{if(window._SQL)ifresh()};
+async function iInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;ifresh()}
+
+/* ================= TOOL 4: SQL injection ================= */
+let jdb=null,jmode=0,jval=false;
+const JPRE=[['Normal','VCAS24CY0002'],['Attack 1',"' OR '1'='1"],['Attack 2',"' UNION SELECT name, phone FROM student --"]];
+const JBASE="SELECT s.name, f.status\nFROM student s JOIN fees f ON f.regno = s.regno\nWHERE s.regno = ";
+function jprog(){$('#jprog').innerHTML=jmode===0?sqlHTML('regno = form["regno"]\nsql = ("SELECT s.name, f.status FROM student s "\n       "JOIN fees f ON f.regno = s.regno "\n       "WHERE s.regno = \'" + regno + "\'")\ncur.execute(sql)').replace(/\+ regno \+/,'+ <mark class="inj">regno</mark> +'):
+ sqlHTML('regno = form["regno"]\nsql = ("SELECT s.name, f.status FROM student s "\n       "JOIN fees f ON f.regno = s.regno "\n       "WHERE s.regno = ?")\ncur.execute(sql, (regno,))').replace(/\(regno,\)/,'(<mark class="dat">regno</mark>,)')+(jval?`<span class="cm">\n# checked first: regno must look like VCAS24CY0001</span>`:'')}
+function jlook(){if(!jdb)return;const v=$('#jin').value;const good=runP(jdb,JBASE.replace(/\n/g,' ')+'?',[v]);
+ if(jval&&!/^VCAS\d{2}CY\d{4}$/.test(v)){$('#jq').innerHTML='<span class="cm">-- Nothing was sent: the input failed the format check.</span>';$('#jres').innerHTML='';
+  $('#jverd').className='jverd good';$('#jverd').textContent='✓ Rejected before the DBMS: “'+v+'” is not a valid register number.';$('#jwhy').innerHTML='Input validation is a first line of defence: a register number has a fixed pattern, so anything else is refused at once. Keep the parameterised query as well.';Lab.done('inject');return}
+ let res,err=null;
+ if(jmode===0){const sql=JBASE+"'"+v+"';";$('#jq').innerHTML=sqlHTML(JBASE)+`'<mark class="${v.includes("'")?'inj':'dat'}">${esc(v)}</mark>';`;
+  try{const r=jdb.exec(sql);res=r.length?{columns:r[0].columns,rows:r[0].values}:{columns:['name','status'],rows:[]}}catch(e){err=e.message}}
+ else{$('#jq').innerHTML=sqlHTML(JBASE+'?;')+`<span class="prm">? 1 = <mark class="dat">${esc(v)}</mark>   (sent separately, as data)</span>`;res=good}
+ $('#jres').innerHTML=err?`<div class="cmsg err">Error: ${esc(err)}</div>`:tableHTML(res,{max:8});
+ const leak=!err&&(res.rows.length>good.rows.length||JSON.stringify(res.rows)!==JSON.stringify(good.rows));
+ const V=$('#jverd'),W=$('#jwhy');
+ if(err){V.className='jverd bad';V.textContent='✗ The input broke the query: an error message can also leak details to an attacker.';W.innerHTML='Any quote in the input closes the string early.'}
+ else if(leak){const phones=res.rows.some(r=>/^\d{10}$/.test(String(r[1])));V.className='jverd bad';V.textContent=`✗ Data leak: ${res.rows.length} rows shown to one user`+(phones?', with every student’s phone number.':'.');
+  W.innerHTML=`The quote <code>'</code> in the input closed the string early, so the rest of the input (in red) became part of the SQL <b>code</b>: ${phones?'a UNION added a second query on the student table, and <code>--</code> turned the program’s closing quote into a comment.':'<code>OR \'1\'=\'1\'</code> is true for every row.'}`}
+ else{V.className='jverd good';V.textContent=res.rows.length?`✓ Only the matching record: ${res.rows.length} row.`:'✓ No match: the whole input was treated as one register number.';
+  W.innerHTML=jmode===1?'With a parameterised (prepared) query the SQL text is fixed, and the input travels separately as <b>data</b>. Quotes in it are just characters, so it can never change the query.':'This input had no quote, so it stayed inside the string. The program is still unsafe: try the attack inputs.'}
+ Lab.done('inject')}
+Lab.seg('#jmode',['String concatenation (unsafe)','Parameterised query (safe)'],i=>{jmode=i;jprog();jclear()});
+function jclear(){$('#jq').innerHTML='<span class="cm">-- Press Look up.</span>';$('#jres').innerHTML='';$('#jverd').className='jverd';$('#jverd').textContent='';$('#jwhy').innerHTML=''}
+$('#jval').onclick=()=>{jval=!jval;$('#jval').setAttribute('aria-pressed',jval);$('#jval .bx').textContent=jval?'✓':'';jprog();jclear()};
+$('#jpre').innerHTML=JPRE.map((p,i)=>`<button type="button" data-i="${i}"><b>${p[0]}:</b> ${esc(p[1])}</button>`).join('');
+$$('#jpre button').forEach(b=>b.onclick=()=>{$('#jin').value=JPRE[+b.dataset.i][1];jlook()});
+$('#jgo').onclick=jlook;$('#jin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();jlook()}});jprog();
+async function jInit(){const SQL=await SQLready;if(!SQL)return;jdb=newCollegeDB(SQL)}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['CREATE TABLE student (…) belongs to the…',['DDL','DML','TCL','Host language'],0,'It defines structure (the schema). The DDL compiler stores the description in the catalog.'],
+ ['Where the levels are kept strictly separate, the internal schema is specified with the…',['VDL','SDL','DML','Query language'],1,'The storage definition language (SDL) specifies storage structures and access paths.'],
+ ['User views and their mappings to the conceptual schema are specified with the…',['SDL','DML','VDL','TCL'],2,'View definition language. In SQL, CREATE VIEW is written with the DDL.'],
+ ['SELECT name FROM student WHERE semester = 4 is an example of…',['A low-level, record-at-a-time DML','A high-level, set-oriented (declarative) DML','A storage definition','A host language'],1,'It says WHAT is wanted and returns a whole set of rows in one statement.'],
+ ['A low-level (procedural) DML…',['Must be embedded in a general-purpose programming language','Is always used interactively','Works on a set of records at a time','Defines views'],0,'It retrieves one record at a time, so loops and tests are written in the host program.'],
+ ['In a Python program that contains SQL statements, Python is the…',['Data sublanguage','Query language','Host language','VDL'],2,'The general-purpose language is the host language; the embedded DML is the data sublanguage.'],
+ ['A bank teller presses one key for a deposit and types only the amount. This is an interface for…',['The DBA','Parametric (naive) users','Sophisticated users','DBMS implementers'],1,'Parametric users repeat a small set of operations, so their interface needs very few keystrokes.'],
+ ['A tool that shows tables as boxes and builds a query when you tick columns is a…',['Forms-based interface','Graphical user interface (GUI)','Speech interface','DBA interface'],1,'A GUI shows the schema as a diagram that the user points at and clicks.'],
+ ['COMMIT and ROLLBACK are usually grouped as the…',['DDL','DCL','TCL','SDL'],2,'Transaction control language: COMMIT makes changes permanent; ROLLBACK undoes them.'],
+ ['The best defence when a form builds an SQL query from what the user types is…',['Joining strings with +','A parameterised (prepared) query, plus input validation','Hiding the form','Showing the full error message'],1,'With parameters the input is always data and can never change the query.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-languages-interfaces');
+const ALLREADY=Promise.all([lInit(),pInit(),iInit(),jInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(650);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(180);el.click();await sleep(150)}
+async function typeInto(sel,text,gap=45){const el=$(sel);moveTo(el);await sleep(500);el.focus();el.value='';for(let i=1;i<=text.length;i++){el.value=text.slice(0,i);el.dispatchEvent(new Event('input'));await sleep(gap)}}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('langs');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(650);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async langsInit(){await ALLREADY;lfresh();lsorted={};lpaintList();lsel(0)},
+ async pick(id){await tap(`#slist .sitem[data-i="${STM.findIndex(s=>s.id===id)}"]`)},
+ async sort(l){await tap(`#bins .bin[data-l="${l}"]`)},
+ async lrun(){await tap('#lrun')},
+ async doStm(id,l,gap=500){await demo.pick(id);await sleep(gap);await demo.sort(l);await sleep(gap);await demo.lrun()},
+ /* tool 2 */
+ async procInit(i=1){await ALLREADY;$$('#pcond button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));pc=PCOND[i];pfresh()},
+ async pnext(n=1,gap=500){for(let k=0;k<n;k++){await tap('#pnext');while(pbusy)await sleep(50);if(k<n-1)await sleep(gap)}},
+ async pall(){await tap('#pall');while(pbusy)await sleep(50)},
+ async hrun(){await tap('#hrun')},
+ /* tool 3 */
+ async ifInit(i=0){await ALLREADY;ifresh();iset(i)},
+ async tab(i){await tap(`#itabs button[data-i="${i}"]`)},
+ async menu(k,j){await tap(`#iui [data-k="${k}"]`);await sleep(400);await tap(`#iui [data-j="${j}"]`)},
+ async formFill(name,phone){await typeInto('#fname',name,70);await sleep(200);await typeInto('#fphone',phone,45);await sleep(200);await tap('#fsub')},
+ async gtick(...cols){for(const c of cols){await tap(`#iui label[data-g="${c}"]`);await sleep(250)}},
+ async gcourse(v){const s=$('#gcourse');moveTo(s);await sleep(650);s.value=v;s.dispatchEvent(new Event('change'));await sleep(200)},
+ async app(i){await tap(`#iui [data-a="${i}"]`)},
+ async ask(i){await tap($$('#nlchips button')[i])},
+ async amb(which){await tap(which===0?'#nla':'#nlb')},
+ async keys(seq){for(const k of seq){await tap(`#iui [data-key="${k}"]`);await sleep(80)}},
+ async dbaAs(i){await tap($$('#dbau button')[i])},
+ async dba(i){await tap(`#iui [data-d="${i}"]`)},
+ /* tool 4 */
+ async injInit(){await ALLREADY;jmode=0;jval=false;$$('#jmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));$('#jval').setAttribute('aria-pressed','false');$('#jval .bx').textContent='';jprog();jclear();$('#jin').value='VCAS24CY0002'},
+ async jpre(i){await tap(`#jpre button[data-i="${i}"]`)},
+ async jmode(i){await tap($$('#jmode button')[i])},
+ async jval(){await tap('#jval')},
+ async jgo(){await tap('#jgo')}
+};
+</script>
+</body>
+</html>
