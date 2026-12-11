@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ER Model: Entities, Attributes and Notations Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.chg{border-color:var(--accent);color:var(--accent)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc;font-style:italic}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.pk{text-decoration:underline;color:var(--ink)}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tbl tr.new td{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl td.nul{color:var(--muted);font-style:italic}
+.tbl td button.rowb{all:unset;cursor:pointer;color:var(--c2);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tbl td button.rowb:focus-visible{outline:3px solid var(--accent)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 10px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);margin-bottom:8px}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good);color:var(--good)}.cmsg.warn{border-color:var(--c4);color:var(--c4)}
+.cmsg span{color:var(--ink);font-weight:500}
+/* Chen diagrams */
+.er{width:100%;height:auto;display:block}
+.er text{font:700 20px "Red Hat Text",sans-serif;fill:var(--ink);dominant-baseline:central;text-anchor:middle}
+.er .ent rect{fill:color-mix(in srgb,var(--c2) 14%,var(--panel));stroke:var(--c2);stroke-width:3}
+.er .ent text{font:900 23px "Red Hat Display",sans-serif;letter-spacing:.03em}
+.er ellipse{fill:var(--panel);stroke:var(--ink);stroke-width:2.2}
+.er .k-key ellipse{fill:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+.er .k-multivalued ellipse{fill:color-mix(in srgb,var(--c3) 14%,var(--panel))}
+.er .k-derived ellipse{fill:color-mix(in srgb,var(--c1) 12%,var(--panel));stroke-dasharray:9 6}
+.er .k-composite>ellipse{fill:color-mix(in srgb,var(--c2) 9%,var(--panel))}
+.er .part ellipse{stroke-width:1.8}
+.er .part text{font-size:17px;font-weight:500}
+.er line{stroke:var(--muted);stroke-width:2}
+.er .ul{stroke:var(--ink);stroke-width:2}
+.er .new ellipse{stroke:var(--accent);stroke-width:3}
+.er .new{animation:popin 500ms var(--ease-out) both;transform-box:fill-box;transform-origin:center}
+@keyframes popin{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+.erframe{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend svg{width:46px;height:22px}
+/* tool 1 */
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.ecard{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 14px;margin-top:10px;min-height:120px}
+.ecard h3{font-size:18px;margin-bottom:6px}
+.ecard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:0;font:500 15px "Red Hat Mono",monospace}
+.ecard dt{color:var(--muted);font-weight:700}.ecard dd{margin:0}
+.ecard dd i{color:var(--muted)}
+.tstats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tnote{margin-top:10px;font-size:16px}
+/* tool 2 */
+.cgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.qcard{border:2px solid var(--line);border-radius:18px;background:var(--panel);padding:14px 18px}
+.qcard .qn{font-weight:800;color:var(--muted);font-size:14px}
+.qcard .item{font:900 30px "Red Hat Display",sans-serif;margin:4px 0 2px}
+.qcard .of{font-weight:700;color:var(--c2)}
+.qcard .ctx{font-size:17px;margin:6px 0 10px}
+.kbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kbtn{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:6px 6px 8px;font-weight:800;font-size:15px;min-height:92px;transition:border-color 160ms ease,transform 160ms var(--ease-out)}
+.kbtn:active{transform:scale(.97)}
+.kbtn svg{width:120px;height:52px}
+.kbtn small{font-weight:500;color:var(--muted);font-size:12px}
+.kbtn.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 9%,var(--panel))}
+.kbtn.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.kbtn:disabled{cursor:default}
+.cfb{margin-top:10px;min-height:56px;font-size:16px}
+.cfb b.ok{color:var(--good)}.cfb b.no{color:var(--bad)}
+.clist{display:flex;flex-direction:column;gap:6px}
+.clrow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:3px 10px;background:var(--panel);font-size:15px;animation:pop 300ms var(--ease-out) both}
+.clrow .mk{font-weight:900;font-size:18px}.clrow .mk.ok{color:var(--good)}.clrow .mk.no{color:var(--bad)}
+.clrow svg{width:120px;height:46px}
+.clrow small{color:var(--muted)}
+/* tool 3 */
+.bgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:18px;align-items:start}
+.arow{display:grid;grid-template-columns:108px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.arow b{font:800 17px "Red Hat Mono",monospace}
+.arow b small{display:block;font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.arow .seg{flex-wrap:wrap}
+.arow .seg button{min-height:36px;padding:0 8px;font-size:13.5px}
+#battrs .seg button[aria-pressed=true]{background:var(--band);color:#fff;font-weight:800}
+.bbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bout{margin-top:10px}
+.bout .tbl{margin-bottom:8px}
+.btwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chkl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.chkl li{border:1px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--panel);font-size:15px}
+.chkl li b{font-family:"Red Hat Mono",monospace}
+.chkl li .ok{color:var(--good);font-weight:900}.chkl li .no{color:var(--bad);font-weight:900}
+.btests{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:20px;padding:5px 14px}
+body.video .sqlbox{font-size:18px}
+body.video .tbl table{font-size:19px}
+body.video .tbl th{font-size:16px}
+body.video .tname{font-size:19px}
+body.video .tname small{font-size:15px}
+body.video .cmsg{font-size:19px}
+body.video .ecard h3{font-size:23px}
+body.video .ecard dl{font-size:20px}
+body.video .tnote{font-size:21px}
+body.video .legend{font-size:16px}
+body.video .qcard .qn{font-size:18px}
+body.video .qcard{padding:20px 26px}
+body.video .qcard .item{font-size:60px}
+body.video .qcard .ctx{font-size:28px;margin:10px 0 18px}
+body.video .kbtns{gap:14px}
+body.video .kbtn{font-size:23px;min-height:170px}
+body.video .kbtn svg{width:220px;height:90px}
+body.video .kbtn small{font-size:15px}
+body.video .cfb{font-size:25px;min-height:120px;margin:16px 0}
+body.video .clrow{font-size:21px;grid-template-columns:30px minmax(0,1fr) 170px;padding:2px 12px}
+body.video .clrow svg{width:170px;height:62px}
+body.video .clrow small{font-size:16px}
+body.video .arow{grid-template-columns:175px minmax(0,1fr);padding:2px 0}
+body.video .arow b{font-size:20px}
+body.video .arow b small{font-size:14px}
+body.video .arow .seg button{font-size:17px;min-height:44px;padding:0 13px}
+body.video .chkl li{font-size:18px}
+body.video #bsql{font-size:16.5px;line-height:1.42}
+body.video .bout .tbl table{font-size:17px}
+body.video .bout .tbl th{font-size:15px}
+body.video .bout .tbl th,body.video .bout .tbl td{padding:4px 10px}
+body.video .bout .tbl.many table{font-size:14.5px}
+body.video .bout .tbl.many th,body.video .bout .tbl.many td{padding:4px 6px}
+body.video .bout .cmsg{font-size:17px;padding:6px 12px;margin-bottom:6px}
+@media(max-width:900px){
+ .tgrid,.cgrid,.bgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .kbtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .arow{grid-template-columns:minmax(0,1fr)}
+ .btwo{grid-template-columns:minmax(0,1fr)}
+ .qcard .item{font-size:25px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 6</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Draw it before you build it: entities, attributes and ER notation</h1>
+  <p class="lead" style="margin-top:14px">See the difference between an entity type, the entity set stored today and one single entity. Decide which ER symbol each college attribute needs. Then build the STUDENT entity in Chen notation, step by step, and watch the DBMS turn your diagram into real tables: a composite name becomes columns, multivalued phones get their own table and a derived age is never stored. This is Module II, Chapter 6: ER model basic concepts, entity set and attributes, notations.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 6</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: entity type, entity set, entity -->
+<section class="band tool" id="types" data-nav="Type, set, entity">
+ <div class="wrap">
+  <div class="vhead"><h2>Entity type, entity set and one entity</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Entity type, entity set and one entity</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The college database below runs on a real SQLite engine in your browser. On the left is the <b>entity type</b> STUDENT, drawn from the DBMS catalog: its name and attributes. On the right is the <b>entity set</b>: every student entity stored right now. Click a register number to see <b>one entity</b>. Then admit a new student (the set changes) and change the design (the type changes). The data is fictional.</p>
+  <div class="row ctl">
+   <button class="btn primary" id="tadmit">1 · Admit a new student</button>
+   <button class="btn" id="tdesign">2 · Change the design: add email</button>
+   <button class="btn" id="treset">Reset</button>
+   <span class="hint" id="tst" aria-live="polite">Loading SQLite…</span>
+  </div>
+  <div class="tgrid">
+   <div>
+    <div class="k">Entity type STUDENT (the structure, read from the catalog)</div>
+    <div class="erframe" id="ttype"></div>
+    <div class="ecard" id="tent" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="tstats" id="tstats"></div>
+    <div id="tset"></div>
+    <div class="sqlbox" id="tsql" style="margin-top:10px"></div>
+    <div class="tnote" id="tnote" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> the entity type is like the <b>schema</b> (it changes only when the design changes); the entity set is like the <b>instance</b> (it changes whenever data is added or removed). One row of the table is one entity.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: attribute classifier -->
+<section class="band alt tool" id="classify" data-nav="Classify attributes">
+ <div class="wrap">
+  <div class="vhead"><h2>Which ER symbol would you draw?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Which ER symbol would you draw?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Each card shows a thing from our college, library or hospital. Decide what it is in an ER diagram and pick the symbol you would draw: an entity (rectangle) or a key, simple, composite, multivalued or derived attribute (ovals). Your answers build up on the right.</p>
+  <div class="cgrid">
+   <div class="qcard">
+    <div class="qn" id="cqn"></div>
+    <div class="item" id="citem"></div>
+    <div class="ctx" id="cctx"></div>
+    <div class="kbtns" id="ckinds"></div>
+    <div class="cfb" id="cfb" aria-live="polite"></div>
+    <div class="row"><button class="btn primary" id="cnext">Next card →</button><button class="btn" id="creset">Start again</button><span class="badge" id="cscore"></span></div>
+   </div>
+   <div><div class="k">Your answers (drawn with the correct symbol)</div><div class="clist" id="clist"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: ER builder -->
+<section class="band tool" id="builder" data-nav="ER builder">
+ <div class="wrap">
+  <div class="vhead"><h2>Build STUDENT in Chen notation, then turn it into tables</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Build STUDENT in Chen notation, then turn it into tables</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a kind for each attribute of STUDENT. The diagram is drawn in Chen notation as you choose, and the SQL is written from your diagram using the standard mapping rules (you will study them fully in a later chapter). Press <b>Create tables in SQLite</b> to build the tables and fill them with three sample students: Anjali has two phone numbers, Fahad has one and Meera has not given one yet. Then test the rules and check your design.</p>
+  <div class="bgrid">
+   <div>
+    <div id="battrs"></div>
+    <div class="bbtns">
+     <button class="btn primary" id="brun">▶ Create tables in SQLite</button>
+     <button class="btn" id="bcheck">Check my diagram</button>
+     <button class="btn" id="bbook">Textbook design</button>
+     <button class="btn" id="bclear">Clear</button>
+    </div>
+    <div id="bside"><div class="sqlbox" id="bsql"></div></div>
+    <div class="btests" id="btests"><span class="k" style="margin:0">Test the rules:</span><button class="btn sm" id="bt1">Insert VC24CS01 again</button><button class="btn sm" id="bt2">Insert Semester 12</button></div>
+   </div>
+   <div>
+    <div class="erframe"><div id="bdiag"></div><div class="legend" id="blegend"></div></div>
+    <div class="bout" id="bout" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Security note:</b> the CHECK on <code>semester</code> and the PRIMARY KEY on <code>regno</code> are rules kept by the DBMS itself. Even if a web form forgets to validate its input, the database still refuses a Semester 12 or a second student with the same register number. Validate in the app <i>and</i> in the database.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, dates of birth, addresses and phone numbers are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (also saved as college_db.sql). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newCollegeDB(SQL){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE_SQL);return db}
+function q(db,sql,params){if(params){const st=db.prepare(sql);st.bind(params);const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+ const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{hiRow,newRow,hiCols=[],pkCols=[],caption='',btnCol=-1}={}){
+ if(!res.columns.length)return '<p class="hint">No columns.</p>';
+ const body=res.rows.length?res.rows.map((r,i)=>`<tr class="${hiRow&&hiRow(r)?'on':''} ${newRow&&newRow(r)?'new':''}">${r.map((v,j)=>{const c=hiCols.includes(res.columns[j])?'newc':'';
+   if(v===null)return `<td class="${c} nul">NULL</td>`;
+   if(j===btnCol)return `<td class="${c}"><button type="button" class="rowb" data-r="${esc(v)}">${esc(v)}</button></td>`;
+   return `<td class="${c}">${esc(v)}</td>`}).join('')}</tr>`).join(''):`<tr><td colspan="${res.columns.length}" class="nul">no rows</td></tr>`;
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th class="${hiCols.includes(c)?'newc':''} ${pkCols.includes(c)?'pk':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`}
+const KW=/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|CREATE TABLE|INSERT INTO|VALUES|PRIMARY KEY|FOREIGN KEY|NOT NULL|REFERENCES|UNIQUE|CHECK|BETWEEN|AND|AS|NULL)\b/g;
+function sqlHTML(s){return s.split('\n').map(l=>{const i=l.indexOf('--');const code=i<0?l:l.slice(0,i),cm=i<0?'':l.slice(i);return esc(code).replace(KW,'<span class="kw">$1</span>')+(cm?`<span class="cm">${esc(cm)}</span>`:'')}).join('\n')}
+
+/* ================= shared: Chen notation drawing ================= */
+/* item = {label, kind: simple|key|composite|multivalued|derived, x, y, parts:[{label,x,y}], isNew} */
+const KINDS=['simple','key','composite','multivalued','derived'];
+const KLABEL={simple:'Simple',key:'Key',composite:'Composite',multivalued:'Multivalued',derived:'Derived',entity:'Entity'};
+function rxFor(t,f=20){return Math.max(50,t.length*f*0.33+26)}
+function ovalSVG(a,{ry=30,f=20}={}){const rx=rxFor(a.label,f);
+ let s=`<ellipse cx="${a.x}" cy="${a.y}" rx="${rx}" ry="${ry}"/>`;
+ if(a.kind==='multivalued')s+=`<ellipse cx="${a.x}" cy="${a.y}" rx="${rx-6}" ry="${ry-6}"/>`;
+ s+=`<text x="${a.x}" y="${a.y}" ${f!==20?`style="font-size:${f}px"`:''}>${esc(a.label)}</text>`;
+ if(a.kind==='key'){const w=a.label.length*f*0.56;s+=`<line class="ul" x1="${a.x-w/2}" y1="${a.y+f*0.62}" x2="${a.x+w/2}" y2="${a.y+f*0.62}"/>`}
+ return s}
+function chenSVG(W,H,entity,items,{ex=0,label='ER diagram',ent={w:200,h:74,x:W/2,y:H/2}}={}){
+ const E=ent;let lines='',shapes='';
+ for(const a of items){
+  lines+=`<line x1="${E.x}" y1="${E.y}" x2="${a.x}" y2="${a.y}"/>`;
+  if(a.kind==='composite'&&a.parts)for(const p of a.parts)lines+=`<line x1="${a.x}" y1="${a.y}" x2="${p.x}" y2="${p.y}"/>`;
+ }
+ for(const a of items){
+  let g=`<g class="k-${a.kind} ${a.isNew?'new':''}" data-a="${esc(a.id||a.label)}">`+ovalSVG(a);
+  if(a.kind==='composite'&&a.parts)for(const p of a.parts)g+=`<g class="part">${ovalSVG({...p,kind:'simple'},{ry:24,f:17})}</g>`;
+  shapes+=g+'</g>';
+ }
+ const ent2=`<g class="ent"><rect x="${E.x-E.w/2}" y="${E.y-E.h/2}" width="${E.w}" height="${E.h}" rx="3"/><text x="${E.x}" y="${E.y}">${esc(entity)}</text></g>`;
+ return `<svg class="er" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${lines}${ent2}${shapes}</svg>`}
+/* small symbol for buttons, legend and the answer list */
+function symSVG(kind,label,W=170,H=70){const x=W/2,y=H/2;
+ if(kind==='entity')return `<svg class="er" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g class="ent"><rect x="${x-62}" y="${y-22}" width="124" height="44" rx="2"/><text x="${x}" y="${y}" style="font-size:18px">${esc(label)}</text></g></svg>`;
+ if(kind==='composite'){const a={label,kind,x,y:y+12};return `<svg class="er" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="${x}" y1="${y+12}" x2="${x-48}" y2="${y-20}"/><line x1="${x}" y1="${y+12}" x2="${x+48}" y2="${y-20}"/><g class="part"><ellipse cx="${x-48}" cy="${y-20}" rx="26" ry="12"/><ellipse cx="${x+48}" cy="${y-20}" rx="26" ry="12"/></g><g class="k-composite"><ellipse cx="${x}" cy="${y+12}" rx="${Math.min(78,rxFor(label,16))}" ry="20"/><text x="${x}" y="${y+12}" style="font-size:16px">${esc(label)}</text></g></svg>`}
+ const a={label,kind,x,y};const rx=Math.min(80,rxFor(label,16)),ry=24;
+ let s=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;if(kind==='multivalued')s+=`<ellipse cx="${x}" cy="${y}" rx="${rx-5}" ry="${ry-5}"/>`;
+ s+=`<text x="${x}" y="${y}" style="font-size:16px">${esc(label)}</text>`;
+ if(kind==='key'){const w=label.length*16*0.56;s+=`<line class="ul" x1="${x-w/2}" y1="${y+10}" x2="${x+w/2}" y2="${y+10}"/>`}
+ return `<svg class="er" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g class="k-${kind}">${s}</g></svg>`}
+
+/* ================= TOOL 1: entity type, entity set, entity ================= */
+let tdb=null,tsel=null,tprev=null,tlast=null;
+function tFresh(){if(tdb)tdb.close();tdb=newCollegeDB(window._SQL);tsel=null;tprev=null;tlast=null;
+ $('#tsql').innerHTML=sqlHTML('SELECT * FROM student;   -- the entity set');}
+function tType(){return q(tdb,"SELECT name, type, pk FROM pragma_table_info('student')").rows.map(r=>({n:r[0],t:r[1],pk:!!r[2]}))}
+function tRing(attrs,W,H){const cx=W/2,cy=H/2,n=attrs.length,rxR=W/2-88,ryR=H/2-38;
+ return attrs.map((a,i)=>{const ang=-Math.PI/2+i*2*Math.PI/n;return{...a,x:Math.round(cx+rxR*Math.cos(ang)),y:Math.round(cy+ryR*Math.sin(ang))}})}
+function trender(){if(!tdb)return;
+ const type=tType(),set=q(tdb,'SELECT * FROM student ORDER BY rowid');
+ const prevN=tprev?tprev.n:null,prevCols=tprev?tprev.cols:null;
+ const newCols=prevCols?type.map(c=>c.n).filter(c=>!prevCols.includes(c)):[];
+ const items=tRing(type.map(c=>({id:c.n,label:c.n,kind:c.pk?'key':'simple',isNew:newCols.includes(c.n)})),640,370);
+ $('#ttype').innerHTML=chenSVG(640,370,'STUDENT',items,{label:'Chen diagram of the STUDENT entity type',ent:{w:170,h:64,x:320,y:185}});
+ const N=set.rows.length;
+ $('#tstats').innerHTML=`<span class="badge ${newCols.length?'chg':''}">Entity type: ${type.length} attributes${newCols.length?' (was '+prevCols.length+')':''}</span><span class="badge ${prevN!==null&&prevN!==N?'chg':''}">Entity set: ${N} entities${prevN!==null&&prevN!==N?' (was '+prevN+')':''}</span>`;
+ const added=tlast==='admit'?q(tdb,'SELECT regno FROM student ORDER BY rowid DESC LIMIT 1').rows[0][0]:null;
+ $('#tset').innerHTML=tableHTML(set,{btnCol:0,pkCols:['regno'],hiRow:r=>r[0]===tsel,newRow:r=>r[0]===added,hiCols:newCols,caption:`<div class="tname">STUDENT entity set <small>· all ${N} student entities stored now · click a register number</small></div>`});
+ $$('#tset .rowb').forEach(b=>b.onclick=()=>{tsel=b.dataset.r;trender();tShowEnt()});
+ tShowEnt();
+ $('#tadmit').disabled=tlast==='admit'||!!q(tdb,"SELECT 1 FROM student WHERE regno = 'VCAS24CY0009'").rows.length;
+ $('#tdesign').disabled=type.some(c=>c.n==='email');
+}
+function tShowEnt(){const el=$('#tent');
+ if(!tsel){el.innerHTML='<h3>One entity</h3><p class="hint">Click a register number in the entity set to see one entity.</p>';return}
+ const r=q(tdb,'SELECT * FROM student WHERE regno = ?',[tsel]);if(!r.rows.length){tsel=null;return tShowEnt()}
+ const row=r.rows[0];
+ el.innerHTML=`<h3>One entity: ${esc(row[1])}</h3><dl>${r.columns.map((c,j)=>`<dt>${esc(c)}</dt><dd>${row[j]===null?'<i>NULL (not known yet)</i>':esc(row[j])}</dd>`).join('')}</dl>`}
+function tdo(a){if(!tdb)return;
+ const before={n:q(tdb,'SELECT COUNT(*) FROM student').rows[0][0],cols:tType().map(c=>c.n)};
+ let sql,note;
+ if(a==='admit'){sql="INSERT INTO student\n  (regno, name, programme, semester, phone, attendance)\nVALUES ('VCAS24CY0009', 'Meera', 'CYS', 4, NULL, NULL);";
+  tdb.run(sql);tsel='VCAS24CY0009';
+  note='<b>The entity set changed:</b> one more student entity is stored. <b>The entity type did not change:</b> still the same attributes. Meera has not given a phone number yet and has no attendance yet, so both are <b>NULL</b>: the value is unknown.'}
+ else if(a==='design'){sql='ALTER TABLE student\n  ADD COLUMN email VARCHAR(60);';
+  tdb.run(sql);
+  note='<b>The entity type changed:</b> the design now has a new attribute, email (drawn as a new oval). The number of entities is the same. No email is known yet for anyone, so every entity has <b>NULL</b> for it.'}
+ tprev=before;tlast=a;$('#tsql').innerHTML=sqlHTML(sql);$('#tnote').innerHTML=note;trender();
+ if(a==='design')Lab.done('types')}
+function tNoteStart(){$('#tnote').innerHTML='Each <b>row</b> is one entity. All the rows together are the <b>entity set</b>. The column headings, kept in the catalog, describe the <b>entity type</b>.'}
+$('#tadmit').onclick=()=>tdo('admit');$('#tdesign').onclick=()=>tdo('design');$('#treset').onclick=()=>{tFresh();tNoteStart();trender()};
+async function tInit(){const SQL=await SQLready;if(!SQL){$('#tst').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;tFresh();tNoteStart();trender();$('#tst').textContent='SQLite ready'}
+
+/* ================= TOOL 2: attribute classifier ================= */
+const CK=['entity','key','simple','composite','multivalued','derived'];
+const CKS={entity:'rectangle',key:'underlined oval',simple:'plain oval',composite:'oval with parts',multivalued:'double oval',derived:'dashed oval'};
+const ITEMS=[
+ ['RegNo','STUDENT','Every student gets a different register number.','key','Its values are distinct for every student, so it identifies each one: a key attribute, underlined.','RegNo','RegNo'],
+ ['Phone numbers','STUDENT','Anjali has given two phone numbers.','multivalued','One student can have a set of phone numbers: a multivalued attribute, drawn as a double oval.','Phone','Phone'],
+ ['Age','STUDENT','The office can work it out from the date of birth.','derived','Age is computed from DOB and today’s date, so it is derived: a dashed oval. Store DOB, not Age.','Age','Age'],
+ ['Address','STUDENT','House name, street, city and PIN.','composite','It is made of smaller parts that have their own meaning, so it is composite: an oval joined to the ovals of its parts.','Address','Address'],
+ ['TEACHER','the college','Has her own ID, name, department and phone.','entity','It has independent existence and its own attributes, so it is an entity type: a rectangle.','TEACHER','TEACHER'],
+ ['DOB','STUDENT','One date of birth per student, kept in the database.','simple','One atomic value per student, and it is stored: a simple, single-valued, stored attribute, a plain oval.','DOB','DOB'],
+ ['Total marks','a course result','The sum of the internal and external marks.','derived','It can be computed from the component marks, so it is derived (dashed oval). Storing it risks a wrong total.','Total','Total'],
+ ['Authors','BOOK','A book can have more than one author.','multivalued','One book can have a set of authors: multivalued, a double oval.','Authors','Authors'],
+ ['AccessionNo','a library book copy','A different number is written in every copy.','key','Unique for every copy, so it is the key of BOOK: underlined.','AccNo','AccNo'],
+ ['Name','STUDENT','Stored as First name and Last name.','composite','Name is made of First and Last, each with its own meaning: composite.','Name','Name'],
+ ['COURSE','the college','A course has a code, a title and credits.','entity','A course has no physical body but it has conceptual existence and its own attributes: an entity type.','COURSE','COURSE'],
+ ['Hostel room','STUDENT','Day scholars do not have one.','simple','One plain value when it exists. For a day scholar the value is NULL (not applicable): still a plain oval.','Room','Room'],
+ ['Grade','a course result','A+, A, B and so on.','simple','A grade describes something else (a student’s result in a course); it is not an entity. A simple attribute.','Grade','Grade'],
+ ['No. of students','a class','Found by counting the students of the class.','derived','It is computed by counting related entities, so it is derived: a dashed oval.','Count']];
+let ci=0,cans=[];
+function cRender(){const it=ITEMS[ci],done=cans.length>ci;
+ $('#cqn').textContent=`Card ${ci+1} of ${ITEMS.length}`;
+ $('#citem').textContent=it[0];$('#cctx').innerHTML=`<span class="of">of ${esc(it[1])}</span> · ${esc(it[2])}`;
+ $('#ckinds').innerHTML=CK.map(k=>`<button type="button" class="kbtn" data-k="${k}">${symSVG(k,k==='entity'?'ENTITY':'Attr')}${KLABEL[k]}<small>${CKS[k]}</small></button>`).join('');
+ $$('#ckinds .kbtn').forEach(b=>b.onclick=()=>cAnswer(b.dataset.k));
+ if(done)cMark();else $('#cfb').innerHTML='<span class="hint">Pick one symbol.</span>';
+ $('#cnext').disabled=!done||ci===ITEMS.length-1;cList()}
+function cMark(){const it=ITEMS[ci],a=cans[ci];
+ $$('#ckinds .kbtn').forEach(b=>{b.disabled=true;if(b.dataset.k===it[3])b.classList.add('ok');else if(b.dataset.k===a)b.classList.add('no')});
+ $('#cfb').innerHTML=(a===it[3]?'<b class="ok">✓ Correct.</b> ':`<b class="no">✗ Not quite: it is ${it[3]==='entity'?'an entity':'a '+KLABEL[it[3]].toLowerCase()+' attribute'}.</b> `)+esc(it[4])}
+function cAnswer(k){if(cans.length>ci)return;cans[ci]=k;cMark();$('#cnext').disabled=ci===ITEMS.length-1;cList();if(cans.length===ITEMS.length)Lab.done('classify')}
+function cList(){const n=cans.length,c=cans.filter((a,i)=>a===ITEMS[i][3]).length;
+ $('#cscore').textContent=`Score ${c} of ${n}`;
+ $('#clist').innerHTML=n?cans.map((a,i)=>{const it=ITEMS[i],ok=a===it[3];return `<div class="clrow"><span class="mk ${ok?'ok':'no'}" aria-label="${ok?'correct':'wrong'}">${ok?'✓':'✗'}</span><span><b>${esc(it[0])}</b> <small>· ${KLABEL[it[3]].toLowerCase()}${ok?'':' (you said '+KLABEL[a].toLowerCase()+')'}</small></span>${symSVG(it[3],it[5],170,70)}</div>`}).slice(-8).join(''):'<p class="hint">No answers yet.</p>'}
+$('#cnext').onclick=()=>{if(ci<ITEMS.length-1&&cans.length>ci){ci++;cRender()}};
+$('#creset').onclick=()=>{ci=0;cans=[];cRender()};
+cRender();
+
+/* ================= TOOL 3: ER builder ================= */
+/* the attributes of STUDENT that students may draw; 'book' = the textbook design (Elmasri/Navathe style) */
+const ATTRS=[
+ {id:'regno',label:'RegNo',col:'regno',type:'CHAR(8)',book:'key'},
+ {id:'name',label:'Name',col:'name',type:'VARCHAR(40)',book:'composite',parts:[['First','first_name','VARCHAR(20)'],['Last','last_name','VARCHAR(20)']]},
+ {id:'dob',label:'DOB',col:'dob',type:'DATE',book:'simple'},
+ {id:'age',label:'Age',col:'age',type:'INTEGER',book:'derived',from:'dob'},
+ {id:'phone',label:'Phone',col:'phone',type:'CHAR(10)',book:'multivalued'},
+ {id:'semester',label:'Semester',col:'semester',type:'INTEGER',book:'simple',check:'semester BETWEEN 1 AND 8'},
+ {id:'address',label:'Address',col:'address',type:'VARCHAR(120)',book:'composite',parts:[['HouseName','house_name','VARCHAR(40)'],['Street','street','VARCHAR(40)'],['City','city','VARCHAR(30)'],['PIN','pin','CHAR(6)']]}];
+/* three fictional students (Anjali's date of birth is the one used in the chapter's slides) */
+const ENT=[
+ {regno:'VC24CS01',name:['Anjali','Nair'],dob:'2006-06-12',phone:['9000000001','9000000002'],semester:4,address:['Sreevalsam','Temple Road','Kozhikode','673001']},
+ {regno:'VC24CS02',name:['Fahad','Rahman'],dob:'2005-11-03',phone:['9000000003'],semester:4,address:['Baithul Noor','Market Road','Kozhikode','673001']},
+ {regno:'VC24CS03',name:['Meera','Das'],dob:'2006-02-27',phone:[],semester:4,address:['Thulasi','School Road','Kozhikode','673001']}];
+/* slots in two layouts: wide (1000 x 560) and narrow (600 x 800) */
+const SLOT={
+ wide:{W:1000,H:490,E:{x:500,y:265,w:210,h:76},regno:[500,100],name:[245,150,[[95,55],[300,45]]],dob:[160,300],age:[250,430],phone:[750,430],semester:[845,300],
+  address:[760,160,[[640,45],[815,42],[935,95],[930,215]]]},
+ narrow:{W:600,H:800,E:{x:300,y:400,w:190,h:72},regno:[300,250],name:[140,210,[[80,95],[230,80]]],dob:[95,400],age:[150,560],phone:[450,560],semester:[500,400],
+  address:[330,680,[[150,770],[460,770],[530,680],[110,680]]]}};
+let bk={},bnew=null,bdb=null,blast=null,bview='sql';
+function bClearKinds(){bk={};ATTRS.forEach(a=>bk[a.id]='out')}
+bClearKinds();
+function inDiagram(){return ATTRS.filter(a=>bk[a.id]!=='out')}
+function bLayout(){const w=$('#bdiag').clientWidth||800;return SLOT[w<560?'narrow':'wide']}
+function bDiagram(){const L=bLayout();
+ const items=inDiagram().map(a=>{const s=L[a.id];return{id:a.id,label:a.label,kind:bk[a.id],x:s[0],y:s[1],isNew:bnew===a.id,
+  parts:a.parts&&bk[a.id]==='composite'?a.parts.map((p,i)=>({label:p[0],x:s[2][i][0],y:s[2][i][1]})):null}});
+ $('#bdiag').innerHTML=chenSVG(L.W,L.H,'STUDENT',items,{label:'Your Chen diagram of STUDENT',ent:L.E});
+ if(!items.length)$('#bdiag').insertAdjacentHTML('beforeend','<p class="hint" style="text-align:center;margin:-40px 0 10px">Choose a kind for an attribute to draw it.</p>')}
+/* ---- mapping: diagram -> SQL (standard SQL that SQLite also runs) ---- */
+function colsOf(a){return bk[a.id]==='composite'&&a.parts?a.parts.map(p=>({n:p[1],t:p[2]})):[{n:a.col,t:a.type}]}
+function bSchema(){
+ const at=inDiagram(),keys=at.filter(a=>bk[a.id]==='key');
+ const pk=keys[0],cols=[],multi=[],derived=[],warn=[];
+ for(const a of at){const k=bk[a.id];
+  if(k==='multivalued'){multi.push(a);continue}
+  if(k==='derived'){derived.push(a);continue}
+  for(const c of colsOf(a))cols.push({...c,a,pk:a===pk,uq:k==='key'&&a!==pk,check:a.check&&(k==='simple'||k==='key')?a.check:null})}
+ return{at,keys,pk,cols,multi,derived}}
+function pkCols(S){return S.pk?colsOf(S.pk).map(c=>c.n):[]}
+function bSQL(S){
+ if(!S.at.length)return{sql:'-- Your diagram is empty.\n-- Choose a kind for each attribute.',ok:false};
+ const out=[];const w=Math.max(...S.cols.map(c=>c.n.length),5);const tw=Math.max(...S.cols.map(c=>c.t.length),4);
+ const P=pkCols(S);
+ if(!S.cols.length)out.push('-- STUDENT has no stored columns.');
+ else{const L=S.cols.map(c=>{let s='  '+c.n.padEnd(w)+' '+c.t.padEnd(tw);
+   if(c.pk&&P.length===1)s+=' NOT NULL PRIMARY KEY';else if(c.pk)s+=' NOT NULL';else if(c.uq)s+=' UNIQUE';
+   if(c.check)s+=' CHECK ('+c.check+')';return s.trimEnd()});
+  if(P.length>1)L.push('  PRIMARY KEY ('+P.join(', ')+')');
+  out.push('CREATE TABLE student (\n'+L.join(',\n')+'\n);')}
+ let ok=S.cols.length>0;
+ for(const a of S.multi){
+  if(!S.pk){out.push(`-- ${a.label} is multivalued, but STUDENT has no key,\n-- so its own table cannot say whose ${a.label.toLowerCase()} it is.`);ok=false;continue}
+  const kc=colsOf(S.pk),vc=colsOf(a).map(c=>({n:c.n,t:c.t}));const ww=Math.max(...kc.concat(vc).map(c=>c.n.length));const tt=Math.max(...kc.concat(vc).map(c=>c.t.length));
+  const L=kc.map(c=>`  ${c.n.padEnd(ww)} ${c.t.padEnd(tt)} NOT NULL`).concat(vc.map(c=>`  ${c.n.padEnd(ww)} ${c.t.padEnd(tt)} NOT NULL`));
+  L.push(`  PRIMARY KEY (${kc.concat(vc).map(c=>c.n).join(', ')})`);
+  L.push(`  FOREIGN KEY (${kc.map(c=>c.n).join(', ')}) REFERENCES student`);
+  out.push(`CREATE TABLE student_${a.col} (\n`+L.join(',\n')+'\n);')}
+ for(const a of S.derived)out.push(`-- ${a.label} is derived: it is NOT stored.`+(a.from?` It is computed\n-- from ${ATTRS.find(x=>x.id===a.from).label} whenever it is needed (see the query result).`:`\n-- Nothing can compute it, so this data would be lost.`));
+ return{sql:out.join('\n'),ok}}
+function bRenderSQL(){const r=bSQL(bSchema());$('#bside').innerHTML=`<div class="sqlbox" id="bsql">${sqlHTML(r.sql)}</div>`;$('#brun').disabled=!r.ok;bview='sql'}
+function scalar(a,e){const v=e[a.id];if(a.id==='age')return ageOn(e.dob,todayISO());
+ if(Array.isArray(v))return a.id==='phone'?(v[0]??null):v.join(a.id==='address'?', ':' ');return v}
+function bRows(a,e){const k=bk[a.id];
+ if(k==='composite'&&a.parts)return Array.isArray(e[a.id])?e[a.id]:[scalar(a,e)];
+ return[scalar(a,e)]}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function ageOn(dob,today){return (+today.slice(0,4))-(+dob.slice(0,4))-(today.slice(5)<dob.slice(5)?1:0)}
+const AGE_SQL="SELECT regno, dob,\n  (strftime('%Y','now') - strftime('%Y', dob))\n  - (strftime('%m-%d','now') < strftime('%m-%d', dob)) AS age\nFROM student;";
+function bRun(){const S=bSchema(),r=bSQL(S);if(!r.ok||!window._SQL)return;
+ if(bdb)bdb.close();bdb=new window._SQL.Database();bdb.run('PRAGMA foreign_keys = ON;');
+ const msgs=[];
+ try{bdb.run(r.sql)}catch(e){$('#bout').innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div>`;return}
+ for(const e of ENT){
+  const vals=[];for(const a of S.at)if(bk[a.id]!=='multivalued'&&bk[a.id]!=='derived')vals.push(...bRows(a,e));
+  const cols=S.cols.map(c=>c.n);
+  try{bdb.run(`INSERT INTO student (${cols.join(', ')}) VALUES (${cols.map(()=>'?').join(', ')})`,vals)}
+  catch(err){msgs.push(['err',`✗ ${e.name[0]} could not be stored:`,` ${err.message}.`]);continue}
+  for(const a of S.multi){const kv=bRows(S.pk,e);const set=a.id==='phone'?e.phone:[scalar(a,e)];
+   for(const v of set)try{bdb.run(`INSERT INTO student_${a.col} VALUES (${kv.concat([v]).map(()=>'?').join(', ')})`,kv.concat([v]))}catch(err){msgs.push(['err',`✗ ${a.label} of ${e.name[0]} could not be stored:`,` ${err.message}.`])}}}
+ /* what got lost or went wrong: computed by comparing the stored data with the three students */
+ const ph=ATTRS.find(a=>a.id==='phone');
+ if(['simple','key','composite'].includes(bk.phone)){const lost=ENT.filter(e=>e.phone.length>1);
+  for(const e of lost)msgs.unshift(['err',`✗ ${e.name[0]} gave ${e.phone.length} phone numbers, but the table has room for 1.`,` ${e.phone.slice(1).join(', ')} was not stored.`])}
+ if(bk.phone==='key')msgs.push(['err','✗ Phone as a key:',' Meera has no phone, and a key can never be NULL.']);
+ if(['simple','key','composite'].includes(bk.age))msgs.push(['warn','⚠ Age is stored as a column.',' It is right today, but it becomes wrong on every birthday unless someone updates it.']);
+ if(bk.age==='derived'&&!['simple','key'].includes(bk.dob))msgs.push(['err','✗ Age cannot be derived:',' DOB is not stored.']);
+ for(const a of S.derived)if(!a.from)msgs.push(['err',`✗ ${a.label} is marked derived,`,' but nothing can compute it: this data is lost.']);
+ if(bk.phone==='multivalued'){const n=q(bdb,'SELECT COUNT(*) FROM student_phone').rows[0][0];msgs.push(['ok',`✓ Every phone number is kept:`,` ${n} rows in student_phone for ${ENT.length} students.`])}
+ blast={msgs};bShowOut();Lab.done('builder')}
+function bShowOut(){if(!bdb||!blast){$('#bout').innerHTML='';bTestsUI();return}
+ const S=bSchema();let h=(blast.tests&&blast.tests.length?blast.tests:blast.msgs).map(m=>`<div class="cmsg ${m[0]}">${esc(m[1])}<span>${esc(m[2])}</span></div>`).join('');
+ const st=q(bdb,'SELECT * FROM student');
+ h+=tableHTML(st,{pkCols:pkCols(S),caption:'<div class="tname">student <small>· 3 rows</small></div>'}).replace('<div class="tbl">',st.columns.length>6?'<div class="tbl many">':'<div class="tbl">');
+ const parts=[];
+ for(const a of S.multi){const t=q(bdb,`SELECT * FROM student_${a.col}`);parts.push(tableHTML(t,{pkCols:t.columns,caption:`<div class="tname">student_${esc(a.col)} <small>· ${t.rows.length} rows · ${esc(a.label.toLowerCase())} is multivalued</small></div>`}))}
+ if(bk.age==='derived'&&['simple','key'].includes(bk.dob)){const t=q(bdb,AGE_SQL);
+  parts.push(tableHTML(t,{caption:'<div class="tname">Age, computed now by a query <small>· not stored</small></div>'}))}
+ if(parts.length)h+=`<div class="btwo">${parts.join('')}</div>`;
+ $('#bout').innerHTML=h;bTestsUI()}
+function bTestsUI(){$('#bt1').disabled=$('#bt2').disabled=!bdb}
+function bTest(t){if(!bdb)return;const S=bSchema();let sql,params;
+ const cols=S.cols.map(c=>c.n);
+ if(t==='dup'){const has=cols.includes('regno');if(!has){bTestShow('warn','RegNo is not stored as a column, so there is nothing to test.','');return}
+  sql="INSERT INTO student (regno) VALUES ('VC24CS01');"}
+ else{if(!cols.includes('semester')){bTestShow('warn','Semester is not in your diagram yet.',' Add it as a simple attribute first.');return}
+  sql="INSERT INTO student (regno, semester)\nVALUES ('VC24CS04', 12);";if(!cols.includes('regno'))sql="INSERT INTO student (semester) VALUES (12);"}
+ try{bdb.run(sql);const n=q(bdb,'SELECT COUNT(*) FROM student').rows[0][0];
+  bTestShow('err',`✗ Accepted: ${sql.replace(/\n/g,' ')}`,` The table now has ${n} rows. `+(t==='dup'?'Without a key, two rows can claim to be the same student.':'Without a CHECK, a value outside the domain got in.'))}
+ catch(e){bTestShow('ok',`✓ Refused by the DBMS: ${sql.replace(/\n/g,' ')}`,` ${e.message}. `+(t==='dup'?'A key value must be unique.':'12 is outside the value set (domain) 1 to 8.'))}
+ }
+function bTestShow(c,a,b){(blast.tests=blast.tests||[]).push([c,a,b]);blast.tests=blast.tests.slice(-2);bShowOut()}
+function bCheck(){const rows=ATTRS.map(a=>{const k=bk[a.id];
+  if(k==='out')return `<li><span class="hint">–</span> <b>${a.label}</b>: not in your diagram yet (textbook: ${KLABEL[a.book].toLowerCase()})</li>`;
+  const ok=k===a.book;return `<li><span class="${ok?'ok':'no'}">${ok?'✓':'✗'}</span> <b>${a.label}</b>: ${KLABEL[k].toLowerCase()}${ok?'':' · textbook: '+KLABEL[a.book].toLowerCase()+' · '+WHY[a.id]}</li>`});
+ const n=ATTRS.filter(a=>bk[a.id]===a.book).length,m=inDiagram().length;
+ $('#bside').innerHTML=`<div class="k">Check against the textbook design · ${n} of ${ATTRS.length} match${m<ATTRS.length?' · '+(ATTRS.length-m)+' not drawn':''}</div><ul class="chkl">${rows.join('')}</ul>`;bview='check'}
+const WHY={regno:'unique for every student, so underline it',name:'it has parts First and Last',dob:'one stored date per student',age:'compute it from DOB; do not store it',
+ phone:'a student can have several numbers',semester:'one plain value, from 1 to 8',address:'house name, street, city and PIN'};
+function bRowsUI(){$('#battrs').innerHTML=ATTRS.map(a=>`<div class="arow"><b>${a.label}${a.parts?`<small>${a.parts.length>2?a.parts.length+' parts: House…PIN':'parts: '+a.parts.map(p=>p[0]).join(', ')}</small>`:a.from?'<small>from DOB</small>':''}</b><div class="seg" role="group" aria-label="Kind of ${a.label}" data-a="${a.id}">${['out'].concat(KINDS).map(k=>`<button type="button" data-k="${k}" aria-pressed="${bk[a.id]===k}">${k==='out'?'Not drawn':KLABEL[k]}</button>`).join('')}</div></div>`).join('');
+ $$('#battrs .seg button').forEach(b=>b.onclick=()=>bSet(b.parentNode.dataset.a,b.dataset.k))}
+function bSet(id,k){bk[id]=k;bnew=k==='out'?null:id;$$(`#battrs .seg[data-a="${id}"] button`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));
+ bDiagram();bRenderSQL();blast=null;if(bdb){bdb.close();bdb=null}$('#bout').innerHTML='<p class="hint">Diagram changed. Press <b>Create tables in SQLite</b> to build the tables again.</p>'}
+function bLegend(){$('#blegend').innerHTML=['key','simple','composite','multivalued','derived'].map(k=>`<span>${symSVG(k,'',110,56).replace('<svg','<svg style="width:46px;height:24px"')}${KLABEL[k]}</span>`).join('')}
+$('#brun').onclick=bRun;$('#bt1').onclick=()=>bTest('dup');$('#bt2').onclick=()=>bTest('sem');bTestsUI();$('#bcheck').onclick=bCheck;
+$('#bbook').onclick=()=>{ATTRS.forEach(a=>bk[a.id]=a.book);bnew=null;bRowsUI();bDiagram();bRenderSQL();blast=null;$('#bout').innerHTML='<p class="hint">Textbook design drawn. Press <b>Create tables in SQLite</b>.</p>'};
+$('#bclear').onclick=()=>{bClearKinds();bnew=null;bRowsUI();bDiagram();bRenderSQL();blast=null;if(bdb){bdb.close();bdb=null}$('#bout').innerHTML=''};
+bRowsUI();bLegend();bRenderSQL();
+addEventListener('resize',()=>bDiagram());
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['The ER model is a…',['Physical data model','High-level conceptual data model','Network data model','File format'],1,'It describes data as entities, attributes and relationships, close to how users think, before tables are built.'],
+ ['STUDENT(RegNo, Name, DOB) describes…',['An entity set','One entity','An entity type','A relationship'],2,'The entity type is the structure. The entity set is the collection of student entities stored at a moment.'],
+ ['A new student is admitted. What changes?',['The entity type','The entity set','Both','Neither'],1,'Adding data changes the entity set (the instance). The type changes only when the design changes.'],
+ ['Phone numbers of a student are best shown as…',['A key attribute','A derived attribute','A multivalued attribute (double oval)','An entity'],2,'One student can have several phone numbers: a multivalued attribute.'],
+ ['Age computed from date of birth is…',['Stored','Derived','Composite','Multivalued'],1,'Its value can be computed from DOB and today’s date, so it is derived (dashed oval).'],
+ ['Address = HouseName + Street + City + PIN. Address is…',['Simple','Composite','Derived','A key'],1,'It is made of smaller parts with their own meaning.'],
+ ['In Chen notation, a key attribute is shown as…',['A double oval','A dashed oval','An oval with the name underlined','A diamond'],2,'The key attribute name is underlined.'],
+ ['The hostel room of a day scholar is stored as NULL because the value is…',['Unknown','Not applicable','Derived','Multivalued'],1,'A day scholar has no hostel room: the attribute does not apply to her.'],
+ ['The set of values an attribute may take is its…',['Key','Value set (domain)','Entity set','Schema'],1,'For example, the value set of Semester is the integers 1 to 8.'],
+ ['When an ER diagram is turned into tables, a multivalued attribute becomes…',['A column in the entity’s table','A separate table with the key of the entity','Nothing: it is not stored','A derived column'],1,'Each value becomes one row in its own table, together with the key of the entity it belongs to.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-er-entities');
+const ALLREADY=Promise.all([tInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);bDiagram()}
+if(VIDEO)vshow('types');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async typesInit(){await ALLREADY;tFresh();tNoteStart();trender()},
+ async pick(regno){await tap(`#tset .rowb[data-r="${regno}"]`)},
+ async tdo(a){await tap(a==='admit'?'#tadmit':a==='design'?'#tdesign':'#treset');await sleep(600)},
+ /* tool 2 */
+ classInit(){ci=0;cans=[];cRender()},
+ async answer(k){await tap(`#ckinds .kbtn[data-k="${k}"]`)},
+ async next(){await tap('#cnext')},
+ /* tool 3 */
+ async buildInit(){await ALLREADY;bClearKinds();bnew=null;bRowsUI();bDiagram();bRenderSQL();blast=null;if(bdb){bdb.close();bdb=null}$('#bout').innerHTML=''},
+ async set(id,k){await tap(`#battrs .seg[data-a="${id}"] button[data-k="${k}"]`);await sleep(500)},
+ async run(){await tap('#brun');await sleep(300)},
+ async test(t){await tap(t==='dup'?'#bt1':'#bt2');await sleep(300)},
+ async check(){await tap('#bcheck');await sleep(300)}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner, Type Conversion and Casting Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ Scanner console ============ */
+.jcode .jl.wait{background:rgba(255,212,121,.17);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.wait::after{content:"⌨ waiting for input";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.con .term-b{min-height:118px;max-height:200px;font-size:15px}
+.con .term-b .in{color:#ffd479;font-weight:700}
+.con .term-b .cur{display:inline-block;width:.6em;height:1.1em;vertical-align:-2px;background:#ffd479;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.con .term-b .note{color:#8a9bcc;font-style:italic}
+.kbd{display:flex;gap:8px;padding:8px 10px;background:#141e45;border-top:1px solid #26336a}
+.kbd input{flex:1;min-width:0;font:700 16px "Red Hat Mono",monospace;background:#0a1230;color:#ffd479;border:1px solid #3a4a8a;border-radius:10px;padding:6px 10px}
+.kbd input:disabled{opacity:.45}
+.kbd .btn{min-height:40px}
+.kbd.on input{border-color:#ffd479;box-shadow:0 0 0 2px rgba(255,212,121,.35)}
+.samp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.samp .lbl{font-weight:800;font-size:14px;color:var(--muted)}
+.samp .btn{font-family:"Red Hat Mono",monospace;font-size:14px;min-height:36px;padding:0 12px}
+.bufk{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.buf{display:flex;flex-wrap:wrap;row-gap:10px;min-height:54px;margin:4px 0 6px;padding:6px 0}
+.buf .cell{min-width:30px}
+.buf .cell .cv{font-size:16px}
+.buf .cell.used{opacity:.42}
+.buf .cell.used .cv{text-decoration:line-through;text-decoration-color:var(--muted)}
+.buf .cell.got{opacity:1;background:color-mix(in srgb,var(--good) 18%,var(--panel));border-color:var(--good)}
+.buf .cell.got .cv{text-decoration:none}
+.buf .cell.nx{box-shadow:inset 4px 0 0 var(--accent)}
+.buf .cell.nx .ci{color:var(--accent)}
+.buf .cell.pk{opacity:1;background:color-mix(in srgb,var(--c4) 20%,var(--panel));border-color:var(--c4)}
+.buf .cell.pk .cv{text-decoration:none}
+.buf .cell.endc{border-style:dashed;border-color:var(--line);background:transparent}
+.buf .cell.nl .cv{color:var(--c2)}
+.buf .cell.sp .cv{color:var(--muted)}
+.buf .cell.bad{background:color-mix(in srgb,var(--bad) 16%,var(--panel));border-color:var(--bad);opacity:1}
+.buf .cell.bad .cv{text-decoration:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);font-weight:700}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:2px solid var(--line)}
+.legend i.g{background:color-mix(in srgb,var(--good) 30%,var(--panel));border-color:var(--good)}
+.legend i.u{opacity:.45;background:var(--soft)}
+.legend i.n{box-shadow:inset 4px 0 0 var(--accent)}
+.legend i.p{background:color-mix(in srgb,var(--c4) 30%,var(--panel));border-color:var(--c4)}
+.legend i.b{background:color-mix(in srgb,var(--bad) 30%,var(--panel));border-color:var(--bad)}
+.cells{display:flex;flex-wrap:wrap}
+.cell{min-width:42px;border:2px solid color-mix(in srgb,var(--oc,var(--c2)) 45%,var(--line));margin:0 -2px 0 0;display:flex;flex-direction:column;background:var(--panel);text-align:center;position:relative;flex:none}
+.cell .cv{font:700 15px/1.35 "Red Hat Mono",monospace;padding:4px 7px;white-space:pre;min-height:1.35em}
+.cell .ci{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);padding:1px 4px}
+.svars .frame{margin-top:10px}
+.jout .term-b .e{color:#ff8a95}
+.jout .term-b .c{color:#8a9bcc}
+/* ============ conversion explorer ============ */
+.crow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:12px}
+.crow .grp{display:flex;flex-direction:column;gap:4px}
+.crow .grp>span{font-size:13px;font-weight:800;color:var(--muted)}
+.crow input{font:700 17px "Red Hat Mono",monospace;width:13ch;padding:6px 8px}
+.crow .seg button{font-family:"Red Hat Mono",monospace}
+.warn{color:var(--bad);font-weight:700;font-size:14px;min-height:20px}
+.ladder{display:grid;grid-template-columns:repeat(11,auto);align-items:center;justify-content:start;gap:6px 4px;margin:6px 0 12px;font-family:"Red Hat Mono",monospace}
+.ladder .tb{border:2px solid var(--line);border-radius:12px;padding:5px 10px;text-align:center;background:var(--panel);min-width:72px}
+.ladder .tb b{display:block;font-size:16px}
+.ladder .tb small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.ladder .ar{color:var(--muted);font-weight:800;font-size:18px;text-align:center}
+.ladder .ch{grid-column:3;grid-row:2}
+.ladder .chA{grid-column:4;grid-row:2;text-align:left}
+.ladder .bo{grid-column:9 / span 3;grid-row:2;border-style:dashed}
+.ladder .tb.path{background:color-mix(in srgb,var(--good) 14%,var(--panel));border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.ladder .tb.from{border-color:var(--c2);box-shadow:0 0 0 3px color-mix(in srgb,var(--c2) 35%,transparent)}
+.ladder .tb.to{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.ladder .tb .tag2{display:block;font:800 11px "Red Hat Text",sans-serif;color:var(--accent)}
+.ladder .tb.from .tag2{color:var(--c2)}
+.verd{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-bottom:10px}
+.verd h3{font-size:18px;margin-bottom:2px}
+.verd.w{border-color:var(--good)}.verd.w h3{color:var(--good)}
+.verd.n{border-color:var(--c4)}.verd.n h3{color:var(--c4)}
+.verd.x{border-color:var(--bad)}.verd.x h3{color:var(--bad)}
+.verd p{font-size:15px}
+.bitsbox{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:10px 12px;margin-bottom:10px}
+.bitsbox .bl{font:700 13px "Red Hat Text",sans-serif;color:var(--muted);margin:6px 0 2px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.bitsbox .bl b{color:var(--ink);font-family:"Red Hat Mono",monospace}
+.bits{display:flex;flex-wrap:wrap;gap:2px}
+.bits span{width:15px;height:24px;display:grid;place-items:center;font:700 12px "Red Hat Mono",monospace;border-radius:4px;background:var(--panel);border:1px solid var(--line)}
+.bits span.one{background:color-mix(in srgb,var(--c2) 22%,var(--panel));border-color:var(--c2)}
+.bits span.drop{opacity:.35;text-decoration:line-through}
+.bits span.keep{box-shadow:inset 0 -3px 0 var(--good)}
+.bits span.sign{outline:2px solid var(--accent);outline-offset:1px}
+.bits span.ext{background:color-mix(in srgb,var(--c4) 20%,var(--panel));border-color:var(--c4)}
+.bits span.gap{margin-left:6px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.steps li{padding:7px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.steps li b{font-family:"Red Hat Mono",monospace}
+.steps li.hot{border-color:var(--accent)}
+/* ============ validator ============ */
+.vbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:10px}
+.vbar label{display:inline-flex;align-items:center;gap:6px;font:700 17px "Red Hat Mono",monospace}
+.vbar input{font:700 17px "Red Hat Mono",monospace;width:18ch;padding:6px 8px}
+.vsamp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.vsamp .btn{font-family:"Red Hat Mono",monospace;font-size:14px;min-height:36px}
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.rcard{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.rcard h3{font-size:16px;margin-bottom:4px}
+.rcard .rv{font:700 15px/1.5 "Red Hat Mono",monospace;overflow-wrap:anywhere;min-height:46px;white-space:pre-wrap}
+.rcard.bad{border-color:var(--bad)}.rcard.good{border-color:var(--good)}.rcard.warnc{border-color:var(--c4)}
+.rcard .why{font-size:14px;margin-top:4px}
+.trace{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:12px;overflow:hidden}
+.trace th,.trace td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.trace th{background:var(--soft);font-size:12.5px}
+.trace td code{font-family:"Red Hat Mono",monospace}
+.trace td.st{white-space:nowrap;font-weight:800}
+.trace tr.off td{opacity:.4}
+#glance td:first-child code{white-space:nowrap}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 16px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+body.video .jcode{font-size:20px;line-height:1.5}
+body.video #scan .jstep{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+body.video #scan .jcode{font-size:18.5px}
+body.video .jcode .jl.on::after,body.video .jcode .jl.wait::after,body.video .jcode .jl.err::after{font-size:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small{font-size:14px}
+body.video .vrow.chg .vv::before{font-size:14px}
+body.video .con .term-b{font-size:21px;min-height:150px;max-height:230px}
+body.video .term-h{font-size:16px}
+body.video .kbd input{font-size:21px}
+body.video .samp .btn{font-size:18px;min-height:44px}
+body.video .samp .lbl{font-size:17px}
+body.video .buf .cell{min-width:48px}
+body.video .buf .cell .cv{font-size:26px;padding:6px 9px}
+body.video .buf .cell .ci{font-size:14px}
+body.video .legend{font-size:16px}
+body.video .jnote{font-size:21px;min-height:110px;padding:14px 20px}
+body.video .jout .term-b{font-size:19px;min-height:84px;max-height:170px}
+body.video .crow .grp>span{font-size:16px}
+body.video .crow input{font-size:22px}
+body.video .ladder .tb{min-width:96px;padding:6px 12px}
+body.video .ladder .tb b{font-size:21px}
+body.video .ladder .tb small,body.video .ladder .tb .tag2{font-size:14px}
+body.video .ladder .ar{font-size:24px}
+body.video .verd h3{font-size:24px}
+body.video .verd p{font-size:19px}
+body.video .bitsbox .bl{font-size:17px}
+body.video .bits span{width:23px;height:31px;font-size:16px}
+body.video .steps li{font-size:19px}
+body.video .vbar label,body.video .vbar input{font-size:24px}
+body.video .vsamp .btn{font-size:18px;min-height:44px}
+body.video #val .rcards{grid-template-columns:minmax(0,1fr)}
+body.video .rcard h3{font-size:20px}
+body.video .rcard .rv{font-size:19px}
+body.video .rcard .why{font-size:17px}
+body.video .trace{font-size:18px}
+body.video .trace th{font-size:15px}
+body.video #val .jcode{font-size:17px;line-height:1.42}
+body.video #conv .jcode{font-size:19px}
+body.video .warn{font-size:18px}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.wait::after,.jcode .jl.err::after,.jcode .jl.skip::after{display:none}
+ .vrow{font-size:13px}
+ .buf .cell{min-width:26px}.buf .cell .cv{font-size:14px;padding:3px 4px}
+ .rcards{grid-template-columns:minmax(0,1fr)}
+ .crow input{width:100%}
+ .vbar label{flex-wrap:wrap;font-size:15px}.vbar input{flex:1 1 60%;width:auto}
+ .crow .grp{width:100%}
+ .ladder{grid-template-columns:repeat(11,auto);gap:4px 2px;font-size:12px}
+ .ladder .tb{min-width:0;padding:3px 4px}
+ .ladder .tb b{font-size:12px}
+ .ladder .tb small{font-size:9px}
+ .ladder .ar{font-size:12px}
+ .bits span{width:13px;height:20px;font-size:10px}
+ .bits span.gap{margin-left:3px}
+ .trace{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 6</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Scanner, type conversion and casting, seen from inside</h1>
+  <p class="lead" style="margin-top:14px">Run real Scanner programs in a console where <b>you</b> type the input, and watch every character wait in the input buffer until <code style="color:#fff">nextInt()</code>, <code style="color:#fff">next()</code> or <code style="color:#fff">nextLine()</code> takes it. See the leftover Enter that makes a name prompt vanish, and what happens when you type <code style="color:#fff">abc</code> for a number. Then convert values between Java’s types, bit by bit, and validate typed text before you parse it. This is Module I, Chapter 6: Scanner, Type Conversion and Casting.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 6</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: Scanner console -->
+<section class="band tool" id="scan" data-nav="Scanner console">
+ <div class="wrap">
+  <div class="vhead"><h2>Scanner console: you type, the program reads</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Scanner console</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b> to run one line. When a line needs input and the buffer has nothing for it, the line turns yellow and the program <b>waits</b>: type in the console and press <b>Enter</b> (or use a sample). Everything you type, including the Enter key (shown as <b>⏎</b>), goes into the <b>input buffer</b>. Each Scanner method takes what it needs from the pink marker onwards and leaves the rest for the next call.</p>
+  <div class="jctl"><div class="seg" id="sprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn primary" id="snext">Next →</button>
+   <button class="btn" id="srun">Run ▶▶</button>
+   <button class="btn" id="sreset">Reset</button>
+   <span class="hint" id="scount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="sfile">Program</div><div class="jcode" id="scode" role="region" aria-label="Java program"></div>
+    <div class="svars" id="svars"></div></div>
+   <div>
+    <div class="term con"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="sterm">Console</span></div>
+     <div class="term-b" id="scon" aria-live="polite"></div>
+     <form class="kbd" id="skbd" autocomplete="off"><input id="sin" maxlength="40" spellcheck="false" aria-label="Type input for the program" placeholder="type here, then press Enter"><button class="btn primary" id="senter" type="submit">Enter ⏎</button></form></div>
+    <div class="samp" id="ssamp"></div>
+    <div class="bufk"><div class="k">Input buffer (System.in)</div><div class="legend"><span><i class="g"></i>just read</span><span><i class="u"></i>already used</span><span><i class="n"></i>next to read</span><span><i class="p"></i>looked at</span><span><i class="b"></i>rejected</span></div></div>
+    <div class="buf" id="sbuf" aria-label="Characters in the input buffer"></div>
+    <div class="explain jnote" id="snote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: conversion explorer -->
+<section class="band alt tool" id="conv" data-nav="Conversion explorer">
+ <div class="wrap">
+  <div class="vhead"><h2>Type conversion explorer: widening, narrowing and promotion</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Type conversion explorer</h2>
+  <p class="hint not-video" style="margin-bottom:12px"><b>Cast a value:</b> choose a type and a value for <code>x</code>, then the type of <code>y</code>. A move to the right on the ladder (green) is widening and happens by itself; any other move is narrowing and needs a cast. The bits show exactly what a narrowing cast keeps. <b>Mix in an expression:</b> see how Java promotes the operands of <code>a op b</code> before it calculates. Every result follows Java’s own rules and was checked with javac and java.</p>
+  <div class="jctl"><div class="seg" id="cmode" aria-label="Mode"></div></div>
+  <div id="castui">
+   <div class="crow">
+    <div class="grp"><span>x is a</span><div class="seg" id="cfrom" aria-label="Type of x"></div></div>
+    <div class="grp"><span>value of x</span><input id="cval" value="300" maxlength="24" spellcheck="false" autocomplete="off" aria-label="Value of x"></div>
+   </div>
+   <div class="crow">
+    <div class="grp"><span>y is a</span><div class="seg" id="cto" aria-label="Type of y"></div></div>
+    <div class="grp"><span>write</span><div class="seg" id="ccast" aria-label="Cast or not"></div></div>
+   </div>
+   <div class="warn" id="cwarn" aria-live="polite"></div>
+   <div class="ladder" id="cladder" aria-label="Widening ladder"></div>
+   <div class="jstep">
+    <div><div class="k">Convert.java</div><div class="jcode" id="ccode"></div>
+     <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Convert.java, then java Convert</span></div><div class="term-b" id="cout" aria-live="polite"></div></div></div>
+    <div><div class="verd" id="cverd"></div><div id="cbits"></div></div>
+   </div>
+  </div>
+  <div id="mixui" hidden>
+   <div class="crow">
+    <div class="grp"><span>a is a</span><div class="seg" id="mat" aria-label="Type of a"></div></div>
+    <div class="grp"><span>a =</span><input id="mav" value="5" maxlength="20" spellcheck="false" autocomplete="off" aria-label="Value of a"></div>
+    <div class="grp"><span>operator</span><div class="seg" id="mop" aria-label="Operator"></div></div>
+   </div>
+   <div class="crow">
+    <div class="grp"><span>b is a</span><div class="seg" id="mbt" aria-label="Type of b"></div></div>
+    <div class="grp"><span>b =</span><input id="mbv" value="2" maxlength="20" spellcheck="false" autocomplete="off" aria-label="Value of b"></div>
+   </div>
+   <div class="crow"><div class="grp"><span>store the result in</span><div class="seg" id="mst" aria-label="Type of r"></div></div></div>
+   <div class="warn" id="mwarn" aria-live="polite"></div>
+   <div class="jstep">
+    <div><div class="k">Mix.java</div><div class="jcode" id="mcode"></div>
+     <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Mix.java, then java Mix</span></div><div class="term-b" id="mout" aria-live="polite"></div></div></div>
+    <div><div class="verd" id="mverd"></div><ol class="steps" id="msteps"></ol></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: validate before parsing -->
+<section class="band tool" id="val" data-nav="Validate input">
+ <div class="wrap">
+  <div class="vhead"><h2>Validate typed text before you parse it</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Validate typed text before you parse it</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Marks typed in a form, a text field or on the command line arrive as a <code>String</code>. <code>unsafe(s)</code> trusts it and calls <code>Integer.parseInt</code> straight away. <code>check(s)</code> trims it, catches <code>NumberFormatException</code> and checks the range 0 to 100. Try the samples or type your own text.</p>
+  <div class="vbar"><label><span>String s = "</span><input id="vin" value="75" maxlength="24" spellcheck="false" autocomplete="off" aria-label="Text typed by the user"><span>";</span></label></div>
+  <div class="vsamp" id="vsamp"></div>
+  <div class="warn" id="vwarn" aria-live="polite"></div>
+  <div class="jstep">
+   <div><div class="k">MarkCheck.java</div><div class="jcode" id="vcode"></div></div>
+   <div>
+    <div class="rcards">
+     <div class="rcard" id="vc1"><h3>unsafe(s): no checks</h3><div class="rv" id="vu"></div><div class="why" id="vuw"></div></div>
+     <div class="rcard" id="vc2"><h3>check(s): validated</h3><div class="rv" id="vs"></div><div class="why" id="vsw"></div></div>
+    </div>
+    <table class="trace" id="vtab"></table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Scanner and casting at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Scanner methods</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Call</th><th>Takes from the buffer</th></tr></thead><tbody>
+     <tr><td><code>nextInt()</code></td><td>skips spaces and Enters, then one token that must be an int; leaves the Enter after it</td></tr>
+     <tr><td><code>nextDouble()</code></td><td>the same, for a double (8.75, 8, .5)</td></tr>
+     <tr><td><code>next()</code></td><td>one word: the token up to the next space or Enter</td></tr>
+     <tr><td><code>nextLine()</code></td><td>everything up to the next Enter, and the Enter itself; may be an empty string</td></tr>
+     <tr><td><code>hasNextInt()</code></td><td>nothing: it only looks, and answers true or false</td></tr>
+     <tr><td>wrong type</td><td><code>InputMismatchException</code>; the bad token stays in the buffer</td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>Casts and promotion</h3><p class="hint" style="margin-bottom:6px">Results below are computed by this page’s Java model and were checked with java.</p>
+    <div class="scroll"><table class="t" id="gtab"></table></div></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> write the widening chain as arrows: byte → short → int → long → float → double, with char → int. Any move along the arrows is automatic. Any move against them needs <code>(type)</code>, and you should say what can be lost: the fraction, or the high bits.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The input buffer picture is a teaching model of what java.util.Scanner does. Every program, output, compiler message and exception here was checked with javac and java (JDK 21, English locale, where 8.75 uses a dot).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const B='<b class="st">',E='</b>';
+
+/* ================= Java value printing (Double.toString / Float.toString, JDK 19+ rules) ================= */
+function jnum(x,isFloat){
+ if(Number.isNaN(x))return'NaN';if(x===Infinity)return'Infinity';if(x===-Infinity)return'-Infinity';
+ if(x===0)return Object.is(x,-0)?'-0.0':'0.0';
+ const ok=s=>isFloat?Math.fround(+s)===x:+s===x,max=isFloat?9:17;
+ let p=1,s='';for(;p<=max;p++){s=x.toExponential(p-1);if(ok(s))break}
+ if(p===1)s=x.toExponential(1);           /* Java keeps at least 2 significant digits when 1 would do */
+ let [mant,ex]=s.split('e');const neg=mant[0]==='-';if(neg)mant=mant.slice(1);
+ let D=mant.replace('.','').replace(/0+$/,'');if(!D)D='0';const e=+ex,a=Math.abs(x);let out;
+ if(a>=1e-3&&a<1e7){if(e>=0){const ip=(D+'0'.repeat(Math.max(0,e+1-D.length))).slice(0,e+1);out=ip+'.'+(D.slice(e+1)||'0')}
+  else out='0.'+'0'.repeat(-e-1)+D}
+ else out=D[0]+'.'+(D.slice(1)||'0')+'E'+e;
+ return(neg?'-':'')+out}
+class JEx extends Error{constructor(cls,msg){super(cls);this.cls=cls;this.msg=msg}}
+const exLine=e=>'Exception in thread "main" '+e.cls+(e.msg!=null?': '+e.msg:'');
+
+/* ================= code highlighting ================= */
+function hiJava(src){const KW=/^(import|class|public|private|static|void|new|return|if|else|for|while|try|catch|break|true|false|null)$/;
+ const TY=/^(int|double|boolean|char|long|float|byte|short|String|System|Math|Scanner|Integer|Double|NumberFormatException)$/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d*)?(?:[eE][-+]?\d+)?[LlfF]?)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${esc(t)}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+
+/* ================= java.util.Scanner model (English locale: '.' decimal point, ',' groups of three) ================= */
+const WS=c=>c===' '||c==='\t'||c==='\n'||c==='\r'||c==='\f';
+const NUMERAL='(?:\\d+|[1-9]\\d?\\d?(?:,\\d\\d\\d)+)';
+const INT_RE=new RegExp('^[-+]?'+NUMERAL+'$');
+const FLT_RE=new RegExp('^[-+]?(?:'+NUMERAL+'|'+NUMERAL+'\\.\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?$');
+const HEX_RE=/^([-+]?)0[xX]([0-9a-fA-F]*)\.([0-9a-fA-F]+)(?:[pP]([-+]?\d+))?$/;
+const NN_RE=/^([-+]?)(NaN|Infinity)$/;
+function intTok(t,bits){if(!INT_RE.test(t))return null;const clean=t.replace(/,/g,'');const v=BigInt(clean),lim=1n<<BigInt(bits-1);
+ return{v:bits===32?Number(v):v,big:v<-lim||v>=lim,clean}}
+function dblTok(t){if(FLT_RE.test(t))return Number(t.replace(/,/g,''));
+ let h=HEX_RE.exec(t);if(h){const ip=h[2]||'0',fp=h[3];let v=parseInt(ip+fp,16)*Math.pow(2,-4*fp.length)*Math.pow(2,+(h[4]||0));return h[1]==='-'?-v:v}
+ h=NN_RE.exec(t);if(h){const v=h[2]==='NaN'?NaN:Infinity;return h[1]==='-'?-v:v}
+ return null}
+const WAIT={wait:1};
+function scTry(m,kind){const s=m.sc,b=s.buf;s.last=null;s.bad=null;s.peek=null;
+ if(kind==='nextLine'){const k=b.indexOf('\n',s.pos);
+  if(k<0){if(!m.closed)return WAIT;if(s.pos<b.length){const v=b.slice(s.pos);s.last=[s.pos,b.length];s.pos=b.length;return v}throw new JEx('java.util.NoSuchElementException','No line found')}
+  const v=b.slice(s.pos,k);s.last=[s.pos,k+1];s.pos=k+1;return v}
+ let i=s.pos;while(i<b.length&&WS(b[i]))i++;
+ if(i>=b.length){if(!m.closed)return WAIT;if(kind==='hasNextInt')return false;throw new JEx('java.util.NoSuchElementException',null)}
+ let j=i;while(j<b.length&&!WS(b[j]))j++;const t=b.slice(i,j);s.tok=t;
+ if(kind==='hasNextInt'){const r=intTok(t,32);s.peek=[i,j];return!!r&&!r.big}
+ if(kind==='next'){s.last=[i,j];s.pos=j;return t}
+ if(kind==='nextInt'||kind==='nextLong'){const r=intTok(t,kind==='nextInt'?32:64);
+  if(!r||r.big){s.pos=i;s.bad=[i,j];throw new JEx('java.util.InputMismatchException',r?'For input string: "'+r.clean+'"':null)}
+  s.last=[i,j];s.pos=j;return r.v}
+ if(kind==='nextDouble'){const r=dblTok(t);if(r===null){s.pos=i;s.bad=[i,j];throw new JEx('java.util.InputMismatchException',null)}s.last=[i,j];s.pos=j;return r}
+ throw new Error('kind '+kind)}
+function SMachine(closed){
+ const m={sc:{buf:'',pos:0},closed,term:[],vars:[],chg:[],curLine:0,waited:false};
+ m.out=t=>{m.term.push({k:'out',t})};
+ m.let=(n,type,v)=>{const x=m.vars.find(q=>q.n===n);if(x){x.v=v;x.type=type}else m.vars.push({n,type,v});m.chg.push(n)};
+ m.at=(line,note)=>({line,note});
+ m.read=function*(line,kind){m.curLine=line;m.waited=false;while(true){const r=scTry(m,kind);if(r===WAIT){m.waited=true;yield{wait:true,line,kind};continue}return r}};
+ return m}
+const d2i=x=>Number.isNaN(x)?0:x>=2147483647?2147483647:x<=-2147483648?-2147483648:Math.trunc(x);
+const vis=s=>`<code>${esc(s).replace(/ /g,'␣').replace(/\n/g,'⏎')}</code>`;
+const tk=t=>`<code>${esc(t)}</code>`;
+function rest(m){const r=m.sc.buf.slice(m.sc.pos);if(!r)return'The buffer is now empty.';if(r==='\n')return'Only the Enter key '+vis('\n')+' is left in the buffer.';return'Still in the buffer: '+vis(r)+'.'}
+const waitedTxt=m=>m.waited?'You typed, and ':'There was already input in the buffer, so it did not wait: ';
+function readNote(m,what,v,typ){return `${B}${what}${E} ${waitedTxt(m)}it took ${tk(m.sc.tok)} and turned it into the ${typ} <b>${v}</b>. ${rest(m)}`}
+
+const SPROGS=[
+{id:'add',label:'AddTwo',file:'AddTwo.java',samples:['12 30','12','30','abc','99999999999'],code:
+`import java.util.Scanner;
+public class AddTwo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter two numbers: ");
+        int a = sc.nextInt();
+        int b = sc.nextInt();
+        System.out.println("Sum = " + (a + b));
+        sc.close();
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E+' Nothing has been typed yet, so the input buffer is empty.');
+ m.let('sc','Scanner','→ System.in');yield m.at(4,`${B}new Scanner(System.in)${E} connects a Scanner to the keyboard. Every key you type goes into the input buffer first; the Scanner reads from there.`);
+ m.out('Enter two numbers: ');yield m.at(5,`${B}print${E} shows the prompt. It is print, not println, so the cursor stays on the same line.`);
+ const a=yield*m.read(6,'nextInt');m.let('a','int',a);yield m.at(6,readNote(m,'nextInt()',a,'int'));
+ const b=yield*m.read(7,'nextInt');m.let('b','int',b);yield m.at(7,readNote(m,'nextInt()',b,'int')+(m.waited?'':' Two numbers on one line are two tokens.'));
+ const s=(a+b)|0;m.out('Sum = '+s+'\n');yield m.at(8,`${B}"Sum = " + (a + b)${E}: the brackets make Java add first, ${a} + ${b} = ${s}, and then join the text.${s!==a+b?' The true sum does not fit in an int, so it wrapped around.':''}`);
+ yield m.at(9,`${B}sc.close()${E} releases the input source. Do it once, at the end.`)}},
+{id:'split',label:'How input is split',file:'Split.java',samples:['25 Anu 8.5','25','Anu Mathew','8.5','fifty'],code:
+`import java.util.Scanner;
+public class Split {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Input: ");
+        int n = sc.nextInt();
+        String w = sc.next();
+        double d = sc.nextDouble();
+        System.out.println(n + " | " + w + " | " + d);
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E+' The buffer is empty.');
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E+' Tokens are separated by spaces, tabs and Enters.');
+ m.out('Input: ');yield m.at(5,B+'The prompt.'+E+' Try typing all three values on one line.');
+ const n=yield*m.read(6,'nextInt');m.let('n','int',n);yield m.at(6,readNote(m,'nextInt()',n,'int'));
+ const w=yield*m.read(7,'next');m.let('w','String','"'+w+'"');yield m.at(7,`${B}next()${E} ${waitedTxt(m)}it took one word, ${tk(w)}, up to the next space or Enter. ${rest(m)}`);
+ const d=yield*m.read(8,'nextDouble');m.let('d','double',jnum(d));yield m.at(8,readNote(m,'nextDouble()',jnum(d),'double')+(m.sc.buf.slice(m.sc.pos)==='\n'?' That Enter stays behind after nextDouble().':''));
+ m.out(n+' | '+w+' | '+jnum(d)+'\n');yield m.at(9,`${B}println${E} prints the three values. A double always prints with a decimal point.`)}},
+{id:'rec',label:'Student record',file:'Record.java',samples:['Anu Mathew','12','8.5','abc'],code:
+`import java.util.Scanner;
+public class Record {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Name: ");
+        String name = sc.nextLine();
+        System.out.print("Roll no: ");
+        int roll = sc.nextInt();
+        System.out.print("CGPA: ");
+        double cgpa = sc.nextDouble();
+        System.out.println(name + " | " + roll + " | " + cgpa);
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E);
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E);
+ m.out('Name: ');yield m.at(5,B+'The name prompt.'+E+' The name is read FIRST, with nextLine(), so it may contain a space.');
+ const nm=yield*m.read(6,'nextLine');m.let('name','String','"'+nm+'"');yield m.at(6,`${B}nextLine()${E} took everything up to the Enter, ${tk(nm)}, and also removed the Enter ${vis('\n')} itself. ${rest(m)}`);
+ m.out('Roll no: ');yield m.at(7,B+'The roll number prompt.'+E);
+ const r=yield*m.read(8,'nextInt');m.let('roll','int',r);yield m.at(8,readNote(m,'nextInt()',r,'int'));
+ m.out('CGPA: ');yield m.at(9,B+'The CGPA prompt.'+E+' nextDouble() skips the leftover Enter on its own, so there is no trap here.');
+ const c=yield*m.read(10,'nextDouble');m.let('cgpa','double',jnum(c));yield m.at(10,readNote(m,'nextDouble()',jnum(c),'double'));
+ m.out(nm+' | '+r+' | '+jnum(c)+'\n');yield m.at(11,B+'The record is printed.'+E+' Reading the name first avoids the nextLine trap.')}},
+{id:'trap',label:'nextLine trap',file:'Trap.java',samples:['12','Anu Mathew','12 Anu'],code:
+`import java.util.Scanner;
+public class Trap {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Roll no: ");
+        int roll = sc.nextInt();
+        System.out.print("Name: ");
+        String name = sc.nextLine();
+        System.out.println("roll = " + roll + ", name = [" + name + "]");
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E+' Watch the Enter key in this program.');
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E);
+ m.out('Roll no: ');yield m.at(5,B+'The roll number prompt.'+E);
+ const r=yield*m.read(6,'nextInt');m.let('roll','int',r);yield m.at(6,readNote(m,'nextInt()',r,'int')+(m.sc.buf.slice(m.sc.pos)==='\n'?' <b>nextInt() does not take the Enter.</b>':''));
+ m.out('Name: ');yield m.at(7,B+'The name prompt appears.'+E+' Will the program wait for the name? Look at the buffer first.');
+ const nm=yield*m.read(8,'nextLine');m.let('name','String','"'+nm+'"');
+ yield m.at(8,m.waited?`${B}nextLine()${E} waited, and took ${tk(nm)} up to the Enter.`:`${B}nextLine() did not wait!${E} It found the line already in the buffer and returned at once: ${nm===''?'an <b>empty string</b>, because only the leftover Enter was there':tk(nm)+', the rest of the roll number line'}. You never got a chance to type the name. ${rest(m)}`);
+ m.out('roll = '+r+', name = ['+nm+']\n');yield m.at(9,`${B}The output shows the bug:${E} name = [${esc(nm)}]. The fix is one extra sc.nextLine() after nextInt(): see the next program.`)}},
+{id:'fix',label:'Trap fixed',file:'Fixed.java',samples:['12','Anu Mathew'],code:
+`import java.util.Scanner;
+public class Fixed {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Roll no: ");
+        int roll = sc.nextInt();
+        sc.nextLine();          // eat the leftover Enter
+        System.out.print("Name: ");
+        String name = sc.nextLine();
+        System.out.println("roll = " + roll + ", name = [" + name + "]");
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E);
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E);
+ m.out('Roll no: ');yield m.at(5,B+'The roll number prompt.'+E);
+ const r=yield*m.read(6,'nextInt');m.let('roll','int',r);yield m.at(6,readNote(m,'nextInt()',r,'int'));
+ const x=yield*m.read(7,'nextLine');yield m.at(7,`${B}sc.nextLine()${E} reads the rest of the roll number line, ${x===''?'here just the Enter '+vis('\n'):vis(x+'\n')}, and the result is thrown away. ${rest(m)}`);
+ m.out('Name: ');yield m.at(8,B+'The name prompt.'+E+' This time the buffer has no line waiting.');
+ const nm=yield*m.read(9,'nextLine');m.let('name','String','"'+nm+'"');yield m.at(9,m.waited?`${B}nextLine() waited${E} for you, and took the whole line ${tk(nm)}, spaces included.`:`${B}nextLine()${E} found a line already waiting and took ${tk(nm)} without waiting.`);
+ m.out('roll = '+r+', name = ['+nm+']\n');yield m.at(10,B+'Fixed.'+E+' Both values arrive as typed.')}},
+{id:'ask',label:'Ask again',file:'AskAgain.java',samples:['fifty','45','abc 45'],code:
+`import java.util.Scanner;
+public class AskAgain {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Marks: ");
+        while (!sc.hasNextInt()) {
+            sc.next();          // discard the bad token
+            System.out.print("Enter a number: ");
+        }
+        int m = sc.nextInt();
+        System.out.println("m = " + m);
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E+' This program never crashes on bad input.');
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E);
+ m.out('Marks: ');yield m.at(5,B+'The prompt.'+E+' Try a word such as fifty first.');
+ while(true){const ok=yield*m.read(6,'hasNextInt');
+  yield m.at(6,ok?`${B}hasNextInt()${E} looked at ${tk(m.sc.tok)}: it is an int, so it returns true, !true is false, and the loop ends. It did not remove anything.`
+   :`${B}hasNextInt()${E} looked at ${tk(m.sc.tok)}: not an int, so it returns false. It only looks; the token stays in the buffer. !false is true, so the loop body runs.`);
+  if(ok)break;
+  const t=yield*m.read(7,'next');yield m.at(7,`${B}sc.next()${E} removes the bad token ${tk(t)} from the buffer and throws it away. ${rest(m)}`);
+  m.out('Enter a number: ');yield m.at(8,B+'Ask again.'+E+' Back to the loop test.')}
+ const v=yield*m.read(10,'nextInt');m.let('m','int',v);yield m.at(10,`${B}nextInt()${E} is now safe: hasNextInt() already checked the token. m = <b>${v}</b>. ${rest(m)}`);
+ m.out('m = '+v+'\n');yield m.at(11,B+'Done, with no exception.'+E)}},
+{id:'pct',label:'Percentage',file:'Percent.java',samples:['347','400','347 400'],code:
+`import java.util.Scanner;
+public class Percent {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Marks obtained: ");
+        int got = sc.nextInt();
+        System.out.print("Maximum marks: ");
+        int max = sc.nextInt();
+        double pct = got * 100.0 / max;   // promotion
+        int rounded = (int) (pct + 0.5);  // cast
+        System.out.println(pct + " -> " + rounded);
+    }
+}`,*run(m){
+ yield m.at(3,B+'main() starts.'+E);
+ m.let('sc','Scanner','→ System.in');yield m.at(4,B+'A Scanner on System.in.'+E);
+ m.out('Marks obtained: ');yield m.at(5,B+'First prompt.'+E);
+ const g=yield*m.read(6,'nextInt');m.let('got','int',g);yield m.at(6,readNote(m,'nextInt()',g,'int'));
+ m.out('Maximum marks: ');yield m.at(7,B+'Second prompt.'+E);
+ const mx=yield*m.read(8,'nextInt');m.let('max','int',mx);yield m.at(8,readNote(m,'nextInt()',mx,'int'));
+ const p=g*100.0/mx;m.let('pct','double',jnum(p));yield m.at(9,`${B}got * 100.0${E} is int times double, so got is promoted to double: ${jnum(g*100)}. Then ${jnum(g*100)} / ${mx} is double / int, again double: <b>${jnum(p)}</b>.`);
+ const rd=d2i(p+0.5);m.let('rounded','int',rd);yield m.at(10,`${B}(int) (pct + 0.5)${E}: ${jnum(p)} + 0.5 = ${jnum(p+0.5)}, and the cast cuts off the fraction: <b>${rd}</b>. For a positive number this rounds to the nearest whole number.`);
+ m.out(jnum(p)+' -> '+rd+'\n');yield m.at(11,B+'Printed.'+E+' The mark list can show '+rd+'.')}}
+];
+
+/* ================= Scanner console UI ================= */
+let SP=SPROGS[0],SM=null,SG=null,SS=null;
+function sreset(){SM=SMachine(false);SG=SP.run(SM);SS={wait:null,done:false,err:null,line:0,n:0,note:`${B}Press Next${E} to run the first line of ${esc(SP.file)}. The program will stop and wait whenever it needs input that is not in the buffer.`};srender()}
+function sstep(){if(!SS||SS.done||SS.wait)return;SM.chg=[];SM.sc.last=SM.sc.bad=SM.sc.peek=null;
+ try{const r=SG.next();
+  if(r.done){SS.done=true;SS.line=0;SS.note=`${B}main() ends.${E} Real <code>java ${SP.file.replace('.java','')}</code>, given exactly these typed lines, prints the same text.`;Lab.done('scan')}
+  else if(r.value.wait){const w=r.value;SS.wait=w;SS.line=w.line;
+   SS.note=w.kind==='nextLine'?`${B}Line ${w.line} is waiting.${E} nextLine() needs a whole line ending with Enter, and the buffer has none. Type in the console and press Enter.`
+    :`${B}Line ${w.line} is waiting.${E} ${w.kind}() needs a token, but the buffer has ${SM.sc.buf.length>SM.sc.pos?'only spaces or Enters':'nothing'} left to read. Type in the console and press Enter.`}
+  else{SS.line=r.value.line;SS.note=r.value.note;SS.n++}}
+ catch(e){if(!(e instanceof JEx))throw e;SS.err=e;SS.done=true;SS.wait=null;SS.line=SM.curLine;
+  const t=SM.sc.tok;SS.note=e.cls.endsWith('InputMismatchException')?(e.msg?`${B}${tk(t)} is too big for this type.${E} It looks like a number, but an int can hold only −2147483648 to 2147483647. nextInt() throws <b>InputMismatchException</b> and the program stops.`
+   :`${B}${tk(t)} is not a number of this type,${E} so the Scanner throws <b>InputMismatchException</b> and the program stops at line ${SM.curLine}. The bad token is NOT removed: it stays in the buffer (red). Use hasNextInt() to check first.`)
+   :`${B}NoSuchElementException:${E} the input ended before the program got what it needed.`}
+ srender()}
+function sinput(text){if(!SS.wait)return;text=String(text);SM.sc.buf+=text+'\n';SM.term.push({k:'in',t:text+'\n'});SS.wait=null;sstep()}
+function srender(){const s=SS;
+ $$('#scode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line&&!s.wait&&!s.err);d.classList.toggle('wait',l===s.line&&!!s.wait);d.classList.toggle('err',l===s.line&&!!s.err)});
+ let h=SM.term.map(x=>x.k==='in'?`<span class="in">${esc(x.t)}</span>`:esc(x.t)).join('');
+ if(s.wait)h+='<span class="cur"></span>';
+ const raw=SM.term.map(x=>x.t).join('');if(s.err)h+=(raw&&!raw.endsWith('\n')?'\n':'')+`<span class="e">${esc(exLine(s.err))}</span>\n<span class="note">        … (lines inside java.util.Scanner not shown)</span>\n<span class="e">${esc('    at '+SP.file.replace('.java','')+'.main('+SP.file+':'+SM.curLine+')')}</span>`;
+ $('#scon').innerHTML=h||'<span class="c">(nothing printed yet)</span>';$('#scon').scrollTop=1e5;
+ const sc=SM.sc,b=sc.buf,st=Math.max(0,b.length-60);
+ const inn=(k,r)=>r&&k>=r[0]&&k<r[1];
+ $('#sbuf').innerHTML=b?(st?'<span class="empty" style="align-self:center">… </span>':'')+[...b.slice(st)].map((c,q)=>{const k=q+st;let cl='cell';
+   if(inn(k,sc.last))cl+=' got';else if(inn(k,sc.bad))cl+=' bad';else if(inn(k,sc.peek))cl+=' pk';else if(k<sc.pos)cl+=' used';
+   if(k===sc.pos&&!inn(k,sc.bad))cl+=' nx';if(c==='\n')cl+=' nl';if(c===' ')cl+=' sp';
+   return `<div class="${cl}"><span class="cv">${c==='\n'?'⏎':c===' '?'␣':esc(c)}</span><span class="ci">${k===sc.pos?'▲':k}</span></div>`}).join('')+(sc.pos>=b.length?'<div class="cell endc nx"><span class="cv"> </span><span class="ci">▲</span></div>':'')
+  :'<div class="empty">empty: nothing has been typed yet</div>';
+ $('#svars').innerHTML=`<div class="frame top"><div class="fh"><span>main()</span><i>${s.done?'ended':s.wait?'waiting':'running'}</i></div>${SM.vars.length?SM.vars.map(x=>`<div class="vrow ${SM.chg.includes(x.n)?'chg':''}"><span class="vn">${esc(x.n)}<small>${esc(x.type)}</small></span><span class="vv">${esc(String(x.v))}</span></div>`).join(''):'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`;
+ $('#snote').innerHTML=s.note;
+ $('#scount').textContent=s.err?'Stopped by an exception':s.done?'Program ended':s.wait?'Waiting for input':s.line?`Line ${s.line} ran`:'Ready';
+ $('#snext').disabled=$('#srun').disabled=!!(s.wait||s.done);
+ const kb=$('#skbd');kb.classList.toggle('on',!!s.wait);$('#sin').disabled=$('#senter').disabled=!s.wait;
+ $$('#ssamp button').forEach(x=>x.disabled=!s.wait);
+}
+function spick(id){SP=SPROGS.find(p=>p.id===id)||SPROGS[0];$('#scode').innerHTML=codeHTML(SP.code);$('#sfile').textContent=SP.file;$('#sterm').textContent='Console: java '+SP.file.replace('.java','');
+ $('#ssamp').innerHTML='<span class="lbl">Type for me:</span>'+SP.samples.map((t,k)=>`<button class="btn" type="button" data-k="${k}">${esc(t)} ⏎</button>`).join('');
+ $$('#ssamp button').forEach(b=>b.onclick=()=>sinput(SP.samples[+b.dataset.k]));sreset()}
+const VIDEO_MODE=new URLSearchParams(location.search).has('video');
+Lab.seg('#sprog',SPROGS.map(p=>p.label),i=>spick(SPROGS[i].id));
+$('#snext').onclick=()=>sstep();
+$('#srun').onclick=()=>{let k=0;while(SS&&!SS.done&&!SS.wait&&k++<400)sstep()};
+$('#sreset').onclick=()=>sreset();
+$('#skbd').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#sin').value;if(/[^\x20-\x7e]/.test(v)){$('#sin').value=v.replace(/[^\x20-\x7e]/g,'');return}$('#sin').value='';sinput(v)});
+spick('add');
+/* headless run with the whole input already there (like: echo "12 30" | java AddTwo), used by check_lab.py */
+function scanRun(id,input){const P=SPROGS.find(p=>p.id===id),m=SMachine(true);m.sc.buf=input;const g=P.run(m);let err=null;
+ try{for(let k=0;k<2000;k++){const r=g.next();if(r.done)break}}catch(e){if(!(e instanceof JEx))throw e;err=e}
+ return{file:P.file,code:P.code,stdout:m.term.map(x=>x.t).join(''),err:err?exLine(err):null,at:err?'\tat '+P.file.replace('.java','')+'.main('+P.file+':'+m.curLine+')':null}}
+</script>
+<script>
+/* ================= TOOL 2: conversion explorer (JLS 5.1.2 widening, 5.1.3 narrowing, 5.6 numeric promotion) ================= */
+const NT=['byte','short','char','int','long','float','double'];
+const TT=NT.concat(['boolean']);
+const IR={byte:[-128n,127n],short:[-32768n,32767n],char:[0n,65535n],int:[-(2n**31n),2n**31n-1n],long:[-(2n**63n),2n**63n-1n]};
+const BITS={byte:8,short:16,char:16,int:32,long:64};
+const SIZE={byte:'1 byte',short:'2 bytes',char:'2 bytes',int:'4 bytes',long:'8 bytes',float:'4 bytes',double:'8 bytes'};
+const isI=t=>t in IR;
+const WID={byte:['short','int','long','float','double'],short:['int','long','float','double'],char:['int','long','float','double'],int:['long','float','double'],long:['float','double'],float:['double'],double:[]};
+const kindOf=(F,T)=>T==='boolean'?'bool':F===T?'same':WID[F].includes(T)?'widen':'narrow';
+function parseVal(T,txt){txt=String(txt).trim();
+ if(T==='char'){if([...txt].length!==1||/[^\x20-\x7e]/.test(txt))return{err:'For a char, type exactly one keyboard character, such as A'};
+  return{v:BigInt(txt.charCodeAt(0)),lit:"'"+(txt==="'"?"\\'":txt==='\\'?'\\\\':txt)+"'"}}
+ if(isI(T)){if(!/^-?\d{1,25}$/.test(txt))return{err:`A ${T} needs a whole number such as 300 (no decimal point)`};const v=BigInt(txt);
+  if(v<IR[T][0]||v>IR[T][1])return{err:`${v} does not fit in a ${T}: its range is ${IR[T][0]} to ${IR[T][1]}`};return{v,lit:v.toString()+(T==='long'?'L':'')}}
+ if(!/^-?(\d{1,40}\.?\d{0,40}|\.\d{1,40})([eE][-+]?\d{1,3})?$/.test(txt))return{err:`A ${T} needs a number such as 3.99 or 1e10`};
+ let lit=/[.eE]/.test(txt)?txt:txt+'.0';const d=Number(txt),nz=/[1-9]/.test(txt.split(/[eE]/)[0]);
+ if(T==='float'){const f=Math.fround(d);if(!isFinite(f))return{err:'Too large for a float (about ±3.4E38 at most)'};if(f===0&&nz)return{err:'Too close to 0 for a float'};return{v:f,lit:lit+'f'}}
+ if(!isFinite(d))return{err:'Too large for a double (about ±1.8E308 at most)'};if(d===0&&nz)return{err:'Too close to 0 for a double'};return{v:d,lit}}
+function big2float(v){if(v<0n)return-big2float(-v);if(v<2n**53n)return Math.fround(Number(v));
+ const sh=BigInt(v.toString(2).length-24);let q=v>>sh;const r=v-(q<<sh),half=1n<<(sh-1n);if(r>half||(r===half&&(q&1n)))q++;return Number(q)*2**Number(sh)}
+function fp2long(x,T){if(Number.isNaN(x))return 0n;const lim=T==='long'?IR.long:IR.int;if(x>=Number(lim[1]))return lim[1];if(x<=Number(lim[0]))return lim[0];return BigInt(Math.trunc(x))}
+/* convert value v of type F to type T exactly as Java does */
+function jconv(v,F,T){
+ if(isI(F)){if(isI(T))return T==='char'?BigInt.asUintN(16,v):BigInt.asIntN(BITS[T],v);return T==='float'?big2float(v):Number(v)}
+ if(T==='double')return v;if(T==='float')return Math.fround(v);
+ if(T==='long')return fp2long(v,'long');const i=fp2long(v,'int');return T==='char'?BigInt.asUintN(16,i):BigInt.asIntN(BITS[T],i)}
+const isPrint=c=>c>=32&&c<=126;
+function vtext(v,T){if(isI(T)){if(T==='char'){const c=Number(v);return isPrint(c)?String.fromCharCode(c):c>=160&&!(c>=0xd800&&c<0xe000)?String.fromCharCode(c):null}return v.toString()}return jnum(v,T==='float')}
+function bitsHTML(v,n,opt={}){const s=BigInt.asUintN(n,v).toString(2).padStart(n,'0');
+ return `<div class="bits">${[...s].map((c,i)=>{const pos=n-1-i;let cl=c==='1'?'one':'';
+  if(opt.keep!=null)cl+=pos<opt.keep?' keep':' drop';if(opt.ext!=null&&pos>=opt.ext)cl+=' ext';if(i===0&&opt.sign)cl+=' sign';if(i&&i%8===0)cl+=' gap';
+  return `<span class="${cl}" title="bit ${pos}">${c}</span>`}).join('')}</div>`}
+function plain(v,T){return isI(T)?(T==='char'?`'${esc(vtext(v,T)??'?')}' (${v})`:v.toString()):jnum(v,T==='float')}
+
+/* ---- cast mode ---- */
+let CF='int',CT='byte',CC=true,CM=0;
+function castCase(F,txt,T,cast){const P=parseVal(F,txt);if(P.err)return{err:P.err};
+ const k=kindOf(F,T),decl=`${T} y = ${cast?'('+T+') ':''}x;`;
+ const lines=['public class Convert {','    public static void main(String[] args) {',`        ${F} x = ${P.lit};`,`        ${decl}`,'        System.out.println(y);'];
+ if(T==='char')lines.push('        System.out.println((int) y);');
+ lines.push('    }','}');
+ const r={F,T,k,cast,lit:P.lit,x:P.v,src:lines.join('\n')};
+ if(k==='bool'){r.cerr=`Convert.java:4: error: incompatible types: ${F} cannot be converted to boolean`;return r}
+ if(k==='narrow'&&!cast){r.cerr=`Convert.java:4: error: incompatible types: possible lossy conversion from ${F} to ${T}`;return r}
+ r.y=jconv(P.v,F,T);
+ r.out=T==='char'?[vtext(r.y,T),r.y.toString()]:[vtext(r.y,T)];
+ return r}
+function ladderHTML(F,T,k){const chain=['byte','short','int','long','float','double'];let path=[];
+ if(k==='widen'){if(F==='char')path=['char'].concat(chain.slice(2,chain.indexOf(T)+1));else path=chain.slice(chain.indexOf(F),chain.indexOf(T)+1)}
+ const box=(t,extra='')=>`<div class="tb ${extra}${path.includes(t)?' path':''}${t===F?' from':''}${t===T?' to':''}"><b>${t}</b><small>${t==='boolean'?'true / false only':SIZE[t]}</small>${t===F&&t===T?'<span class="tag2">x and y</span>':t===F?'<span class="tag2">x</span>':t===T?'<span class="tag2">y</span>':''}</div>`;
+ let h='';chain.forEach((t,i)=>{h+=box(t);if(i<5)h+='<div class="ar" aria-hidden="true">→</div>'});
+ h+=box('char','ch')+'<div class="ar chA" aria-hidden="true">↗</div>'+box('boolean','bo');return h}
+function castExplain(r){const F=r.F,T=r.T,x=r.x,y=r.y;let h='';
+ if(isI(F)&&isI(T)&&F!==T){const nf=BITS[F],nt=BITS[T];
+  if(r.k==='narrow'){h+=`<div class="bitsbox"><div class="bl"><span>x as a ${nf}-bit ${F}</span><b>${plain(x,F)}</b></div>${bitsHTML(x,nf,{keep:nt,sign:F!=='char'})}
+   <div class="bl"><span>keep only the last ${nt} bits → ${T}${T!=='char'?' (first bit = sign)':' (no sign bit)'}</span><b>${plain(y,T)}</b></div>${bitsHTML(y,nt,{sign:T!=='char'})}</div>`;
+   const d=x-BigInt(y),m=1n<<BigInt(nt);if(d!==0n){const q=d/m;h+=`<ol class="steps"><li class="hot">The high bits are thrown away. Same as: <b>${x} ${q>0n?'−':'+'} ${q===1n||q===-1n?'':(q>0n?q:-q)+' × '}${m} = ${y}</b></li></ol>`}
+   else h+=`<ol class="steps"><li>The thrown-away bits were all copies of the sign, so the value <b>${x}</b> survives.</li></ol>`}
+  else{h+=`<div class="bitsbox"><div class="bl"><span>x as a ${nf}-bit ${F}</span><b>${plain(x,F)}</b></div>${bitsHTML(x,nf,{sign:F!=='char'})}
+   <div class="bl"><span>widened to ${nt} bits: the new bits are ${F==='char'?'zeros (char has no sign)':'copies of the sign bit'}</span><b>${plain(y,T)}</b></div>${bitsHTML(y,nt,{ext:nf,sign:true})}</div>`}
+  return h}
+ const li=[];
+ if(!isI(F)&&isI(T)){const tr=Number.isNaN(x)?null:Math.trunc(x);
+  if(Number.isNaN(x))li.push(`x is NaN (not a number), so the result is <b>0</b>.`);
+  else if(T==='long'){const L=IR.long;li.push(BigInt(tr)>L[1]||BigInt(tr)<L[0]||!isFinite(x)?`${jnum(x,F==='float')} is outside the long range, so Java gives the nearest limit: <b>${y}</b>.`:`Cut off the fraction (toward zero, not rounding): ${jnum(x,F==='float')} → <b>${y}</b>.`)}
+  else{const i=fp2long(x,'int');const out=!isFinite(x)||x>=2147483648||x<-2147483648;
+   li.push(out?`${jnum(x,F==='float')} is outside the int range, so Java first gives the nearest int limit: <b>${i}</b>.`:`Cut off the fraction (toward zero, not rounding): ${jnum(x,F==='float')} → <b>${i}</b>.`);
+   if(T!=='int'){li.push(`Then int → ${T}: keep only the last ${BITS[T]} bits → <b>${plain(y,T)}</b>.`);
+    return `<ol class="steps">${li.map((t,k)=>`<li class="${k===li.length-1?'hot':''}">${t}</li>`).join('')}</ol><div class="bitsbox" style="margin-top:10px"><div class="bl"><span>the int ${i}</span><b>${i}</b></div>${bitsHTML(i,32,{keep:BITS[T],sign:true})}<div class="bl"><span>last ${BITS[T]} bits → ${T}</span><b>${plain(y,T)}</b></div>${bitsHTML(y,BITS[T],{sign:T!=='char'})}</div>`}}}
+ else if(isI(F)&&!isI(T)){const ex=T==='float'?BigInt(Math.trunc(y)):BigInt(Math.trunc(y));
+  if(F==='char')li.push(`A char is stored as its Unicode code: ${plain(x,F)} is the number <b>${x}</b>.`);
+  if(isFinite(y)&&ex!==x)li.push(`A ${T} keeps only about ${T==='float'?'7':'16'} significant digits. The nearest ${T} to ${x} is <b>${ex}</b>, so <b>${x-ex>0n?x-ex:ex-x}</b> was lost, even though this is a widening.`);
+  else li.push(`${x} fits exactly in a ${T}; it prints with a decimal point: <b>${jnum(y,T==='float')}</b>.`)}
+ else if(F==='double'&&T==='float'){li.push(Number.isFinite(y)?(y===x?`${jnum(x)} is exactly a float value, so nothing is lost.`:`Rounded to the nearest float: <b>${jnum(y,true)}</b>. A float keeps only about 7 significant digits.`):`${jnum(x)} is too large for a float, so the result is <b>${jnum(y,true)}</b>.`)}
+ else if(F==='float'&&T==='double'){const fs=jnum(x,true),ds=jnum(y);li.push(fs===ds?`Exact: every float value is also a double value.`:`Exact: but the float x was already rounded when it was stored. Printed as a double, the stored value shows more digits: <b>${ds}</b>.`)}
+ else if(F===T)li.push(`Same type: nothing to convert.`);
+ return li.length?`<ol class="steps">${li.map(t=>`<li>${t}</li>`).join('')}</ol>`:''}
+function cdraw(){const txt=$('#cval').value,r=castCase(CF,txt,CT,CC);
+ $('#cladder').innerHTML=ladderHTML(CF,CT,kindOf(CF,CT));
+ if(r.err){$('#cwarn').textContent=r.err;$('#ccode').innerHTML='';$('#cout').innerHTML='<span class="c">(fix the value first)</span>';$('#cverd').className='verd';$('#cverd').innerHTML='';$('#cbits').innerHTML='';return}
+ $('#cwarn').textContent='';$('#ccode').innerHTML=codeHTML(r.src);
+ const mk=(l,c)=>{const d=$(`#ccode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ const V=$('#cverd');
+ if(r.cerr){mk(4,'err');$('#cout').innerHTML=`<div class="e">${esc(r.cerr)}</div><div class="e">1 error</div><div class="c">(no class file, so java Convert cannot run)</div>`;
+  V.className='verd x';
+  V.innerHTML=r.k==='bool'?`<h3>Compile error: boolean is not a number</h3><p>boolean holds only true or false. It cannot be converted to or from any number type, ${CC?'not even with a cast':'with or without a cast'}.</p>`
+   :`<h3>Compile error: this is narrowing, a cast is needed</h3><p>${r.F} → ${r.T} may lose data, so javac refuses to do it silently. Writing <code>(${r.T}) x</code> tells Java you accept the risk.</p>`;
+  $('#cbits').innerHTML='';Lab.done('conv');return}
+ mk(4,'on');
+ const o=r.out.map((t,k)=>t===null?`<div class="c">(char code ${r.y}: not a printable keyboard character)</div>`:`<div class="${k===r.out.length-1?'last':''}">${esc(t)}</div>`).join('');
+ $('#cout').innerHTML=o;
+ const same=r.k==='same',chg=!same&&(isI(r.F)===isI(r.T)?(isI(r.F)?r.x!==BigInt(r.y):r.x!==r.y&&!(Number.isNaN(r.x)&&Number.isNaN(r.y))):isI(r.F)?r.x!==BigInt(Math.trunc(r.y))||!isFinite(r.y):Number(r.y)!==r.x);
+ if(same){V.className='verd';V.innerHTML=`<h3>Same type: no conversion</h3><p>${CC?'The cast is allowed but does nothing.':'Plain assignment.'}</p>`}
+ else if(r.k==='widen'){V.className='verd w';V.innerHTML=`<h3>Widening: automatic${CC?' (the cast is not needed)':''}</h3><p>${r.F} → ${r.T} moves right on the ladder, so Java converts by itself. ${chg?'The size is safe, but some precision was lost: see below.':'The value is kept.'}</p>`}
+ else{V.className='verd n';V.innerHTML=`<h3>Narrowing with a cast: ${chg?'data was lost':'allowed, value kept this time'}</h3><p><code>(${r.T}) x</code> forces ${r.F} → ${r.T}. ${chg?`${esc(plain(r.x,r.F))} became <b>${esc(plain(r.y,r.T))}</b>.`:`${esc(plain(r.x,r.F))} fits in a ${r.T}, so nothing changed.`}</p>`}
+ $('#cbits').innerHTML=castExplain(r);Lab.done('conv')}
+
+/* ---- mix mode: binary numeric promotion ---- */
+let MAT_='int',MBT='int',MOP='/',MST='int',MSTU=false;
+const OPS=['+','-','*','/','%'];
+const promo=(a,b)=>{for(const t of['double','float','long'])if(a===t||b===t)return t;return'int'};
+const wider=(a,b)=>a===b||WID[a].includes(b);
+function mixCase(at,av,op,bt,bv,st){const A=parseVal(at,av),Bv=parseVal(bt,bv);if(A.err)return{err:'a: '+A.err};if(Bv.err)return{err:'b: '+Bv.err};
+ const rt=promo(at,bt);
+ const src=['public class Mix {','    public static void main(String[] args) {',`        ${at} a = ${A.lit};`,`        ${bt} b = ${Bv.lit};`,`        ${st} r = a ${op} b;`,'        System.out.println(r);','    }','}'].join('\n');
+ const r={at,bt,op,st,rt,src,a:A.v,b:Bv.v,alit:A.lit,blit:Bv.lit};
+ if(!wider(rt,st)){r.cerr=`Mix.java:5: error: incompatible types: possible lossy conversion from ${rt} to ${st}`;return r}
+ const ca=jconv(A.v,at,rt),cb=jconv(Bv.v,bt,rt);r.ca=ca;r.cb=cb;
+ try{if(isI(rt)){if((op==='/'||op==='%')&&cb===0n)throw new JEx('java.lang.ArithmeticException','/ by zero');
+   const x=op==='+'?ca+cb:op==='-'?ca-cb:op==='*'?ca*cb:op==='/'?ca/cb:ca%cb;r.res=BigInt.asIntN(BITS[rt],x);r.exact=x}
+  else{const x=op==='+'?ca+cb:op==='-'?ca-cb:op==='*'?ca*cb:op==='/'?ca/cb:ca%cb;r.res=rt==='float'?Math.fround(x):x}}
+ catch(e){if(!(e instanceof JEx))throw e;r.rerr=exLine(e);r.at='\tat Mix.main(Mix.java:5)';return r}
+ r.y=jconv(r.res,rt,st);r.out=vtext(r.y,st);return r}
+function mdraw(){const r=mixCase(MAT_,$('#mav').value,MOP,MBT,$('#mbv').value,MST);
+ if(r.err){$('#mwarn').textContent=r.err;$('#mcode').innerHTML='';$('#mout').innerHTML='<span class="c">(fix the value first)</span>';$('#mverd').className='verd';$('#mverd').innerHTML='';$('#msteps').innerHTML='';return}
+ $('#mwarn').textContent='';$('#mcode').innerHTML=codeHTML(r.src);const mk=(l,c)=>{const d=$(`#mcode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ const st=[];const small=t=>['byte','short','char'].includes(t);
+ if(small(r.at)||small(r.bt))st.push(`byte, short and char are always promoted to int first: ${[['a',r.at],['b',r.bt]].filter(([n,t])=>small(t)).map(([n,t])=>`${n} (${t}) → int`).join(', ')}.`);
+ st.push(r.at===r.bt&&!small(r.at)?`Both operands are ${r.rt}, so the calculation is done in <b>${r.rt}</b>.`:`The wider type wins: the calculation is done in <b>${r.rt}</b>.`);
+ const V=$('#mverd');
+ if(r.cerr){mk(5,'err');st.push(`The result is a ${r.rt}, but r is a ${r.st}: ${r.rt} → ${r.st} is narrowing, so javac refuses.`);
+  $('#mout').innerHTML=`<div class="e">${esc(r.cerr)}</div><div class="e">1 error</div>`;V.className='verd x';V.innerHTML=`<h3>Compile error: the result is a ${r.rt}</h3><p>Store it in a ${r.rt} (or wider), or cast the whole expression: <code>(${r.st}) (a ${r.op} b)</code>.</p>`}
+ else{const sa=plain(r.ca,r.rt),sb=plain(r.cb,r.rt);
+  if(r.rerr){mk(5,'err');st.push(`Calculate in ${r.rt}: ${sa} ${r.op} ${sb}: whole-number division by zero is not allowed.`);
+   $('#mout').innerHTML=`<div class="e">${esc(r.rerr)}</div><div class="e">${esc(r.at)}</div>`;V.className='verd x';V.innerHTML=`<h3>ArithmeticException at run time</h3><p>int and long division by zero throws an exception. (A double division by zero gives Infinity or NaN instead.)</p>`}
+  else{mk(5,'on');const rs=plain(r.res,r.rt);
+   st.push(`Calculate in ${r.rt}: <b>${sa} ${r.op} ${sb} = ${rs}</b>${isI(r.rt)&&r.op==='/'&&r.exact*r.cb!==r.ca?' (whole-number division: the fraction is cut off)':''}${isI(r.rt)&&r.exact!==r.res?' (too big for '+r.rt+': it wrapped around)':''}.`);
+   if(r.st!==r.rt)st.push(`Store in r: ${r.rt} → ${r.st} is widening, automatic: <b>${plain(r.y,r.st)}</b>.`);
+   $('#mout').innerHTML=`<div class="last">${esc(r.out??'')}</div>`;
+   V.className='verd w';V.innerHTML=`<h3>a ${esc(r.op)} b is a${r.rt==='int'?'n':''} ${r.rt}: ${esc(rs)}</h3><p>${r.rt==='int'&&r.op==='/'?'int / int is int. To keep the decimal part, make one operand a double: 5 / 2.0 or (double) a / b.':'Java picked the type from the operands, never from the variable on the left.'}</p>`}}
+ $('#msteps').innerHTML=st.map((t,k)=>`<li class="${k===st.length-1?'hot':''}">${t}</li>`).join('');Lab.done('conv')}
+function mAuto(){if(!MSTU){MST=promo(MAT_,MBT);pressSeg('#mst',NT.indexOf(MST))}}
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+function setMode(k){CM=k;pressSeg('#cmode',k);$('#castui').hidden=k!==0;$('#mixui').hidden=k!==1;if(k)mdraw();else cdraw()}
+Lab.seg('#cmode',['Cast a value','Mix in an expression'],i=>setMode(i));
+Lab.seg('#cfrom',NT,i=>{CF=NT[i];const P=parseVal(CF,$('#cval').value);if(P.err)$('#cval').value={byte:'100',short:'300',char:'A',int:'300',long:'9847012345',float:'3.99',double:'3.99'}[CF];cdraw()},NT.indexOf(CF));
+Lab.seg('#cto',TT,i=>{CT=TT[i];cdraw()},TT.indexOf(CT));
+Lab.seg('#ccast',['with a cast (type) x','without a cast'],i=>{CC=i===0;cdraw()},0);
+$('#cval').addEventListener('input',cdraw);
+Lab.seg('#mat',NT,i=>{MAT_=NT[i];const P=parseVal(MAT_,$('#mav').value);if(P.err)$('#mav').value=MAT_==='char'?'A':'5';mAuto();mdraw()},NT.indexOf(MAT_));
+Lab.seg('#mbt',NT,i=>{MBT=NT[i];const P=parseVal(MBT,$('#mbv').value);if(P.err)$('#mbv').value=MBT==='char'?'B':'2';mAuto();mdraw()},NT.indexOf(MBT));
+Lab.seg('#mop',OPS,i=>{MOP=OPS[i];mdraw()},OPS.indexOf(MOP));
+Lab.seg('#mst',NT,i=>{MST=NT[i];MSTU=MST!==promo(MAT_,MBT);mdraw()},NT.indexOf(MST));
+$('#mav').addEventListener('input',mdraw);$('#mbv').addEventListener('input',mdraw);
+setMode(0);
+</script>
+<script>
+/* ================= TOOL 3: validate before parsing ================= */
+const VCODE=`public class MarkCheck {
+    static int unsafe(String s) {
+        return Integer.parseInt(s);
+    }
+
+    static String check(String s) {
+        s = s.trim();
+        if (s.isEmpty()) return "Rejected: nothing typed";
+        int m;
+        try {
+            m = Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return "Rejected: not a whole number";
+        }
+        if (m < 0 || m > 100) return "Rejected: marks must be 0 to 100";
+        return "Accepted: " + m;
+    }
+}`;
+/* Integer.parseInt(s) with radix 10, as in JDK 21 (keyboard characters only) */
+function jParseInt(s){const bad=()=>{throw new JEx('java.lang.NumberFormatException','For input string: "'+s+'"')};
+ if(s.length===0)bad();let i=0,neg=false;const c=s[0];
+ if(c<'0'){if(c==='-')neg=true;else if(c!=='+')bad();if(s.length===1)bad();i=1}
+ let v=0n;for(;i<s.length;i++){const ch=s[i];if(ch<'0'||ch>'9')bad();v=v*10n+BigInt(ch.charCodeAt(0)-48);if(v>2147483648n)bad()}
+ if(neg)v=-v;if(v>2147483647n)bad();return Number(v)}
+const jtrim=s=>s.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g,'');
+function vUnsafe(s){try{return{v:jParseInt(s)}}catch(e){if(!(e instanceof JEx))throw e;return{exc:exLine(e),ex:e}}}
+function vCheck(s){const tr=[];const t=jtrim(s);tr.push(['s = s.trim()','"'+t+'"',7]);
+ if(t.length===0){tr.push(['s.isEmpty()','true',8]);return{v:'Rejected: nothing typed',tr,line:8}}
+ tr.push(['s.isEmpty()','false',8]);let m;
+ try{m=jParseInt(t);tr.push(['Integer.parseInt(s)',String(m),11])}
+ catch(e){tr.push(['Integer.parseInt(s)','throws NumberFormatException → caught',11]);return{v:'Rejected: not a whole number',tr,line:13}}
+ const out=m<0||m>100;tr.push(['m < 0 || m > 100',String(out),15]);
+ if(out)return{v:'Rejected: marks must be 0 to 100',tr,line:15};
+ return{v:'Accepted: '+m,tr,line:16}}
+const VSAMP=['75',' 75 ','abc','','75.5','-5','150','99999999999','+75'];
+function vrun(){let s=$('#vin').value;if(/[^\x20-\x7e]/.test(s)){s=s.replace(/[^\x20-\x7e]/g,'');$('#vin').value=s;$('#vwarn').textContent='This lab accepts keyboard characters only.'}else $('#vwarn').textContent='';
+ const u=vUnsafe(s),c=vCheck(s);
+ $('#vcode').innerHTML=codeHTML(VCODE);const mk=(l,cl)=>{const d=$(`#vcode .jl[data-l="${l}"]`);if(d)d.classList.add(cl)};
+ mk(3,u.exc?'err':'on');mk(c.line,'on');
+ const U=$('#vc1');
+ if(u.exc){U.className='rcard bad';$('#vu').innerHTML=`<span class="no">${esc(u.exc)}</span>\n<span style="color:var(--muted)">  … (lines inside Integer.parseInt)</span>\n<span class="no">${esc('    at MarkCheck.unsafe(MarkCheck.java:3)')}</span>`;
+  $('#vuw').innerHTML='<b>Crash.</b> The program stops, and the message shows class names and line numbers: details a user (or an attacker) should never see.'}
+ else if(u.v<0||u.v>100){U.className='rcard warnc';$('#vu').textContent='returns '+u.v;$('#vuw').innerHTML=`<b>No crash, but wrong data:</b> ${u.v} marks out of 100 is accepted and could be saved.`}
+ else{U.className='rcard good';$('#vu').textContent='returns '+u.v;$('#vuw').innerHTML=s!==jtrim(s)?'Works.':'Works, for this input.'}
+ const C=$('#vc2');C.className='rcard '+(c.v.startsWith('Accepted')?'good':'warnc');$('#vs').textContent=c.v;
+ $('#vsw').innerHTML=c.v.startsWith('Accepted')?'Clean value, safe to use.':'No crash: a clear message, and the bad value never gets in.';
+ const lines=[7,8,11,15,16];
+ $('#vtab').innerHTML='<thead><tr><th>Line</th><th>check(s) does</th><th>Result</th></tr></thead><tbody>'+c.tr.map(([a,b,l])=>`<tr><td class="st">${l}</td><td><code>${esc(a)}</code></td><td><code>${esc(b)}</code></td></tr>`).join('')+`<tr><td class="st">${c.line}</td><td><code>return</code></td><td><code>${esc('"'+c.v+'"')}</code></td></tr></tbody>`;
+ Lab.done('val')}
+$('#vsamp').innerHTML=VSAMP.map((t,k)=>`<button class="btn" type="button" data-k="${k}">${t===''?'(empty)':esc('"'+t+'"')}</button>`).join('');
+$$('#vsamp button').forEach(b=>b.onclick=()=>{$('#vin').value=VSAMP[+b.dataset.k];vrun()});
+$('#vin').addEventListener('input',vrun);vrun();
+
+/* ================= at a glance: computed by the same model ================= */
+const GLANCE=[['c','double','3.99','int'],['c','double','-3.99','int'],['c','double','74.8','int'],['c','int','300','byte'],['c','int','200','byte'],['c','int','66','char'],['c','char','A','int'],['c','double','3e10','int'],['c','int','123456789','float'],
+ ['m','int','5','/','int','2','int'],['m','int','5','/','double','2.0','double'],['m','byte','10','+','byte','20','int']];
+function glanceRows(){return GLANCE.map(g=>{if(g[0]==='c'){const r=castCase(g[1],g[2],g[3],kindOf(g[1],g[3])!=='widen');
+  const e=`(${g[3]}) ${r.lit}`;
+  return{code:r.k==='widen'?`${g[1]} ${r.lit} → ${g[3]}`:e,src:r.src,prints:r.out[0]===null?'':r.out[0],why:r.k==='widen'?'widening, automatic':'narrowing cast'}}
+ const r=mixCase(g[1],g[2],g[3],g[4],g[5],g[6]);return{code:`${g[1]} ${g[2]} ${g[3]} ${g[4]} ${g[5]}`,src:r.src,prints:r.out,why:`calculated in ${r.rt}`}})}
+$('#gtab').innerHTML='<thead><tr><th>Code</th><th>Prints</th><th>Why</th></tr></thead><tbody>'+glanceRows().map(r=>`<tr><td><code>${esc(r.code)}</code></td><td><code>${esc(r.prints)}</code></td><td>${esc(r.why)}</td></tr>`).join('')+'</tbody>';
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Scanner belongs to the package…',['java.lang','java.util','java.io','java.scanner'],1,'Write import java.util.Scanner; at the top. java.lang is the only package imported automatically.'],
+ ['The user types: Anu Mathew and presses Enter. sc.next() returns…',['"Anu Mathew"','"Anu"','"Mathew"','an empty string'],1,'next() reads one token, up to the first space. nextLine() would return the whole line.'],
+ ['int r = sc.nextInt(); String n = sc.nextLine(); The user types 12 and presses Enter. n is…',['"12"','null','"" (an empty string)','it waits for the name'],2,'nextInt() leaves the Enter in the buffer. nextLine() finds it at once and returns the empty rest of that line.'],
+ ['sc.nextInt() when the user types abc…',['returns 0','returns -1','throws InputMismatchException','skips abc and waits'],2,'abc is not an int, so the Scanner throws InputMismatchException; abc stays in the buffer. hasNextInt() lets you check first.'],
+ ['(int) 74.8 gives…',['75','74','74.8','a compile error'],1,'A cast to int cuts off the fraction toward zero. It does not round.'],
+ ['(byte) 300 gives…',['300','127','44','-128'],2,'A byte keeps only the last 8 bits of 300 (1 0010 1100), which is 0010 1100 = 44, the same as 300 − 256.'],
+ ['byte a = 10, b = 20; byte c = a + b; is…',['fine: c is 30','a compile error','a run-time exception','fine: c is 1020'],1,'In an expression byte values are promoted to int, so a + b is an int. Storing an int in a byte needs a cast: (byte) (a + b).'],
+ ['In Java, 5 / 2 is…',['2.5','2','3','2.0'],1,'int / int is int division: the fraction is cut off. 5 / 2.0 gives 2.5.'],
+ ['Integer.parseInt(" 75") (with a space before 75)…',['returns 75','returns 0','throws NumberFormatException','returns -1'],2,'parseInt does not remove spaces. Call trim() first, and catch NumberFormatException for text that is not a number.'],
+ ['Which conversion happens automatically, without a cast?',['double → int','int → double','long → int','int → byte'],1,'int → double is widening (smaller to larger), so Java does it by itself. The others are narrowing and need a cast.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-scanner-casting');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=VIDEO_MODE;
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=85){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}el.dispatchEvent(new Event('change'));await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('scan');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* Scanner console */
+ scanSet(id){pressSeg('#sprog',SPROGS.findIndex(p=>p.id===id));spick(id)},
+ async prog(id){await tap($$('#sprog button')[SPROGS.findIndex(p=>p.id===id)])},
+ async next(n=1,gap=650){for(let k=0;k<n;k++){await tap('#snext');if(k<n-1)await sleep(gap)}await sleep(300)},
+ async run(){await tap('#srun');await sleep(300)},
+ async type(text,per=110){await typeIn('#sin',text,per);await tap('#senter');await sleep(300)},
+ async sample(k){await tap($$('#ssamp button')[k]);await sleep(300)},
+ get state(){return{wait:!!SS.wait,done:SS.done,line:SS.line}},
+ /* conversion explorer */
+ castSet(F,val,T,cast=true){setMode(0);CF=F;CT=T;CC=cast;$('#cval').value=val;pressSeg('#cfrom',NT.indexOf(F));pressSeg('#cto',TT.indexOf(T));pressSeg('#ccast',cast?0:1);cdraw()},
+ async from(t){await tap($$('#cfrom button')[NT.indexOf(t)])},
+ async to(t){await tap($$('#cto button')[TT.indexOf(t)])},
+ async val(v){await typeIn('#cval',v,120)},
+ async cast(on){await tap($$('#ccast button')[on?0:1])},
+ async mode(k){await tap($$('#cmode button')[k])},
+ mixSet(at,av,op,bt,bv){setMode(1);MAT_=at;MBT=bt;MOP=op;MSTU=false;$('#mav').value=av;$('#mbv').value=bv;pressSeg('#mat',NT.indexOf(at));pressSeg('#mbt',NT.indexOf(bt));pressSeg('#mop',OPS.indexOf(op));mAuto();mdraw()},
+ async mixType(which,t){await tap($$((which==='a'?'#mat':'#mbt')+' button')[NT.indexOf(t)])},
+ async mixVal(which,v){await typeIn(which==='a'?'#mav':'#mbv',v,120)},
+ async mixStore(t){await tap($$('#mst button')[NT.indexOf(t)])},
+ /* validator */
+ valSet(s){$('#vin').value=s;vrun()},
+ async valSample(k){await tap($$('#vsamp button')[k]);await sleep(200)},
+ async valType(s){await typeIn('#vin',s,110)},
+ /* self tests used by check_lab.py */
+ scanTest(cases){return cases.map(([id,inp])=>({id,inp,...scanRun(id,inp)}))},
+ castTest(cases){return cases.map(([F,v,T,c])=>{const r=castCase(F,v,T,c);return r.err?{err:r.err}:{src:r.src,cerr:r.cerr||null,out:r.out||null}})},
+ mixTest(cases){return cases.map(([at,av,op,bt,bv,st])=>{const r=mixCase(at,av,op,bt,bv,st);return r.err?{err:r.err}:{src:r.src,rt:r.rt,cerr:r.cerr||null,rerr:r.rerr||null,out:r.out??null,alit:r.alit,blit:r.blit}})},
+ valTest(list){return list.map(s=>{const u=vUnsafe(s),c=vCheck(s);return{s,u:u.exc||String(u.v),c:c.v}})},
+ valCode(){return VCODE},
+ glanceTest(){return glanceRows()},
+ shown(){return{con:$('#scon').innerText,cout:$('#cout').innerText,mout:$('#mout').innerText,vu:$('#vu').innerText,vs:$('#vs').innerText}}
+};
+</script>
+</body>
+</html>

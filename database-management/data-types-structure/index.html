@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structured, Semi-Structured and Unstructured Data Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.02em;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.k-s{color:var(--c1)}.k-m{color:var(--c3)}.k-u{color:var(--c4)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 10px;color:var(--ink)}
+.tbl td.hot{background:color-mix(in srgb,var(--c4) 22%,transparent)}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.cmsg{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.cmsg.ok{border-color:var(--good);color:var(--good)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+/* three columns */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:19px;margin-bottom:8px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.pane.p-s{border-top:6px solid var(--c1)}.pane.p-m{border-top:6px solid var(--c3)}.pane.p-u{border-top:6px solid var(--c4)}
+.meta{font-size:14px;color:var(--muted);margin-top:8px}
+.meta b{color:var(--ink)}
+.doc{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.6 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc .jk{color:#9fd0ff}.doc .js{color:#7ee0c3}.doc .jn{color:#ffb86b}.doc .xt{color:#ff9ac1}
+.doc .newk{background:rgba(255,212,121,.25);outline:1px solid #ffd479;border-radius:3px}
+.msg{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15.5px;line-height:1.55}
+.msg .src{display:block;font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.msg .add{background:color-mix(in srgb,var(--c3) 22%,transparent);border-radius:3px}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who button{min-height:38px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700}
+.who button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.verd{margin-top:10px;min-height:20px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.explain{margin-top:12px}
+/* sorter */
+.sgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.item{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color 200ms ease,box-shadow 200ms ease}
+.item.sel{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
+.item.right{border-color:var(--good)}.item.wrong{border-color:var(--bad)}
+.item .nm{font:800 14.5px "Red Hat Display",sans-serif;overflow-wrap:anywhere}
+.item .ft{font:800 11px "Red Hat Mono",monospace;color:var(--muted)}
+.prev{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font:500 11.5px/1.4 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;height:96px;overflow:hidden}
+.prev.bin{display:flex;align-items:center;justify-content:center;text-align:center;font-family:"Red Hat Text",sans-serif;font-size:13px;color:var(--muted)}
+.kbtn{display:flex;flex-wrap:wrap;gap:4px}
+.kbtn button{flex:1 1 auto;min-height:32px;padding:2px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:800}
+.kbtn button[aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+.item .res{font-size:12.5px;font-weight:800;min-height:18px}
+.item .res.ok{color:var(--good)}.item .res.no{color:var(--bad)}
+.insp{margin-top:14px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 16px;min-height:96px}
+.insp h3{font-size:18px;margin-bottom:6px}
+.insp ul{margin:4px 0 0 18px}
+.insp li{margin:2px 0}
+.hex{font-family:"Red Hat Mono",monospace;font-weight:700}
+/* query */
+.qpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qpre button{min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700}
+.qpre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.qin{width:100%;font:500 14px/1.45 "Red Hat Mono",monospace;min-height:64px;resize:vertical}
+.qrow{display:flex;gap:8px;align-items:center;margin:6px 0 8px;flex-wrap:wrap}
+.qout{min-height:60px}
+.hits{display:flex;flex-direction:column;gap:6px}
+.hits .msg{font-size:14px;padding:6px 10px}
+mark{background:color-mix(in srgb,var(--c4) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.mongo{font:500 12.5px/1.45 "Red Hat Mono",monospace;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.vlist{font:600 15px "Red Hat Mono",monospace}
+.cmp{margin-top:8px;font-size:14px}
+.cmp .no{color:var(--bad);font-weight:800}.cmp .ok{color:var(--good);font-weight:800}
+/* scan */
+.sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:12px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mgrid .msg{font-size:14.5px;padding:7px 12px}
+mark.ph{background:color-mix(in srgb,var(--c2) 30%,transparent)}
+mark.ad{background:color-mix(in srgb,var(--bad) 28%,transparent)}
+mark.em{background:color-mix(in srgb,var(--c3) 30%,transparent)}
+mark.manual{outline:2px dashed var(--bad)}
+.leg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;margin:6px 0 10px}
+.cnt{font:900 30px "Red Hat Display",sans-serif;line-height:1.1}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .tag{font-size:15px}
+body.video .badge{font-size:20px;padding:6px 16px}
+body.video .pane h3{font-size:25px}
+body.video .pane h3 small{font-size:16px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .tname{font-size:18px}
+body.video .doc{font-size:19px}
+body.video .msg{font-size:20px}
+body.video .msg .src{font-size:15px}
+body.video .meta{font-size:18px}
+body.video .cmsg{font-size:18.5px}
+body.video .who button{font-size:19px;min-height:46px;padding:3px 16px}
+body.video .explain{font-size:20px}
+body.video .sqlbox{font-size:18px}
+body.video .item .nm{font-size:18px}
+body.video .item .ft{font-size:14px}
+body.video .prev{font-size:14px;height:112px}
+body.video .prev.bin{font-size:17px}
+body.video .kbtn button{font-size:15px;min-height:40px}
+body.video .item .res{font-size:16px}
+body.video .insp{font-size:19px}
+body.video .insp h3{font-size:23px}
+body.video .qpre button{font-size:19px;min-height:48px}
+body.video .qin{font-size:19px;min-height:112px}
+body.video .hits .msg{font-size:18px}
+body.video .mongo{font-size:16px}
+body.video .vlist{font-size:20px}
+body.video .cmp{font-size:18.5px}
+body.video .mgrid .msg{font-size:18px;padding:8px 14px}
+body.video .leg{font-size:18px}
+body.video .cnt{font-size:40px}
+@media(max-width:1100px){.sgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){
+ .three,.sumgrid,.mgrid{grid-template-columns:minmax(0,1fr)}
+ .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:430px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 5</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Structured, semi-structured and unstructured data: one student, three shapes</h1>
+  <p class="lead" style="margin-top:14px">See the same student stored as a table row, as a JSON or XML document and as a plain message. Add a new fact and a wrong value to each and see who checks the data, and when. Sort ten real items into the three kinds, ask the same question of all three, and scan unstructured text for hidden phone and Aadhaar-like numbers. This is Module I, Chapter 5: structured, semi-structured and unstructured data.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module I · Chapter 5</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: one student, three shapes -->
+<section class="band tool" id="shapes" data-nav="Three shapes">
+ <div class="wrap">
+  <div class="vhead"><h2>One student, three shapes</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">One student, three shapes</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a student. The <b>table row</b> is read from a real SQLite database, the <b>document</b> is built from that row plus the optional fields this student has, and the <b>message</b> is free text. Then press the two buttons to add a new fact and to save a wrong value, and see which store checks the data when it is <b>written</b> (schema on write) and which leaves the checking to the program that <b>reads</b> it (schema on read). All data is fictional.</p>
+  <div class="row ctl" style="gap:12px"><div class="who" id="spick" aria-label="Student"></div></div>
+  <div class="acts">
+   <button class="btn primary" id="sblood">1 · Add a new fact: blood group O+</button>
+   <button class="btn" id="satt">2 · Save a wrong value: attendance 150</button>
+   <button class="btn" id="salter" hidden>Run ALTER TABLE first</button>
+   <button class="btn" id="sreset">Reset</button>
+  </div>
+  <div class="three">
+   <div class="pane p-s"><h3><span class="tag k-s">Structured</span> Table row <small>fixed schema</small></h3><div id="stab"></div><div class="verd" id="svs" aria-live="polite"></div></div>
+   <div class="pane p-m"><h3><span class="tag k-m">Semi-structured</span> Document <small id="sdl">self-describing</small> <span class="seg" id="sfmt" style="margin-left:auto" aria-label="Format"></span></h3><div id="sdoc"></div><div class="verd" id="svm" aria-live="polite"></div></div>
+   <div class="pane p-u"><h3><span class="tag k-u">Unstructured</span> Message <small>no schema</small></h3><div id="stxt"></div><div class="verd" id="svu" aria-live="polite"></div></div>
+  </div>
+  <div class="explain" id="snote"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: sorter -->
+<section class="band alt tool" id="sort" data-nav="Sort the data">
+ <div class="wrap">
+  <div class="vhead"><h2>Sort the data: structured, semi-structured or unstructured?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Sort the data: structured, semi-structured or unstructured?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Ten items a college and its security team really handle. Choose a kind for each. Press <b>Inspect</b> to let the page test the item with real parsers (CSV columns, <code>JSON.parse</code>, an XML parser, the DBMS catalog) or read the first bytes of a binary file, the file signature that forensic tools also use.</p>
+  <div class="row ctl"><span class="badge" id="sscore">Sorted 0 of 10</span><button class="btn" id="sortreset">Reset</button></div>
+  <div class="sgrid" id="sgrid"></div>
+  <div class="insp" id="insp" aria-live="polite"><h3>Inspect</h3><p class="hint">Press Inspect on any item.</p></div>
+ </div>
+</section>
+
+<!-- TOOL 3: query it -->
+<section class="band tool" id="query" data-nav="Ask a question">
+ <div class="wrap">
+  <div class="vhead"><h2>Ask the same question three ways</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Ask the same question three ways</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The same 8 students are stored as a table, as 8 JSON documents and as 8 messages. Pick a question: the page runs <b>SQL</b> on the table (real SQLite), a <b>path query</b> on the documents (computed by a small query engine in this page) and a <b>keyword search</b> on the messages. You can edit any of the three and press Run. Path syntax: <code>students[attendance &lt; 75].name</code>, <code>students[hostel.block = "B"].name</code>, <code>students[hobbies contains "chess"].name</code>, <code>avg(students.attendance)</code>, <code>count(students[hostel])</code>.</p>
+  <div class="qpre" id="qpre"></div>
+  <div class="three">
+   <div class="pane p-s"><h3><span class="tag k-s">Structured</span> SQL on the table</h3><textarea class="qin" id="qsql" spellcheck="false" aria-label="SQL query"></textarea><div class="qrow"><button class="btn" id="qrs">▶ Run</button></div><div class="qout" id="qos" aria-live="polite"></div></div>
+   <div class="pane p-m"><h3><span class="tag k-m">Semi-structured</span> Path query on documents</h3><textarea class="qin" id="qpath" spellcheck="false" aria-label="Path query"></textarea><div class="qrow"><button class="btn" id="qrp">▶ Run</button></div><div class="qout" id="qop" aria-live="polite"></div></div>
+   <div class="pane p-u"><h3><span class="tag k-u">Unstructured</span> Keyword search on messages</h3><textarea class="qin" id="qkw" spellcheck="false" aria-label="Keyword"></textarea><div class="qrow"><button class="btn" id="qrk">▶ Run</button></div><div class="qout" id="qok" aria-live="polite"></div></div>
+  </div>
+  <div class="row not-video" style="margin-top:12px"><button class="btn primary" id="qall">▶ Run all three</button></div>
+ </div>
+</section>
+
+<!-- TOOL 4: scan -->
+<section class="band alt tool" id="scan" data-nav="Hidden sensitive data">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: find sensitive data hidden in each kind</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Security: find sensitive data hidden in each kind</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Before data is shared or leaked, an analyst must know where the personal data is. In a table the <b>catalog</b> names the column; in documents the <b>keys</b> name it; in free text it can be anywhere, so the page runs a <b>regular expression scan</b> for mobile numbers (10 digits starting 6 to 9), 12-digit numbers in groups of four (the shape of an Aadhaar number) and email addresses. Every number here is fictional; the 12-digit ones are dummy patterns, not real Aadhaar numbers.</p>
+  <div class="row ctl"><button class="btn primary" id="scgo">1 · Scan all three</button><button class="btn" id="scmask">2 · Mask what was found</button><button class="btn" id="screset">Reset</button></div>
+  <div class="sumgrid" id="scsum"></div>
+  <div class="leg" id="scleg"></div>
+  <div class="mgrid" id="scmsgs"></div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, phone numbers, Aadhaar-like numbers, email addresses, log lines and marks are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (also saved as college_db.sql). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newCollegeDB(SQL){const db=new SQL.Database();db.run(COLLEGE_SQL);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{hiCols=[],hotCells=[],caption=''}={}){
+ if(!res.columns.length)return '<p class="hint">No rows.</p>';
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th class="${hiCols.includes(c)?'newc':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${hiCols.includes(res.columns[j])?'newc':''} ${hotCells.some(h=>h[0]===i&&h[1]===res.columns[j])?'hot':''}">${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function sqlHTML(s){return esc(s).replace(/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|CREATE VIEW|AS|LIKE|ROUND|AVG|COUNT|AND|IS NULL)\b/g,'<span class="kw">$1</span>')}
+
+/* ---------- the same 8 students as documents and as messages ---------- */
+/* Optional fields that only some students have (fictional). Base fields come from the STUDENT table. */
+const EXTRA={
+ VCAS24CY0001:{hobbies:['chess','music']},
+ VCAS24CY0002:{},
+ VCAS24CY0003:{hostel:{block:'A',room:4},hobbies:['badminton']},
+ VCAS24CY0004:{phones:['9000000014']},
+ VCAS24CY0005:{hostel:{block:'B',room:7}},
+ VCAS24CY0006:{hobbies:['cricket']},
+ VCAS24CY0007:{phones:['9000000017'],hostel:{block:'B',room:12}},
+ VCAS24CY0008:{hostel:{block:'A',room:9},hobbies:['cricket','chess']}};
+/* Free-text messages about the same students (fictional). */
+const TEXTS={
+ VCAS24CY0001:['WhatsApp to the class tutor','Good morning sir. Anu here, S4 Cyber Security. I have joined the chess club and the college music band. Please call me on 90000 00001 if there is practice on Saturday.'],
+ VCAS24CY0002:['WhatsApp to the class tutor','Sir, Rahul VCAS24CY0002. Sorry, I missed Monday\'s class to watch the cricket match. I know my attendance is low. I will not miss again.'],
+ VCAS24CY0003:['Scanned admission letter (text read by OCR)','ADMISSION LETTER. Name: Fathima. Reg. No: VCAS24CY0003. Programme: B.Sc Cyber Security. Hostel: A block, room 4. Aadhaar No: 2000 0000 0003. Application No: 2024 0000 0103.'],
+ VCAS24CY0004:['Email to the college office','From: nihal@example.com To: office@example.com Subject: Second phone number. Dear Sir, I am Nihal of S4 CYS (VCAS24CY0004). Please add my second number 9000000014. My first number 9000000004 stays the same.'],
+ VCAS24CY0005:['Voice note to the warden (transcribed)','Hi ma\'am, Sneha from S4. I stay in hostel block B, room 7. My attendance is 95 percent, so can I go home early for Onam?'],
+ VCAS24CY0006:['WhatsApp to the sports teacher','Sir this is Arjun. I play cricket for the college team, so I was absent on match days. My Aadhaar is 2000 0000 0006 for the sports quota form.'],
+ VCAS24CY0007:['WhatsApp to the class tutor','Hello sir, Aysha (VCAS24CY0007). I moved to the B block hostel, room 12. My new number is +91 90000 00017; the old one 9000000007 also works.'],
+ VCAS24CY0008:['Note in the tutor\'s diary','Vishnu, S4 CYS: stays in A block, room 9. Plays cricket and chess. Spoke to him about his attendance after the first internal exam.']};
+let BASE=[];   /* rows of the STUDENT table, read once from SQLite */
+function buildDocs(){return BASE.map(r=>{const [regno,name,programme,semester,phone,attendance]=r,x=EXTRA[regno]||{};
+ const d={regno,name,programme,semester,phones:[phone].concat(x.phones||[]),attendance};
+ if(x.hostel)d.hostel={...x.hostel};if(x.hobbies)d.hobbies=[...x.hobbies];return d})}
+function buildTexts(){return BASE.map(r=>({regno:r[0],name:r[1],src:TEXTS[r[0]][0],text:TEXTS[r[0]][1]}))}
+/* JSON and XML shown with colours; short arrays and nested objects stay on one line, as on the slide */
+function jv(v,nk){if(Array.isArray(v))return '['+v.map(x=>jv(x)).join(', ')+']';
+ if(v&&typeof v==='object')return '{ '+Object.entries(v).map(([k,x])=>`<span class="jk">"${esc(k)}"</span>: ${jv(x)}`).join(', ')+' }';
+ if(typeof v==='number')return `<span class="jn">${v}</span>`;return `<span class="js">"${esc(v)}"</span>`}
+function jsonHTML(d,hot=[]){const ks=Object.keys(d);return '{\n'+ks.map((k,i)=>`  <span class="${hot.includes(k)?'newk':''}"><span class="jk">"${esc(k)}"</span>: ${jv(d[k])}</span>${i<ks.length-1?',':''}`).join('\n')+'\n}'}
+function xmlLines(k,v,ind){const pad='  '.repeat(ind),T=t=>`<span class="xt">&lt;${t}&gt;</span>`,C=t=>`<span class="xt">&lt;/${t}&gt;</span>`;
+ if(Array.isArray(v)){const one=k==='phones'?'phone':k==='hobbies'?'hobby':'item';return [pad+T(k)].concat(v.map(x=>pad+'  '+T(one)+esc(x)+C(one)),[pad+C(k)])}
+ if(v&&typeof v==='object')return [pad+T(k)+Object.entries(v).map(([a,b])=>T(a)+esc(b)+C(a)).join('')+C(k)];
+ return [pad+T(k)+esc(v)+C(k)]}
+function xmlHTML(d,hot=[]){return [`<span class="xt">&lt;student&gt;</span>`].concat(...Object.entries(d).map(([k,v])=>{const L=xmlLines(k,v,1);return hot.includes(k)?L.map(l=>`<span class="newk">${l}</span>`):L}),[`<span class="xt">&lt;/student&gt;</span>`]).join('\n')}
+function countKeys(o){let n=0;for(const v of Object.values(o)){n++;if(v&&typeof v==='object'&&!Array.isArray(v))n+=countKeys(v)}return n}
+
+/* ================= TOOL 1: one student, three shapes ================= */
+let sdb=null,sdocs=[],stexts=[],scur=0,sfmt='json',sst=null;
+function sFresh(){if(sdb)sdb.close();sdb=newCollegeDB(window._SQL);sdocs=buildDocs();stexts=buildTexts();sst={altered:false,v:{s:'',m:'',u:''},hot:[],add:'',last:''}}
+function srender(){if(!sdb)return;const r=BASE[scur][0],d=sdocs[scur],t=stexts[scur];
+ const cols=q(sdb,"SELECT name, type FROM pragma_table_info('student')").rows;
+ const res=q(sdb,`SELECT * FROM student WHERE regno = '${r}'`);
+ const row=res.rows[0],hotI=cols.map((c,i)=>sst.hot.includes(c[0])?[i,'value']:null).filter(Boolean);
+ $('#stab').innerHTML=`<div class="sqlbox" style="margin-bottom:8px">${sqlHTML(`SELECT * FROM student\nWHERE regno = '${r}';`)}</div>`+tableHTML({columns:['column','type','value'],rows:cols.map((c,i)=>[c[0],c[1],row[i]])},{hotCells:hotI,caption:'<div class="tname">One row of STUDENT, shown column by column</div>'})+
+  `<p class="meta">Schema in the catalog: <b>${cols.length} columns</b>, the same for all <b>${q(sdb,'SELECT COUNT(*) FROM student').rows[0][0]} rows</b>: ${cols.map(c=>esc(c[0])).join(', ')}.</p>`;
+ const others=sdocs.filter((x,i)=>i!==scur);
+ const missing=['phones','hostel','hobbies'].filter(k=>!(k in d));
+ $('#sdoc').innerHTML=`<div class="doc">${sfmt==='json'?jsonHTML(d,sst.hot):xmlHTML(d,sst.hot)}</div><p class="meta">${sfmt==='json'?'Keys':'Tags'} travel with the values: <b>${countKeys(d)} fields</b> here${missing.length?`, no <b>${missing.join('</b>, no <b>')}</b>`:''}. ${others.filter(x=>Object.keys(x).length!==Object.keys(d).length).length} of the other 7 documents have a different number of fields.</p>`;
+ const words=t.text.trim().split(/\s+/).length;
+ $('#stxt').innerHTML=`<div class="msg"><span class="src">${esc(t.src)}</span>${esc(t.text)}${sst.add?` <span class="add">${esc(sst.add)}</span>`:''}</div><p class="meta"><b>0 fields</b>, ${words+(sst.add?sst.add.split(/\s+/).length:0)} words. A program cannot ask this text for “the phone” or “the room”: a person has to read it.</p>`;
+ $('#svs').innerHTML=sst.v.s;$('#svm').innerHTML=sst.v.m;$('#svu').innerHTML=sst.v.u;
+ $('#salter').hidden=!(sst.last==='blood'&&!sst.altered);
+ $('#snote').innerHTML=snote();
+ $('#sdl').textContent=sfmt==='json'?'JSON, self-describing':'XML, self-describing'}
+function snote(){const L=sst.last,n=BASE[scur][1];
+ if(!L)return `<b>${esc(n)}</b>, three ways. The table row has exactly the columns the schema allows. The document carries its own field names and has only the fields ${esc(n)} needs. The message has the same facts mixed into sentences.`;
+ if(L==='blood')return sst.altered?'':'<b>Schema on write.</b> The table refused the new fact: the column is not in the schema. The document and the message accepted it at once. Press <b>Run ALTER TABLE first</b> to change the table structure.';
+ if(L==='alter')return `<b>Schema change.</b> ALTER TABLE added <b>blood_group</b> to every row, not just ${esc(n)}'s. The other rows hold NULL. In the documents only ${esc(n)}'s document has the new key.`;
+ if(L==='att')return '<b>Schema on write vs schema on read.</b> The table checked the value when it was written and rejected it. The document store saved it, so the program that <b>reads</b> the documents now gets a wrong average unless it checks every value itself.';
+ return ''}
+function okMsg(a,b){return `<div class="cmsg ok">✓ ${a}${b?`<span class="sub">${b}</span>`:''}</div>`}
+function errMsg(a,b){return `<div class="cmsg err">✗ ${a}${b?`<span class="sub">${b}</span>`:''}</div>`}
+function sdo(a){if(!sdb)return;const r=BASE[scur][0],d=sdocs[scur],n=BASE[scur][1];
+ if(a==='blood'){sst.last='blood';sst.hot=['blood_group'];
+  const sql=`UPDATE student SET blood_group = 'O+' WHERE regno = '${r}';`;
+  try{sdb.run(sql);const nulls=q(sdb,'SELECT COUNT(*) FROM student WHERE blood_group IS NULL').rows[0][0];
+   sst.v.s=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(sql)}</div>`+okMsg('Stored. Rows changed: '+sdb.getRowsModified()+'.',`${nulls} other row${nulls===1?'':'s'} have blood_group NULL.`)}
+  catch(e){sst.v.s=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(sql)}</div>`+errMsg('Rejected: '+e.message,'The new fact does not fit the schema. The structure must be changed first.')}
+  d.blood_group='O+';const withK=sdocs.filter(x=>'blood_group' in x).length;
+  sst.v.m=okMsg('Accepted. The document now has a blood_group key.',`${withK} of ${sdocs.length} documents ha${withK===1?'s':'ve'} this key; the others were not touched.`);
+  sst.add='My blood group is O+.';sst.v.u=okMsg('Accepted as words.','No program knows that “O+” is a blood group.')}
+ if(a==='alter'){sst.last='alter';const sql='ALTER TABLE student ADD COLUMN blood_group CHAR(3);';sdb.run(sql);sst.altered=true;
+  sdb.run(`UPDATE student SET blood_group = 'O+' WHERE regno = '${r}'`);
+  const nulls=q(sdb,'SELECT COUNT(*) FROM student WHERE blood_group IS NULL').rows[0][0];
+  sst.v.s=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(sql+"\nUPDATE student SET blood_group = 'O+'\nWHERE regno = '"+r+"';")}</div>`+okMsg('Schema changed, then the value was stored.',`Every row now has blood_group; ${nulls} rows hold NULL.`)}
+ if(a==='att'){sst.last='att';sst.hot=['attendance'];
+  const sql=`UPDATE student SET attendance = 150 WHERE regno = '${r}';`;
+  try{sdb.run(sql);sst.v.s=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(sql)}</div>`+okMsg('Stored.')}
+  catch(e){sst.v.s=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(sql)}</div>`+errMsg('Rejected: '+e.message,'The schema says attendance is between 0 and 100, so the DBMS checked it when it was written.')}
+  d.attendance=150;
+  const vals=sdocs.map(x=>x.attendance),avg=vals.reduce((s,v)=>s+v,0)/vals.length,bad=vals.filter(v=>!(v>=0&&v<=100)).length;
+  const okAvg=q(sdb,'SELECT AVG(attendance) FROM student').rows[0][0];
+  sst.v.m=okMsg('Accepted. Nothing checked the value.',`A program that reads all ${vals.length} documents gets average attendance ${(Math.round(avg*10)/10).toFixed(1)} instead of ${(Math.round(okAvg*10)/10).toFixed(1)}. It finds ${bad} value outside 0 to 100 only if it checks for itself.`);
+  sst.add='My attendance is 150 percent.';sst.v.u=okMsg('Accepted as words.','Nothing checks a sentence.')}
+ srender();if(a==='att')Lab.done('shapes')}
+function sPick(i){scur=i;sFresh();srender();$$('#spick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+$('#sblood').onclick=()=>sdo('blood');$('#satt').onclick=()=>sdo('att');$('#salter').onclick=()=>sdo('alter');$('#sreset').onclick=()=>{sFresh();srender()};
+Lab.seg('#sfmt',['JSON','XML'],i=>{sfmt=i?'xml':'json';srender()});
+
+/* ================= TOOL 2: sorter ================= */
+const KN={s:'Structured',m:'Semi-structured',u:'Unstructured'};
+let ITEMS=[],sortSt={};
+function buildItems(db){
+ const mk=q(db,"SELECT regno, course_code, internal, external FROM marks WHERE course_code = 'CYS4CJ204' ORDER BY regno LIMIT 3");
+ const csv=['regno,course_code,internal,external'].concat(mk.rows.map(r=>r.join(','))).join('\n');
+ const fee=q(db,'SELECT * FROM fees ORDER BY regno LIMIT 3');
+ const feeTxt=fee.columns.join(' | ')+'\n'+fee.rows.map(r=>r.map(v=>v===null?'NULL':v).join(' | ')).join('\n');
+ const a=mk.rows[0];
+ const xml=`<result>\n  <regno>${a[0]}</regno>\n  <course>${a[1]}</course>\n  <internal>${a[2]}</internal>\n  <external>${a[3]}</external>\n</result>`;
+ const doc=buildDocs()[6];
+ const log=['{"time": "2026-03-02T10:15:04", "src_ip": "10.0.4.21", "event": "login_failed", "user": "admin"}',
+  '{"time": "2026-03-02T10:15:06", "src_ip": "10.0.4.21", "event": "login_failed", "user": "admin"}',
+  '{"time": "2026-03-02T10:15:09", "src_ip": "10.0.4.21", "event": "login_failed", "user": "root", "reason": "no such user"}'].join('\n');
+ return [
+  {id:'csv',nm:'marks_S4.csv',ft:'CSV file',k:'s',text:csv,why:'Every line has the same columns in the same order, named once in the header. It loads straight into a table.'},
+  {id:'fees',nm:'fees table in the college DBMS',ft:'Relational table',k:'s',text:feeTxt,why:'A table with a schema stored in the DBMS catalog. Every row has the same four columns.'},
+  {id:'json',nm:'profile.json from the student app',ft:'JSON document',k:'m',text:JSON.stringify(doc),why:'Keys travel with the values and other profiles may have different keys: self-describing, flexible.'},
+  {id:'xml',nm:'result.xml sent to the University portal',ft:'XML document',k:'m',text:xml,why:'Tags describe each value. The structure is inside the data, not in a separate schema.'},
+  {id:'log',nm:'web server log',ft:'JSON lines',k:'m',text:log,why:'Each record names its fields; records may differ (the last one has an extra key). Security tools read logs like this.'},
+  {id:'mail',nm:'email to the college office',ft:'Email',k:'u',text:TEXTS.VCAS24CY0004[1].replace(/ (To:|Subject:|Dear)/g,'\n$1'),why:'The message body is free text. Its headers (From, To, Subject) do have a fixed form, which is why some books call email semi-structured; the body is what makes it unstructured.'},
+  {id:'cctv',nm:'gate_cam.mp4',ft:'CCTV video',k:'u',bin:'video',sig:{at:'bytes 5 to 8',hex:'66 74 79 70',asc:'ftyp'},why:'Video frames have no rows, keys or tags. It is found by its metadata (camera, date, time) or by video analysis.'},
+  {id:'pdf',nm:'plus_two_certificate.pdf (scanned)',ft:'Scanned PDF',k:'u',bin:'scanned page',sig:{at:'bytes 1 to 5',hex:'25 50 44 46 2D',asc:'%PDF-'},why:'A scan is a picture of a page. The marks on it cannot be queried until a person or OCR reads them.'},
+  {id:'voice',nm:'voice_note.opus',ft:'WhatsApp voice note',k:'u',bin:'audio',sig:{at:'bytes 1 to 4',hex:'4F 67 67 53',asc:'OggS'},why:'Audio has no fields. Speech-to-text can turn it into text, which is still unstructured.'},
+  {id:'photo',nm:'annual_day.jpg',ft:'Photo',k:'u',bin:'image',sig:{at:'bytes 1 to 3',hex:'FF D8 FF',asc:'JPEG start'},why:'An image is pixels. It is found by metadata such as event name and date.'}]}
+function inspect(it){
+ if(it.bin)return `<ul><li>Binary file (${esc(it.bin)}): ${esc(it.sig.at)} are <span class="hex">${esc(it.sig.hex)}</span> (${esc(it.sig.asc)}), the standard signature of this file type.</li><li>No text lines, no keys, no tags: there is nothing a query can name.</li><li>Searching it needs metadata stored beside it (file name, date, event), or content analysis.</li></ul>`;
+ if(it.id==='fees'){const c=q(window._idb,"SELECT name, type FROM pragma_table_info('fees')").rows;const n=q(window._idb,'SELECT COUNT(*) FROM fees').rows[0][0];
+  return `<ul><li>The DBMS catalog has the schema: ${c.map(x=>`<b>${esc(x[0])}</b> ${esc(x[1])}`).join(', ')}.</li><li>${n} rows, every one with these ${c.length} columns, defined before any row was stored.</li></ul>`}
+ const t=it.text,out=[];
+ let js=null;try{js=JSON.parse(t)}catch(e){}
+ if(js){out.push(`<code>JSON.parse</code> succeeded: ${Object.keys(js).length} keys (${Object.keys(js).map(esc).join(', ')}). The names are inside the data.`)}
+ else{const lines=t.split('\n');let jl=[];try{jl=lines.map(l=>JSON.parse(l))}catch(e){jl=[]}
+  if(jl.length){const ks=jl.map(o=>Object.keys(o).length);out.push(`Each of the ${jl.length} lines is a JSON record: ${ks.join(', ')} keys. ${new Set(ks).size>1?'Records do not all have the same fields.':'All have the same fields.'}`)}
+  else if(t.trim().startsWith('<')){const x=new DOMParser().parseFromString(t,'application/xml');const bad=x.getElementsByTagName('parsererror').length;
+   if(!bad){const els=[...x.getElementsByTagName('*')].map(e=>e.tagName);out.push(`The XML parser read it: root <b>&lt;${esc(els[0])}&gt;</b> with ${els.length-1} child elements (${els.slice(1).map(esc).join(', ')}). Tags name each value.`)}}
+  else{const rows=lines.map(l=>l.split(','));const w=rows.map(r=>r.length);
+   if(rows.length>1&&w[0]>1&&w.every(x=>x===w[0]))out.push(`CSV check: header with ${w[0]} columns (${rows[0].map(esc).join(', ')}); all ${rows.length-1} data rows have exactly ${w[0]} values. Fixed columns, like a table.`);
+   else{const hd=lines.map(l=>l.match(/^(From|To|Subject):/)).filter(Boolean);const body=t.replace(/^(From|To|Subject):.*$/gm,'').trim();
+    out.push('<code>JSON.parse</code> failed, the XML parser failed, and the lines do not have a fixed number of columns.');
+    out.push(`${hd.length} header lines have a “Name: value” form (${hd.map(m=>m[1]).join(', ')}). The body, ${body.split(/\s+/).length} words, has no fields at all.`)}}}
+ return '<ul>'+out.map(x=>`<li>${x}</li>`).join('')+'</ul>'}
+function sortRender(){
+ $('#sgrid').innerHTML=ITEMS.map(it=>{const s=sortSt[it.id];const cls=s?(s.pick===it.k?'right':'wrong'):'';
+  return `<div class="item ${cls} ${sortSt._sel===it.id?'sel':''}" data-id="${it.id}"><div class="ft">${esc(it.ft)}</div><div class="nm">${esc(it.nm)}</div>
+  ${it.bin?`<div class="prev bin">${esc(it.bin)} · binary data<br>(not shown as text)</div>`:`<div class="prev">${esc(it.text)}</div>`}
+  <div class="kbtn">${['s','m','u'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${s&&s.pick===k}">${k==='m'?'Semi':KN[k]}</button>`).join('')}</div>
+  <div class="row" style="gap:6px;justify-content:space-between"><span class="res ${s?(s.pick===it.k?'ok':'no'):''}">${s?(s.pick===it.k?'✓ Correct':'✗ Not quite'):''}</span><button type="button" class="btn" data-ins style="min-height:30px;padding:2px 10px;font-size:12.5px">Inspect</button></div></div>`}).join('');
+ const n=ITEMS.filter(it=>sortSt[it.id]).length,c=ITEMS.filter(it=>sortSt[it.id]&&sortSt[it.id].pick===it.k).length;
+ $('#sscore').textContent=`Sorted ${n} of ${ITEMS.length} · correct ${c}`;$('#sscore').className='badge'+(n===ITEMS.length?(c===n?' good':' bad'):'');
+ $$('#sgrid .item').forEach(el=>{const id=el.dataset.id;
+  [...el.querySelectorAll('.kbtn button')].forEach(b=>b.onclick=()=>{sortSt[id]={pick:b.dataset.k};sortSt._sel=id;sortRender();showWhy(id,true)});
+  el.querySelector('[data-ins]').onclick=()=>{sortSt._sel=id;sortRender();showWhy(id,false)}});
+ if(n===ITEMS.length&&c===n)Lab.done('sort')}
+function showWhy(id,picked){const it=ITEMS.find(x=>x.id===id),s=sortSt[id];
+ $('#insp').innerHTML=`<h3>Inspect: ${esc(it.nm)}</h3>`+inspect(it)+
+  (s?`<p style="margin-top:6px"><b class="${s.pick===it.k?'ok':'no'}">${s.pick===it.k?'✓':'✗'} You chose ${KN[s.pick]}.</b> It is <b>${KN[it.k]}</b>: ${esc(it.why)}</p>`:'<p class="hint" style="margin-top:6px">Choose a kind for this item to see the answer.</p>')}
+$('#sortreset').onclick=()=>{sortSt={};sortRender();$('#insp').innerHTML='<h3>Inspect</h3><p class="hint">Press Inspect on any item.</p>'};
+
+/* ================= TOOL 3: ask the same question three ways ================= */
+const QS=[
+ {label:'Attendance below 75',sql:'SELECT name, attendance\nFROM student\nWHERE attendance < 75;',path:'students[attendance < 75].name',kw:'attendance',
+  mongo:'db.students.find({ attendance: { $lt: 75 } }, { name: 1, _id: 0 })'},
+ {label:'Who lives in hostel block B?',sql:"SELECT name\nFROM student\nWHERE hostel_block = 'B';",path:'students[hostel.block = "B"].name',kw:'block B',
+  mongo:'db.students.find({ "hostel.block": "B" }, { name: 1, _id: 0 })'},
+ {label:'Who plays cricket?',sql:"SELECT name\nFROM student\nWHERE hobby = 'cricket';",path:'students[hobbies contains "cricket"].name',kw:'cricket',
+  mongo:'db.students.find({ hobbies: "cricket" }, { name: 1, _id: 0 })'},
+ {label:'Average attendance',sql:'SELECT ROUND(AVG(attendance), 1)\nFROM student;',path:'avg(students.attendance)',kw:'average attendance',
+  mongo:'db.students.aggregate([{ $group: { _id: null, avg: { $avg: "$attendance" } } }])'}];
+let qdb=null,qdocs=[],qtexts=[],qi=0;
+/* a small path-query engine over the documents */
+function getPath(o,p){let v=o;for(const k of p.split('.')){if(v==null||typeof v!=='object'||!(k in v))return undefined;v=v[k]}return v}
+function parseVal(s){s=s.trim();if(/^-?\d+(\.\d+)?$/.test(s))return +s;const m=s.match(/^"(.*)"$|^'(.*)'$/);if(m)return m[1]??m[2];throw new Error('A value must be a number or text in quotes: '+s)}
+function runPath(src,docs){const s=src.trim();
+ let m=s.match(/^(count|avg|sum|min|max)\((.*)\)$/i);const agg=m?m[1].toLowerCase():null;const body=m?m[2].trim():s;
+ m=body.match(/^students(?:\[(.*)\])?(?:\.([A-Za-z_][\w.]*))?$/);if(!m)throw new Error('Write it as students[condition].field, for example students[attendance < 75].name');
+ const cond=m[1],field=m[2];let set=docs,skipped=0,why='';
+ if(cond!==undefined){const c=cond.match(/^\s*([A-Za-z_][\w.]*)\s*(?:(<=|>=|!=|=|<|>|contains)\s*(.+))?$/);if(!c)throw new Error('Condition not understood: '+cond);
+  const [,p,op,raw]=c;const val=op?parseVal(raw):null;
+  set=docs.filter(d=>{const v=getPath(d,p);if(v===undefined){skipped++;return false}
+   if(!op)return true;
+   if(op==='contains')return Array.isArray(v)&&v.includes(val);
+   if(Array.isArray(v)||typeof v==='object')return false;
+   return op==='='?v===val:op==='!='?v!==val:op==='<'?v<val:op==='>'?v>val:op==='<='?v<=val:v>=val});
+  why=skipped?`${skipped} document${skipped===1?'':'s'} ha${skipped===1?'s':'ve'} no <b>${esc(p)}</b>, so ${skipped===1?'it was':'they were'} skipped, not an error.`:''}
+ if(agg==='count')return {kind:'value',value:set.length,label:'count',why,names:set.map(d=>d.name)};
+ if(!field){return {kind:'docs',docs:set,why}}
+ const vals=set.map(d=>({name:d.name,v:getPath(d,field)})).filter(x=>x.v!==undefined);
+ if(agg){const nums=vals.map(x=>x.v).filter(v=>typeof v==='number');if(!nums.length)throw new Error('No numbers to '+agg);
+  const r=agg==='avg'?nums.reduce((a,b)=>a+b,0)/nums.length:agg==='sum'?nums.reduce((a,b)=>a+b,0):agg==='min'?Math.min(...nums):Math.max(...nums);
+  return {kind:'value',value:Math.round(r*1000)/1000,label:agg+' of '+nums.length+' values',why}}
+ return {kind:'vals',vals,why}}
+function kwSearch(kw,texts){const k=kw.trim().toLowerCase();if(!k)return [];return texts.filter(t=>t.text.toLowerCase().includes(k))}
+function markAll(text,kw){const k=kw.trim();if(!k)return esc(text);const re=new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let out='',last=0,m;
+ while((m=re.exec(text))){out+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length}return out+esc(text.slice(last))}
+let qtruth=null;
+function qRunS(){const s=$('#qsql').value.trim();try{const r=qdb.exec(s);const x=r.length?{columns:r[0].columns,rows:r[0].values}:{columns:[],rows:[]};
+  $('#qos').innerHTML=tableHTML(x)+`<p class="meta">${x.rows.length} row${x.rows.length===1?'':'s'}. Exact answer, but only from columns in the schema.</p>`}
+ catch(e){$('#qos').innerHTML=errMsg('Error: '+e.message,'The table can only answer about columns its schema defines.')}}
+function qRunP(){try{const r=runPath($('#qpath').value,qdocs);let h='';
+  if(r.kind==='value')h=`<div class="vlist">${r.value}</div><p class="meta">${esc(r.label)}${r.names?': '+r.names.map(esc).join(', '):''}</p>`;
+  else if(r.kind==='vals')h=`<div class="vlist">[${r.vals.map(x=>typeof x.v==='number'?x.v:'"'+esc(String(x.v))+'"').join(', ')}]</div><p class="meta">${r.vals.length} value${r.vals.length===1?'':'s'}</p>`;
+  else h=`<div class="doc">${r.docs.map(d=>esc(JSON.stringify(d))).join('\n')}</div>`;
+  if(r.why)h+=`<p class="meta">${r.why}</p>`;
+  const Q=QS[qi];if(Q&&$('#qpath').value.trim()===Q.path)h+=`<div class="mongo">In MongoDB (Chapter 17): ${esc(Q.mongo)}</div>`;
+  $('#qop').innerHTML=h}
+ catch(e){$('#qop').innerHTML=errMsg(esc(e.message))}}
+function qRunK(){const kw=$('#qkw').value;const hits=kwSearch(kw,qtexts);
+ let h=hits.length?`<div class="hits">${hits.map(t=>`<div class="msg"><span class="src">${esc(t.name)} · ${esc(t.src)}</span>${markAll(t.text,kw)}</div>`).join('')}</div>`:'';
+ h+=`<p class="meta"><b>${hits.length} of ${qtexts.length}</b> messages contain “${esc(kw.trim())}”.</p>`;
+ /* compare with the truth taken from the documents (only for the ready-made questions) */
+ const Q=QS[qi];
+ if(Q&&kw.trim()===Q.kw){
+  if(qi===3)h+=`<div class="cmp"><span class="no">✗ Keyword search cannot calculate.</span> It finds words; it cannot add up numbers that are not even stored as numbers.</div>`;
+  else{const truth=runPath(Q.path,qdocs).vals.map(x=>x.v),got=hits.map(t=>t.name);
+   const ok=got.filter(n=>truth.includes(n)),extra=got.filter(n=>!truth.includes(n)),miss=truth.filter(n=>!got.includes(n));
+   h+=`<div class="cmp">Checked against the documents: <span class="ok">${ok.length} right</span>${ok.length?' ('+ok.map(esc).join(', ')+')':''}, <span class="${extra.length?'no':'ok'}">${extra.length} wrong match${extra.length===1?'':'es'}</span>${extra.length?' ('+extra.map(esc).join(', ')+')':''}, <span class="${miss.length?'no':'ok'}">${miss.length} missed</span>${miss.length?' ('+miss.map(esc).join(', ')+')':''}. Words match; meaning does not.</div>`}}
+ $('#qok').innerHTML=h}
+function qSet(i){qi=i;const Q=QS[i];$('#qsql').value=Q.sql;$('#qpath').value=Q.path;$('#qkw').value=Q.kw;$$('#qpre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ ['#qos','#qop','#qok'].forEach(s=>$(s).innerHTML='<p class="hint">Press Run.</p>')}
+function qAll(){qRunS();qRunP();qRunK();Lab.done('query')}
+$('#qpre').innerHTML=QS.map((Q,i)=>`<button type="button" aria-pressed="false" data-i="${i}">${esc(Q.label)}</button>`).join('');
+$$('#qpre button').forEach(b=>b.onclick=()=>{qSet(+b.dataset.i);qAll()});
+$('#qrs').onclick=qRunS;$('#qrp').onclick=qRunP;$('#qrk').onclick=qRunK;$('#qall').onclick=qAll;
+
+/* ================= TOOL 4: sensitive data scan ================= */
+const PAT=[
+ {id:'ph',name:'Mobile number',re:/(?:\+91[\s-]?)?\b[6-9]\d{4}\s?\d{5}\b/g,mask:m=>{const p=(m.match(/^\+91[\s-]?/)||[''])[0];return p+m.slice(p.length).replace(/\d(?=(?:\D*\d){4})/g,'X')}},
+ {id:'ad',name:'12-digit number in groups of four (Aadhaar shape)',re:/\b[2-9]\d{3}\s\d{4}\s\d{4}\b/g,mask:m=>m.replace(/\d(?=(?:\D*\d){4})/g,'X')},
+ {id:'em',name:'Email address',re:/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g,mask:m=>m[0]+'***@'+m.split('@')[1]}];
+let cdb=null,cst={scanned:false,masked:false};
+function findAll(text){const hits=[];for(const p of PAT){p.re.lastIndex=0;let m;while((m=p.re.exec(text))){
+  const before=text.slice(Math.max(0,m.index-16),m.index).toLowerCase();
+  hits.push({p:p.id,s:m.index,e:m.index+m[0].length,t:m[0],check:p.id==='ad'&&!/aadhaar/.test(before)})}}
+ return hits.sort((a,b)=>a.s-b.s)}
+function hiText(text,hits,masked){let out='',last=0;for(const h of hits){if(h.s<last)continue;const P=PAT.find(p=>p.id===h.p);
+  out+=esc(text.slice(last,h.s))+`<mark class="${h.p} ${h.check?'manual':''}" title="${esc(P.name)}">${esc(masked&&!h.check?P.mask(h.t):h.t)}</mark>`;last=h.e}
+ return out+esc(text.slice(last))}
+function scRender(){if(!cdb)return;const texts=buildTexts();
+ const cols=q(cdb,"SELECT name FROM pragma_table_info('student')").rows.map(r=>r[0]);
+ const sens=cols.filter(c=>/phone|aadhaar|email/i.test(c));
+ const nvals=sens.length?q(cdb,`SELECT COUNT(${sens[0]}) FROM student`).rows[0][0]:0;
+ const docs=buildDocs();const keyHits=[];docs.forEach(d=>{(function walk(o,pre){for(const [k,v] of Object.entries(o)){const p=pre?pre+'.'+k:k;if(/phone|aadhaar|email/i.test(k))keyHits.push([d.name,p,v]);else if(v&&typeof v==='object'&&!Array.isArray(v))walk(v,p)}})(d,'')});
+ const docVals=keyHits.reduce((n,h)=>n+(Array.isArray(h[2])?h[2].length:1),0);
+ const all=texts.map(t=>({t,h:findAll(t.text)}));
+ const cnt=id=>all.reduce((n,x)=>n+x.h.filter(h=>h.p===id).length,0),chk=all.reduce((n,x)=>n+x.h.filter(h=>h.check).length,0);
+ const withAny=all.filter(x=>x.h.length).length;
+ const S=cst.scanned;
+ $('#scsum').innerHTML=`
+  <div class="pane p-s"><h3><span class="tag k-s">Structured</span> STUDENT table</h3>${S?`<div class="cnt">${sens.length} column</div><p class="meta">The catalog names it: <b>${sens.map(esc).join(', ')}</b>, ${nvals} values. You know exactly where the data is, so you can hide it with a view:</p><div class="sqlbox">${cst.masked?sqlHTML('CREATE VIEW student_public AS\nSELECT regno, name, programme, semester\nFROM student;'):sqlHTML("SELECT name FROM pragma_table_info('student')\nWHERE name LIKE '%phone%';")}</div>${cst.masked?`<p class="meta">The view has ${q(cdb,"SELECT COUNT(*) FROM pragma_table_info('student_public')").rows[0][0]} columns and no phone.</p>`:''}`:'<p class="hint">Not scanned yet.</p>'}</div>
+  <div class="pane p-m"><h3><span class="tag k-m">Semi-structured</span> 8 documents</h3>${S?`<div class="cnt">${new Set(keyHits.map(h=>h[1])).size} key</div><p class="meta">The key <b>${[...new Set(keyHits.map(h=>h[1]))].map(esc).join(', ')}</b> appears in ${keyHits.length} documents with ${docVals} numbers in all. Keys tell you where to look, but each document may differ: ${docs.filter(d=>d.phones.length>1).map(d=>esc(d.name)).join(' and ')} have more than one number.</p>`:'<p class="hint">Not scanned yet.</p>'}</div>
+  <div class="pane p-u"><h3><span class="tag k-u">Unstructured</span> 8 messages</h3>${S?`<div class="cnt">${cnt('ph')+cnt('ad')+cnt('em')} matches</div><p class="meta">No names to guide you. The scan found <b>${cnt('ph')}</b> mobile numbers, <b>${cnt('ad')}</b> twelve-digit numbers and <b>${cnt('em')}</b> email addresses in ${withAny} of 8 messages. <b>${chk}</b> match${chk===1?' is':'es are'} not next to the word Aadhaar: a person must check ${chk===1?'it':'them'}.${cst.masked?' Masked copies keep only the last 4 digits.':''}</p>`:'<p class="hint">Not scanned yet.</p>'}</div>`;
+ $('#scleg').innerHTML=S?'<span class="k">Highlights:</span> <mark class="ph">mobile number</mark> <mark class="ad">12-digit number</mark> <mark class="em">email</mark> <mark class="ad manual">dashed: check by hand</mark>':'';
+ $('#scmsgs').innerHTML=all.map(x=>`<div class="msg"><span class="src">${esc(x.t.name)} · ${esc(x.t.src)}</span>${S?hiText(x.t.text,x.h,cst.masked):esc(x.t.text)}</div>`).join('');
+ $('#scmask').disabled=!S||cst.masked}
+$('#scgo').onclick=()=>{cst.scanned=true;scRender()};
+$('#scmask').onclick=()=>{if(!cst.scanned)return;cst.masked=true;try{cdb.run('CREATE VIEW student_public AS SELECT regno, name, programme, semester FROM student')}catch(e){}scRender();Lab.done('scan')};
+$('#screset').onclick=()=>{if(cdb)cdb.close();cdb=newCollegeDB(window._SQL);cst={scanned:false,masked:false};scRender()};
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A table where every record has the same fields, defined before data is stored, holds…',['Structured data','Semi-structured data','Unstructured data','Metadata only'],0,'A fixed schema defined in advance, with rows and columns, is structured data.'],
+ ['Why is JSON called self-describing?',['It is always valid','The field names (keys) are stored with the values','It has no structure','The DBMS catalog describes it'],1,'Each value carries its key, so the description of the data travels with the data.'],
+ ['Two student profiles: one has hobbies and a blood group, the other only a phone. In a JSON document store this is…',['An error','Allowed: records may have different fields','Only allowed after ALTER TABLE','Unstructured data'],1,'Semi-structured records may have different fields.'],
+ ['Which of these is unstructured data?',['A CSV file of marks','An XML result file','CCTV footage of the college gate','A relational table'],2,'Video has no predefined data model; it is searched by metadata or content analysis.'],
+ ['XML describes values using…',['Columns','Tags','Indexes','Primary keys'],1,'XML uses tags such as <regno>…</regno>; JSON uses keys.'],
+ ['In the lab, saving attendance 150 was rejected by the table but accepted by the documents. The table showed…',['Schema on read','Schema on write: the data is checked when it is stored','Unstructured storage','Keyword search'],1,'A relational DBMS checks each record against the schema when it is written. A document store often leaves checks to the program that reads.'],
+ ['A good store for large lecture videos is…',['A relational table column for every pixel','File or object storage, with metadata in a database','An XML file','A CSV file'],1,'Large unstructured files go to file or object storage; their metadata (title, date, file name) goes into a table.'],
+ ['A keyword search for “block B” missed a message that said “B block”. This shows that…',['Keyword search matches words, not meaning','SQL is wrong','JSON is unstructured','The message was structured'],0,'Searching unstructured text finds words; it does not understand what they mean.'],
+ ['In a security investigation, a firewall log in JSON is…',['Structured','Semi-structured','Unstructured','Not data'],1,'Logs with named fields, often JSON, are semi-structured.'],
+ ['Where is sensitive data hardest to locate?',['In a table column named phone','In a JSON key named phones','Inside free text such as messages and scanned letters','In the DBMS catalog'],2,'In unstructured text it can be anywhere, so analysts must scan it, for example with regular expressions, and check the matches.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-data-types-structure');
+
+async function allInit(){const SQL=await SQLready;if(!SQL){$('#snote').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;const d=newCollegeDB(SQL);
+ BASE=q(d,'SELECT regno, name, programme, semester, phone, attendance FROM student ORDER BY regno').rows;
+ window._idb=d;ITEMS=buildItems(d);sortRender();
+ $('#spick').innerHTML=BASE.map((r,i)=>`<button type="button" aria-pressed="${i===6}" data-i="${i}">${esc(r[1])}</button>`).join('');
+ $$('#spick button').forEach(b=>b.onclick=()=>sPick(+b.dataset.i));
+ scur=6;sFresh();srender();
+ qdb=newCollegeDB(SQL);qdocs=buildDocs();qtexts=buildTexts();qSet(0);
+ cdb=newCollegeDB(SQL);scRender()}
+const ALLREADY=allInit();
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('shapes');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async shapesInit(name='Aysha'){await ALLREADY;sfmt='json';$$('#sfmt button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));sPick(BASE.findIndex(r=>r[1]===name))},
+ async pick(name){await tap(`#spick button[data-i="${BASE.findIndex(r=>r[1]===name)}"]`)},
+ async fmt(f){await tap($$('#sfmt button')[f==='xml'?1:0])},
+ async act(a){await tap({blood:'#sblood',att:'#satt',alter:'#salter',reset:'#sreset'}[a])},
+ /* tool 2 */
+ async sortInit(){await ALLREADY;sortSt={};sortRender();$('#insp').innerHTML='<h3>Inspect</h3><p class="hint">Press Inspect on any item.</p>'},
+ async sortAs(id,k){await tap(`#sgrid .item[data-id="${id}"] .kbtn button[data-k="${k}"]`)},
+ async inspect(id){await tap(`#sgrid .item[data-id="${id}"] [data-ins]`)},
+ async sortRest(gap=250){for(const it of ITEMS){if(!sortSt[it.id]){sortSt[it.id]={pick:it.k};sortSt._sel=it.id;sortRender();await sleep(gap)}}},
+ /* tool 3 */
+ async queryInit(i=0){await ALLREADY;qSet(i)},
+ async ask(i){await tap(`#qpre button[data-i="${i}"]`)},
+ async runAll(){await tap('#qall')},
+ /* tool 4 */
+ async scanInit(){await ALLREADY;$('#screset').click()},
+ async scan(){await tap('#scgo')},
+ async mask(){await tap('#scmask')}
+};
+</script>
+</body>
+</html>

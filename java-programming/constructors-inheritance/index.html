@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructors and Inheritance Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ constructors: frames and object parts ============ */
+.frame.ctor .fh em{font:800 10.5px "Red Hat Text",sans-serif;font-style:normal;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--c3);color:#fff;vertical-align:1px}
+.jobj .og{display:flex;justify-content:space-between;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;padding:5px 10px 2px;border-top:1px dashed var(--line)}
+.jobj .og:first-of-type{border-top:0}
+.jobj .og.chg{background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.pst{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);white-space:nowrap}
+.pst.ok{color:var(--good)}
+.tag{display:inline-block;font:800 11px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;margin-left:auto}
+.tag.bld{background:color-mix(in srgb,var(--c4) 22%,var(--panel));border:1px solid var(--c4);color:var(--ink)}
+.jobj.building{border-style:dashed}
+.nul{color:var(--muted)}
+.jout .term-b .e,.hgo .term-b .e{color:#ff8a95}
+.term-b .e,.term-b .last{white-space:pre}
+/* ============ hierarchy builder ============ */
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:10px}
+.hsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:10px 0}
+.hsel label{display:flex;align-items:center;gap:8px;font:700 15px "Red Hat Mono",monospace;flex-wrap:wrap}
+.hsel select{font:700 15px "Red Hat Mono",monospace;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:36px}
+.hsel .off{opacity:.45}
+.hsel .sec{color:var(--bad)}
+#htype{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin:6px 0 8px;min-height:52px}
+#htype .hk{font:800 18px "Red Hat Display",sans-serif;padding:3px 12px;border-radius:999px;background:color-mix(in srgb,var(--c2) 15%,var(--panel));border:2px solid var(--c2)}
+#htype .hk.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel));color:var(--bad)}
+#htype .ht{font-size:15px}
+#hdia{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:6px}
+#hdia svg{width:100%;height:auto;display:block;max-height:430px}
+#hdia line{stroke-width:2.2}
+#hdia line.hext{stroke:var(--ink)}
+#hdia line.hobj{stroke:var(--muted);stroke-dasharray:6 5;opacity:.7}
+#hdia line.hbad{stroke:var(--bad);stroke-width:2.8}
+#hdia .hx{fill:var(--bad);font:900 26px "Red Hat Display",sans-serif;text-anchor:middle}
+#hdia .hbox rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.2}
+#hdia .hbox.htg rect{fill:color-mix(in srgb,var(--c2) 16%,var(--panel));stroke-width:3.4}
+#hdia .hbox.hobjb rect{stroke:var(--muted);stroke-dasharray:5 4}
+#hdia .hn{font:800 18px "Red Hat Display",sans-serif;fill:var(--ink);text-anchor:middle}
+#hdia .hf{font:600 13px "Red Hat Mono",monospace;fill:var(--muted);text-anchor:middle}
+#hnew{flex-wrap:wrap}
+#hnew button{font-family:"Red Hat Mono",monospace;font-weight:700}
+.hgo{margin-top:10px}
+.hgo .term-b{min-height:80px}
+#hobj{margin-top:10px}
+#hcode{font-size:13px;line-height:1.45}
+/* ============ final guard ============ */
+.gtog{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.gtog .btn{font-family:"Red Hat Mono",monospace}
+.gtog .btn i{font:800 11px "Red Hat Text",sans-serif;font-style:normal;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.gtog .btn[aria-pressed="true"]{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.gtog .btn[aria-pressed="true"] i{background:var(--good);color:#fff;border-color:var(--good)}
+#gatt{flex-wrap:wrap;margin:6px 0}
+.gpwrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:8px 0}
+.gpwrow input{font:700 17px "Red Hat Mono",monospace;width:16ch;padding:6px 8px}
+#gsamp{display:flex;gap:8px;flex-wrap:wrap}
+#gsamp .btn{font-family:"Red Hat Mono",monospace}
+.warn{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.jcode .jl.atk{background:rgba(255,212,121,.13);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.atk::after{content:"◀ attacker";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.atk.err::after{content:"✗ error"}
+.jcode .jl.err{background:rgba(255,93,108,.22);box-shadow:inset 4px 0 0 #ff5d6c}
+.gres{border:3px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-top:10px}
+.gres .gh{font:800 20px "Red Hat Display",sans-serif;margin-bottom:4px}
+.gres .gw{font-size:15px}
+.gres.good{border-color:var(--good)}.gres.good .gh{color:var(--good)}
+.gres.bad{border-color:var(--bad)}.gres.bad .gh{color:var(--bad)}
+.gres.neutral{border-color:var(--c2)}
+#gcode{font-size:13.5px;line-height:1.5}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after,body.video .jcode .jl.atk::after{font-size:16px}
+body.video .jmem{min-height:430px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .frame.ctor .fh em{font-size:13px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .og{font-size:15px}
+body.video .pst,body.video .tag{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:19px;min-height:84px;max-height:150px}
+body.video .jnote{font-size:21px;min-height:118px;padding:14px 20px}
+body.video .empty{font-size:18px}
+body.video .term-h{font-size:16px}
+body.video #tree .hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px}
+body.video .hsel label,body.video .hsel select{font-size:19px}
+body.video .hsel select{min-height:44px}
+body.video #htype .hk{font-size:24px}
+body.video #htype .ht{font-size:19px}
+body.video #hdia svg{max-height:400px}
+body.video #hcode{font-size:15px;line-height:1.3}
+body.video .hgo .term-b{font-size:17px;min-height:80px}
+body.video .hgo{margin-top:8px}
+body.video #hnote{font-size:17.5px;padding:10px 16px;margin-top:8px}
+body.video #hobj .frow{font-size:17px;padding:3px 12px}
+body.video #hobj .og{font-size:14px}
+body.video #hobj .oh{font-size:17px}
+body.video #gcode{font-size:19px;line-height:1.45}
+body.video .gtog .btn i{font-size:13px}
+body.video .gpwrow input{font-size:22px}
+body.video .gpwrow .k{font-size:19px}
+body.video .gres .gh{font-size:28px}
+body.video .gres .gw{font-size:20px}
+body.video #guard .term-b{font-size:18px;min-height:96px}
+@media(max-width:900px){.jstep,.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12px}
+ #hcode,#gcode{font-size:11.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after,.jcode .jl.atk::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .hsel{grid-template-columns:minmax(0,1fr)}
+ .hsel label,.hsel select{font-size:14px}
+ #hdia .hn{font-size:20px}
+ .trace{font-size:13px}
+}
+.trace{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:12px;overflow:hidden}
+.trace th,.trace td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.trace th{background:var(--soft);font-size:12.5px}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 8</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Constructors build objects, parents first</h1>
+  <p class="lead" style="margin-top:14px">Step through real Java programs and watch <code style="color:#fff">new</code> make an object with default values, then constructors fill it in: a copy constructor, a <code style="color:#fff">this(...)</code> chain, and <code style="color:#fff">super(...)</code> calls that build the parent part before the child part. Then build your own class hierarchy and see single, multilevel, hierarchical and hybrid inheritance, and what javac says when a class tries to extend two classes. Finally, use <code style="color:#fff">final</code> to stop an attacker from weakening a password rule. This is Module I, Chapter 8: Constructor and Inheritance.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 8</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: code stepper -->
+<section class="band tool" id="step" data-nav="Constructor stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Constructor stepper: how an object is built</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Constructor stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>; a blue line is waiting for a call to return. Constructor frames carry a green <b>constructor</b> tag. On the heap, an object is drawn with a dashed border while it is <b>being built</b>; an object of a subclass shows one part per class, and each part is ticked when that class's constructor finishes. Before each step, guess what will change.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: hierarchy builder -->
+<section class="band alt tool" id="tree" data-nav="Hierarchy builder">
+ <div class="wrap">
+  <div class="vhead"><h2>Inheritance hierarchy builder</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Inheritance hierarchy builder</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Choose what each class <b>extends</b>, or start from a preset. The diagram uses the exam convention: arrows point from the <b>child to the parent</b>; a dashed arrow goes to <code>Object</code>, the parent of every class. Press <b>new X()</b> to create an object: the output shows the constructors running from the top class down, and the fields the object holds. A Scholar studies and also teaches: give Scholar a second parent to see what javac says.</p>
+  <div class="seg" id="hpre" aria-label="Preset"></div>
+  <div class="hsel">
+   <label>class Student extends <select id="hp_Student" aria-label="Parent of Student"></select></label>
+   <label>class Teacher extends <select id="hp_Teacher" aria-label="Parent of Teacher"></select></label>
+   <label>class PGStudent extends <select id="hp_PGStudent" aria-label="Parent of PGStudent"></select></label>
+   <label>class Scholar extends <select id="hp_Scholar" aria-label="Parent of Scholar"></select><span id="hsecw" class="sec">, <select id="hp_sec" aria-label="Second parent of Scholar"></select></span></label>
+  </div>
+  <div class="hgrid">
+   <div>
+    <div id="htype" aria-live="polite"></div>
+    <div id="hdia"></div>
+    <div class="seg" id="hnew" aria-label="Object to create" style="margin-top:10px"></div>
+    <div id="hobj"></div>
+   </div>
+   <div>
+    <div class="k">Campus.java</div><div class="jcode" id="hcode"></div>
+    <div class="term hgo"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="hterm">Output</span></div><div class="term-b" id="hout" aria-live="polite"></div></div>
+    <div class="explain" id="hnote" style="margin-top:10px" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: final guard -->
+<section class="band tool" id="guard" data-nav="final guard">
+ <div class="wrap">
+  <div class="vhead"><h2>final as a guard: protect a password rule</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">final as a guard: protect a password rule</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The login code trusts <code>PasswordRule</code>: a password needs at least 8 characters. Pick an attack: change the constant, or write a subclass whose <code>isValid()</code> always says yes. Then switch <code>final</code> on for the variable, the method or the class, and see who wins. Everything happens inside this page; the attacks are simulated.</p>
+  <div class="gtog" role="group" aria-label="final switches">
+   <button class="btn" id="g_fv" aria-pressed="false">final int MIN_LENGTH<i>off</i></button>
+   <button class="btn" id="g_fm" aria-pressed="false">final boolean isValid()<i>off</i></button>
+   <button class="btn" id="g_fc" aria-pressed="false">final class PasswordRule<i>off</i></button>
+  </div>
+  <div class="seg" id="gatt" aria-label="Attack"></div>
+  <div class="gpwrow"><span class="k">Password typed</span><input id="gpw" value="1234" maxlength="20" spellcheck="false" autocomplete="off" aria-label="Password typed">
+   <div id="gsamp"><button class="btn" data-p="1234">1234</button><button class="btn" data-p="vedavyasa@cys">vedavyasa@cys</button></div></div>
+  <div class="warn" id="gwarn" aria-live="polite"></div>
+  <div class="jstep">
+   <div><div class="k">Login.java</div><div class="jcode" id="gcode"></div></div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="gterm">Output</span></div><div class="term-b" id="gout" aria-live="polite"></div></div>
+    <div class="gres" id="gres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Constructors and inheritance at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Constructors, this and super</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>You write</th><th>Meaning</th></tr></thead><tbody>
+     <tr><td><code>(no constructor)</code></td><td>the compiler adds a default constructor; fields keep default values</td></tr>
+     <tr><td><code>Fan() { speed = 1; }</code></td><td>no-argument constructor written by you</td></tr>
+     <tr><td><code>Point(int a, int b)</code></td><td>parameterised constructor</td></tr>
+     <tr><td><code>Point(Point p)</code></td><td>copy constructor: a new object with the same values (you write it)</td></tr>
+     <tr><td><code>this.name = name;</code></td><td>field of the current object = parameter</td></tr>
+     <tr><td><code>this(n, 0);</code></td><td>call another constructor of the same class (first statement)</td></tr>
+     <tr><td><code>super(n);</code></td><td>call the parent's constructor (first statement)</td></tr>
+     <tr><td><code>super.x</code>, <code>super.hi()</code></td><td>the parent's field or method</td></tr>
+    </tbody></table></div>
+    <p class="hint" style="margin-top:8px">ParamOrder.java (C extends B extends A) prints, as computed by the stepper's model and checked with java: <b id="gorder"></b></p></div>
+   <div class="card"><h3>Inheritance and final</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Form</th><th>Shape</th></tr></thead><tbody>
+     <tr><td>Single</td><td>B extends A</td></tr>
+     <tr><td>Multilevel</td><td>C extends B, B extends A</td></tr>
+     <tr><td>Hierarchical</td><td>B and C both extend A</td></tr>
+     <tr><td>Hybrid</td><td>a mix, allowed only without multiple</td></tr>
+     <tr><td>Multiple</td><td>not with classes (<code>'{' expected</code>); use interfaces</td></tr>
+     <tr><td><code>final</code> variable</td><td>value cannot change</td></tr>
+     <tr><td><code>final</code> method</td><td>cannot be overridden</td></tr>
+     <tr><td><code>final</code> class</td><td>cannot be extended (String is final)</td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for a constructor-order question, draw the chain of classes and write the constructor calls going down (C calls B calls A), then the printing coming back up (A prints first). For a final question, name the three uses with one javac error each.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are a teaching model; the JVM manages real memory. Every program, output and compiler message here was checked with javac and java (JDK 21); other JDK versions may word some messages differently.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts lab), extended for constructors and inheritance.
+   m.obj(cls, parts)   new object: parts = [[className, [[field, value, type, modifier], ...]], ...]
+                       listed from the top superclass down. Every field starts at its default value.
+   m.put(ref, f, v, part) / m.get(ref, f, part)   field access (part picks A's x or B's x when both exist)
+   m.partDone(ref, part)   that class's constructor has finished      m.built(ref)  the whole object is ready
+   m.call(label, vars, {ctor:true})  push a frame (a constructor frame is tagged)    m.ret() pop it
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+function JMachine(){
+ const m={frames:[],heap:[],out:'',snaps:[],nid:1,chg:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[],o={})=>{m.frames.push({label,ctor:!!o.ctor,vars:vars.map(([n,v,d])=>({n,v,d}))});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,parts)=>{const id=m.nid++;m.heap.push({id,cls,building:true,parts:parts.map(([from,fs])=>({from,done:false,fs:fs.map(([n,v,d,mod])=>({n,v,d,mod}))}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n,p)=>{const o=m.ob(r);const ps=p?o.parts.filter(g=>g.from===p):o.parts;for(const g of ps){const f=g.fs.find(x=>x.n===n);if(f)return f}throw Error('no field '+n)};
+ m.put=(r,n,v,p)=>{fld(r,n,p).v=v;m.chg.push('f:'+r.v+':'+(p||'')+n)};
+ m.get=(r,n,p)=>fld(r,n,p).v;
+ m.partDone=(r,p)=>{m.ob(r).parts.find(g=>g.from===p).done=true;m.chg.push('p:'+r.v+':'+p)};
+ m.built=r=>{m.ob(r).building=false};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],frames:clone(m.frames),heap:clone(m.heap),out:m.out,newOut:!!m.newOut,chg:m.chg.slice()});m.chg=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|final|void|new|return|if|else|extends|implements|interface|this|super|true|false|null)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|String|System|Math|Object)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ return `<div class="frame ${top?'top':''}${f.ctor?' ctor':''}"><div class="fh"><span>${esc(f.label)}${f.ctor?'<em>constructor</em>':''}</span><i>${top?'running':'waiting'}</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables</div>'}</div>`}
+function objHTML(o,chg){const multi=o.parts.length>1;
+ const body=o.parts.map(g=>{const own=g.from===o.cls;
+  const head=multi||o.building?`<div class="og${chg.includes('p:'+o.id+':'+g.from)?' chg':''}"><span>${own?'declared in ':'inherited from '}${esc(g.from)}</span><span class="pst ${g.done?'ok':''}">${g.done?'✓ '+esc(g.from)+' part built':'… not built yet'}</span></div>`:'';
+  return head+(g.fs.length?g.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+g.from+f.n)||chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join(''):'<div class="none">(no fields)</div>')}).join('');
+ return `<div class="jobj${o.building?' building':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${chg.includes('o:'+o.id)?'':';animation:none'}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)} object${o.building?'<span class="tag bld">being built</span>':''}</div>${body}</div>`}
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.frames .ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+
+const PROGS=[
+{id:'copy',label:'Copy vs reference',file:'PointDemo.java',code:
+`class Point {
+    int x, y;
+    Point(int a, int b) { x = a; y = b; }
+    Point(Point p) { x = p.x; y = p.y; }
+}
+public class PointDemo {
+    public static void main(String[] args) {
+        Point p1 = new Point(3, 4);
+        Point p2 = new Point(p1); // new object
+        Point p3 = p1; // same object
+        p1.x = 10;
+        System.out.println(p2.x + " " + p3.x); // 3 10
+    }
+}`,run(m){
+ m.call('main()');m.at(7,`${B}The program starts at main.${E} Class Point has <b>two constructors</b>: a parameterised one (line 3) and a copy constructor (line 4) that takes another Point.`);
+ const p1=m.obj('Point',[['Point',[['x',J.I(0),'int'],['y',J.I(0),'int']]]]);
+ m.at(8,`${B}new Point(3, 4)${E}: first <b>new</b> reserves memory for object @1 on the heap. Every field starts at its <b>default value</b>, 0. The object is still being built.`);
+ m.from(8);m.call('Point(int a, int b)',[['this',p1,'Point'],['a',J.I(3),'int'],['b',J.I(4),'int']],{ctor:true});
+ m.put(p1,'x',J.I(3));m.put(p1,'y',J.I(4));m.partDone(p1,'Point');
+ m.at(3,`${B}The parameterised constructor runs${E} because the call has two int arguments. <b>this</b> points to the new object @1, and x = a; y = b; fill it with 3 and 4.`,{skip:[4]});m.ret();m.built(p1);
+ m.let('p1',p1,'Point');m.at(8,`${B}Back in main:${E} the constructor has finished, and p1 now holds a <b>reference</b> (the arrow) to @1.`);
+ const p2=m.obj('Point',[['Point',[['x',J.I(0),'int'],['y',J.I(0),'int']]]]);
+ m.from(9);m.call('Point(Point p)',[['this',p2,'Point'],['p',p1,'Point']],{ctor:true});
+ m.put(p2,'x',J.I(m.get(p1,'x').v));m.put(p2,'y',J.I(m.get(p1,'y').v));m.partDone(p2,'Point');
+ m.at(4,`${B}new Point(p1)${E} builds a <b>second object @2</b>. The argument is a Point, so the <b>copy constructor</b> runs: <b>this</b> points to @2 and <b>p</b> points to @1. It copies x and y across: @2 gets 3 and 4.`,{skip:[3]});m.ret();m.built(p2);
+ m.let('p2',p2,'Point');m.at(9,`${B}p2 points to @2${E}: a separate object with the same values. Two objects now exist.`);
+ m.let('p3',p1,'Point');m.at(10,`${B}Point p3 = p1;${E} is <b>not</b> a copy. No new object is made: p3 gets the same reference as p1, so both arrows point to @1.`);
+ m.put(p1,'x',J.I(10));m.at(11,`${B}p1.x = 10${E} follows p1's arrow and changes x inside @1. p3 points to the same object, so p3.x is now 10 too. The copy @2 is not touched: its x is still 3.`);
+ const line=J.str(m.get(p2,'x'))+' '+J.str(m.get(p1,'x'));m.print(line);
+ m.at(12,`${B}println${E} prints p2.x and p3.x: <b>${esc(line)}</b>. The copy kept its own value; the second name saw the change.`);
+ m.at(13,`${B}main() ends.${E} Copy constructor = a new, independent object. Assignment = one more arrow to the same object. Real java PointDemo prints 3 10.`)}},
+{id:'this',label:'this(...) chain',file:'AccountDemo.java',code:
+`class Account {
+    String name; double bal;
+    Account() { this("Unknown", 0); }
+    Account(String n) { this(n, 0); }
+    Account(String n, double b) {
+        name = n; bal = b;
+    }
+}
+public class AccountDemo {
+    public static void main(String[] args) {
+        Account a = new Account();
+        Account b = new Account("Rahul");
+        Account c = new Account("Rahul", 5000);
+        System.out.println(a.name + " " + a.bal);
+        System.out.println(b.name + " " + b.bal);
+        System.out.println(c.name + " " + c.bal);
+    }
+}`,run(m){
+ const acct=()=>m.obj('Account',[['Account',[['name',J.N,'String'],['bal',J.D(0),'double']]]]);
+ const two=(r,n,b,how)=>{m.call('Account(String n, double b)',[['this',r,'Account'],['n',J.S(n),'String'],['b',J.D(b),'double']],{ctor:true});
+  m.put(r,'name',J.S(n));m.put(r,'bal',J.D(b));m.partDone(r,'Account');
+  m.at(6,how,{skip:[]});m.ret()};
+ m.call('main()');m.at(10,`${B}The program starts at main.${E} Account has <b>three overloaded constructors</b>: no arguments (line 3), one String (line 4), and a String and a double (line 5).`);
+ const a=acct();m.from(11);m.call('Account()',[['this',a,'Account']],{ctor:true});
+ m.at(3,`${B}new Account()${E} has no arguments, so the <b>no-argument constructor</b> on line 3 runs. Object @1 starts with defaults: name is null and bal is 0.0. Its only statement is <b>this("Unknown", 0)</b>: call another constructor of the same class.`);
+ m.from(3);two(a,'Unknown',0,`${B}this("Unknown", 0)${E} pushes the two-argument constructor <b>on top</b>; Account() waits below it. The int 0 is widened to the double 0.0. Line 6 sets name and bal of @1. Both frames share the same <b>this</b>: one object, two constructors.`);
+ m.ret();m.built(a);m.let('a',a,'Account');m.at(11,`${B}Both constructor frames are gone.${E} a points to @1: name "Unknown", bal 0.0.`);
+ const b=acct();m.from(12);m.call('Account(String n)',[['this',b,'Account'],['n',J.S('Rahul'),'String']],{ctor:true});
+ m.at(4,`${B}new Account("Rahul")${E} has one String argument, so the constructor on line 4 runs (object @2). It does not set the fields itself: it passes the work on with <b>this(n, 0)</b>.`);
+ m.from(4);two(b,'Rahul',0,`${B}this(n, 0)${E} runs the two-argument constructor again, now for @2: name "Rahul", bal 0.0. All the field-setting code lives in <b>one place</b>.`);
+ m.ret();m.built(b);m.let('b',b,'Account');m.at(12,`${B}b points to @2.${E}`);
+ const c=acct();m.from(13);two(c,'Rahul',5000,`${B}new Account("Rahul", 5000)${E} matches the two-argument constructor <b>directly</b>: no this(...) call is needed. Object @3 gets name "Rahul" and bal 5000.0.`);
+ m.built(c);m.let('c',c,'Account');m.at(13,`${B}c points to @3.${E} Three objects, made by three different constructors.`);
+ [[a,14],[b,15],[c,16]].forEach(([r,l])=>{const s=J.str(m.get(r,'name'))+' '+J.str(m.get(r,'bal'));m.print(s);m.at(l,`${B}println${E} prints <b>${esc(s)}</b>.`)});
+ m.at(17,`${B}main() ends.${E} The matching constructor is chosen by the arguments, and this(...) lets one constructor reuse another. Real java AccountDemo prints these three lines.`)}},
+{id:'book',label:'this.name = name',file:'BookDemo.java',code:
+`class Book {
+    String name;
+    Book(String name) {
+        name = name; // wrong: parameter to itself
+        this.name = name; // right: field = parameter
+    }
+}
+class BadBook {
+    String name;
+    BadBook(String name) {
+        name = name;
+    }
+}
+public class BookDemo {
+    public static void main(String[] args) {
+        System.out.println(new Book("Java").name);
+        System.out.println(new BadBook("Java").name);
+    }
+}`,run(m){
+ m.call('main()');m.at(15,`${B}The program starts at main.${E} Both classes have a field called name <b>and</b> a constructor parameter called name.`);
+ const b1=m.obj('Book',[['Book',[['name',J.N,'String']]]]);m.from(16);m.call('Book(String name)',[['this',b1,'Book'],['name',J.S('Java'),'String']],{ctor:true});
+ m.at(3,`${B}new Book("Java")${E} makes object @1 (its field name is null) and runs the constructor. Look at the frame: the <b>parameter</b> name holds "Java".`);
+ m.let('name',J.S('Java'));m.at(4,`${B}name = name;${E} Inside the constructor, plain <b>name</b> means the parameter. This line copies the parameter into itself. The field in @1 is still <b>null</b>.`);
+ m.put(b1,'name',J.S('Java'));m.partDone(b1,'Book');m.at(5,`${B}this.name = name;${E} <b>this.name</b> is the field of the current object @1, so now the field gets "Java".`);m.ret();m.built(b1);
+ m.print('Java');m.at(16,`${B}println${E} prints <b>Java</b>.`);
+ const b2=m.obj('BadBook',[['BadBook',[['name',J.N,'String']]]]);m.from(17);m.call('BadBook(String name)',[['this',b2,'BadBook'],['name',J.S('Java'),'String']],{ctor:true});
+ m.let('name',J.S('Java'));m.partDone(b2,'BadBook');m.at(11,`${B}BadBook has only name = name;${E} The parameter is assigned to itself and the field of @2 is <b>never set</b>. The compiler does not complain: this is a logic error.`);m.ret();m.built(b2);
+ m.print('null');m.at(17,`${B}println${E} prints <b>null</b>: the default value of a String field.`);
+ m.at(18,`${B}main() ends.${E} Rule: when a parameter has the same name as a field, write <b>this.field = parameter</b>. Real java BookDemo prints Java and null.`)}},
+{id:'order',label:'Constructor order',file:'ParamOrder.java',code:
+`class A { A(int n) { System.out.println("A" + n); } }
+class B extends A { B(int n) { super(n + 1); System.out.println("B" + n); } }
+class C extends B { C() { super(10); System.out.println("C"); } }
+public class ParamOrder {
+    public static void main(String[] args) {
+        new C();
+    }
+}`,run(m){
+ m.call('main()');m.at(5,`${B}The program starts at main.${E} Multilevel inheritance: C extends B, and B extends A.`);
+ const o=m.obj('C',[['A',[]],['B',[]],['C',[]]]);
+ m.from(6);m.call('C()',[['this',o,'C']],{ctor:true});
+ m.at(3,`${B}new C()${E} makes <b>one</b> object @1 with an A part, a B part and a C part. C() starts, but its <b>first statement is super(10)</b>, so nothing is printed yet.`);
+ m.from(3);m.call('B(int n)',[['this',o,'C'],['n',J.I(10),'int']],{ctor:true});
+ m.at(2,`${B}super(10) calls B's constructor${E} with n = 10. B's first statement is <b>super(n + 1)</b>, so B also waits for its parent.`);
+ m.from(2);m.call('A(int n)',[['this',o,'C'],['n',J.I(11),'int']],{ctor:true});
+ m.print('A11');m.partDone(o,'A');
+ m.at(1,`${B}A(int n) runs with n = 11.${E} A extends Object, so the compiler inserted super() here; Object() does nothing visible. Now A's body prints <b>A11</b>, the <b>first</b> line of output: the top superclass finishes first.`);m.ret();
+ m.print('B10');m.partDone(o,'B');m.at(2,`${B}Back in B.${E} super(n + 1) has returned, so the rest of B's body runs and prints <b>B10</b> (B's own n is still 10).`);m.ret();
+ m.print('C');m.partDone(o,'C');m.at(3,`${B}Back in C.${E} super(10) has returned, so C prints <b>C</b>. All three parts of @1 are now built.`);m.ret();m.built(o);
+ m.at(6,`${B}new C() is complete.${E} The calls went <b>down</b> from C to A, but the bodies ran from the <b>top</b>: A, then B, then C.`);
+ m.at(7,`${B}main() ends.${E} Real java ParamOrder prints A11, B10, C. Remember: parents are built before children.`)}},
+{id:'super',label:'super: 3 uses',file:'SuperDemo.java',code:
+`class A { int x = 1; A(int v) { x = v; }
+    void hi() { System.out.println("A"); } }
+class B extends A {
+    int x = 2;
+    B() { super(5); } // constructor
+    void hi() { super.hi(); // method
+        System.out.println(super.x + " " + x); } // field
+}
+public class SuperDemo {
+    public static void main(String[] args) {
+        new B().hi();
+    }
+}`,run(m){
+ m.call('main()');m.at(10,`${B}The program starts at main.${E} Both A and B declare a field named <b>x</b>, and both have a method <b>hi()</b>.`);
+ const o=m.obj('B',[['A',[['x',J.I(0),'int']]],['B',[['x',J.I(0),'int']]]]);
+ m.at(11,`${B}new B()${E} makes object @1. It holds <b>two</b> fields called x: A's x and B's x. Both start at 0.`);
+ m.from(11);m.call('B()',[['this',o,'B']],{ctor:true});m.at(5,`${B}B() starts.${E} Its first statement is <b>super(5)</b>: use 1 of super, calling the parent's constructor.`);
+ m.from(5);m.call('A(int v)',[['this',o,'B'],['v',J.I(5),'int']],{ctor:true});
+ m.put(o,'x',J.I(1),'A');m.at(1,`${B}A(int v) runs with v = 5.${E} After Object(), A's field initialiser <b>int x = 1</b> runs, so A's x becomes 1.`);
+ m.put(o,'x',J.I(5),'A');m.partDone(o,'A');m.at(1,`${B}x = v;${E} Inside A, x means A's own x, which becomes <b>5</b>. The A part is done.`);m.ret();
+ m.put(o,'x',J.I(2),'B');m.at(4,`${B}Back in B.${E} Only now, after super(5) has returned, does B's field initialiser <b>int x = 2</b> run. B's x becomes 2.`);
+ m.partDone(o,'B');m.at(5,`${B}B() ends.${E} The object is ready: A's x is 5 and B's x is 2.`);m.ret();m.built(o);
+ m.from(11);m.call('B.hi()',[['this',o,'B']]);
+ m.at(6,`${B}.hi() is called on the new object.${E} B has its own hi(), so B's version runs (Chapter 9 explains why). Its first statement is <b>super.hi()</b>: use 2, calling the parent's version of a method.`);
+ m.from(6);m.call('A.hi()',[['this',o,'B']]);m.print('A');m.at(2,`${B}A's hi() runs${E} and prints <b>A</b>.`);m.ret();
+ const s=J.str(m.get(o,'x','A'))+' '+J.str(m.get(o,'x','B'));m.print(s);
+ m.at(7,`${B}super.x + " " + x${E}: use 3. <b>super.x</b> is the parent's field (A's x = 5); plain <b>x</b> is B's own field (2). It prints <b>${s}</b>.`);m.ret();
+ m.at(12,`${B}main() ends.${E} Real java SuperDemo prints A and then 5 2. super reached the parent's constructor, method and field.`)}},
+{id:'person',label:'Putting it together',file:'PersonDemo.java',code:
+`class Person {
+    protected String name;
+    Person(String name) { this.name = name; }
+}
+class Student extends Person {
+    private final int roll;
+    Student(String n, int r) {
+        super(n); this.roll = r;
+    }
+    void show() {
+        System.out.println(name + roll);
+    }
+}
+public class PersonDemo {
+    public static void main(String[] args) {
+        Student s = new Student("Anu", 12);
+        s.show(); // Anu12
+    }
+}`,run(m){
+ m.call('main()');m.at(15,`${B}The program starts at main.${E} Student <b>extends</b> Person, so a Student is a Person with a roll number added.`);
+ const o=m.obj('Student',[['Person',[['name',J.N,'String','protected']]],['Student',[['roll',J.I(0),'int','private final']]]]);
+ m.from(16);m.call('Student(String n, int r)',[['this',o,'Student'],['n',J.S('Anu'),'String'],['r',J.I(12),'int']],{ctor:true});
+ m.at(7,`${B}new Student("Anu", 12)${E} makes object @1 with a Person part (name) and a Student part (roll). Student's constructor starts; its first statement is <b>super(n)</b>.`);
+ m.from(8);m.call('Person(String name)',[['this',o,'Student'],['name',J.S('Anu'),'String']],{ctor:true});
+ m.put(o,'name',J.S('Anu'),'Person');m.partDone(o,'Person');
+ m.at(3,`${B}super(n) runs Person("Anu").${E} this.name = name sets the inherited field name to "Anu". The Person part is built first.`);m.ret();
+ m.put(o,'roll',J.I(12),'Student');m.partDone(o,'Student');
+ m.at(8,`${B}Back in Student: this.roll = r;${E} roll is a <b>blank final</b> field: it gets its value <b>once</b>, here, and can never change after this.`);m.ret();m.built(o);
+ m.let('s',o,'Student');m.at(16,`${B}s points to @1.${E} The object is complete.`);
+ m.from(17);m.call('show()',[['this',o,'Student']]);const line=J.str(m.get(o,'name'))+J.str(m.get(o,'roll'));m.print(line);
+ m.at(11,`${B}s.show()${E} uses the inherited <b>protected</b> field name and its own field roll: it prints <b>${line}</b> (no space, because the code joins them directly).`);m.ret();
+ m.at(18,`${B}main() ends.${E} Real java PersonDemo prints Anu12.`)}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function outHTML(out,newOut){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${newOut&&k===lines.length-1?'last':''}">${esc(x)||' '}</div>`).join('');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line);d.classList.toggle('skip',s.skip.includes(l)&&l!==s.line);
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=s.heap.length?s.heap.map(o=>objHTML(o,anim?s.chg:[])).join(''):'<div class="empty">empty: no objects yet</div>';
+ $('#jout').innerHTML=outHTML(s.out,s.newOut);
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);const mx=Math.max(...JP.code.split('\n').map(l=>l.length));$('#jcode').style.fontSize=document.body.classList.contains('video')&&mx>56?(mx>70?'15.5px':'18px'):'';$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('copy');
+</script>
+<script>
+/* ================= TOOL 2: inheritance hierarchy builder =================
+   Five classes. Each class (except Person) can be left out, extend nothing (Object) or extend an earlier class.
+   Scholar may also be given a second parent, to see what javac says about multiple inheritance.
+   The program text, the javac error and the output are all computed here; check_lab.py compiles and runs them. */
+const HC=[
+ {n:'Person',t:'String',f:'name',lit:'"Anu"',v:'Anu'},
+ {n:'Student',t:'int',f:'roll',lit:'12',v:'12'},
+ {n:'Teacher',t:'String',f:'subject',lit:'"Java"',v:'Java'},
+ {n:'PGStudent',t:'String',f:'course',lit:'"MSc"',v:'MSc'},
+ {n:'Scholar',t:'String',f:'topic',lit:'"Security"',v:'Security'}];
+const HPRE=[
+ ['Single',{Student:'Person',Teacher:'out',PGStudent:'out',Scholar:'out',sec:'',target:'Student'}],
+ ['Multilevel',{Student:'Person',Teacher:'out',PGStudent:'Student',Scholar:'out',sec:'',target:'PGStudent'}],
+ ['Hierarchical',{Student:'Person',Teacher:'Person',PGStudent:'out',Scholar:'out',sec:'',target:'Teacher'}],
+ ['Hybrid',{Student:'Person',Teacher:'Person',PGStudent:'Student',Scholar:'out',sec:'',target:'PGStudent'}],
+ ['Multiple (try it)',{Student:'Person',Teacher:'Person',PGStudent:'out',Scholar:'Student',sec:'Teacher',target:'Scholar'}]];
+let HS={...HPRE[1][1]};
+const hIn=(S,n)=>n==='Person'||(S[n]&&S[n]!=='out');
+const hPar=(S,n)=>n==='Person'?'Object':S[n];
+const hMulti=S=>hIn(S,'Scholar')&&S.Scholar!=='Object'&&!!S.sec;
+/* chain from the top class down to n (first parent only) */
+function hChain(S,n){const c=[];let x=n;while(x&&x!=='Object'){c.unshift(x);x=hPar(S,x)}return c}
+function hSrc(S){const L=[];HC.forEach(c=>{if(!hIn(S,c.n))return;const p=hPar(S,c.n);
+  const ext=p==='Object'?'':' extends '+p+(c.n==='Scholar'&&hMulti(S)?', '+S.sec:'');
+  L.push(`class ${c.n}${ext} {`,`    ${c.t} ${c.f} = ${c.lit};`,`    ${c.n}() { System.out.println("${c.n}()"); }`,'}')});
+ const tg=hIn(S,S.target)?S.target:'Person';const fs=hChain(S,tg).map(n=>'x.'+HC.find(c=>c.n===n).f);
+ L.push('public class Campus {','    public static void main(String[] args) {',`        ${tg} x = new ${tg}();`,`        System.out.println(${fs.join(' + " " + ')});`,'    }','}');
+ return L.join('\n')}
+/* what javac and java give for this program */
+function hRun(S){const src=hSrc(S),lines=src.split('\n');
+ if(hMulti(S)){const k=lines.findIndex(l=>l.startsWith('class Scholar'));const col=lines[k].indexOf(',');
+  return{src,err:true,line:k+1,out:`Campus.java:${k+1}: error: '{' expected\n${lines[k]}\n${' '.repeat(col)}^\n1 error\n`}}
+ const tg=hIn(S,S.target)?S.target:'Person';const ch=hChain(S,tg);
+ return{src,err:false,chain:ch,out:ch.map(n=>n+'()\n').join('')+ch.map(n=>HC.find(c=>c.n===n).v).join(' ')+'\n'}}
+/* name the type of inheritance shown */
+function hType(S){const inc=HC.filter(c=>hIn(S,c.n)).map(c=>c.n);
+ if(hMulti(S))return{k:'Multiple',bad:true,txt:'Scholar has two parent classes. Java does not allow this for classes (the diamond problem): javac stops at the comma.'};
+ const edges=inc.filter(n=>hPar(S,n)!=='Object');const kids={};edges.forEach(n=>{const p=hPar(S,n);(kids[p]=kids[p]||[]).push(n)});
+ const depth=n=>hChain(S,n).length;const maxd=Math.max(...inc.map(depth));const hier=Object.values(kids).some(a=>a.length>1);
+ const many=Object.entries(kids).filter(([p,a])=>a.length>1).map(([p,a])=>`${a.join(' and ')} both extend ${p}`);
+ if(!edges.length)return{k:'None',txt:'No class extends another, so each one extends Object directly.'};
+ if(maxd>=3&&hier)return{k:'Hybrid',txt:`A mix: a chain of ${maxd} levels (multilevel) and ${many.join('; ')} (hierarchical). Allowed, because no class has two parents.`};
+ if(maxd>=3){const deep=inc.find(n=>depth(n)===maxd);return{k:'Multilevel',txt:`A chain: ${hChain(S,deep).slice().reverse().join(' → ')}. ${deep} gets the members of every class above it.`}}
+ if(hier)return{k:'Hierarchical',txt:`One parent, several children: ${many.join('; ')}.`};
+ if(edges.length===1)return{k:'Single',txt:`One child, one parent: ${edges[0]} extends ${hPar(S,edges[0])}.`};
+ return{k:'Single',txt:`Single inheritance, ${edges.length} separate times: ${edges.map(n=>n+' extends '+hPar(S,n)).join('; ')}.`}}
+/* box-and-arrow diagram: arrows point from child to parent */
+function hDiagram(S){const inc=HC.filter(c=>hIn(S,c.n)).map(c=>c.n);const lv={Object:0};inc.forEach(n=>lv[n]=hChain(S,n).length);
+ const rows={};Object.entries(lv).forEach(([n,l])=>(rows[l]=rows[l]||[]).push(n));const nl=Math.max(...Object.keys(rows).map(Number))+1;
+ const W=760,RH=88,BW=150,BH=46,H=nl*RH+10,pos={};
+ Object.entries(rows).forEach(([l,a])=>a.forEach((n,i)=>{pos[n]={x:W*(i+1)/(a.length+1),y:20+l*RH+BH/2}}));
+ let g='<defs><marker id="htri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/></marker><marker id="htrib" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="var(--panel)" stroke="var(--bad)" stroke-width="1.6"/></marker></defs>';
+ const arrow=(a,b,cls,mk)=>{const A=pos[a],P=pos[b];const x1=A.x,y1=A.y-BH/2,x2=P.x,y2=P.y+BH/2+2;g+=`<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#${mk})"/>`;return[(x1+x2)/2,(y1+y2)/2]};
+ inc.forEach(n=>{const p=hPar(S,n);arrow(n,p,p==='Object'?'hobj':(n==='Scholar'&&hMulti(S)?'hbad':'hext'),n==='Scholar'&&hMulti(S)?'htrib':'htri')});
+ if(hMulti(S)&&pos[S.sec]){const [mx,my]=arrow('Scholar',S.sec,'hbad','htrib');g+=`<text class="hx" x="${mx}" y="${my+6}">✗</text>`;const [mx2,my2]=[(pos.Scholar.x+pos[hPar(S,'Scholar')].x)/2,(pos.Scholar.y+pos[hPar(S,'Scholar')].y)/2];g+=`<text class="hx" x="${mx2}" y="${my2+6}">✗</text>`}
+ Object.entries(pos).forEach(([n,p])=>{const c=HC.find(q=>q.n===n);const tg=n===(hIn(S,S.target)?S.target:'Person');
+  g+=`<g class="hbox${n==='Object'?' hobjb':''}${tg?' htg':''}"><rect x="${p.x-BW/2}" y="${p.y-BH/2}" width="${BW}" height="${BH}" rx="9"/><text x="${p.x}" y="${p.y-3}" class="hn">${n}</text><text x="${p.x}" y="${p.y+15}" class="hf">${c?c.f:'every class'}</text></g>`});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Class diagram: arrows point from child to parent">${g}</svg>`}
+function hDraw(flash){const S=HS;if(!hIn(S,S.target))S.target='Person';
+ /* selectors */
+ HC.slice(1).forEach((c,i)=>{const sel=$('#hp_'+c.n);const opts=[['out','(leave out)'],['Object','nothing (Object)']].concat(HC.slice(0,i+1).filter(q=>hIn(S,q.n)).map(q=>[q.n,q.n]));
+  sel.innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');if(!opts.some(o=>o[0]===S[c.n]))S[c.n]='Object';sel.value=S[c.n]});
+ const sopts=[['','(none)']].concat(hIn(S,'Scholar')&&S.Scholar!=='Object'?HC.slice(0,4).filter(q=>hIn(S,q.n)&&q.n!==S.Scholar).map(q=>[q.n,q.n]):[]);
+ if(!sopts.some(o=>o[0]===S.sec))S.sec='';$('#hp_sec').innerHTML=sopts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('#hp_sec').value=S.sec;
+ const secOn=hIn(S,'Scholar')&&S.Scholar!=='Object';$('#hp_sec').disabled=!secOn;$('#hsecw').classList.toggle('off',!secOn);
+ /* new X() buttons */
+ const inc=HC.filter(c=>hIn(S,c.n)).map(c=>c.n);
+ $('#hnew').innerHTML=inc.map(n=>`<button type="button" data-c="${n}" aria-pressed="${n===S.target}">new ${n}()</button>`).join('');
+ $$('#hnew button').forEach(b=>b.onclick=()=>{HS.target=b.dataset.c;hDraw();Lab.done('tree')});
+ const T=hType(S),R=hRun(S);
+ $('#htype').innerHTML=`<span class="hk${T.bad?' bad':''}">${T.bad?'✗ ':''}${T.k}${T.k==='None'?'':' inheritance'}</span><span class="ht">${esc(T.txt)}</span>`;
+ $('#hdia').innerHTML=hDiagram(S);
+ $('#hcode').innerHTML=codeHTML(R.src);
+ if(R.err){const d=$(`#hcode .jl[data-l="${R.line}"]`);if(d)d.classList.add('err')}
+ $('#hterm').textContent=R.err?'javac Campus.java':'javac Campus.java && java Campus';
+ $('#hout').innerHTML=R.out.split('\n').filter(x=>x!=='').map((x,k,a)=>`<div class="${R.err?'e':k===a.length-1?'last':''}">${esc(x).replace(/ /g,'&nbsp;')}</div>`).join('');
+ if(R.err){$('#hobj').innerHTML='<div class="none" style="padding:10px">No object: the program does not compile, so nothing runs.</div>';
+  $('#hnote').innerHTML=`<b class="st">javac refuses the program.</b> After <code>extends Student</code> the compiler expects the class body <code>{</code>; a comma there is a syntax error, because a class may have only <b>one</b> superclass. If Student and Teacher both had a method show(), which one should a Scholar run? Java avoids the question. (A class can implement many <b>interfaces</b>: Chapter 10.)`}
+ else{const ch=R.chain,tg=ch[ch.length-1];
+  $('#hobj').innerHTML=`<div class="jobj" style="--oc:var(--c2);animation:none"><div class="oh"><b>x</b>${tg} object</div>${ch.map(n=>{const c=HC.find(q=>q.n===n);return `<div class="og"><span>${n===tg?'declared in':'inherited from'} ${n}</span><span class="pst ok">${ch.indexOf(n)+1}. ${n}() ran</span></div><div class="frow"><span class="fn">${c.f}</span><span class="fv">${esc(c.lit)}</span></div>`}).join('')}</div>`;
+  $('#hnote').innerHTML=`<b class="st">new ${tg}()</b> runs ${ch.length} constructor${ch.length>1?'s':''}, from the top class down: ${ch.map(n=>n+'()').join(', then ')}. Each one first calls super() (inserted by the compiler), so the parent is always built before the child. The ${tg} object holds ${ch.length>1?'every field of its ancestors':'only its own field'}: ${ch.map(n=>HC.find(c=>c.n===n).f).join(', ')}.`}
+ if(flash){$('#hout').classList.remove('jflash');void $('#hout').offsetWidth;$('#hout').classList.add('jflash')}}
+Lab.seg('#hpre',HPRE.map(p=>p[0]),i=>{HS={...HPRE[i][1]};hDraw(true)},1);
+HC.slice(1).forEach(c=>$('#hp_'+c.n).addEventListener('change',e=>{HS[c.n]=e.target.value;$$('#hpre button').forEach(b=>b.setAttribute('aria-pressed','false'));hDraw(true)}));
+$('#hp_sec').addEventListener('change',e=>{HS.sec=e.target.value;$$('#hpre button').forEach(b=>b.setAttribute('aria-pressed','false'));hDraw(true)});
+hDraw();
+</script>
+<script>
+/* ================= TOOL 3: final guard (security) =================
+   A login program trusts PasswordRule to refuse short passwords. An attacker either changes the rule's constant
+   or writes a subclass whose isValid() always says yes. Turn final on for the variable, the method or the class
+   and see what javac says. The program, javac's messages and java's output are computed here; check_lab.py
+   compiles and runs every combination with the real javac and java. */
+let G={fv:false,fm:false,fc:false,att:2,pw:'1234'};
+const GATT=['No attack','Attack 1: change MIN_LENGTH','Attack 2: subclass overrides isValid()'];
+function gLines(S){const L=[(S.fc?'final ':'')+'class PasswordRule {','    static '+(S.fv?'final ':'')+'int MIN_LENGTH = 8;',
+  '    '+(S.fm?'final ':'')+'boolean isValid(String p) {','        return p.length() >= MIN_LENGTH;','    }','}'];
+ if(S.att===2)L.push('class WeakRule extends PasswordRule {','    boolean isValid(String p) { return true; }','}');
+ L.push('public class Login {','    public static void main(String[] args) {');
+ if(S.att===1)L.push('        PasswordRule.MIN_LENGTH = 1;');
+ L.push('        PasswordRule rule = new '+(S.att===2?'WeakRule':'PasswordRule')+'();','        String pw = "'+S.pw+'";',
+  '        System.out.println(pw + " accepted: " + rule.isValid(pw));','    }','}');return L}
+function gRun(S){const L=gLines(S),src=L.join('\n'),errs=[];
+ const at=(k,col,msg,extra)=>errs.push({line:k+1,txt:`Login.java:${k+1}: error: ${msg}\n${L[k]}\n${' '.repeat(col)}^`+(extra?'\n'+extra:'')});
+ if(S.att===2&&S.fc){const k=L.indexOf('class WeakRule extends PasswordRule {');at(k,L[k].indexOf('PasswordRule'),'cannot inherit from final PasswordRule')}
+ if(S.att===2&&S.fm){const k=L.findIndex(l=>l.includes('return true'));at(k,L[k].indexOf('isValid'),'isValid(String) in WeakRule cannot override isValid(String) in PasswordRule','  overridden method is final')}
+ if(S.att===1&&S.fv){const k=L.findIndex(l=>l.includes('MIN_LENGTH = 1'));at(k,L[k].indexOf('.'),'cannot assign a value to static final variable MIN_LENGTH')}
+ if(errs.length)return{src,err:true,errs,out:errs.map(e=>e.txt).join('\n')+`\n${errs.length} error${errs.length>1?'s':''}\n`};
+ const min=S.att===1?1:8,ok=S.att===2?true:S.pw.length>=min;
+ return{src,err:false,ok,min,out:`${S.pw} accepted: ${ok}\n`}}
+function gDraw(flash){const S=G,R=gRun(S);
+ $('#gcode').innerHTML=codeHTML(R.src);
+ if(R.err)R.errs.forEach(e=>{const d=$(`#gcode .jl[data-l="${e.line}"]`);if(d)d.classList.add('err')});
+ const L=R.src.split('\n');L.forEach((l,k)=>{if(/WeakRule|MIN_LENGTH = 1|return true/.test(l)&&!/new PasswordRule/.test(l)){const d=$(`#gcode .jl[data-l="${k+1}"]`);if(d)d.classList.add('atk')}});
+ $('#gterm').textContent=R.err?'javac Login.java':'javac Login.java && java Login';
+ $('#gout').innerHTML=R.out.split('\n').filter(x=>x!=='').map((x,k,a)=>`<div class="${R.err?'e':'last'}">${esc(x).replace(/ /g,'&nbsp;')}</div>`).join('');
+ const short=S.pw.length<8;let cls,head,why;
+ if(R.err){cls='good';head='🛡 Attack blocked at compile time';
+  why=`The attacker's code never runs: javac refuses it. ${R.errs.map(e=>e.txt.split('\n')[0].replace(/^Login\.java:\d+: error: /,'')).map(t=>'<b>'+esc(t)+'</b>').join(' and ')}. The rule of at least 8 characters stays in force.`}
+ else if(S.att===0){cls=R.ok?'good':'neutral';head=R.ok?'✓ Accepted':'✗ Rejected';why=`The real rule runs: "${esc(S.pw)}" has ${S.pw.length} character${S.pw.length===1?'':'s'}, and MIN_LENGTH is 8, so it is ${R.ok?'accepted':'rejected'}. Correct behaviour.`}
+ else if(S.att===1){cls=R.ok&&short?'bad':'neutral';head=R.ok&&short?'⚠ Rule bypassed':'Accepted (long enough anyway)';
+  why=`MIN_LENGTH is not final, so the attacker set it to 1. Now any password of 1 character or more passes${short?`: the short password "${esc(S.pw)}" is accepted`:''}. Make the variable final.`}
+ else{cls=short?'bad':'neutral';head=short?'⚠ Rule bypassed':'Accepted, but the check never ran';
+  why=`WeakRule extends PasswordRule and its isValid() always returns true. The login code holds a PasswordRule reference, but the object is a WeakRule, so the weak version runs (Chapter 9: dynamic dispatch). Make the method or the class final.`}
+ $('#gres').className='gres '+cls;$('#gres').innerHTML=`<div class="gh">${head}</div><div class="gw">${why}</div>`;
+ [['fv',S.fv],['fm',S.fm],['fc',S.fc]].forEach(([k,v])=>{const b=$('#g_'+k);b.setAttribute('aria-pressed',v);b.querySelector('i').textContent=v?'ON':'off'});
+ $$('#gatt button').forEach((b,j)=>b.setAttribute('aria-pressed',j===S.att));
+ if(flash){$('#gout').classList.remove('jflash');void $('#gout').offsetWidth;$('#gout').classList.add('jflash')}
+ if(R.err)Lab.done('guard')}
+['fv','fm','fc'].forEach(k=>$('#g_'+k).onclick=()=>{G[k]=!G[k];gDraw(true)});
+Lab.seg('#gatt',GATT,i=>{G.att=i;gDraw(true)},2);
+$('#gpw').addEventListener('input',()=>{const t=$('#gpw').value;if(/^[\x20-\x7e]{0,20}$/.test(t)&&!/["\\]/.test(t)){G.pw=t;$('#gwarn').textContent='';gDraw()}else $('#gwarn').textContent='Use up to 20 plain keyboard characters, without " or \\.'});
+$$('#gsamp button').forEach(b=>b.onclick=()=>{$('#gpw').value=b.dataset.p;G.pw=b.dataset.p;$('#gwarn').textContent='';gDraw(true)});
+gDraw();
+
+/* ================= at a glance: constructor order computed by the stepper model ================= */
+(()=>{const p=PROGS.find(q=>q.id==='order');$('#gorder').textContent=p.output.trim().split('\n').join(', ')})();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A constructor has…',['the return type void','the same name as the class and no return type','any name and returns the object','the name main'],1,'A constructor has the class name and no return type at all, not even void.'],
+ ['class Fan { Fan(int s) { } }  Then new Fan() gives…',['a Fan with speed 0','a compile error','a run-time exception','a call to Fan(int s) with 0'],1,'Once you write any constructor, the compiler adds no default one, so Fan() does not exist. Checked with javac: "constructor Fan in class Fan cannot be applied to given types".'],
+ ['Point p2 = new Point(p1); Point p3 = p1; p1.x = 10;  Which one also sees x = 10?',['p2','p3','both','neither'],1,'p3 = p1 copies the reference: same object. The copy constructor made p2 a separate object.'],
+ ['Inside Book(String name), the statement that sets the field is…',['name = name;','this.name = name;','name = this.name;','super.name = name;'],1,'Plain name is the parameter. this.name is the field of the current object.'],
+ ['this(...) inside a constructor…',['calls the parent constructor','calls another constructor of the same class, as the first statement','can be anywhere in the body','creates a new object'],1,'this(...) chains to another constructor of the same class and must be the first statement.'],
+ ['For C extends B, B extends A (each constructor prints its letter), new C() prints…',['C B A','A B C','C only','A C B'],1,'Each constructor first calls super(), so the top superclass finishes first: A, B, C.'],
+ ['class C extends A, B { } gives…',['multiple inheritance','a compile error','hybrid inheritance','a run-time error'],1,'A Java class can have only one superclass. javac says: \'{\' expected. Use interfaces for multiple inheritance of type.'],
+ ['B and C both extend A. This is…',['single','multilevel','hierarchical','multiple'],2,'One parent with several children is hierarchical inheritance.'],
+ ['A method marked final…',['cannot be called','cannot be overridden','cannot be inherited','must be static'],1,'A final method is inherited and can be called, but no subclass may override it.'],
+ ['To stop anyone from writing a subclass of PasswordRule, write…',['static class PasswordRule','private class PasswordRule','final class PasswordRule','abstract class PasswordRule'],2,'A final class cannot be extended: javac says "cannot inherit from final PasswordRule". String is a final class for the same kind of reason.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-constructors-inheritance');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=110){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}await sleep(250)}
+async function pick(sel,val){const el=$(sel);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250);el.value=val;el.dispatchEvent(new Event('change'));await sleep(300)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO)vshow('step');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* hierarchy builder */
+ hbSet(i){pressSeg('#hpre',i);HS={...HPRE[i][1]};hDraw()},
+ async preset(i){await tap($$('#hpre button')[i]);await sleep(300)},
+ async parent(cls,val){await pick('#hp_'+cls,val)},
+ async second(val){await pick('#hp_sec',val)},
+ async make(cls){await tap(`#hnew [data-c="${cls}"]`);await sleep(300)},
+ /* final guard */
+ gSet(o){Object.assign(G,o);$('#gpw').value=G.pw;gDraw()},
+ async gToggle(k){await tap('#g_'+k);await sleep(300)},
+ async attack(i){await tap($$('#gatt button')[i]);await sleep(300)},
+ async pwType(v){await typeIn('#gpw',v);await sleep(200)},
+ /* self tests used by check_lab.py */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,steps:p.snaps.length}))},
+ hbTest(list){return list.map(S=>{const R=hRun(S);return{src:R.src,out:R.out,err:R.err,type:hType(S).k}})},
+ gTest(list){return list.map(S=>{const R=gRun(S);return{src:R.src,out:R.out,err:R.err}})},
+ shownTest(){return{hout:$('#hout').innerText,gout:$('#gout').innerText,jout:$('#jout').innerText}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

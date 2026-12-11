@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relationships, Constraints and Weak Entities Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.ctlrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.ctlrow .lbl{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.warn{border-color:var(--c4);color:var(--c4)}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
+.pane h3{font-size:19px;margin-bottom:8px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.two.t2{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.meta{font-size:14px;color:var(--muted);margin-top:8px}
+.meta b{color:var(--ink)}
+/* ER diagram (SVG, Chen notation) */
+.er{width:100%;height:auto;display:block}
+.er .ent{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}
+.er .rel{fill:color-mix(in srgb,var(--c2) 12%,var(--panel));stroke:var(--ink);stroke-width:2.5}
+.er .att{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.er .ln{stroke:var(--ink);stroke-width:2.5;fill:none}
+.er .lnt{stroke:var(--ink);stroke-width:1.8;fill:none}
+.er text{fill:var(--ink);font-family:"Red Hat Text",sans-serif}
+.er .tE{font:800 22px "Red Hat Display",sans-serif}
+.er .tR{font:800 19px "Red Hat Display",sans-serif}
+.er .tA{font:600 18px "Red Hat Text",sans-serif}
+.er .tC{font:900 24px "Red Hat Display",sans-serif;fill:var(--accent)}
+.er .tM{font:800 19px "Red Hat Mono",monospace;fill:var(--accent)}
+.er .tRole{font:italic 600 17px "Red Hat Text",sans-serif;fill:var(--muted)}
+.er .ul{stroke:var(--ink);stroke-width:1.8}
+.er .uld{stroke:var(--ink);stroke-width:1.8;stroke-dasharray:6 4}
+.er .grpbox{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:7 6}
+.er .gl{font:800 17px "Red Hat Display",sans-serif;fill:var(--muted);letter-spacing:.04em}
+.er .pill{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.er .pill.sel{stroke:var(--accent);stroke-width:4}
+.er .pill.bad{stroke:var(--bad);stroke-width:4;fill:color-mix(in srgb,var(--bad) 8%,var(--panel))}
+.er .tP{font:700 22px "Red Hat Text",sans-serif}
+.er .tBad{font:900 18px "Red Hat Text",sans-serif;fill:var(--bad)}
+.er .ri{fill:color-mix(in srgb,var(--c2) 18%,var(--panel));stroke:var(--ink);stroke-width:2}
+.er .ri.dup{stroke:var(--accent)}
+.er .il{stroke:var(--c2);stroke-width:2.5;fill:none}
+.er .tri{font:700 17px "Red Hat Mono",monospace;fill:var(--muted)}
+.says{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.says div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:7px 12px;font-size:15.5px}
+.says b{color:var(--accent)}
+.ddl{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre;overflow-x:auto}
+.ddl .kw{color:#ffd479}.ddl .cm{color:#8fa0c8;font-style:italic}.ddl .fk{color:#7ee0c3}.ddl .hl{background:rgba(255,212,121,.18);border-radius:3px}
+.rules{margin:10px 0 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.rules li{font-size:14.5px;border-left:4px solid var(--c3);padding:3px 0 3px 10px}
+.rules li.warn{border-left-color:var(--c4)}
+.rules b{color:var(--ink)}
+/* instances */
+.pickrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pickrow button{min-height:38px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700}
+.pickrow button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.setline{font:600 14.5px/1.55 "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font:600 13.5px "Red Hat Mono",monospace;background:var(--panel)}
+.chip button{border:0;background:var(--soft);border-radius:999px;width:26px;height:26px;font-weight:900}
+.checks{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.ck{font-size:14.5px;border-radius:10px;padding:5px 10px;border:1.5px solid var(--line)}
+.ck.ok{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.ck.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--panel))}
+.ck .m{font-weight:900;margin-right:6px}.ck.ok .m{color:var(--good)}.ck.no .m{color:var(--bad)}
+.mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.mm div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px}
+.mm b{font-family:"Red Hat Mono",monospace}
+.flash{min-height:24px;font-weight:700;margin-top:6px}
+/* tests */
+.tests{display:flex;flex-direction:column;gap:7px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:7px 10px}
+.trow.cur{border-color:var(--accent)}
+.trow .go{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:800;font-size:14px}
+.trow .d{font-weight:700;font-size:15px}
+.trow .d small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.trow .r{grid-column:2;font-size:13.5px;font-weight:700;min-height:0}
+.r .ok{color:var(--good)}.r .no{color:var(--bad)}.r .warn{color:var(--c4)}.r .info{color:var(--c2)}
+.stmt{background:var(--term);color:#d6def5;border-radius:12px;padding:8px 12px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.stmt .pre{color:#8fa0c8}
+.stmt .kw{color:#ffd479}
+.verdict{margin-top:8px;border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.verdict.ok{border-color:var(--good)}.verdict.no{border-color:var(--bad)}.verdict.warn{border-color:var(--c4)}
+.verdict .sub{display:block;font-weight:500;margin-top:3px}
+.tbls{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-start}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-width:100%}
+.tbl table{border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.fkc{color:var(--c3)}
+.tbl tr.new td{background:color-mix(in srgb,var(--c3) 20%,transparent)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:5px 9px;color:var(--ink)}
+.tname small{font:600 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.console{margin-top:12px}
+.console textarea{width:100%;min-height:58px;font:500 14px/1.45 "Red Hat Mono",monospace}
+.cmsg{border-radius:12px;padding:6px 10px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:6px}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.minier{max-width:620px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:22px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 16px}
+body.video .ctlrow .lbl{font-size:16px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:20px;padding:6px 16px}
+body.video .pane h3{font-size:24px}
+body.video .meta{font-size:18px}
+body.video .says div{font-size:20px;padding:8px 14px}
+body.video .ddl{font-size:18.5px;line-height:1.45}
+body.video .rules li{font-size:18px}
+body.video .pickrow button{font-size:19px;min-height:46px;padding:3px 14px}
+body.video .setline{font-size:18px}
+body.video .chip{font-size:16px}
+body.video .ck{font-size:18.5px;padding:6px 12px}
+body.video .mm div{font-size:18px}
+body.video .flash{font-size:19px}
+body.video .trow{padding:6px 12px}
+body.video .trow .go{font-size:17px;min-height:42px}
+body.video .trow .d{font-size:19px}
+body.video .trow .d small{font-size:16px}
+body.video .trow .r{font-size:17px}
+body.video .stmt{font-size:18px}
+body.video .verdict{font-size:19px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .tname{font-size:18px}
+body.video .tname small{font-size:15px}
+body.video #inst .two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+body.video #test .tests{gap:6px}
+body.video .minier{max-width:560px}
+@media(max-width:900px){.two,.two.t2,.mm{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 7</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Relationships, constraints and weak entities: draw it, build it, test it</h1>
+  <p class="lead" style="margin-top:14px">Add and remove relationship instances and watch the cardinality ratio and participation constraints being checked. Draw college relationships in Chen notation (diamonds, 1 : N labels, double lines, a weak entity in a double rectangle), switch to (min, max) notation, and see the tables each design becomes. Then run real inserts and deletes in SQLite and see which ones the constraints accept or refuse. This is Module II, Chapter 7: relationships and constraints, cardinality, participation, notations and weak entities.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 7</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: relationship set explorer -->
+<section class="band tool" id="inst" data-nav="Relationship set">
+ <div class="wrap">
+  <div class="vhead"><h2>A relationship set: STUDENT enrols in COURSE</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">A relationship set: STUDENT enrols in COURSE</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Each line through a small diamond is one <b>relationship instance</b>: one student linked to one course. All of them together form the <b>relationship set</b> ENROLS. Pick a student and then a course to add an instance; press ✕ on a pair to remove it. Then change the <b>cardinality ratio</b> (the most each entity may take part in) and the <b>participation</b> (whether every entity must take part). The page checks every entity against the constraints you chose. Names are fictional.</p>
+  <div class="ctlrow">
+   <div class="grp"><span class="lbl">Ratio STUDENT : COURSE</span><span class="seg" id="icard" aria-label="Cardinality ratio"></span></div>
+   <div class="grp"><span class="lbl">STUDENT</span><span class="seg" id="ipa" aria-label="STUDENT participation"></span></div>
+   <div class="grp"><span class="lbl">COURSE</span><span class="seg" id="ipb" aria-label="COURSE participation"></span></div>
+  </div>
+  <div class="two">
+   <div class="pane"><div id="isvg"></div></div>
+   <div class="pane">
+    <h3>Add or remove an instance</h3>
+    <div class="pickrow" id="ipickA" aria-label="Pick a student"></div>
+    <div class="pickrow" id="ipickB" aria-label="Then pick a course"></div>
+    <div class="flash" id="iflash" aria-live="polite"></div>
+    <div class="setline" id="iset"></div>
+    <div class="chips" id="ichips"></div>
+    <div class="row" style="margin-top:10px;gap:8px"><span class="badge" id="istat"></span><button class="btn sm" id="ireset">Reset</button></div>
+    <div class="checks" id="ichecks" aria-live="polite"></div>
+    <div class="mm" id="imm"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: diagram builder -->
+<section class="band alt tool" id="build" data-nav="Draw and map">
+ <div class="wrap">
+  <div class="vhead"><h2>Draw the relationship, then see its tables</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Draw the relationship, then see its tables</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a college case, then change the <b>cardinality ratio</b>, the <b>participation</b> of each side and, for hostel rooms, whether ROOM is a <b>weak entity</b>. The diagram is redrawn in Chen notation, the two sentences read it in both directions, and the page writes the <b>CREATE TABLE</b> statements this design needs: where the foreign key goes, when a separate table is needed for M : N, and the composite key of a weak entity. Foreign keys are studied fully in Chapter 9; here you see why each design leads to its tables. The same statements run in the next tool.</p>
+  <div class="ctlrow"><div class="grp"><span class="lbl">Case</span><span class="seg" id="bcase" aria-label="Case"></span></div></div>
+  <div class="ctlrow">
+   <div class="grp"><span class="lbl">Ratio</span><span class="seg" id="bcard" aria-label="Cardinality ratio"></span></div>
+   <div class="grp"><span class="lbl" id="bpal">A</span><span class="seg" id="bpa" aria-label="Participation of the left entity"></span></div>
+   <div class="grp"><span class="lbl" id="bpbl">B</span><span class="seg" id="bpb" aria-label="Participation of the right entity"></span></div>
+   <div class="grp" id="bweakg"><span class="lbl">ROOM type</span><span class="seg" id="bweak" aria-label="Weak entity"></span></div>
+   <div class="grp"><span class="lbl">Labels</span><span class="seg" id="bnote" aria-label="Notation"></span></div>
+  </div>
+  <div class="two">
+   <div class="pane"><div id="bsvg"></div><div class="says" id="bsays"></div></div>
+   <div class="pane"><h3>The tables this design needs</h3><div class="ddl" id="bddl"></div><ul class="rules" id="brules"></ul></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: constraint tester -->
+<section class="band tool" id="test" data-nav="Test the constraints">
+ <div class="wrap">
+  <div class="vhead"><h2 id="tvh">Which inserts do the constraints accept?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Which inserts do the constraints accept?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The tables from the builder are created in a real SQLite database (with <code>PRAGMA foreign_keys = ON</code>, because SQLite checks foreign keys only when asked; standard SQL always checks them). Each test starts from the same small sample data, runs one statement and compares what the <b>tables</b> did with what the <b>diagram</b> says should happen. A green tick means they agree. An amber mark means the diagram asks for something these simple constraints cannot enforce. Change the case or the constraints in the builder above and run the tests again.</p>
+  <div class="ctlrow"><span class="badge" id="tcase"></span><button class="btn primary" id="tall">▶ Run all 8 tests</button><span class="badge" id="tsum">Not run yet</span></div>
+  <div class="two t2">
+   <div class="tests" id="tlist"></div>
+   <div class="pane">
+    <div class="minier not-video" id="tsvg"></div>
+    <div class="stmt" id="tstmt">Press a test.</div>
+    <div id="tverd" aria-live="polite"></div>
+    <div class="tbls" id="ttbls"></div>
+    <div class="console not-video"><div class="k">Your own SQL on this database</div><textarea id="tsql" spellcheck="false" aria-label="SQL"></textarea><div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" id="trun">▶ Run</button></div><div id="tout"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, departments, hostels and rooms are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= SQLite engine (same loading as the other CYS4CJ204 labs) ================= */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+
+/* ================= shared Chen-notation drawing helpers ================= */
+const W=1000;
+function line2(x1,y1,x2,y2,dbl,cls='ln'){if(!dbl)return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+ const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ox=-dy/L*4.5,oy=dx/L*4.5;
+ return `<line class="${cls}" x1="${x1+ox}" y1="${y1+oy}" x2="${x2+ox}" y2="${y2+oy}"/><line class="${cls}" x1="${x1-ox}" y1="${y1-oy}" x2="${x2-ox}" y2="${y2-oy}"/>`}
+function entBox(x,y,w,h,name,weak){return `<rect class="ent" x="${x}" y="${y}" width="${w}" height="${h}"/>`+(weak?`<rect class="ent" x="${x+7}" y="${y+7}" width="${w-14}" height="${h-14}"/>`:'')+
+ `<text class="tE" x="${x+w/2}" y="${y+h/2+8}" text-anchor="middle">${esc(name)}</text>`}
+function diamond(cx,cy,hw,hh,name,ident){const p=(a,b)=>`${cx},${cy-b} ${cx+a},${cy} ${cx},${cy+b} ${cx-a},${cy}`;
+ return `<polygon class="rel" points="${p(hw,hh)}"/>`+(ident?`<polygon class="rel" points="${p(hw-15,hh-9)}"/>`:'')+`<text class="tR" x="${cx}" y="${cy+7}" text-anchor="middle">${esc(name)}</text>`}
+function oval(cx,cy,rx,ry,label,kind){const tw=label.length*9.6;
+ return `<ellipse class="att" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><text class="tA" x="${cx}" y="${cy+6}" text-anchor="middle">${esc(label)}</text>`+
+ (kind==='key'?`<line class="ul" x1="${cx-tw/2}" y1="${cy+10}" x2="${cx+tw/2}" y2="${cy+10}"/>`:kind==='pk'?`<line class="uld" x1="${cx-tw/2}" y1="${cy+10}" x2="${cx+tw/2}" y2="${cy+10}"/>`:'')}
+
+/* ================= TOOL 1: relationship set explorer ================= */
+const IS=['Anjali','Fahad','Meera','Nihal'],IC=['CYS4CJ203','CYS4CJ204','CYS4CJ205'];
+const ISTART=[['Anjali','CYS4CJ204'],['Anjali','CYS4CJ203'],['Fahad','CYS4CJ204'],['Meera','CYS4CJ205']];
+const CARDS=['1:1','1:N','N:1','M:N'];
+let ist={card:'M:N',pA:'partial',pB:'partial',pairs:ISTART.map(p=>[...p]),pick:null,flash:''};
+function many(card){const [x,y]=card.split(':');return {aMany:y!=='1',bMany:x!=='1'}}
+function lab(card){return card.replace(':',' : ')}
+function iEval(){const {aMany,bMany}=many(ist.card),res=[];
+ const cnt=(i,n)=>ist.pairs.filter(p=>p[i]===n).length;
+ const chk=(ent,n,c,isMany,tot,other)=>{const probs=[];
+  if(!isMany&&c>1)probs.push(`${c} ${other}s, but ratio ${lab(ist.card)} allows at most 1`);
+  if(tot&&c<1)probs.push(`0 ${other}s, but total participation needs at least 1`);
+  return {ent,n,c,bad:probs.length>0,probs}};
+ IS.forEach(n=>res.push(chk('STUDENT',n,cnt(0,n),aMany,ist.pA==='total','course')));
+ IC.forEach(n=>res.push(chk('COURSE',n,cnt(1,n),bMany,ist.pB==='total','student')));
+ return res}
+function iSVG(ev){const H=600,n=ist.pairs.length;
+ const sy=i=>110+i*128,cy=i=>150+i*155,ry=i=>n<=1?300:85+i*(440/(n-1));
+ let s=`<rect class="grpbox" x="18" y="40" width="262" height="550" rx="26"/><text class="gl" x="149" y="28" text-anchor="middle">STUDENT (entity set)</text>`+
+  `<rect class="grpbox" x="420" y="40" width="160" height="550" rx="26"/><text class="gl" x="500" y="28" text-anchor="middle">ENROLS (relationship set)</text>`+
+  `<rect class="grpbox" x="720" y="40" width="262" height="550" rx="26"/><text class="gl" x="851" y="28" text-anchor="middle">COURSE (entity set)</text>`;
+ ist.pairs.forEach((p,i)=>{const a=IS.indexOf(p[0]),c=IC.indexOf(p[1]);
+  s+=`<path class="il" d="M260,${sy(a)} L484,${ry(i)}"/><path class="il" d="M516,${ry(i)} L740,${cy(c)}"/>`});
+ ist.pairs.forEach((p,i)=>{s+=`<polygon class="ri" points="500,${ry(i)-15} 516,${ry(i)} 500,${ry(i)+15} 484,${ry(i)}"/><text class="tri" x="526" y="${ry(i)-10}">r${i+1}</text>`});
+ IS.forEach((nm,i)=>{const e=ev.find(x=>x.n===nm);s+=`<rect class="pill ${e.bad?'bad':''} ${ist.pick===nm?'sel':''}" x="38" y="${sy(i)-30}" width="222" height="60" rx="30"/><text class="tP" x="149" y="${sy(i)+6}" text-anchor="middle">${e.bad?'✗ ':''}${esc(nm)}</text>`});
+ IC.forEach((nm,i)=>{const e=ev.find(x=>x.n===nm);s+=`<rect class="pill ${e.bad?'bad':''}" x="740" y="${cy(i)-30}" width="222" height="60" rx="30"/><text class="tP" x="851" y="${cy(i)+6}" text-anchor="middle">${e.bad?'✗ ':''}${esc(nm)}</text>`});
+ return `<svg class="er" viewBox="0 0 ${W} ${H}" role="img" aria-label="Instance diagram of ENROLS with ${n} relationship instances">${s}</svg>`}
+function iRender(){const ev=iEval(),bad=ev.filter(e=>e.bad),{aMany,bMany}=many(ist.card);
+ $('#isvg').innerHTML=iSVG(ev);
+ $$('#ipickA button').forEach(b=>b.setAttribute('aria-pressed',ist.pick===b.dataset.n));
+ $$('#ipickB button').forEach(b=>b.disabled=!ist.pick);
+ $('#iset').innerHTML=`ENROLS = { ${ist.pairs.map(p=>`(${esc(p[0])}, ${esc(p[1])})`).join(', ')||'empty'} }`;
+ $('#ichips').innerHTML=ist.pairs.map((p,i)=>`<span class="chip">r${i+1} ${esc(p[0])}–${esc(p[1])}<button type="button" data-i="${i}" aria-label="Remove r${i+1}">✕</button></span>`).join('');
+ $$('#ichips button').forEach(b=>b.onclick=()=>{ist.pairs.splice(+b.dataset.i,1);ist.flash='';iRender()});
+ $('#iflash').innerHTML=ist.flash;
+ $('#istat').textContent=bad.length?`✗ ${bad.length} entit${bad.length===1?'y breaks':'ies break'} a constraint`:'✓ Every entity obeys the constraints';
+ $('#istat').className='badge '+(bad.length?'bad':'good');
+ const say=[`Ratio <b>${lab(ist.card)}</b>: a student may take ${aMany?'many courses':'at most one course'}; a course may have ${bMany?'many students':'at most one student'}.`];
+ $('#ichecks').innerHTML=`<div class="ck" style="border-style:dashed">${say[0]}</div>`+(bad.length?bad.map(e=>`<div class="ck no"><span class="m">✗</span><b>${esc(e.n)}</b> (${e.ent}): ${e.probs.join('; ')}.</div>`).join(''):
+  `<div class="ck ok"><span class="m">✓</span>All ${ev.length} entities are within the ratio${ist.pA==='total'||ist.pB==='total'?' and every total participation is met':''}.</div>`);
+ const mm=(ent,arr,isMany,tot)=>{const c=arr.map(n=>ist.pairs.filter(p=>p[ent==='STUDENT'?0:1]===n).length);
+  return `<div>${ent} in ENROLS<br>declared <b>(${tot?1:0}, ${isMany?'N':1})</b> · in this data <b>(${Math.min(...c)}, ${Math.max(...c)})</b></div>`};
+ $('#imm').innerHTML=mm('STUDENT',IS,aMany,ist.pA==='total')+mm('COURSE',IC,bMany,ist.pB==='total');
+ if(!bad.length&&(ist.pA==='total'||ist.pB==='total'))Lab.done('inst')}
+function iPickA(n){ist.pick=ist.pick===n?null:n;ist.flash=ist.pick?`Now pick a course for <b>${esc(n)}</b>.`:'';iRender()}
+function iPickB(c){if(!ist.pick)return;const a=ist.pick;ist.pick=null;
+ if(ist.pairs.some(p=>p[0]===a&&p[1]===c))ist.flash=`<span style="color:var(--bad)">✗ (${esc(a)}, ${esc(c)}) is already in the set. A relationship set has no duplicate instances.</span>`;
+ else{ist.pairs.push([a,c]);ist.flash=`<span style="color:var(--good)">✓ Added r${ist.pairs.length} = (${esc(a)}, ${esc(c)}).</span>`}
+ iRender()}
+$('#ipickA').innerHTML=IS.map(n=>`<button type="button" data-n="${n}" aria-pressed="false">${n}</button>`).join('');
+$('#ipickB').innerHTML=IC.map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('');
+$$('#ipickA button').forEach(b=>b.onclick=()=>iPickA(b.dataset.n));
+$$('#ipickB button').forEach(b=>b.onclick=()=>iPickB(b.dataset.n));
+Lab.seg('#icard',CARDS.map(lab),i=>{ist.card=CARDS[i];ist.flash='';iRender()},3);
+Lab.seg('#ipa',['partial','total'],i=>{ist.pA=i?'total':'partial';ist.flash='';iRender()},0);
+Lab.seg('#ipb',['partial','total'],i=>{ist.pB=i?'total':'partial';ist.flash='';iRender()},0);
+function iReset(){ist={card:'M:N',pA:'partial',pB:'partial',pairs:ISTART.map(p=>[...p]),pick:null,flash:''};
+ [['#icard',3],['#ipa',0],['#ipb',0]].forEach(([s,k])=>$$(s+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k)));iRender()}
+$('#ireset').onclick=iReset;
+iRender();
+
+/* ================= college cases for the builder and the tester ================= */
+const CASES={
+ enrols:{label:'STUDENT enrols in COURSE',rel:'ENROLS',fwd:'enrols in',card:'M:N',pA:'total',pB:'partial',
+  A:{ent:'STUDENT',t:'student',key:'regno',kl:'RegNo',kt:'CHAR(8)',at:'name',al:'Name',att:'VARCHAR(30)',rows:[['VC24CS01','Anjali'],['VC24CS02','Fahad'],['VC24CS03','Meera']],miss:'VC24CS99',show:1},
+  B:{ent:'COURSE',t:'course',key:'course_code',kl:'CourseCode',kt:'CHAR(9)',at:'title',al:'Title',att:'VARCHAR(40)',rows:[['CYS4CJ204','Database Management System'],['CYS4CJ203','Object Oriented Programming in Java'],['CYS4CJ205','Computer Networks']],miss:'CYS4CJ999',show:0},
+  fkA:'regno',fkB:'course_code',rattr:{col:'grade',label:'Grade',type:'CHAR(2)',vals:['A','B','A','B']}},
+ works:{label:'DEPARTMENT has TEACHER',rel:'WORKS_IN',fwd:'has',card:'1:N',pA:'total',pB:'total',
+  A:{ent:'DEPARTMENT',t:'department',key:'dept_id',kl:'DeptID',kt:'CHAR(2)',at:'dname',al:'DName',att:'VARCHAR(30)',rows:[['D1','Computer Science'],['D2','Commerce'],['D3','English']],miss:'D9',show:1},
+  B:{ent:'TEACHER',t:'teacher',key:'teacher_id',kl:'TeacherID',kt:'CHAR(3)',at:'tname',al:'TName',att:'VARCHAR(30)',rows:[['T01','Ramesh'],['T02','Lakshmi'],['T03','Joseph']],miss:'T99',show:1},
+  fkA:'dept_id',fkB:'teacher_id'},
+ heads:{label:'TEACHER heads DEPARTMENT (HOD)',rel:'HEADS',fwd:'heads',card:'1:1',pA:'partial',pB:'total',roleA:'HOD',
+  A:{ent:'TEACHER',t:'teacher',key:'teacher_id',kl:'TeacherID',kt:'CHAR(3)',at:'tname',al:'TName',att:'VARCHAR(30)',rows:[['T01','Ramesh'],['T02','Lakshmi'],['T03','Joseph']],miss:'T99',show:1},
+  B:{ent:'DEPARTMENT',t:'department',key:'dept_id',kl:'DeptID',kt:'CHAR(2)',at:'dname',al:'DName',att:'VARCHAR(30)',rows:[['D1','Computer Science'],['D2','Commerce'],['D3','English']],miss:'D9',show:1},
+  fkA:'hod_id',fkB:'dept_id'},
+ hostel:{label:'HOSTEL has ROOM (weak)',rel:'HAS',fwd:'has',card:'1:N',pA:'partial',pB:'total',weakable:true,
+  A:{ent:'HOSTEL',t:'hostel',key:'hostel_id',kl:'HostelID',kt:'CHAR(2)',at:'hname',al:'HName',att:'VARCHAR(30)',rows:[['H1','Nila Hostel'],['H2','Periyar Hostel'],['H3','Pampa Hostel']],miss:'H9',show:1},
+  B:{ent:'ROOM',t:'room',key:'room_no',kl:'RoomNo',kt:'INTEGER',at:'beds',al:'Beds',att:'INTEGER',rows:[[101,3],[102,2],[103,4]],miss:999,show:0,pre:'room '},
+  fkA:'hostel_id',fkB:'room_no'},
+ mentors:{label:'STUDENT mentors STUDENT (recursive)',rel:'MENTORS',fwd:'mentors',card:'1:N',pA:'partial',pB:'partial',rec:true,roleA:'mentor',roleB:'mentee',
+  A:{ent:'STUDENT',t:'student',key:'regno',kl:'RegNo',kt:'CHAR(8)',at:'name',al:'Name',att:'VARCHAR(30)',rows:[['VC22CS05','Meera'],['VC22CS09','Devika'],['VC22CS14','Sreya']],miss:'VC22CS99',show:1},
+  B:{ent:'STUDENT',t:'student',key:'regno',kl:'RegNo',kt:'CHAR(8)',at:'name',al:'Name',att:'VARCHAR(30)',rows:[['VC25CS11','Nihal'],['VC25CS12','Riya'],['VC25CS13','Sahal']],miss:'VC25CS99',show:1},
+  fkA:'mentor_regno',fkB:'mentee_regno'}};
+const CK=Object.keys(CASES);
+let bst={c:'enrols',card:'M:N',pA:'total',pB:'partial',weak:true,note:'ratio'};
+function setCase(c){const C=CASES[c];bst={...bst,c,card:C.card,pA:C.pA,pB:C.pB,weak:true}}
+
+/* ---------- ER design -> tables (the mapping rules) ---------- */
+function design(st){const C=CASES[st.c],A=C.A,B=C.B,{aMany,bMany}=many(st.card),rec=!!C.rec,weak=!!(C.weakable&&st.weak);
+ let mode;if(weak)mode='weak';else if(aMany&&bMany)mode='junction';else if(aMany)mode='fkB';else if(bMany)mode='fkA';else mode=(st.pB==='total'||st.pA!=='total')?'fkB':'fkA';
+ const one=!aMany&&!bMany&&!weak;
+ const tA={name:A.t,ent:A.ent,cols:[[A.key,A.kt,'NOT NULL'],[A.at,A.att,'NOT NULL']],pk:[A.key],fks:[]};
+ const tB=rec?tA:{name:B.t,ent:B.ent,cols:[[B.key,B.kt,'NOT NULL'],[B.at,B.att,'NOT NULL']],pk:[B.key],fks:[]};
+ const R=C.rattr,notes=[],warn=[];let tR=null,tables;
+ const total=s=>s==='total';
+ notes.push(rec?`One entity type, <b>${A.ent}</b>, gives one table <b>${A.t}</b>, key <b>${A.key}</b>. Both roles (${C.roleA}, ${C.roleB}) are rows of the same table.`:
+  `Each strong entity type becomes a table and its key becomes the primary key: <b>${A.t}(${A.key})</b>${weak?'':`, <b>${B.t}(${B.key})</b>`}.`);
+ if(mode==='weak'){
+  tB.cols=[[C.fkA,A.kt,'NOT NULL'],[B.key,B.kt,'NOT NULL'],[B.at,B.att,'NOT NULL']];tB.pk=[C.fkA,B.key];tB.fks=[{col:C.fkA,ref:A.t,rc:A.key,cascade:true}];
+  notes.push(`<b>${B.ent}</b> is weak: its table takes the owner's key <b>${C.fkA}</b>. Primary key = owner key + partial key: <b>(${C.fkA}, ${B.key})</b>.`);
+  notes.push(`The identifying relationship <b>${C.rel}</b> needs no table of its own: the foreign key <b>${C.fkA}</b> already records it. It is NOT NULL because a weak entity always has total participation.`);
+  notes.push(`<b>ON DELETE CASCADE</b>: when a ${A.ent.toLowerCase()} row is deleted, its ${B.ent.toLowerCase()} rows go too. A weak entity cannot exist without its owner.`);
+  tables=[tA,tB]}
+ else if(mode==='junction'){
+  tR={name:C.rel.toLowerCase(),ent:C.rel,cols:[[C.fkA,A.kt,'NOT NULL'],[C.fkB,B.kt,'NOT NULL']],pk:[C.fkA,C.fkB],fks:[{col:C.fkA,ref:A.t,rc:A.key},{col:C.fkB,ref:B.t,rc:B.key}]};
+  if(R)tR.cols.push([R.col,R.type,'']);
+  notes.push(`<b>M : N</b> cannot be stored in either entity table: one row would need many values. So <b>${C.rel}</b> becomes its own table with both keys; the pair <b>(${C.fkA}, ${C.fkB})</b> is its primary key.`);
+  if(R)notes.push(`The relationship attribute <b>${R.label}</b> goes into the <b>${tR.name}</b> table: it describes the pair.`);
+  tables=rec?[tA,tR]:[tA,tB,tR]}
+ else{const inB=mode==='fkB',T=inB?tB:tA,refT=inB?tA:tB,col=inB?C.fkA:C.fkB,side=inB?B:A,other=inB?A:B,p=inB?st.pB:st.pA;
+  const sN=(side.ent+(rec?' ('+(inB?C.roleB:C.roleA)+')':'')),oN=(other.ent+(rec?' ('+(inB?C.roleA:C.roleB)+')':''));
+  T.cols.push([col,other.kt,[total(p)?'NOT NULL':'',one?'UNIQUE':''].filter(Boolean).join(' ')]);
+  T.fks.push({col,ref:refT.name,rc:other.key});
+  if(R)T.cols.push([R.col,R.type,'']);
+  if(one)notes.push(`<b>1 : 1</b>: put a foreign key in one table, preferably the side with total participation (<b>${sN}</b>). <b>UNIQUE</b> stops one ${oN} being linked to two.`);
+  else notes.push(`<b>${inB?'1 : N':'N : 1'}</b>: the key of the "1" side (<b>${oN}</b>) goes as a foreign key <b>${col}</b> into the table of the "N" side (<b>${T.name}</b>). One row holds one value, so each ${sN} gets at most one ${oN}.`);
+  notes.push(total(p)?`<b>${sN}</b> has total participation, so <b>${col}</b> is <b>NOT NULL</b>: every row must name a ${other.ent.toLowerCase()}.`:`<b>${sN}</b> participation is partial, so <b>${col}</b> may be NULL.`);
+  if(R)notes.push(`The relationship attribute <b>${R.label}</b> moves into <b>${T.name}</b> with the foreign key.`);
+  tables=rec?[tA]:inB?[tA,tB]:[tB,tA]}
+ /* total participation the simple constraints cannot enforce */
+ const fkSide=mode==='weak'||mode==='fkB'?'B':mode==='fkA'?'A':null;
+ if(!rec){if(total(st.pA)&&fkSide!=='A')warn.push(`<b>${A.ent}</b> total (every ${A.ent.toLowerCase()} must take part) cannot be written as a column constraint here: no row of ${A.t} holds the link. It needs an extra check, for example a trigger or a check in the application.`);
+  if(total(st.pB)&&fkSide!=='B')warn.push(`<b>${B.ent}</b> total (every ${B.ent.toLowerCase()} must take part) cannot be written as a column constraint here. It needs an extra check, for example a trigger or a check in the application.`)}
+ return {C,A,B,mode,one,rec,weak,tables,tR,notes,warn,aMany,bMany}}
+function ddlTable(t){const w=Math.max(...t.cols.map(c=>c[0].length)),tw=Math.max(...t.cols.map(c=>c[1].length));
+ const lines=t.cols.map(c=>(`  ${c[0].padEnd(w)} ${c[1].padEnd(tw)}${c[2]?' '+c[2]:''}`).replace(/\s+$/,''));
+ lines.push(`  PRIMARY KEY (${t.pk.join(', ')})`);
+ t.fks.forEach(f=>lines.push(`  FOREIGN KEY (${f.col}) REFERENCES ${f.ref}(${f.rc})${f.cascade?'\n    ON DELETE CASCADE':''}`));
+ return `CREATE TABLE ${t.name} (\n${lines.join(',\n')}\n);`}
+function ddlOf(D){return D.tables.map(ddlTable).join('\n')}
+function ddlHTML(s,D){return D.tables.map(t=>{const fkc=new Set(t.fks.map(f=>f.col));
+ return esc(ddlTable(t)).replace(/\b(CREATE TABLE|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|UNIQUE|ON DELETE CASCADE)\b/g,'<span class="kw">$1</span>')
+  .replace(/^(\s+)([a-z_]+)(?= )/gm,(m,sp,c)=>sp+(fkc.has(c)?`<span class="fk">${c}</span>`:c))}).join('\n')}
+
+/* ---------- Chen diagram of the current design ---------- */
+const NARROW=matchMedia('(max-width:640px)');
+function erSVG(st){const D=design(st),C=D.C,A=C.A,B=C.B,[x,y]=st.card.split(':'),R=C.rattr,mm=st.note==='minmax';
+ const tA=st.pA==='total',tB=st.pB==='total'||D.weak;
+ const lA=mm?`(${tA?1:0}, ${D.aMany?'N':1})`:x,lB=mm?`(${tB?1:0}, ${D.bMany?'N':1})`:y,cls=mm?'tM':'tC';
+ let s='';
+ if(NARROW.matches&&!document.body.classList.contains('video')){
+  /* phone: the same diagram drawn top to bottom so the text stays readable */
+  s+=line2(174,127,180,127,false,'lnt')+line2(420,127,445,127,false,'lnt');
+  s+=oval(92,127,82,30,A.kl,'key')+oval(515,127,70,30,A.al);
+  if(C.rec){
+   s+=line2(225,164,175,330,tA)+line2(375,164,425,330,tB);
+   s+=entBox(180,90,240,74,A.ent,false)+diamond(300,330,125,62,C.rel,false);
+   s+=`<text class="${cls}" x="${mm?150:180}" y="240" text-anchor="end">${lA}</text><text class="tRole" x="${mm?150:180}" y="266" text-anchor="end">${C.roleA}</text>`;
+   s+=`<text class="${cls}" x="${mm?450:420}" y="240">${lB}</text><text class="tRole" x="${mm?450:420}" y="266">${C.roleB}</text>`;
+   return `<svg class="er" viewBox="0 0 600 410" role="img" aria-label="${esc(C.rel)} recursive relationship on ${esc(A.ent)}, ratio ${esc(st.card)}">${s}</svg>`}
+  s+=line2(300,164,300,268,tA)+line2(300,392,300,496,tB);
+  s+=entBox(180,90,240,74,A.ent,false)+diamond(300,330,125,62,C.rel,D.weak)+entBox(180,496,240,74,B.ent,D.weak);
+  s+=line2(174,533,180,533,false,'lnt')+line2(420,533,445,533,false,'lnt');
+  s+=oval(92,533,82,30,B.kl,D.weak?'pk':'key')+oval(515,533,70,30,B.al);
+  s+=`<text class="${cls}" x="318" y="224">${lA}</text><text class="${cls}" x="318" y="452">${lB}</text>`;
+  if(C.roleA)s+=`<text class="tRole" x="282" y="224" text-anchor="end">${C.roleA}</text>`;
+  if(R)s+=line2(425,330,445,330,false,'lnt')+oval(515,330,70,30,R.label);
+  return `<svg class="er" viewBox="0 0 600 600" role="img" aria-label="${esc(A.ent)} ${esc(C.rel)} ${esc(B.ent)}, ratio ${esc(st.card)}">${s}</svg>`}
+ if(C.rec){
+  s+=line2(150,92,180,165,false,'lnt')+line2(310,92,290,165,false,'lnt');
+  s+=oval(150,62,80,30,A.kl,'key')+oval(310,62,68,30,A.al);
+  s+=line2(340,182,720,140,tA)+line2(340,222,720,264,tB);
+  s+=entBox(100,165,240,74,A.ent,false)+diamond(720,202,125,62,C.rel,false);
+  s+=`<text class="${cls}" x="450" y="150" text-anchor="middle">${lA}</text><text class="tRole" x="600" y="135" text-anchor="middle">${C.roleA}</text>`;
+  s+=`<text class="${cls}" x="450" y="270" text-anchor="middle">${lB}</text><text class="tRole" x="600" y="288" text-anchor="middle">${C.roleB}</text>`;
+  return `<svg class="er" viewBox="0 0 ${W} 330" role="img" aria-label="${esc(C.rel)} recursive relationship on ${esc(A.ent)}, ratio ${esc(st.card)}">${s}</svg>`}
+ const H=R?410:300;
+ /* attributes of A and B */
+ s+=line2(95,92,95,165,false,'lnt')+line2(250,92,230,165,false,'lnt')+line2(755,92,775,165,false,'lnt')+line2(905,92,905,165,false,'lnt');
+ s+=oval(92,62,80,30,A.kl,'key')+oval(250,62,68,30,A.al);
+ s+=oval(752,62,80,30,B.kl,D.weak?'pk':'key')+oval(908,62,70,30,B.al);
+ /* relationship lines */
+ s+=line2(275,202,378,202,tA)+line2(622,202,725,202,tB);
+ s+=entBox(40,165,235,74,A.ent,false)+entBox(725,165,235,74,B.ent,D.weak)+diamond(500,202,125,62,C.rel,D.weak);
+ s+=`<text class="${cls}" x="326" y="188" text-anchor="middle">${lA}</text><text class="${cls}" x="674" y="188" text-anchor="middle">${lB}</text>`;
+ if(C.roleA)s+=`<text class="tRole" x="326" y="232" text-anchor="middle">${C.roleA}</text>`;
+ if(R)s+=line2(500,264,500,318,false,'lnt')+oval(500,348,70,30,R.label);
+ return `<svg class="er" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(A.ent)} ${esc(C.rel)} ${esc(B.ent)}, ratio ${esc(st.card)}, ${esc(A.ent)} ${esc(st.pA)}, ${esc(B.ent)} ${D.weak?'total, weak entity':esc(st.pB)}">${s}</svg>`}
+function sayings(st){const D=design(st),C=D.C,A=C.A,B=C.B,tA=st.pA==='total',tB=st.pB==='total'||D.weak;
+ const ph=(tot,m)=>tot?(m?'one or more':'exactly one'):(m?'zero or more':'zero or one');
+ const nA=A.ent+(C.roleA?` (${C.roleA})`:''),nB=B.ent+(C.roleB?` (${C.roleB})`:'');
+ return [`Each <b>${nA}</b> ${C.fwd} <b>${ph(tA,D.aMany)}</b> ${B.ent}${D.aMany?'s':''}${C.roleB?' ('+C.roleB+(D.aMany?'s':'')+')':''}.`,
+  `Each <b>${nB}</b> is linked to <b>${ph(tB,D.bMany)}</b> ${A.ent}${D.bMany?'s':''}${C.roleA?' ('+C.roleA+(D.bMany?'s':'')+')':''}${D.weak?', and is identified only together with it':''}.`]}
+function bRender(){const C=CASES[bst.c],D=design(bst);
+ $('#bsvg').innerHTML=erSVG(bst);
+ $('#bsays').innerHTML=sayings(bst).map(x=>`<div>${x}</div>`).join('');
+ $('#bddl').innerHTML=ddlHTML(ddlOf(D),D);
+ $('#brules').innerHTML=D.notes.map(n=>`<li>${n}</li>`).join('')+D.warn.map(n=>`<li class="warn">⚠ ${n}</li>`).join('');
+ $('#bpal').textContent=C.A.ent+(C.roleA?' ('+C.roleA+')':'');$('#bpbl').textContent=C.B.ent+(C.roleB?' ('+C.roleB+')':'');
+ $('#bweakg').style.display=C.weakable?'':'none';
+ const cardOk=c=>!(D.weak&&c!=='1:N')&&!(C.rec&&c==='N:1');
+ $$('#bcard button').forEach((b,i)=>{b.setAttribute('aria-pressed',CARDS[i]===bst.card);b.disabled=!cardOk(CARDS[i])});
+ $$('#bpa button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===(bst.pA==='total'?1:0));b.disabled=!!C.rec});
+ $$('#bpb button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===(bst.pB==='total'||D.weak?1:0));b.disabled=!!C.rec||D.weak});
+ $$('#bweak button').forEach((b,i)=>b.setAttribute('aria-pressed',i===(bst.weak?0:1)));
+ $$('#bnote button').forEach((b,i)=>b.setAttribute('aria-pressed',i===(bst.note==='ratio'?0:1)));
+ $$('#bcase button').forEach((b,i)=>b.setAttribute('aria-pressed',CK[i]===bst.c));
+ tPrepare()}
+Lab.seg('#bcase',CK.map(k=>CASES[k].label),i=>{setCase(CK[i]);bRender()},0);
+Lab.seg('#bcard',CARDS.map(lab),i=>{bst.card=CARDS[i];bRender()},3);
+Lab.seg('#bpa',['partial','total'],i=>{bst.pA=i?'total':'partial';bRender()},1);
+Lab.seg('#bpb',['partial','total'],i=>{bst.pB=i?'total':'partial';bRender()},0);
+Lab.seg('#bweak',['weak','strong'],i=>{bst.weak=!i;if(bst.weak){bst.card='1:N';bst.pB='total'}bRender()},0);
+Lab.seg('#bnote',['1, N, M','(min, max)'],i=>{bst.note=i?'minmax':'ratio';bRender();if(i)Lab.done('build')},0);
+
+/* ================= TOOL 3: constraint tester ================= */
+function lit(v){return v===null?'NULL':typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'"}
+function insSQL(t,obj){const cols=t.cols.map(c=>c[0]).filter(c=>c in obj);return `INSERT INTO ${t.name} (${cols.join(', ')})\n  VALUES (${cols.map(c=>lit(obj[c])).join(', ')});`}
+function plan(D){const C=D.C,A=C.A,B=C.B,R=C.rattr,tabA=D.tables.find(t=>t.name===A.t),tabB=D.tables.find(t=>t.name===B.t),tR=D.tR;
+ const ka=i=>i<0?A.miss:A.rows[i][0],kb=j=>j<0?B.miss:B.rows[j][0];
+ const nmA=i=>i<0?`${A.miss} (no such ${A.ent})`:A.rows[i][A.show],nmB=j=>j<0?`${B.miss} (no such ${B.ent})`:(B.pre||'')+B.rows[j][B.show];
+ const entA=(i,fk)=>{const o={[A.key]:A.rows[i][0],[A.at]:A.rows[i][1]};if(D.mode==='fkA')o[C.fkB]=fk;return insSQL(tabA,o)};
+ const entB=(j,fk)=>{const o={[B.key]:B.rows[j][0],[B.at]:B.rows[j][1]};if(D.mode==='fkB'||D.mode==='weak')o[C.fkA]=fk;return insSQL(tabB,o)};
+ const link=(i,j,k=0)=>{const rv=R?{[R.col]:R.vals[k]}:{};
+  if(D.mode==='junction')return insSQL(tR,{[C.fkA]:ka(i),[C.fkB]:kb(j),...rv});
+  if(D.mode==='fkB'||D.mode==='weak'){const o={[B.key]:kb(j),[B.at]:B.rows[Math.max(j,0)][1],[C.fkA]:ka(i),...rv};return insSQL(tabB,o)}
+  const o={[A.key]:ka(i),[A.at]:A.rows[Math.max(i,0)][1],[C.fkB]:kb(j),...rv};return insSQL(tabA,o)};
+ const seed=D.mode==='junction'?[entA(0),entA(1),entB(0),entB(1)]:D.mode==='fkA'?[entB(0),entB(1)]:[entA(0),entA(1)];
+ const L=(i,j)=>`${nmA(i)} ${C.fwd} ${nmB(j)}`;
+ const ratio=`ratio ${lab(bst.card)}`;
+ const tA=bst.pA==='total',tB=bst.pB==='total'||D.weak;
+ const delRef=D.mode==='fkA';
+ const T=[
+  {id:1,d:L(0,0),k:'a first link',pre:[],sql:link(0,0),exp:true,why:'Two existing entities, linked once.'},
+  {id:2,d:`${nmA(0)} also ${C.fwd} ${nmB(1)}`,k:`one ${A.ent}${C.roleA?' ('+C.roleA+')':''}, a second ${B.ent}`,pre:[link(0,0)],sql:link(0,1,1),exp:D.aMany,
+   why:D.aMany?`${ratio} lets one ${A.ent} have many ${B.ent}s.`:`${ratio}: one ${A.ent} may have at most one ${B.ent}.`},
+  {id:3,d:`${nmA(1)} also ${C.fwd} ${nmB(0)}`,k:D.weak?`same room number, other ${A.ent}`:`one ${B.ent}${C.roleB?' ('+C.roleB+')':''}, a second ${A.ent}`,pre:[link(0,0)],sql:link(1,0,2),exp:D.weak?true:D.bMany,
+   why:D.weak?`This is a different ROOM: ${B.key} is only a partial key, unique within one ${A.ent}.`:D.bMany?`${ratio} lets one ${B.ent} have many ${A.ent}s.`:`${ratio}: one ${B.ent} may have at most one ${A.ent}.`},
+  {id:4,d:`${L(0,0)} again`,k:'the same pair twice',pre:[link(0,0)],sql:link(0,0,3),exp:false,why:'A relationship set has no duplicate instances.'},
+  {id:5,d:D.mode==='junction'?L(0,-1):D.mode==='fkA'?`${nmA(2)} ${C.fwd} ${nmB(-1)}`:`${nmA(-1)} ${C.fwd} ${nmB(2)}`,k:'link to an entity that does not exist',pre:[],
+   sql:D.mode==='junction'?link(0,-1):D.mode==='fkA'?link(2,-1):link(-1,2),exp:false,why:'A relationship instance can only link entities that exist.'},
+  {id:6,d:`${nmB(2)} with no ${A.ent}`,k:`${B.ent} participation: ${tB?'total':'partial'}`,pre:[],sql:(D.mode==='fkB'||D.mode==='weak')?entB(2,null):entB(2),exp:!tB,
+   why:tB?`${B.ent} has total participation: every ${B.ent.toLowerCase()} must be linked.`:`${B.ent} participation is partial: it may have no link.`,tot:tB},
+  {id:7,d:`${nmA(2)} with no ${B.ent}`,k:`${A.ent} participation: ${tA?'total':'partial'}`,pre:[],sql:D.mode==='fkA'?entA(2,null):entA(2),exp:!tA,
+   why:tA?`${A.ent} has total participation: every ${A.ent.toLowerCase()} must be linked.`:`${A.ent} participation is partial: it may have no link.`,tot:tA},
+  {id:8,d:`Delete ${delRef?nmB(0):nmA(0)} while it is linked`,k:D.weak?'the owner of weak entities':'an entity that others point to',pre:[link(0,0),link(1,1,1)],
+   sql:delRef?`DELETE FROM ${B.t} WHERE ${B.key} = ${lit(kb(0))};`:`DELETE FROM ${A.t} WHERE ${A.key} = ${lit(ka(0))};`,exp:null,
+   why:D.weak?'A weak entity depends on its owner for its existence.':'A link must never point to a row that is gone.'}];
+ return {seed,T,ddl:ddlOf(D)}}
+let tdb=null,tres={},tcur=null,tP=null,tD=null;
+function freshDB(){const db=new window._SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(tP.ddl);tP.seed.forEach(s=>db.run(s));return db}
+function snapshot(db){const o={};tD.tables.forEach(t=>{o[t.name]=q(db,`SELECT * FROM ${t.name}`)});return o}
+function runOne(t){const db=freshDB();t.pre.forEach(s=>db.run(s));const before=snapshot(db);let err=null,changes=0;
+ try{db.run(t.sql);changes=db.getRowsModified()}catch(e){err=e.message}
+ const after=snapshot(db);return {db,err,changes,before,after}}
+function judge(t,r){const acc=!r.err;
+ if(t.exp===null){const lost=tD.tables.map(x=>[x.name,r.before[x.name].rows.length-r.after[x.name].rows.length]).filter(x=>x[1]>0);
+  return acc?{cls:'info',m:'ⓘ Accepted',sub:`Rows removed: ${lost.map(x=>`${x[1]} from ${x[0]}`).join(', ')}${lost.length>1?'. ON DELETE CASCADE removed the dependent rows too.':'.'}`}:
+   {cls:'ok',m:'✓ Refused: '+r.err,sub:'The foreign key protects the rows that point to it. To delete, remove those links first (or design ON DELETE CASCADE).'}}
+ if(acc&&t.exp)return {cls:'ok',m:'✓ Accepted, as the diagram allows',sub:t.why};
+ if(!acc&&!t.exp)return {cls:'ok',m:'✓ Refused: '+r.err,sub:t.why};
+ if(acc&&!t.exp)return {cls:'warn',m:'⚠ Accepted, but the diagram does not allow it',sub:t.why+' These tables cannot enforce this: it needs an extra check such as a trigger.'};
+ return {cls:'no',m:'✗ Refused, although the diagram allows it: '+r.err,sub:t.why}}
+function stmtHTML(t){const k=s=>esc(s).replace(/\b(INSERT INTO|VALUES|DELETE FROM|WHERE|NULL)\b/g,'<span class="kw">$1</span>');
+ return (t.pre.length?`<span class="pre">-- first: ${t.pre.length} link${t.pre.length>1?'s':''} already stored (${t.pre.map(s=>s.split('VALUES')[1].trim().replace(/;$/,'')).join(', ')})</span>\n`:'')+k(t.sql)}
+function tablesHTML(r){
+ return tD.tables.map(t=>{const fkc=new Set(t.fks.map(f=>f.col)),a=r.after[t.name],bk=new Set(r.before[t.name].rows.map(x=>JSON.stringify(x)));
+  return `<div class="tbl"><div class="tname">${esc(t.name)} <small>${a.rows.length} row${a.rows.length===1?'':'s'}</small></div><table><thead><tr>${a.columns.map(c=>`<th class="${fkc.has(c)?'fkc':''}">${esc(c)}${fkc.has(c)?' (FK)':''}</th>`).join('')}</tr></thead><tbody>${a.rows.map(x=>`<tr class="${bk.has(JSON.stringify(x))?'':'new'}">${x.map(v=>`<td>${v===null?'<i class="hint">NULL</i>':esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td class="hint" colspan="${a.columns.length}">no rows</td></tr>`}</tbody></table></div>`}).join('')}
+function tShow(id){const t=tP.T.find(x=>x.id===id),r=runOne(t);if(tdb)tdb.close();tdb=r.db;tcur=id;
+ const j=judge(t,r);tres[id]=j;
+ $('#tstmt').innerHTML=stmtHTML(t);
+ $('#tverd').innerHTML=`<div class="verdict ${j.cls==='info'?'':j.cls}">${esc(j.m)}<span class="sub">${esc(j.sub)}</span></div>`;
+ $('#ttbls').innerHTML=tablesHTML(r);
+ tList();tSum()}
+function tAll(){tP.T.forEach(t=>{const r=runOne(t);tres[t.id]=judge(t,r);r.db.close()});tList();tSum();Lab.done('test')}
+function tSum(){const v=Object.values(tres);if(!v.length){$('#tsum').textContent='Not run yet';$('#tsum').className='badge';return}
+ const ok=v.filter(x=>x.cls==='ok'||x.cls==='info').length,w=v.filter(x=>x.cls==='warn').length,no=v.filter(x=>x.cls==='no').length;
+ $('#tsum').textContent=`${v.length} run · ${ok} agree with the diagram${w?` · ${w} need${w===1?'s':''} an extra check`:''}${no?` · ${no} wrong`:''}`;
+ $('#tsum').className='badge '+(no?'bad':w?'warn':'good')}
+function tList(){$('#tlist').innerHTML=tP.T.map(t=>{const j=tres[t.id];
+ return `<div class="trow ${tcur===t.id?'cur':''}"><button type="button" class="go" data-t="${t.id}">Test ${t.id}</button><div class="d">${esc(t.d)}<small>${esc(t.k)}</small></div>${j?`<div class="r"><span class="${j.cls}">${esc(j.m.length>70?j.m.slice(0,68)+'…':j.m)}</span></div>`:''}</div>`}).join('');
+ $$('#tlist .go').forEach(b=>b.onclick=()=>tShow(+b.dataset.t))}
+function tPrepare(){if(!window._SQL)return;tD=design(bst);tP=plan(tD);tres={};tcur=null;if(tdb){tdb.close();tdb=null}
+ const C=CASES[bst.c];
+ $('#tcase').textContent=`${C.A.ent} ${C.rel} ${C.B.ent}${C.roleA?` (${C.roleA} : ${C.roleB})`:''} · ${lab(bst.card)} · ${C.A.ent} ${bst.pA} · ${C.B.ent} ${tD.weak?'weak, total':bst.pB}`;
+ $('#tvh').textContent=`Test the constraints: ${C.A.ent} ${C.rel} ${C.B.ent}`;
+ $('#tsvg').innerHTML=erSVG(bst);
+ $('#tstmt').innerHTML='<span class="pre">-- Press a test. Each one starts from the sample rows below.</span>';$('#tverd').innerHTML='';
+ const db=freshDB();tdb=db;const s=snapshot(db);$('#ttbls').innerHTML=tablesHTML({before:s,after:s});
+ $('#tsql').value=`SELECT * FROM ${tD.tables[tD.tables.length-1].name};`;$('#tout').innerHTML='';
+ tList();tSum()}
+$('#tall').onclick=tAll;
+$('#trun').onclick=()=>{if(!tdb)return;try{const r=tdb.exec($('#tsql').value);const x=r.length?r[r.length-1]:null;
+ $('#tout').innerHTML=x?`<div class="tbl" style="margin-top:6px"><table><thead><tr>${x.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${x.values.map(v=>`<tr>${v.map(c=>`<td>${c===null?'<i class="hint">NULL</i>':esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="cmsg">Done. Rows changed: ${tdb.getRowsModified()}.</div>`;
+ const s=snapshot(tdb);$('#ttbls').innerHTML=tablesHTML({before:s,after:s})}catch(e){$('#tout').innerHTML=`<div class="cmsg err">✗ ${esc(e.message)}</div>`}};
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['TEACHER teaches COURSE to a BATCH. The degree of this relationship type is…',['1, unary','2, binary','3, ternary','It has no degree'],2,'Three entity types take part, so the degree is 3: a ternary relationship.'],
+ ['The cardinality ratio of a binary relationship gives…',['The minimum number of entities','The maximum number of relationship instances an entity can take part in','The number of attributes','The number of tables needed'],1,'Cardinality ratio is about the maximum. Participation is about the minimum.'],
+ ['In Chen notation, total participation is drawn as…',['A dashed line','A double line between the entity and the diamond','A double oval','A thick rectangle'],1,'A double line means every entity of that type must take part.'],
+ ['In the lab, CYS4CJ204 was flagged when the ratio became STUDENT 1 : N COURSE. Why?',['It had no students','It had two students, but 1 : N allows each course at most one student','It had too many attributes','Courses cannot be in relationships'],1,'With 1 : N, the "1" on the STUDENT side means each course relates to at most one student.'],
+ ['In (min, max) notation, STUDENT (0, N) in ENROLS means…',['Total participation','Partial participation: a student may take no course','Each student takes exactly N courses','The ratio is 0 : N'],1,'min = 0 means partial participation; max = N means many.'],
+ ['Grade in STUDENT ENROLS COURSE belongs to…',['STUDENT','COURSE','ENROLS, the relationship','No one'],2,'A student has many grades and a course has many students: the grade describes the pair, so it is an attribute of ENROLS.'],
+ ['An M : N relationship like ENROLS becomes…',['A foreign key in STUDENT','A foreign key in COURSE','A separate table holding both keys, whose pair is the primary key','Nothing'],2,'Neither entity table can hold many values in one row, so M : N needs its own table.'],
+ ['In 1 : N DEPARTMENT has TEACHER, the foreign key goes…',['In DEPARTMENT','In TEACHER, the "N" side','In a third table always','Nowhere'],1,'Each teacher row holds one dept_id. A department row could not hold many teacher ids.'],
+ ['ROOM is a weak entity owned by HOSTEL, with partial key room_no. The primary key of the room table is…',['room_no','hostel_id','(hostel_id, room_no)','beds'],2,'Owner key + partial key. That is why room 101 can exist in two different hostels.'],
+ ['In the lab, deleting a hostel also deleted its rooms. This happened because of…',['UNIQUE','ON DELETE CASCADE on the weak entity\'s foreign key','A CHECK constraint','A trigger the student wrote'],1,'A weak entity cannot exist without its owner, so the design uses ON DELETE CASCADE.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-er-relationships');
+
+async function allInit(){const SQL=await SQLready;if(!SQL){$('#tstmt').textContent='Could not load the SQL engine. Reload the page.';bRender();return}
+ window._SQL=SQL;bRender()}
+const ALLREADY=allInit();
+NARROW.addEventListener('change',()=>{if(window._SQL)bRender()});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('inst');
+const segBtn=(sel,i)=>$$(sel+' button')[i];
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async instInit(){await ALLREADY;iReset()},
+ async icard(c){await tap(segBtn('#icard',CARDS.indexOf(c)))},
+ async ipart(side,p){await tap(segBtn(side==='A'?'#ipa':'#ipb',p==='total'?1:0))},
+ async iadd(s,c){await tap(`#ipickA button[data-n="${s}"]`);await sleep(300);await tap(`#ipickB button[data-n="${c}"]`)},
+ /* tool 2 */
+ async buildInit(c='enrols'){await ALLREADY;setCase(c);bst.note='ratio';bRender()},
+ async bcase(c){await tap(segBtn('#bcase',CK.indexOf(c)))},
+ async bcard(c){await tap(segBtn('#bcard',CARDS.indexOf(c)))},
+ async bpart(side,p){await tap(segBtn(side==='A'?'#bpa':'#bpb',p==='total'?1:0))},
+ async bweak(on){await tap(segBtn('#bweak',on?0:1))},
+ async bnote(n){await tap(segBtn('#bnote',n==='minmax'?1:0))},
+ /* tool 3 */
+ async test(id){await tap(`#tlist .go[data-t="${id}"]`)},
+ async testAll(){await tap('#tall')}
+};
+</script>
+</body>
+</html>

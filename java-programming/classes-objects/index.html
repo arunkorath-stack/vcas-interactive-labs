@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes and Objects Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ objects, arrays of objects and the class area ============ */
+.cells{display:flex;flex-wrap:wrap;padding:8px 10px 9px}
+.cell{min-width:42px;border:2px solid color-mix(in srgb,var(--oc,var(--accent)) 45%,var(--line));margin:0 -2px 0 0;display:flex;flex-direction:column;background:var(--panel);text-align:center;position:relative;flex:none}
+.cell .cv{font:700 15px/1.35 "Red Hat Mono",monospace;padding:4px 7px;white-space:pre;min-height:1.35em}
+.cell .ci{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);padding:1px 4px}
+.cell.chg{background:color-mix(in srgb,var(--c4) 24%,var(--panel))}
+.cell.chg .ci{background:color-mix(in srgb,var(--c4) 30%,var(--soft));color:var(--ink)}
+.cell.hl{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+.cell.hl .ci{color:var(--accent)}
+.cell.bad{box-shadow:inset 0 0 0 3px var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.cell.bad .ci{color:var(--bad)}
+.cell .ref{padding:0 6px 0 4px;font-size:13px}
+.nul{color:var(--muted)}
+.unset{color:var(--muted);font-style:italic;font-weight:500}
+.jobj .oh .ln2{margin-left:auto;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.rows2{display:flex;flex-direction:column;gap:10px;padding:8px 10px 10px}
+.r2{display:flex;align-items:center;gap:44px}
+.r2t{flex:1;min-width:0}
+.r2t .jobj{animation:none}
+.jobj.dead{opacity:.55;border-style:dashed}
+.jobj .deadl{font:700 12px "Red Hat Text",sans-serif;color:var(--bad);padding:0 10px 7px}
+.jobj.npe{box-shadow:0 0 0 3px var(--bad)}
+.jcls{border:2px dashed var(--c3);border-radius:12px;background:color-mix(in srgb,var(--c3) 8%,var(--panel));overflow:hidden}
+.jcls .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--c3) 18%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jcls .oh small{margin-left:auto;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.jout .term-b .e{color:#ff8a95}
+/* access-modifier matrix */
+.actl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+.actl .seg button{font-family:"Red Hat Mono",monospace;font-weight:700}
+.files{display:flex;flex-direction:column;gap:10px}
+.files .k code{font-weight:700}
+.jcode .jl.acc{background:rgba(255,212,121,.14);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.acc::after{content:"◀ access";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.mod{background:rgba(126,224,195,.14);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.mod::after{content:"◀ modifier";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#7ee0c3}
+.aterm .term-b{min-height:118px;white-space:pre-wrap;overflow-x:auto}
+.aterm .term-b .cmd{color:#9fb8ff}
+.amx{width:100%;border-collapse:separate;border-spacing:4px;margin-top:12px;table-layout:fixed}
+.amx th{font:700 13px "Red Hat Text",sans-serif;color:var(--muted);text-align:center;padding:4px;vertical-align:bottom}
+.amx th.rh{text-align:left;font:700 14px "Red Hat Mono",monospace;color:var(--ink);width:19%}
+.amx th small{display:block;font-weight:500}
+.amx td{text-align:center;border:2px solid var(--line);border-radius:10px;padding:6px 2px;font:800 14px "Red Hat Text",sans-serif;background:var(--panel);cursor:pointer}
+.amx td.y{background:color-mix(in srgb,var(--good) 14%,var(--panel));border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.amx td.n{background:color-mix(in srgb,var(--bad) 12%,var(--panel));border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.amx td.q{color:var(--muted);font-weight:700}
+.amx td.cur{box-shadow:0 0 0 3px var(--accent)}
+.amx td:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.amx .trap{border-style:dashed}
+.averd{font:800 19px "Red Hat Display",sans-serif;margin-top:10px;min-height:28px}
+/* marks guard */
+.gctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}
+.chkl{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.chkl input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.chkl code{font-weight:700}
+.stmts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.stmts .btn{font-family:"Red Hat Mono",monospace;font-weight:700;font-size:14.5px}
+.stmts .btn.danger{border-color:var(--bad)}
+.trace{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:10px;table-layout:fixed}
+.trace col.c1{width:11%}.trace col.c2{width:37%}.trace col.c3{width:18%}
+.trace th,.trace td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.trace th{font-size:13px;color:var(--muted)}
+.trace td.m{font-family:"Red Hat Mono",monospace;font-weight:700;overflow-wrap:anywhere}
+.trace td.n{text-align:right;font-family:"Red Hat Mono",monospace;font-weight:700;white-space:nowrap}
+.trace tr.bad td{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.trace tr.rf td{background:color-mix(in srgb,var(--c4) 12%,transparent)}
+.verdict{margin-top:10px;font:800 19px "Red Hat Display",sans-serif;min-height:28px}
+.gres .term-b{min-height:96px}
+#glance td:first-child code{white-space:nowrap}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.video #step .jcode{font-size:19px;line-height:1.42}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video #step .seg button{font-size:17px;padding:0 13px}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after,body.video .jcode .jl.acc::after,body.video .jcode .jl.mod::after{font-size:16px}
+body.video .jmem{min-height:400px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh,body.video .jcls .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .oh .ln2,body.video .jcls .oh small,body.video .jobj .deadl{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:18px;min-height:84px;max-height:170px}
+body.video .jnote{font-size:20px;min-height:112px;padding:12px 18px}
+body.video .empty{font-size:18px}
+body.video .cell .cv{font-size:19px;padding:4px 8px}
+body.video .cell .ci{font-size:14px}
+body.video .cell .ref{font-size:16px}
+body.video .term-h{font-size:16px}
+body.video #acc .jcode{font-size:17.5px;line-height:1.4}
+body.video .actl .seg button{font-size:18px;padding:0 14px}
+body.video .aterm .term-b{font-size:18px;min-height:150px}
+body.video .amx th{font-size:16px}
+body.video .amx th.rh{font-size:18px}
+body.video .amx td{font-size:18px;padding:8px 2px}
+body.video .averd{font-size:24px}
+body.video #acc .jstep{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+body.video #guard .jcode{font-size:18.5px;line-height:1.42}
+body.video .stmts .btn{font-size:17px;padding:0 13px}
+body.video .chkl{font-size:20px}
+body.video .chkl input{width:24px;height:24px}
+body.video .trace{font-size:19px}
+body.video .trace th{font-size:16px}
+body.video .verdict{font-size:25px}
+body.video .gres .term-b{font-size:18px;min-height:120px;max-height:300px}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after,.jcode .jl.acc::after,.jcode .jl.mod::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .cell{min-width:34px}.cell .cv{font-size:13px;padding:3px 5px}
+ .r2{gap:30px}
+ .trace{font-size:13px}
+ .amx{border-spacing:2px}
+ .aterm .term-b{white-space:pre}
+ .amx th{font-size:10px;padding:2px;overflow-wrap:anywhere}
+ .amx th.rh{font-size:12px;width:24%}
+ .amx td{font-size:12px;padding:5px 1px}
+ .stmts .btn{font-size:13px;padding:0 10px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 7</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>One class, many objects, and who may touch them</h1>
+  <p class="lead" style="margin-top:14px">Step through real Java programs and watch <code style="color:#fff">new</code> build objects on the heap, two variables share one object, a method receive a copy of a reference, and a <code style="color:#fff">null</code> element stop the program. Then put <code style="color:#fff">private</code>, default, <code style="color:#fff">protected</code> or <code style="color:#fff">public</code> on a field, try to use it from four places in two packages, and see what <code style="color:#fff">javac</code> really says. Finally, try to put 120 out of 100 into a Student object. This is Module I, Chapter 7: Introduction to Class and Objects.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 7</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: code stepper -->
+<section class="band tool" id="step" data-nav="Code stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Java code stepper: classes and objects</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Java code stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>. The <b>stack</b> shows one frame per running method with its variables; the <b>heap</b> shows every object made with <code>new</code>, with its fields. An arrow means “this variable holds a reference to that object”. A dashed box marked <b>static</b> is the class itself: one shared copy. Before each step, guess what will change.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects made with new</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: access-modifier matrix -->
+<section class="band alt tool" id="acc" data-nav="Access matrix">
+ <div class="wrap">
+  <div class="vhead"><h2>Access modifiers: what does javac say?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Access-modifier matrix</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Class <code>Staff</code> is in package <code>college</code>. Choose the modifier on its field <code>dept</code>, then choose where the code that reads <code>dept</code> lives: inside <code>Staff</code> itself, in <code>Office</code> (same package), in <code>Hod</code> (a subclass in package <code>admin</code>), or in <code>Visitor</code> (package <code>admin</code>, not a subclass). The page shows the real files, the commands and the real <code>javac</code> result. The last column is an exam trap: a subclass in another package reading <code>dept</code> through a <code>Staff</code> object it made with <code>new</code>. Click any cell of the table to try it.</p>
+  <div class="actl">
+   <div><div class="k">Modifier on <code>dept</code></div><div class="seg" id="amod" aria-label="Modifier"></div></div>
+   <div><div class="k">Code that reads <code>dept</code> is in…</div><div class="seg" id="aplace" aria-label="Place"></div></div>
+   <button class="btn" id="aall">Fill the whole table</button>
+   <button class="btn" id="aclear">Clear table</button>
+  </div>
+  <div class="jstep">
+   <div class="files"><div><div class="k" id="af1">college/Staff.java</div><div class="jcode" id="acode1"></div></div><div id="af2w"><div class="k" id="af2"></div><div class="jcode" id="acode2"></div></div></div>
+   <div>
+    <div class="term aterm"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Terminal</span></div><div class="term-b" id="aout" aria-live="polite"></div></div>
+    <div class="averd" id="averd" aria-live="polite"></div>
+    <div class="scroll"><table class="amx" id="amx" aria-label="Access results tried so far"></table></div>
+    <div class="explain jnote" id="anote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: marks guard -->
+<section class="band tool" id="guard" data-nav="Marks guard">
+ <div class="wrap">
+  <div class="vhead"><h2>Why fields are private: try to enter 120 out of 100</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Why fields are private: the marks guard</h2>
+  <p class="hint not-video" style="margin-bottom:12px">You are the exam section. Add statements to <code>main</code> and see what <code>javac</code> and <code>java</code> would say. A <code>private</code> field can be changed only through <code>setMarks()</code>, which checks the value. Untick <code>private</code> or the check and try again: this is how a wrong value (or a tampered mark) gets into an object. The class protecting its own data is the security side of encapsulation.</p>
+  <div class="gctl">
+   <label class="chkl"><input type="checkbox" id="gpriv" checked> marks is <code>private</code></label>
+   <label class="chkl"><input type="checkbox" id="gchk" checked> setMarks() checks <code>0 to 100</code></label>
+  </div>
+  <div class="stmts" id="gstmts">
+   <button class="btn" data-s="s85">+ s.setMarks(85);</button>
+   <button class="btn" data-s="s120">+ s.setMarks(120);</button>
+   <button class="btn" data-s="sneg">+ s.setMarks(-5);</button>
+   <button class="btn danger" data-s="assign">+ s.marks = 120;</button>
+   <button class="btn" data-s="print">+ System.out.println(s.getMarks());</button>
+   <button class="btn sm" id="gundo">Undo</button>
+   <button class="btn sm" id="gclear">Clear</button>
+  </div>
+  <div class="jstep">
+   <div><div class="k">MarksDemo.java</div><div class="jcode" id="gcode"></div></div>
+   <div>
+    <div class="term gres"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac MarksDemo.java &amp;&amp; java MarksDemo</span></div><div class="term-b" id="gout" aria-live="polite"></div></div>
+    <table class="trace" id="gtrace"></table>
+    <div class="verdict" id="gverdict" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Classes and objects at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Class and object words</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>You write</th><th>Meaning</th></tr></thead><tbody>
+     <tr><td><code>class Book { ... }</code></td><td>a blueprint: fields and methods; no object yet</td></tr>
+     <tr><td><code>Book b1;</code></td><td>a reference variable; no object yet</td></tr>
+     <tr><td><code>b1 = new Book();</code></td><td>new object on the heap; b1 refers to it</td></tr>
+     <tr><td><code>Book y = x;</code></td><td>copies the reference: two names, one object</td></tr>
+     <tr><td><code>x = null;</code></td><td>x refers to no object; x.show() throws NullPointerException</td></tr>
+     <tr><td><code>static int count;</code></td><td>one copy for the class, shared by all objects</td></tr>
+     <tr><td><code>new Student[3]</code></td><td>an array of 3 nulls: no Student objects yet</td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>Who can use <code>dept</code>?</h3><p class="hint" style="margin-bottom:6px">Worked out by this page’s rules, which were checked by compiling all 20 cases with javac.</p>
+    <div class="scroll"><table class="t" id="gtab"></table></div></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> draw the 4 × 4 access table as a staircase. Each row going down opens one more door: private (own class only), default (+ same package), protected (+ subclasses in other packages), public (everywhere).</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are a teaching model; the JVM manages real memory, and String values are drawn inside the fields for simplicity. Every program, output, exception and javac message here was checked with javac and java (JDK 21).</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts and arrays labs), extended for Chapter 7.
+   m.obj(cls, fields)       new object; fields = [[name, value, type, modifier]]   m.put / m.get  field access
+   m.arr(type, vals)        new array (an array of references when type is a class)  m.aget / m.aset
+   m.statics(cls, fields)   the class's static fields (one shared copy)          m.sput / m.sget
+   m.npe(sig, expr)         throw Java's NullPointerException with the JDK 21 "helpful" message
+   Values: J.I int, J.D double, J.B boolean, J.S String, J.N null, J.U (local declared, not yet assigned), refs.
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),B:v=>({t:'boolean',v:!!v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},U:{t:'unset'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+const PRIM=['int','double','boolean','char','long','float','short','byte'];
+function JMachine(){
+ const m={frames:[],heap:[],st:[],out:'',err:'',snaps:[],nid:1,chg:[],hl:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[])=>{m.frames.push({label,vars:vars.map(([n,v,d])=>({n,v,d})),ret:null});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.retv=v=>{top().ret=v};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.unlet=n=>{const f=top();f.vars=f.vars.filter(x=>x.n!==n)};
+ m.var=n=>top().vars.find(x=>x.n===n).v;
+ /* JVM local slot of a variable in a static method: slot 0 is args, then locals in order of declaration */
+ m.slot=n=>'<local'+(top().vars.findIndex(x=>x.n===n)+1)+'>';
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,fields)=>{const id=m.nid++;m.heap.push({id,cls,fs:fields.map(([n,v,d,mod])=>({n,v,d,mod}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n)=>{if(r.t!=='ref')throw Error('null deref in model');const f=m.ob(r).fs.find(x=>x.n===n);if(!f)throw Error('no field '+n);return f};
+ m.put=(r,n,v)=>{fld(r,n).v=v;m.chg.push('f:'+r.v+':'+n)};
+ m.get=(r,n)=>fld(r,n).v;
+ m.arr=(et,vals)=>{const id=m.nid++;m.heap.push({id,arr:true,et,cls:et+'[]',vals:vals.slice()});m.chg.push('o:'+id);return{t:'ref',v:id,cls:et+'[]'}};
+ const chk=(o,i)=>{if(i<0||i>=o.vals.length){const e=new Error('bounds');e.java=`java.lang.ArrayIndexOutOfBoundsException: Index ${i} out of bounds for length ${o.vals.length}`;throw e}};
+ m.aget=(r,i)=>{const o=m.ob(r);chk(o,i);m.hl.push('c:'+o.id+':'+i);return o.vals[i]};
+ m.aset=(r,i,v)=>{const o=m.ob(r);chk(o,i);o.vals[i]=v;m.chg.push('c:'+o.id+':'+i)};
+ m.statics=(cls,fields)=>{m.st.push({cls,fs:fields.map(([n,v,d])=>({n,v,d}))});m.chg.push('s:'+cls)};
+ m.sput=(cls,n,v)=>{m.st.find(s=>s.cls===cls).fs.find(f=>f.n===n).v=v;m.chg.push('sf:'+cls+':'+n)};
+ m.sget=(cls,n)=>m.st.find(s=>s.cls===cls).fs.find(f=>f.n===n).v;
+ /* calling a method through a reference: null gives Java's NullPointerException */
+ m.npe=(sig,expr)=>{const e=new Error('npe');e.java=`java.lang.NullPointerException: Cannot invoke "${sig}" because "${expr}" is null`;throw e};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.eprint=s=>{m.err+=s+'\n'};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],err:!!o.err,errCell:o.errCell||null,frames:clone(m.frames),heap:clone(m.heap),st:clone(m.st),out:m.out,errOut:m.err,newOut:!!m.newOut,chg:m.chg.slice(),hl:m.hl.slice()});m.chg=[];m.hl=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|break|true|false|null|package|import)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|String|System|Math)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';if(v.t==='unset')return '<span class="unset">not assigned</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ const ret=f.ret?`<div class="vrow ret"><span class="vn">returns</span><span class="vv">${valHTML(f.ret)}</span></div>`:'';
+ return `<div class="frame ${top?'top':''}"><div class="fh"><span>${esc(f.label)}</span><i>${top?'running':'waiting'}</i></div>${rows||ret?rows+ret:'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`}
+/* heap: the class's static box first, then objects; an array of references is drawn as indexed boxes, each with its object beside it */
+function heapHTML(s,anim){const chg=anim?s.chg:[],hl=s.hl||[];const byId={};s.heap.forEach(o=>byId[o.id]=o);
+ const isRefArr=o=>o.arr&&!PRIM.includes(o.et);
+ const owned=new Set();s.heap.forEach(o=>{if(isRefArr(o))o.vals.forEach(v=>{if(v.t==='ref')owned.add(v.v)})});
+ const live=new Set(),walk=id=>{if(live.has(id))return;live.add(id);const o=byId[id];if(!o)return;(o.arr?o.vals:o.fs.map(f=>f.v)).forEach(v=>{if(v.t==='ref')walk(v.v)})};
+ s.frames.forEach(f=>f.vars.forEach(x=>{if(x.v.t==='ref')walk(x.v.v)}));
+ const bad=k=>s.errCell&&('c:'+s.errCell[0]+':'+s.errCell[1])===k;
+ const cell=(o,i,v)=>{const k='c:'+o.id+':'+i;return `<div class="cell${chg.includes(k)?' chg':''}${hl.includes(k)?' hl':''}${bad(k)?' bad':''}"><span class="cv">${valHTML(v)}</span><span class="ci">[${i}]</span></div>`};
+ const one=o=>{const pop=chg.includes('o:'+o.id)?'':';animation:none';const dead=!live.has(o.id);
+  const head=`<div class="oh"><b>@${o.id}</b>${esc(o.cls)} ${o.arr?'array':'object'}${o.arr?`<span class="ln2">length ${o.vals.length}</span>`:''}</div>`;
+  const deadl=dead?'<div class="deadl">no reference left: garbage</div>':'';
+  if(isRefArr(o))return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}<div class="rows2">${o.vals.map((v,i)=>`<div class="r2">${cell(o,i,v)}<div class="r2t">${v.t==='ref'&&byId[v.v]?one(byId[v.v]):''}</div></div>`).join('')}</div>${deadl}</div>`;
+  if(o.arr)return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}<div class="cells">${o.vals.map((v,i)=>cell(o,i,v)).join('')}</div>${deadl}</div>`;
+  const rows=o.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('');
+  return `<div class="jobj${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}${rows||'<div class="none">(no instance fields)</div>'}${deadl}</div>`};
+ const st=(s.st||[]).map(c=>`<div class="jcls"><div class="oh">class ${esc(c.cls)}<small>static: one shared copy</small></div>${c.fs.map(f=>`<div class="frow ${chg.includes('sf:'+c.cls+':'+f.n)?'chg':''}"><span class="fn"><small style="color:var(--c3)">static</small>${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('')}</div>`).join('');
+ const tops=s.heap.filter(o=>!owned.has(o.id));
+ return st+(tops.length?tops.map(one).join(''):(st?'':'<div class="empty">empty: no objects yet</div>'))}
+/* arrows from every reference chip (stack or array box) to its heap object */
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+const BOOK=`class Book {
+    String title;
+    double price;
+    void show() {
+        System.out.println(title + " : Rs " + price);
+    }
+}`;
+const STUDENT=`class Student {
+    private int marks;
+    public void setMarks(int m) {
+        if (m >= 0 && m <= 100) marks = m;
+        else System.out.println("Invalid marks");
+    }
+    public int getMarks() { return marks; }
+}`;
+const newBook=m=>m.obj('Book',[['title',J.N,'String'],['price',J.D(0),'double']]);
+/* b.show() on line from: frame for show() at line 5 */
+function bookShow(m,r,from,vn){m.from(from);
+ if(r.t!=='ref')m.npe('Book.show()',m.slot(vn));
+ m.call('show()',[['this',r,'Book']]);const line=J.str(m.get(r,'title'))+' : Rs '+J.str(m.get(r,'price'));m.print(line);
+ m.at(5,`${B}${vn}.show()${E} pushes a frame for show(), and <b>this</b> is @${r.v}. Inside it, title and price mean this.title and this.price, so it prints <b>${esc(line)}</b>.`);m.ret()}
+const newStudent=m=>m.obj('Student',[['marks',J.I(0),'int','private']]);
+function setMarks(m,r,v,from,who){m.from(from);m.call('setMarks(int m)',[['this',r,'Student'],['m',J.I(v),'int']]);
+ const ok=v>=0&&v<=100;if(ok)m.put(r,'marks',J.I(v));else m.print('Invalid marks');
+ m.at(ok?4:5,ok?`${B}${who}.setMarks(${v})${E}: the check 0 &lt;= ${v} &lt;= 100 is true, so marks of @${r.v} becomes <b>${v}</b>.`:`${B}${who}.setMarks(${v})${E}: ${v} is outside 0 to 100, so the method prints Invalid marks and marks stays ${J.str(m.get(r,'marks'))}.`,{skip:ok?[5]:[]});m.ret()}
+
+const PROGS=[
+{id:'book',label:'Class and object',file:'BookDemo.java',code:BOOK+`
+public class BookDemo {
+    public static void main(String[] args) {
+        Book b1;
+        b1 = new Book();
+        Book b2 = new Book();
+        b1.title = "Aadujeevitham";
+        b1.price = 350;
+        b1.show();
+        b2.show();
+    }
+}`,run(m){
+ m.call('main()');m.at(9,B+'The program starts at main.'+E+' Lines 1 to 7 only describe a Book: the class is a blueprint. The heap is empty, because no Book object exists yet.');
+ m.let('b1',J.U,'Book');m.at(10,`${B}Book b1;${E} declares a <b>reference variable</b> on the stack. It is not an object, and it does not point anywhere yet.`);
+ const b1=newBook(m);m.let('b1',b1,'Book');m.at(11,`${B}new Book()${E} builds object <b>@1</b> on the heap. Its fields get <b>default values</b>: title is null, price is 0.0. new returns a reference, and b1 now holds it: the arrow.`);
+ const b2=newBook(m);m.let('b2',b2,'Book');m.at(12,`${B}Book b2 = new Book();${E} declares and creates in one line. Object @2 is separate, with its own title and price.`);
+ m.put(b1,'title',J.S('Aadujeevitham'));m.at(13,`${B}b1.title = ...${E} The dot operator follows b1’s arrow and changes the field <b>inside object @1</b>. @2 is not touched.`);
+ m.put(b1,'price',J.D(350));m.at(14,`${B}b1.price = 350;${E} The int 350 is stored in a double field, so it becomes <b>350.0</b>.`);
+ bookShow(m,b1,15,'b1');bookShow(m,b2,16,'b2');
+ m.at(17,`${B}main() ends.${E} b2’s fields were never set, so it printed the defaults: null and 0.0. Real java BookDemo prints exactly these two lines.`)}},
+{id:'two',label:'Two objects',file:'TwoObjects.java',code:BOOK+`
+public class TwoObjects {
+    public static void main(String[] args) {
+        Book a = new Book();
+        a.title = "Khasakkinte Itihasam"; a.price = 299;
+        Book b = new Book();
+        b.title = "Randamoozham"; b.price = 450;
+        a.show();
+        b.show();
+        b.price = 500;
+        a.show();
+        b.show();
+    }
+}`,run(m){
+ m.call('main()');m.at(9,B+'The program starts at main.'+E+' One class, Book. Watch how many objects it gives us.');
+ const a=newBook(m);m.let('a',a,'Book');m.at(10,`${B}new Book()${E} makes object @1 for a, with default values.`);
+ m.put(a,'title',J.S('Khasakkinte Itihasam'));m.put(a,'price',J.D(299));m.at(11,`${B}Two statements on one line${E} fill both fields of @1.`);
+ const b=newBook(m);m.let('b',b,'Book');m.at(12,`${B}A second new Book()${E} makes a separate object @2. Each object has its <b>own copy</b> of title and price.`);
+ m.put(b,'title',J.S('Randamoozham'));m.put(b,'price',J.D(450));m.at(13,`${B}b’s fields${E} are filled. Same class, different state.`);
+ bookShow(m,a,14,'a');bookShow(m,b,15,'b');
+ m.put(b,'price',J.D(500));m.at(16,`${B}b.price = 500;${E} changes only object @2. Look at @1: its price is still 299.0.`);
+ bookShow(m,a,17,'a');bookShow(m,b,18,'b');
+ m.at(19,`${B}main() ends.${E} Changing b.price did not change a.price, because a and b refer to two different objects. Real java TwoObjects prints these four lines.`)}},
+{id:'refs',label:'Two references, null',file:'RefNull.java',code:BOOK+`
+public class RefNull {
+    public static void main(String[] args) {
+        Book x = new Book();
+        Book y = x; // no new object
+        y.price = 500;
+        System.out.println(x.price);
+        x = null;
+        y.show();
+        y = null;
+        y.show();
+    }
+}`,run(m){
+ m.call('main()');m.at(9,B+'The program starts at main.'+E);
+ const x=newBook(m);m.let('x',x,'Book');m.at(10,`${B}new Book()${E} makes object @1, and x refers to it.`);
+ m.let('y',x,'Book');m.at(11,`${B}Book y = x;${E} copies the <b>reference</b>, not the object. There is no new here, so there is still only one object. Two arrows now point to @1.`);
+ m.put(x,'price',J.D(500));m.at(12,`${B}y.price = 500;${E} follows y’s arrow and changes price inside @1.`);
+ m.print(J.str(m.get(x,'price')));m.at(13,`${B}x.price${E} follows x’s arrow to the same object, so it prints <b>${J.str(m.get(x,'price'))}</b>, although the program never wrote x.price.`);
+ m.let('x',J.N,'Book');m.at(14,`${B}x = null;${E} x now refers to <b>no object</b>. The object is not deleted: y still refers to it.`);
+ bookShow(m,x,15,'y');
+ m.let('y',J.N,'Book');m.at(16,`${B}y = null;${E} Now no variable refers to @1. Nobody can reach it again, so it is <b>garbage</b>; the JVM’s garbage collector frees such memory later.`);
+ try{bookShow(m,J.N,17,'y')}catch(e){if(!e.java)throw e;m.eprint('Exception in thread "main" '+e.java);m.eprint('\tat RefNull.main(RefNull.java:17)');
+  m.at(17,`${B}y.show()${E} with y null: there is no object to run show() on. Java throws <b>NullPointerException</b> and the program stops. In the message, <b>&lt;local2&gt;</b> is the variable y (local slot 2; compile with javac -g to see the name).`,{err:true})}}},
+{id:'rect',label:'Methods',file:'RectDemo.java',code:
+`class Rectangle {
+    double l, b;
+    double area() { return l * b; }
+    double perimeter() { return 2 * (l + b); }
+}
+public class RectDemo {
+    public static void main(String[] args) {
+        Rectangle r = new Rectangle();
+        r.l = 4;
+        r.b = 3;
+        double a = r.area();
+        double p = r.perimeter();
+        System.out.println(a + " " + p);
+    }
+}`,run(m){
+ m.call('main()');m.at(7,B+'The program starts at main.'+E+' Rectangle has two fields and two methods. Each method returns a double.');
+ const r=m.obj('Rectangle',[['l',J.D(0),'double'],['b',J.D(0),'double']]);m.let('r',r,'Rectangle');m.at(8,`${B}new Rectangle()${E} makes object @1 with l = 0.0 and b = 0.0.`);
+ m.put(r,'l',J.D(4));m.at(9,`${B}r.l = 4;${E} The field becomes 4.0.`);
+ m.put(r,'b',J.D(3));m.at(10,`${B}r.b = 3;${E} The field becomes 3.0.`);
+ const call=(name,line,from,v,vn,how)=>{m.from(from);m.call(name+'()',[['this',r,'Rectangle']]);m.retv(J.D(v));
+  m.at(line,`${B}r.${name}()${E} pushes a frame with <b>this</b> = @1. The method works on the object’s own fields: ${how} = <b>${J.dbl(v)}</b>. <b>return</b> sends this value back to the caller.`);m.ret();
+  m.let(vn,J.D(v),'double');m.at(from,`${B}Back in main,${E} the returned value ${J.dbl(v)} is stored in ${vn}. The method’s frame is gone.`)};
+ const l=m.get(r,'l').v,b=m.get(r,'b').v;
+ call('area',3,11,l*b,'a',`l * b = ${J.dbl(l)} * ${J.dbl(b)}`);
+ call('perimeter',4,12,2*(l+b),'p',`2 * (l + b) = 2 * ${J.dbl(l+b)}`);
+ const line=J.dbl(l*b)+' '+J.dbl(2*(l+b));m.print(line);m.at(13,`${B}println${E} prints <b>${line}</b>.`);
+ m.at(14,B+'main() ends.'+E+' Real java RectDemo prints 12.0 14.0. (The slide writes the two calls inside println; it gives the same output.)')}},
+{id:'static',label:'static count',file:'CountDemo.java',code:
+`class Student {
+    static int count = 0;
+    int rollNo;
+    Student() {
+        count++;
+        rollNo = count;
+    }
+}
+public class CountDemo {
+    public static void main(String[] args) {
+        Student a = new Student();
+        Student b = new Student();
+        Student c = new Student();
+        System.out.println(Student.count);
+        System.out.println(a.rollNo + " " + c.rollNo);
+    }
+}`,run(m){
+ m.statics('Student',[['count',J.I(0),'int']]);m.call('main()');
+ m.at(10,`${B}Before main runs,${E} class Student is loaded and its <b>static</b> field count is created <b>once</b>, with value 0. It belongs to the class, not to any object. No Student object exists yet.`);
+ const vs=['a','b','c'],refs=[];
+ vs.forEach((vn,k)=>{const o=m.obj('Student',[['rollNo',J.I(0),'int']]);m.from(11+k);m.call('Student()',[['this',o,'Student']]);
+  m.sput('Student','count',J.I(m.sget('Student','count').v+1));m.put(o,'rollNo',m.sget('Student','count'));
+  m.at(6,`${B}new Student()${E} makes object @${o.v} with its own rollNo, and runs the constructor (taught in the next chapter). count++ changes the <b>one shared</b> count to ${m.sget('Student','count').v}, and rollNo of @${o.v} gets ${m.get(o,'rollNo').v}.`,{});
+  m.ret();m.let(vn,o,'Student');refs.push(o);
+  m.at(11+k,`${B}Student ${vn}${E} refers to @${o.v}. There ${k?'are':'is'} now ${k+1} object${k?'s':''}, but still <b>one</b> count.`)});
+ m.print(J.str(m.sget('Student','count')));m.at(14,`${B}Student.count${E} is read with the <b>class name</b>. It prints <b>${m.sget('Student','count').v}</b>.`);
+ const line=m.get(refs[0],'rollNo').v+' '+m.get(refs[2],'rollNo').v;m.print(line);m.at(15,`${B}a.rollNo and c.rollNo${E} are instance fields: each object has its own. It prints <b>${line}</b>.`);
+ m.at(16,B+'main() ends.'+E+' Real java CountDemo prints 3 and then 1 3. Instance field: one per object. static field: one per class.')}},
+{id:'pass',label:'Passing objects',file:'PassDemo.java',code:
+`class Box {
+    int len;
+    boolean same(Box other) {
+        return len == other.len;
+    }
+}
+public class PassDemo {
+    static void change(Box b) {
+        b.len = 99; // changes caller's object
+        b = new Box(); // only local copy changes
+        b.len = 1;
+    }
+    public static void main(String[] args) {
+        Box a = new Box();
+        a.len = 5;
+        Box b = new Box();
+        b.len = 5;
+        System.out.println(a.same(b)); // true
+        change(a);
+        System.out.println(a.len);
+    }
+}`,run(m){
+ m.call('main()');m.at(13,B+'The program starts at main.'+E);
+ const a=m.obj('Box',[['len',J.I(0),'int']]);m.let('a',a,'Box');m.put(a,'len',J.I(5));m.at(15,`${B}Box a${E} refers to object @1, and a.len is set to 5.`);
+ const b=m.obj('Box',[['len',J.I(0),'int']]);m.let('b',b,'Box');m.put(b,'len',J.I(5));m.at(17,`${B}Box b${E} refers to a second object @2, also with len 5.`);
+ m.from(18);m.call('same(Box other)',[['this',a,'Box'],['other',b,'Box']]);const eq=m.get(a,'len').v===m.get(b,'len').v;m.retv(J.B(eq));
+ m.at(4,`${B}a.same(b)${E}: an object is passed to a method. <b>this</b> is @1 and the parameter <b>other</b> gets a copy of b’s reference, @2. len == other.len compares 5 with 5 and returns <b>${eq}</b>.`);m.ret();
+ m.print(String(eq));m.at(18,`${B}println${E} prints ${eq}.`);
+ m.from(19);m.call('change(Box b)',[['b',a,'Box']]);m.at(8,`${B}change(a)${E} pushes a frame. Its parameter b (a different variable from main’s b) receives a <b>copy of the reference</b> in a: it points to @1. Java always passes a copy: this is called pass by value.`);
+ m.put(a,'len',J.I(99));m.at(9,`${B}b.len = 99;${E} follows the copied arrow to @1, the <b>caller’s object</b>. So a.len is now 99 too.`);
+ const n=m.obj('Box',[['len',J.I(0),'int']]);m.let('b',n,'Box');m.at(10,`${B}b = new Box();${E} points the <b>local copy</b> b at a new object @3. main’s a still points to @1.`);
+ m.put(n,'len',J.I(1));m.at(11,`${B}b.len = 1;${E} changes @3 only.`);
+ m.ret();m.at(19,`${B}change() returns.${E} Its frame and its b are gone, so @3 has no reference left: garbage. @1 kept the 99.`);
+ m.print(J.str(m.get(a,'len')));m.at(20,`${B}a.len${E} prints <b>${J.str(m.get(a,'len'))}</b>, not 1. A method can change the object it is given, but cannot make the caller’s variable point somewhere else.`);
+ m.at(21,B+'main() ends.'+E+' Real java PassDemo prints true and 99.')}},
+{id:'arr',label:'Array of objects',file:'ArrayObj.java',code:STUDENT+`
+public class ArrayObj {
+    public static void main(String[] args) {
+        Student[] s = new Student[3]; // 3 nulls
+        for (int i = 0; i < s.length; i++) {
+            s[i] = new Student(); // each object
+            s[i].setMarks(60 + i * 10);
+        }
+        for (Student x : s)
+            System.out.println(x.getMarks());
+    }
+}`,run(m){
+ m.call('main()');m.at(10,B+'The program starts at main.'+E);
+ const arr=m.arr('Student',[J.N,J.N,J.N]);m.let('s',arr,'Student[]');
+ m.at(11,`${B}new Student[3]${E} makes <b>only the array</b> @1: three boxes for references, each <b>null</b>. No Student object exists yet.`);
+ const n=m.ob(arr).vals.length;
+ for(let i=0;i<n;i++){m.let('i',J.I(i),'int');const o=newStudent(m);m.aset(arr,i,o);
+  m.at(13,`${B}i = ${i}: s[${i}] = new Student();${E} makes object @${o.v} and stores its reference in box [${i}]. Each element needs its own new.`);
+  setMarks(m,o,60+i*10,14,`s[${i}]`)}
+ m.let('i',J.I(n),'int');m.at(12,`${B}i = ${n}:${E} ${n} &lt; s.length (${n}) is false, so the loop ends.`);m.unlet('i');
+ for(let i=0;i<n;i++){const o=m.aget(arr,i);m.let('x',o,'Student');const v=m.get(o,'marks');m.print(J.str(v));
+  m.at(17,`${B}for-each:${E} x refers to s[${i}], object @${o.v}. x.getMarks() returns the private marks, and println prints <b>${J.str(v)}</b>.`)}
+ m.unlet('x');m.at(18,B+'main() ends.'+E+' Output 60, 70 and 80 on three lines, as real java ArrayObj prints.')}},
+{id:'npe',label:'Null element',file:'NullElem.java',code:STUDENT+`
+public class NullElem {
+    public static void main(String[] args) {
+        Student[] s = new Student[2];
+        s[0] = new Student();
+        s[1].setMarks(50); // NullPointerException
+    }
+}`,run(m){
+ m.call('main()');m.at(10,B+'The program starts at main.'+E);
+ const arr=m.arr('Student',[J.N,J.N]);m.let('s',arr,'Student[]');m.at(11,`${B}new Student[2]${E}: an array of two references, both <b>null</b>.`);
+ const o=newStudent(m);m.aset(arr,0,o);m.at(12,`${B}s[0] = new Student();${E} Only box [0] gets an object (@${o.v}). Box [1] is still null.`);
+ try{const v=m.aget(arr,1);if(v.t!=='ref')m.npe('Student.setMarks(int)',m.slot('s')+'[1]')}
+ catch(e){if(!e.java)throw e;m.eprint('Exception in thread "main" '+e.java);m.eprint('\tat NullElem.main(NullElem.java:13)');
+  m.at(13,`${B}s[1].setMarks(50)${E}: s[1] is null, so there is no object to call setMarks() on. Java throws <b>NullPointerException</b> and the program stops. <b>&lt;local1&gt;[1]</b> in the message means s[1] (s is local slot 1; javac -g shows the name).`,{err:true,errCell:[arr.v,1]})}}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out;p.errout=m.err});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function outHTML(out,errOut,newOut){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${newOut&&k===lines.length-1&&!errOut?'last':''}">${esc(x)||' '}</div>`).join('')+(errOut?errOut.split('\n').filter(x=>x).map(x=>`<div class="e">${esc(x)}</div>`).join(''):'');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line&&!s.err);d.classList.toggle('err',l===s.line&&s.err);d.classList.toggle('skip',s.skip.includes(l));
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=heapHTML(s,anim);
+ $('#jout').innerHTML=outHTML(s.out,s.errOut,s.newOut);
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('book');
+</script>
+<script>
+/* ================= TOOL 2: access-modifier matrix ================= */
+const AMODS=[['private','private'],['default','default (no keyword)'],['protected','protected'],['public','public']];
+const APLACES=[
+ {id:'Staff',btn:'Staff (same class)',th:'Same class',sub:'Staff',pkg:'college'},
+ {id:'Office',btn:'Office (same package)',th:'Same package',sub:'Office',pkg:'college'},
+ {id:'Hod',btn:'Hod (subclass, admin)',th:'Subclass, other package',sub:'Hod extends Staff',pkg:'admin'},
+ {id:'Visitor',btn:'Visitor (admin)',th:'Other package',sub:'Visitor',pkg:'admin'},
+ {id:'HodRef',btn:'Hod using new Staff()',th:'Trap: subclass using new Staff()',sub:'Hod, s = new Staff()',pkg:'admin',trap:true}];
+let AM=0,AP=1;const ATRIED=new Set();
+function staffSrc(mod){return `package college;
+
+public class Staff {
+    ${mod==='default'?'':mod+' '}String dept = "Cyber Security";
+
+    public static void main(String[] args) {
+        Staff s = new Staff();
+        System.out.println(s.dept);
+    }
+}`}
+function placeSrc(pid){
+ if(pid==='Office')return `package college;
+
+public class Office {
+    public static void main(String[] args) {
+        Staff s = new Staff();
+        System.out.println(s.dept);
+    }
+}`;
+ if(pid==='Hod')return `package admin;
+
+import college.Staff;
+
+public class Hod extends Staff {
+    void show() {
+        System.out.println(dept);
+    }
+    public static void main(String[] args) {
+        new Hod().show();
+    }
+}`;
+ if(pid==='HodRef')return `package admin;
+
+import college.Staff;
+
+public class Hod extends Staff {
+    public static void main(String[] args) {
+        Staff s = new Staff();
+        System.out.println(s.dept);
+    }
+}`;
+ if(pid==='Visitor')return `package admin;
+
+import college.Staff;
+
+public class Visitor {
+    public static void main(String[] args) {
+        Staff s = new Staff();
+        System.out.println(s.dept);
+    }
+}`;
+ return null}
+/* Java's rule for a member of a public class (JLS 6.6): who may use dept? */
+function aAllowed(mod,pid){if(pid==='Staff')return true;if(mod==='public')return true;
+ if(pid==='Office')return mod!=='private';
+ if(pid==='Hod')return mod==='protected';   /* inherited member, used through this */
+ return false}                               /* Visitor; Hod through a Staff object made with new */
+const AMSG={private:'dept has private access in Staff',default:'dept is not public in Staff; cannot be accessed from outside package',protected:'dept has protected access in Staff'};
+/* what javac and java print for one case */
+function aCase(mod,pid){const P=APLACES.find(p=>p.id===pid);const s1=staffSrc(mod),s2=placeSrc(pid);
+ const fname=pid==='HodRef'?'Hod':pid;const path2=s2?P.pkg+'/'+fname+'.java':null;
+ const files={'college/Staff.java':s1};if(s2)files[path2]=s2;
+ const javac='javac '+Object.keys(files).join(' '),cls=(s2?P.pkg+'.'+fname:'college.Staff');
+ const ok=aAllowed(mod,pid);let out,errLine=null;
+ if(ok)out='Cyber Security\n';
+ else{const src=(s2||s1).split('\n');errLine=src.findIndex(l=>/\bdept\b/.test(l)&&!/String dept/.test(l))+1;const L=src[errLine-1];
+  const col=L.includes('.dept')?L.indexOf('.dept'):L.indexOf('dept');
+  out=`${path2}:${errLine}: error: ${AMSG[mod]}\n${L}\n${' '.repeat(col)}^\n1 error\n`}
+ const accLine=(s2||s1).split('\n').findIndex(l=>/\bdept\b/.test(l)&&!/String dept/.test(l))+1;
+ return{mod,pid,files,javac,java:'java '+cls,ok,out,errLine,accLine,path2,fname}}
+function aNote(mod,pid,ok){const M=mod==='default'?'default (no keyword)':mod;
+ const why={private:'<b>private</b> means: only code written inside class Staff itself.',default:'<b>default</b> (no keyword) means: any class in the same package, college.',protected:'<b>protected</b> means: the same package, plus subclasses in other packages through inheritance.',public:'<b>public</b> means: any class, anywhere.'}[mod];
+ const where={Staff:'This code is inside Staff itself, where every member is always visible.',Office:'Office is a different class in the same package, college.',Hod:'Hod is in package admin, but it extends Staff, so it inherits dept and uses it directly (as this.dept).',Visitor:'Visitor is in package admin and is not a subclass.',HodRef:'Hod extends Staff, but here it reads dept through a separate Staff object made with new, not through its own inherited field.'}[pid];
+ let tail='';if(pid==='HodRef'&&mod==='protected')tail=' <b>Exam trap:</b> protected gives a subclass in another package access only through its own objects (this or a Hod reference), not through a plain Staff object.';
+ if(pid==='Hod'&&mod==='default')tail=' A default member is not inherited by a subclass in another package.';
+ return `${why} ${where} So ${ok?'javac accepts it and the program prints Cyber Security.':'javac refuses to compile it.'}${tail}`}
+function arender(flash){const mod=AMODS[AM][0],pid=APLACES[AP].id,c=aCase(mod,pid);ATRIED.add(mod+'|'+pid);
+ $('#acode1').innerHTML=codeHTML(c.files['college/Staff.java']);
+ const mk=(sel,l,cl)=>{const d=$(`${sel} .jl[data-l="${l}"]`);if(d)d.classList.add(cl)};
+ mk('#acode1',4,'mod');
+ if(c.path2){$('#af2w').style.display='';$('#af2').innerHTML=`<code>${esc(c.path2)}</code>`;$('#acode2').innerHTML=codeHTML(c.files[c.path2]);mk('#acode2',c.accLine,c.ok?'acc':'err')}
+ else{$('#af2w').style.display='none';mk('#acode1',c.accLine,'acc')}
+ $('#af1').innerHTML='<code>college/Staff.java</code>'+(c.path2?'':' (the code that reads dept is in Staff’s own main)');
+ const prompt=t=>`<span class="cmd">$ ${esc(t)}</span>`;
+ $('#aout').innerHTML=prompt(c.javac)+'\n'+(c.ok?prompt(c.java)+'\n<span class="last">'+esc(c.out.trim())+'</span>':`<span class="e">${esc(c.out.trimEnd())}</span>\n<span class="c">Compilation failed, so there is nothing to run.</span>`);
+ $('#averd').innerHTML=c.ok?'<span class="ok">✓ Allowed: it compiles and runs.</span>':'<span class="no">✗ Not allowed: compile-time error.</span>';
+ $('#anote').innerHTML=aNote(mod,pid,c.ok);
+ atable();if(flash){const d=$('#aout');d.classList.remove('jflash');void d.offsetWidth;d.classList.add('jflash')}
+ if(ATRIED.size>=12)Lab.done('acc');return c}
+function atable(){const mod=AMODS[AM][0],pid=APLACES[AP].id;
+ $('#amx').innerHTML='<thead><tr><th class="rh">Modifier ↓ · Code in →</th>'+APLACES.map(p=>`<th class="${p.trap?'trap':''}">${esc(p.th)}<small>${esc(p.sub)}</small></th>`).join('')+'</tr></thead><tbody>'+
+  AMODS.map(([m,lab])=>`<tr><th class="rh">${esc(m==='default'?'default':m)}</th>`+APLACES.map(p=>{const k=m+'|'+p.id,t=ATRIED.has(k),ok=aAllowed(m,p.id);
+   return `<td tabindex="0" role="button" data-m="${m}" data-p="${p.id}" class="${t?(ok?'y':'n'):'q'}${m===mod&&p.id===pid?' cur':''}${p.trap?' trap':''}" aria-label="${esc(lab)} from ${esc(p.th)}: ${t?(ok?'yes':'no'):'not tried'}">${t?(ok?'✓ Yes':'✗ No'):'?'}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+ $$('#amx td').forEach(td=>{const go=()=>{AM=AMODS.findIndex(x=>x[0]===td.dataset.m);AP=APLACES.findIndex(x=>x.id===td.dataset.p);pressSegA();arender(true)};td.onclick=go;td.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
+function pressSegA(){$$('#amod button').forEach((b,j)=>b.setAttribute('aria-pressed',j===AM));$$('#aplace button').forEach((b,j)=>b.setAttribute('aria-pressed',j===AP))}
+Lab.seg('#amod',AMODS.map(x=>x[1]),i=>{AM=i;arender(true)},AM);
+Lab.seg('#aplace',APLACES.map(x=>x.btn),i=>{AP=i;arender(true)},AP);
+$('#aall').onclick=()=>{AMODS.forEach(([m])=>APLACES.forEach(p=>ATRIED.add(m+'|'+p.id)));atable();Lab.done('acc')};
+$('#aclear').onclick=()=>{ATRIED.clear();arender()};
+arender();
+
+/* ================= TOOL 3: marks guard ================= */
+let gl=[],gpriv=true,gchk=true;
+const GS={s85:85,s120:120,sneg:-5};
+const GHEAD=11;
+function gsrc(){const head=['class Student {',gpriv?'    private int marks;':'    int marks;','    public void setMarks(int m) {',
+  gchk?'        if (m >= 0 && m <= 100) marks = m;':'        marks = m;',gchk?'        else System.out.println("Invalid marks");':'        // no check: every value is accepted',
+  '    }','    public int getMarks() { return marks; }','}','public class MarksDemo {','    public static void main(String[] args) {','        Student s = new Student();'];
+ const body=gl.map(s=>s.k==='set'?`        s.setMarks(${s.v});`:s.k==='assign'?'        s.marks = 120;':'        System.out.println(s.getMarks());');
+ return head.concat(body,['    }','}'])}
+/* returns exactly what javac (stderr) or java (stdout) prints */
+function gEval(){const src=gsrc();const errs=[];gl.forEach((s,k)=>{if(s.k==='assign'&&gpriv)errs.push(GHEAD+1+k)});
+ if(errs.length){const out=errs.map(l=>`MarksDemo.java:${l}: error: marks has private access in Student\n${src[l-1]}\n${' '.repeat(src[l-1].indexOf('.'))}^`).join('\n')+`\n${errs.length} error${errs.length>1?'s':''}\n`;return{src,errs,out,rows:[]}}
+ let marks=0,out='';const rows=[];
+ gl.forEach((s,k)=>{const line=GHEAD+1+k;
+  if(s.k==='set'){const inR=s.v>=0&&s.v<=100;if(!gchk||inR)marks=s.v;else out+='Invalid marks\n';
+   rows.push({line,st:`setMarks(${s.v})`,marks,note:gchk?(inR?'accepted: 0 to 100':'refused: prints Invalid marks'):(inR?'accepted':'<b>accepted without a check</b>'),cls:gchk&&!inR?'rf':(!inR?'bad':'')})}
+  else if(s.k==='assign'){marks=120;rows.push({line,st:'s.marks = 120',marks,note:'<b>written directly, no check</b>',cls:'bad'})}
+  else{out+=marks+'\n';rows.push({line,st:'println(getMarks())',marks,note:'prints '+marks,cls:''})}});
+ return{src,errs,out,rows,marks}}
+function grun(){const r=gEval();$('#gcode').innerHTML=codeHTML(r.src.join('\n'));
+ r.errs.forEach(l=>{const d=$(`#gcode .jl[data-l="${l}"]`);if(d)d.classList.add('err')});
+ if(r.errs.length){$('#gout').innerHTML=`<span class="e">${esc(r.out.trimEnd())}</span>\n<span class="c">The compiler refuses the whole program, so nothing runs.</span>`;
+  $('#gtrace').innerHTML='';$('#gverdict').innerHTML='<span class="ok">✓ Blocked at compile time: outside code cannot touch a private field.</span>';if(gchk)Lab.done('guard');return r}
+ $('#gout').innerHTML=r.out?r.out.split('\n').filter(x=>x).map(x=>`<div>${esc(x)}</div>`).join(''):'<span class="c">(compiled and ran: no output yet; add a println)</span>';
+ $('#gtrace').innerHTML=gl.length?'<colgroup><col class="c1"><col class="c2"><col class="c3"><col></colgroup><thead><tr><th>Line</th><th>Statement</th><th class="n">marks after</th><th>What happened</th></tr></thead><tbody>'+r.rows.map(x=>`<tr class="${x.cls}"><td>${x.line}</td><td class="m">${esc(x.st)}</td><td class="n">${x.marks}</td><td>${x.note}</td></tr>`).join('')+'</tbody>':'';
+ const bad=r.rows.some(x=>x.cls==='bad');
+ $('#gverdict').innerHTML=!gl.length?'<span class="hint" style="font-size:inherit">Add a statement above.</span>':bad?`<span class="no">✗ An impossible mark got in: marks is ${r.marks} out of 100. The data was not protected.</span>`:`<span class="ok">✓ marks is ${r.marks}. Every change went through setMarks()${gchk?' and its check':''}.</span>`;
+ return r}
+function gadd(s){if(gl.length>=7){$('#gverdict').innerHTML='<span class="hint" style="font-size:inherit">Seven statements is enough for one program: press Undo or Clear.</span>';return}gl.push(s);grun();const d=$(`#gcode .jl[data-l="${GHEAD+gl.length}"]`);if(d)d.classList.add('jflash')}
+$$('#gstmts [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;gadd(k in GS?{k:'set',v:GS[k]}:{k})});
+$('#gundo').onclick=()=>{gl.pop();grun()};$('#gclear').onclick=()=>{gl=[];grun()};
+$('#gpriv').onchange=e=>{gpriv=e.target.checked;grun()};$('#gchk').onchange=e=>{gchk=e.target.checked;grun()};
+grun();
+</script>
+<script>
+/* ================= at a glance: the access table, computed by the same rule ================= */
+(()=>{const P=APLACES.filter(p=>!p.trap);
+ $('#gtab').innerHTML='<thead><tr><th>Modifier</th>'+P.map(p=>`<th>${esc(p.th)}</th>`).join('')+'</tr></thead><tbody>'+AMODS.map(([m,lab])=>`<tr><td><code>${esc(lab)}</code></td>`+P.map(p=>`<td>${aAllowed(m,p.id)?'Yes':'No'}</td>`).join('')+'</tr>').join('')+'</tbody>'})();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['After Book b1; (and nothing else), how many Book objects exist?',['One','None','Two','It depends on the fields'],1,'Book b1; only declares a reference variable. An object is made only by new Book().'],
+ ['A new Book() has title (String) and price (double). Before you set them, they are…',['"" and 0','null and 0.0','garbage values','a compile error'],1,'Fields get default values: null for references such as String, 0.0 for double, 0 for int, false for boolean.'],
+ ['Book x = new Book(); Book y = x; y.price = 500; System.out.println(x.price); prints…',['0.0','500','500.0','an error'],2,'y = x copies the reference: one object, two names. price is a double, so it prints 500.0.'],
+ ['Student[] s = new Student[3]; creates…',['3 Student objects','an array of 3 references, all null','1 Student object','nothing until the loop runs'],1,'new Student[3] makes only the array. Each element needs its own new Student(); calling a method on a null element throws NullPointerException.'],
+ ['A static field count in class Student is…',['one copy per object','one copy shared by the whole class','only usable inside static methods','private by default'],1,'static members belong to the class, are created once when the class loads, and are reached as Student.count.'],
+ ['A field with no access modifier (default) can be used from…',['only its own class','its own package only','its own package and all subclasses','everywhere'],1,'Default (package-private) access stops at the package. A subclass in another package cannot use it.'],
+ ['Class Hod extends Staff, in another package. Staff has protected String dept. Which line compiles inside Hod?',['System.out.println(dept);','System.out.println(new Staff().dept);','Both','Neither'],0,'A subclass in another package can use a protected member through inheritance (this.dept), not through a separate Staff object. javac says: dept has protected access in Staff.'],
+ ['marks is private in Student. In another class, s.marks = 120; gives…',['marks becomes 120','a NullPointerException','the compile error: marks has private access in Student','Invalid marks'],2,'Outside code cannot touch a private field at all. It must call setMarks(), which can refuse 120.'],
+ ['static void change(Box b) { b.len = 99; b = new Box(); b.len = 1; } After change(a), a.len is…',['1','99','0','5'],1,'The method gets a copy of the reference. b.len = 99 changes the caller’s object; pointing b at a new Box does not affect a.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-classes-objects');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO)vshow('step');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* access matrix */
+ accSet(mod,pid,clear=true){if(clear)ATRIED.clear();AM=AMODS.findIndex(x=>x[0]===mod);AP=APLACES.findIndex(x=>x.id===pid);pressSegA();arender()},
+ async acc(mod,pid){const m=AMODS.findIndex(x=>x[0]===mod),p=APLACES.findIndex(x=>x.id===pid);
+  if(m!==AM)await tap($$('#amod button')[m]);if(p!==AP){if(m!==AM)await sleep(300);await tap($$('#aplace button')[p])}await sleep(300)},
+ async accAll(){await tap('#aall');await sleep(300)},
+ /* marks guard */
+ guardSet(list=[],priv=true,chk=true){gl=list.map(k=>k in GS?{k:'set',v:GS[k]}:{k});gpriv=priv;gchk=chk;$('#gpriv').checked=priv;$('#gchk').checked=chk;grun()},
+ async gadd(k){await tap(`#gstmts [data-s="${k}"]`);await sleep(250)},
+ async gtoggle(which){await tap(which==='priv'?'#gpriv':'#gchk');await sleep(300)},
+ /* self tests used by check_lab.py */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,errout:p.errout,steps:p.snaps.length}))},
+ accTest(){const r=[];AMODS.forEach(([m])=>APLACES.forEach(p=>r.push(aCase(m,p.id))));return r},
+ guardTest(cases){const save=[gl,gpriv,gchk];const r=cases.map(([list,priv,chk])=>{gl=list.map(k=>k in GS?{k:'set',v:GS[k]}:{k});gpriv=priv;gchk=chk;const e=gEval();return{src:e.src.join('\n'),out:e.out,compile:!!e.errs.length}});[gl,gpriv,gchk]=save;grun();return r},
+ shownTest(){return{aout:$('#aout').innerText,averd:$('#averd').innerText,gout:$('#gout').innerText,gverd:$('#gverdict').innerText,jout:$('#jout').innerText,glance:$$('#gtab tbody tr').map(t=>[...t.children].map(c=>c.innerText))}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>
