@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database and JDBC Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code panel (same as the other Java labs) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:10px 0;font:500 14px/1.55 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.pr{background:rgba(126,224,195,.16);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.er{background:rgba(255,90,100,.25);box-shadow:inset 4px 0 0 #ff5a64}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jnote{margin-top:10px;font-size:16px;min-height:76px}
+.jnote b.st{color:var(--accent)}
+.actl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+[hidden]{display:none!important}
+.quiz .opts button,.quiz .qt,.quiz .fb{overflow-wrap:anywhere;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.tag{display:inline-block;font:800 13px "Red Hat Text",sans-serif;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line)}
+.tag.sure{color:var(--good);border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.tag.maybe{color:#9a5b00;border-color:#c98a1a;background:color-mix(in srgb,#f2a91f 12%,var(--panel))}
+.tag.err{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.term-b .er{color:#ff8a95}.term-b .ok{color:#7ee0c3}.term-b .dim{color:#8a9bcc}
+.term-h code{color:#d6def5;font:600 13px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+/* tool 1: architecture chain */
+.chain{display:flex;flex-direction:column;gap:0;align-items:stretch}
+.lay{border:2px solid var(--lc,var(--line));background:color-mix(in srgb,var(--lc,var(--line)) 9%,var(--panel));border-radius:14px;padding:8px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;transition:box-shadow 250ms ease,transform 250ms var(--ease-out)}
+.lay b{font:800 17px "Red Hat Display",sans-serif}
+.lay small{grid-column:1;font-size:14px;color:var(--muted)}
+.lay .where{grid-row:1/3;grid-column:2;font:800 12px "Red Hat Text",sans-serif;padding:2px 9px;border-radius:999px;border:1.5px solid var(--lc);color:var(--ink);background:var(--panel);white-space:nowrap}
+.lay.java{--lc:#2f63e0}.lay.native{--lc:#c98a1a}.lay.mid{--lc:#0a8f80}.lay.db{--lc:#6a4bd6}
+.lay.hot{box-shadow:0 0 0 4px #ff4f8e;transform:scale(1.015)}
+.arr{height:22px;display:grid;place-items:center;color:var(--muted);font:800 16px "Red Hat Mono",monospace;line-height:1}
+.arr.hot{color:#ff4f8e}
+.astep{margin-top:8px;min-height:52px;font-size:16px;font-weight:700}
+table.facts{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.facts th,table.facts td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.facts th{width:36%;color:var(--muted);font-size:14px}
+.parts{display:flex;flex-wrap:wrap;gap:0;font:700 17px "Red Hat Mono",monospace;margin:6px 0 4px}
+.parts span{padding:4px 2px;border-bottom:4px solid var(--pc,transparent)}
+.parts .p1{--pc:#2f63e0}.parts .p2{--pc:#e0115f}.parts .p3{--pc:#0a8f80}
+.plegend{font-size:14px;color:var(--muted)}
+.plegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 10px;vertical-align:-1px}
+/* tool 2: five steps */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.steps div{border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel);font-size:13.5px;line-height:1.3;min-height:84px}
+.steps div b{display:block;font:800 15px "Red Hat Display",sans-serif;margin-bottom:2px}
+.steps div .ic{font:800 15px "Red Hat Mono",monospace;margin-right:4px}
+.steps .ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}.steps .ok .ic{color:var(--good)}
+.steps .fail{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}.steps .fail .ic{color:var(--bad)}
+.steps .skip{border-style:dashed}.steps .skip .ic,.steps .nr .ic{color:var(--muted)}
+.steps .nr{opacity:.6}
+.steps .auto{border-color:#c98a1a;background:color-mix(in srgb,#f2a91f 12%,var(--panel))}.steps .auto .ic{color:#9a5b00}
+#conn .term-b{min-height:120px}
+/* tool 3: objects + result set */
+.objs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.obj{border:2px solid var(--line);border-radius:12px;padding:5px 12px;background:var(--panel);font:700 15px "Red Hat Mono",monospace}
+.obj small{display:block;font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.obj.open{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.obj.closed{border-color:var(--muted);border-style:dashed;opacity:.75}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl td.cur{width:2.2em;color:#e0115f;font-weight:800}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.tbl tr.done td{color:var(--muted)}
+.curs{font:700 14px "Red Hat Text",sans-serif;margin:6px 0;min-height:22px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+#college .term-b{min-height:110px}
+#xout{white-space:pre;overflow-x:auto}
+/* tool 4 */
+.cells{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;margin:8px 0}
+.cells span{aspect-ratio:1;border-radius:4px;border:1.5px solid var(--line);background:var(--soft)}
+.cells .o{background:#c98a1a;border-color:#c98a1a}
+.cells .c{background:var(--good);border-color:var(--good)}
+.cells .x{background:var(--bad);border-color:var(--bad)}
+.big{font:800 20px "Red Hat Display",sans-serif;margin:8px 0 4px}
+.big .good{color:var(--good)}.big .bad{color:var(--bad)}
+.grants{font:600 14px "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;overflow-x:auto;white-space:pre}
+/* pointer + caption for recording */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jcode{font-size:18.5px;line-height:1.4}
+body.video .jnote{font-size:21px;min-height:90px;padding:12px 18px}
+body.video .term-h{font-size:16px}
+body.video .term-h code{font-size:16px}
+body.video .term-b{font-size:18.5px}
+body.video .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px}
+body.video .tag{font-size:17px;padding:4px 14px}
+body.video .lay b{font-size:22px}
+body.video .lay small{font-size:17px}
+body.video .lay .where{font-size:15px}
+body.video .lay{padding:9px 16px}
+body.video .arr{height:26px;font-size:19px}
+body.video .astep{font-size:21px;min-height:60px}
+body.video table.facts{font-size:18px}
+body.video table.facts th{font-size:17px}
+body.video .parts{font-size:22px}
+body.video .plegend{font-size:17px}
+body.video #arch .term-b{min-height:0;font-size:17.5px}
+body.video .steps div{font-size:16.5px;min-height:96px}
+body.video .steps div b{font-size:18px}
+body.video #conn .jcode{font-size:16.5px;line-height:1.33}
+body.video #conn .actl{gap:8px 16px}
+body.video #conn .seg button{font-size:16.5px;min-height:42px;padding:0 12px}
+body.video #conn .k{font-size:16px}
+body.video #conn .term-b{min-height:150px}
+body.video .obj{font-size:18px}.body.video .obj small{font-size:15px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .curs{font-size:18px}
+body.video #college .jcode{font-size:17.5px;line-height:1.36}
+body.video .grants{font-size:17px}
+body.video .big{font-size:26px}
+body.video #secure .jcode{font-size:17.5px;line-height:1.36}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:12px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .steps div{min-height:0}
+ .lay b{font-size:15px}.lay small{font-size:12.5px}.lay .where{font-size:11px}
+ .parts{font-size:14px}
+ .cells{grid-template-columns:repeat(20,minmax(0,1fr))}
+ .tbl table{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 17</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Database and JDBC</h1>
+  <p class="lead" style="margin-top:14px"><b>JDBC</b> (Java Database Connectivity) is the Java API in <code style="color:#fff">java.sql</code> that lets a Java program talk to a database through a <b>driver</b>. Follow a request from your program to the database for each of the four driver types, build a connection step by step and see the exact exception each mistake throws, read the college database from Java one row at a time, and see why passwords stay out of code, why the app user gets only the rights it needs, and why connections must be closed. This is Module III, Chapter 17: Database Programming: Database and JDBC.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module III · Chapter 17</span><span>Every program here was compiled and run with real JDBC drivers (JDK 21, MySQL 8.0, SQLite)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: architecture and driver types -->
+<section class="band tool" id="arch" data-nav="Architecture">
+ <div class="wrap">
+  <div class="vhead"><h2>JDBC architecture: from your program to the database</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">JDBC architecture and the four driver types</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Your program only calls the JDBC API (<code>java.sql</code>). <b>DriverManager</b> picks the driver that accepts the connection URL, and the <b>driver</b> does the database-specific work. Choose a driver type and press <b>Send a request</b> to follow one call down the layers. On the right, a real program asks every driver on the classpath whether it accepts a URL.</p>
+  <div class="actl">
+   <div><div class="k">Driver type</div><div class="seg" id="atype" aria-label="Driver type"></div></div>
+   <button class="btn primary" id="asend">▶ Send a request</button>
+  </div>
+  <div class="two">
+   <div>
+    <div class="chain" id="achain" aria-live="polite"></div>
+    <div class="astep" id="astep"></div>
+   </div>
+   <div>
+    <table class="facts" id="afacts"></table>
+    <div class="k" style="margin-top:14px">Which driver does DriverManager pick for this URL?</div>
+    <div class="seg" id="aurl" aria-label="URL"></div>
+    <div class="parts" id="aparts"></div>
+    <div class="plegend"><i style="background:#2f63e0"></i>protocol (always jdbc)<i style="background:#e0115f"></i>subprotocol (which driver)<i style="background:#0a8f80"></i>subname (where the data is)</div>
+    <div class="term" style="margin-top:8px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code id="adcmd"></code></div><div class="term-b" id="adout" style="min-height:0"></div></div>
+    <details class="not-video" style="margin-top:8px"><summary>Show Drivers.java (the program that printed this)</summary><div class="jcode" id="adcode" style="margin-top:6px"></div></details>
+   </div>
+  </div>
+  <div class="explain jnote" id="anote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: connection builder -->
+<section class="band alt tool" id="conn" data-nav="Connect step by step">
+ <div class="wrap">
+  <div class="vhead"><h2>Connecting step by step: what each mistake throws</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Connection builder: five steps and the exceptions</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The program on the left is complete: it loads the driver (optional since JDBC 4.0), connects, creates a statement, executes a query and closes. Make one mistake at a time and see which step fails and with what exception. Every output here is a <b>real run</b> of exactly this program: MySQL 8.0 server with the MariaDB Connector/J 2.7.6 driver jar (it accepts <code>jdbc:mysql:</code> URLs), and SQLite with the sqlite-jdbc 3.44.1 jar. The SQLite jar also printed three SLF4J logging warnings, left out here.</p>
+  <div class="actl">
+   <div><div class="k">Database</div><div class="seg" id="cdb" aria-label="Database"></div></div>
+   <div><div class="k">Step 1</div><div class="seg" id="cload" aria-label="Load driver"></div></div>
+   <div><div class="k">Driver jar</div><div class="seg" id="cjar" aria-label="Driver jar"></div></div>
+   <div><div class="k">URL</div><div class="seg" id="curl" aria-label="URL"></div></div>
+   <div class="my"><div class="k">MySQL server</div><div class="seg" id="cserver" aria-label="Server"></div></div>
+   <div class="my"><div class="k">Password</div><div class="seg" id="cpwd" aria-label="Password"></div></div>
+   <div class="my"><div class="k">Password comes from</div><div class="seg" id="csrc" aria-label="Password source"></div></div>
+  </div>
+  <div class="two">
+   <div><div class="ph"><div class="k">Connect.java</div><span class="hint">red: the line that threw</span></div><div class="jcode" id="ccode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="steps" id="csteps"></div>
+    <div class="ph"><span id="ctag" class="tag"></span></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code id="ccmd"></code></div><div class="term-b" id="cout" aria-live="polite"></div></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="cnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: the college database from Java -->
+<section class="band tool" id="college" data-nav="College database">
+ <div class="wrap">
+  <div class="vhead"><h2>Reading the college database from Java, one row at a time</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">The college database from Java</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The college database (students, courses, marks, fees; fictional data) runs in this page on SQLite, standing in for the database server. Step through the program: see the Connection, Statement and ResultSet objects open and close, and the ResultSet <b>cursor</b> move one row at each <code>rs.next()</code>. Switch the database: only the URL line changes. We ran each program in Java on SQLite and on MySQL 8.0: both printed exactly the output shown.</p>
+  <div class="actl">
+   <div><div class="k">Database</div><div class="seg" id="sdb" aria-label="Database"></div></div>
+   <div><div class="k">Query</div><div class="seg" id="sq" aria-label="Query"></div></div>
+  </div>
+  <div class="two">
+   <div>
+    <div class="ph"><div class="k">ShowStudents.java</div><span class="hint" id="sstepn"></span></div>
+    <div class="jcode" id="scode" role="region" aria-label="Java program"></div>
+    <div class="ctl"><button class="btn" id="sback">← Back</button><button class="btn primary" id="splay">▶ Play</button><button class="btn" id="snext">Next →</button><button class="btn" id="sreset">Reset</button></div>
+   </div>
+   <div>
+    <div class="objs" id="sobjs"></div>
+    <div class="k">ResultSet rs (rows the query returned)</div>
+    <div class="curs" id="scurs"></div>
+    <div class="tbl" id="srs"></div>
+    <div class="k" style="margin-top:10px">Output</div>
+    <div class="term"><div class="term-b" id="sout" aria-live="polite"></div></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="snote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 4: security -->
+<section class="band alt tool" id="secure" data-nav="Safe connections">
+ <div class="wrap">
+  <div class="vhead"><h2>Safe database connections</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Safe connections: passwords, privileges, closing</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Three habits every Cyber Security student should have, each shown with a real run on our MySQL 8.0 server: keep the password out of the code, give the application’s database user only the rights it needs, and close every connection.</p>
+  <div class="actl"><div><div class="k">Show</div><div class="seg" id="xmode" aria-label="Topic"></div></div><div id="xsub"></div></div>
+  <div class="two">
+   <div><div class="grants" id="xgr" hidden></div><div class="ph"><div class="k" id="xfile"></div></div><div class="jcode" id="xcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="big" id="xbig" aria-live="polite"></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code id="xcmd"></code></div><div class="term-b" id="xout" style="min-height:90px"></div></div>
+    <div class="cells" id="xcells" hidden aria-label="200 connection attempts"></div>
+    <div class="hint" id="xleg"></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="xnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>What went wrong, and where?</h2>
+  <p class="hint">Collected from the real runs of the connection builder above.</p>
+  <div class="scroll"><table class="t" id="gtab"></table></div>
+  <div class="grid2">
+   <div class="card"><h3>Connection URLs: jdbc:subprotocol:subname</h3><div class="scroll"><table class="t" id="gurl"></table></div></div>
+   <div class="card"><h3>The five steps (write these in the exam)</h3><ol style="margin:0;padding-left:20px"><li>Load the driver: <code>Class.forName("com.mysql.cj.jdbc.Driver");</code> (optional since JDBC 4.0, Java 6)</li><li>Connect: <code>Connection con = DriverManager.getConnection(url, user, pwd);</code></li><li>Create a statement: <code>Statement st = con.createStatement();</code></li><li>Execute: <code>ResultSet rs = st.executeQuery(sql);</code> or <code>st.executeUpdate(sql)</code></li><li>Close: <code>rs.close(); st.close(); con.close();</code> or use try-with-resources</li></ol></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> catch <code>SQLException</code> (and <code>ClassNotFoundException</code> if you use <code>Class.forName</code>). Show the user a simple message such as “Could not connect, please try later” and keep the full message for the log: database error text tells an attacker the database type, user names and table names.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). Every Java program on this page was compiled and run with JDK 21 on Linux against real drivers: MySQL 8.0 server with MariaDB Connector/J 2.7.6, sqlite-jdbc 3.44.1 and H2 2.2.220. The exact wording of an error message depends on the driver and its version; MySQL Connector/J may word some messages differently. The in-page database is SQLite (sql.js, MIT licence) running in your browser. All names, register numbers and marks are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<!-- Shared sample database for the CYS4CJ204 labs (copied from database-management/database-approach). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const MEAS={
+"meta": {
+"java": "openjdk version \"21.0.13.1\" 2026-11-17",
+"mysql": "8.0.46-0ubuntu0.24.04.6",
+"max_connections": "151",
+"drivers": "MariaDB Connector/J 2.7.6, sqlite-jdbc 3.44.1.0, H2 2.2.220",
+"date": "2026-12-11"
+},
+"drivers": {
+"mysql": {
+"out": "org.mariadb.jdbc.Driver accepts it: true\norg.sqlite.JDBC accepts it: false\norg.h2.Driver accepts it: false\nDriverManager picks org.mariadb.jdbc.Driver",
+"exit": 0,
+"slf4j": true
+},
+"postgresql": {
+"out": "org.mariadb.jdbc.Driver accepts it: false\norg.sqlite.JDBC accepts it: false\norg.h2.Driver accepts it: false\nSQLException: No suitable driver",
+"exit": 0,
+"slf4j": true
+},
+"sqlite": {
+"out": "org.mariadb.jdbc.Driver accepts it: false\norg.sqlite.JDBC accepts it: true\norg.h2.Driver accepts it: false\nDriverManager picks org.sqlite.JDBC",
+"exit": 0,
+"slf4j": true
+},
+"h2": {
+"out": "org.mariadb.jdbc.Driver accepts it: false\norg.sqlite.JDBC accepts it: false\norg.h2.Driver accepts it: true\nDriverManager picks org.h2.Driver",
+"exit": 0,
+"slf4j": true
+}
+},
+"bridge": {
+"out": "Exception in thread \"main\" java.lang.ClassNotFoundException: sun.jdbc.odbc.JdbcOdbcDriver\n\tat java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)\n\tat java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188)\n\tat java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:526)\n\tat java.base/java.lang.Class.forName0(Native Method)\n\tat java.base/java.lang.Class.forName(Class.java:423)\n\tat java.base/java.lang.Class.forName(Class.java:414)\n\tat Bridge.main(Bridge.java:3)",
+"exit": 1,
+"slf4j": false
+},
+"builder": {
+"mysql|auto|1|ok|1|ok|code": {
+"out": "2 Connected\n3 Statement created\n4 Students: 8\n5 Closed",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|1|ok|env": {
+"out": "2 Connected\n3 Statement created\n4 Students: 8\n5 Closed",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|1|wrong|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=403) Access denied for user 'student'@'localhost' (using password: YES)\nCurrent charset is UTF-8. If password has been set using other charset, consider using option 'passwordCharacterEncoding'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|1|wrong|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=404) Access denied for user 'student'@'localhost' (using password: YES)\nCurrent charset is UTF-8. If password has been set using other charset, consider using option 'passwordCharacterEncoding'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|1|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|1|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|1|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|1|ok|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=405) Access denied for user 'student'@'localhost' to database 'colege'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|1|ok|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=406) Access denied for user 'student'@'localhost' to database 'colege'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|1|wrong|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=407) Access denied for user 'student'@'localhost' (using password: YES)\nCurrent charset is UTF-8. If password has been set using other charset, consider using option 'passwordCharacterEncoding'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|1|wrong|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=408) Access denied for user 'student'@'localhost' (using password: YES)\nCurrent charset is UTF-8. If password has been set using other charset, consider using option 'passwordCharacterEncoding'",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|1|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|1|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|1|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|1|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|1|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|1|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|1|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|1|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|1|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|1|ok|1|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|ok|1|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|ok|1|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|ok|1|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|1|typo|1|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|typo|1|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|typo|1|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|typo|1|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|1|name|1|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|name|1|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|name|1|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|name|1|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|0|ok|1|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|1|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|1|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|1|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|1|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|1|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|1|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|1|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|1|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|1|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|1|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|1|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|auto|1|ok|1|ok|code": {
+"out": "2 Connected\n3 Statement created\n4 Students: 8\n5 Closed",
+"exit": 0,
+"slf4j": true,
+"newfile": false
+},
+"sqlite|auto|1|typo|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:sqlit:college.db",
+"exit": 0,
+"slf4j": true,
+"newfile": false
+},
+"sqlite|auto|1|name|1|ok|code": {
+"out": "2 Connected\n3 Statement created\nSQLException: [SQLITE_ERROR] SQL error or missing database (no such table: student)",
+"exit": 0,
+"slf4j": true,
+"newfile": true
+},
+"sqlite|auto|0|ok|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:sqlite:college.db",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|auto|0|typo|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:sqlit:college.db",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|auto|0|name|1|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:sqlite:colege.db",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|forname|1|ok|1|ok|code": {
+"out": "1 Driver loaded\n2 Connected\n3 Statement created\n4 Students: 8\n5 Closed",
+"exit": 0,
+"slf4j": true,
+"newfile": false
+},
+"sqlite|forname|1|typo|1|ok|code": {
+"out": "1 Driver loaded\nSQLException: No suitable driver found for jdbc:sqlit:college.db",
+"exit": 0,
+"slf4j": true,
+"newfile": false
+},
+"sqlite|forname|1|name|1|ok|code": {
+"out": "1 Driver loaded\n2 Connected\n3 Statement created\nSQLException: [SQLITE_ERROR] SQL error or missing database (no such table: student)",
+"exit": 0,
+"slf4j": true,
+"newfile": true
+},
+"sqlite|forname|0|ok|1|ok|code": {
+"out": "ClassNotFoundException: org.sqlite.JDBC",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|forname|0|typo|1|ok|code": {
+"out": "ClassNotFoundException: org.sqlite.JDBC",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"sqlite|forname|0|name|1|ok|code": {
+"out": "ClassNotFoundException: org.sqlite.JDBC",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|0|ok|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|0|ok|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|0|wrong|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|ok|0|wrong|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|0|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|0|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|0|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|typo|0|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|0|ok|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|0|ok|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|0|wrong|code": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|1|name|0|wrong|env": {
+"out": "SQLException: Could not connect to address=(host=localhost)(port=3306)(type=master) : Socket fail to connect to host:localhost, port:3306. Connection refused (connect failed)",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|0|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|0|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|0|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|ok|0|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|0|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|0|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|0|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|typo|0|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysq://localhost:3306/college",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|0|ok|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|0|ok|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|0|wrong|code": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|auto|0|name|0|wrong|env": {
+"out": "SQLException: No suitable driver found for jdbc:mysql://localhost:3306/colege",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|1|ok|0|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|ok|0|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|ok|0|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|ok|0|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|1|typo|0|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|typo|0|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|typo|0|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|typo|0|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|1|name|0|ok|code": {
+"notrun": 1
+},
+"mysql|forname|1|name|0|ok|env": {
+"notrun": 1
+},
+"mysql|forname|1|name|0|wrong|code": {
+"notrun": 1
+},
+"mysql|forname|1|name|0|wrong|env": {
+"notrun": 1
+},
+"mysql|forname|0|ok|0|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|0|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|0|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|ok|0|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|0|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|0|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|0|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|typo|0|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|0|ok|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|0|ok|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|0|wrong|code": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+},
+"mysql|forname|0|name|0|wrong|env": {
+"out": "ClassNotFoundException: com.mysql.cj.jdbc.Driver",
+"exit": 0,
+"slf4j": false,
+"newfile": false
+}
+},
+"show": {
+"sqlite|0": {
+"out": "VCAS24CY0001  Anu  92\nVCAS24CY0002  Rahul  71\nVCAS24CY0003  Fathima  88\nVCAS24CY0004  Nihal  79\nVCAS24CY0005  Sneha  95\nVCAS24CY0006  Arjun  68\nVCAS24CY0007  Aysha  84\nVCAS24CY0008  Vishnu  76\nClosed",
+"exit": 0,
+"slf4j": true
+},
+"sqlite|1": {
+"out": "Anu  92\nFathima  88\nSneha  95\nClosed",
+"exit": 0,
+"slf4j": true
+},
+"sqlite|2": {
+"out": "VCAS24CY0002  DUE\nVCAS24CY0006  DUE\nClosed",
+"exit": 0,
+"slf4j": true
+},
+"sqlite|3": {
+"out": "Students: 8\nClosed",
+"exit": 0,
+"slf4j": true
+},
+"mysql|0": {
+"out": "VCAS24CY0001  Anu  92\nVCAS24CY0002  Rahul  71\nVCAS24CY0003  Fathima  88\nVCAS24CY0004  Nihal  79\nVCAS24CY0005  Sneha  95\nVCAS24CY0006  Arjun  68\nVCAS24CY0007  Aysha  84\nVCAS24CY0008  Vishnu  76\nClosed",
+"exit": 0,
+"slf4j": false
+},
+"mysql|1": {
+"out": "Anu  92\nFathima  88\nSneha  95\nClosed",
+"exit": 0,
+"slf4j": false
+},
+"mysql|2": {
+"out": "VCAS24CY0002  DUE\nVCAS24CY0006  DUE\nClosed",
+"exit": 0,
+"slf4j": false
+},
+"mysql|3": {
+"out": "Students: 8\nClosed",
+"exit": 0,
+"slf4j": false
+}
+},
+"javap": {
+"code": [
+"   #9 = String             #10            // pass123",
+"  #10 = Utf8               pass123",
+"         3: ldc           #9                  // String pass123"
+],
+"env": [
+"   #9 = String             #10            // DB_PASS",
+"  #10 = Utf8               DB_PASS",
+"         3: ldc           #9                  // String DB_PASS"
+]
+},
+"priv": {
+"student|sel": {
+"out": "Fee rows: 8",
+"exit": 0,
+"slf4j": false
+},
+"student|upd": {
+"out": "Error 1142: (conn=20) UPDATE command denied to user 'student'@'localhost' for table 'student'",
+"exit": 0,
+"slf4j": false
+},
+"student|del": {
+"out": "Error 1142: (conn=23) DELETE command denied to user 'student'@'localhost' for table 'fees'",
+"exit": 0,
+"slf4j": false
+},
+"office|sel": {
+"out": "Fee rows: 8",
+"exit": 0,
+"slf4j": false
+},
+"office|upd": {
+"out": "Rows updated: 8",
+"exit": 0,
+"slf4j": false
+},
+"office|del": {
+"out": "Rows deleted: 2",
+"exit": 0,
+"slf4j": false
+}
+},
+"grants": {
+"student": [
+"GRANT USAGE ON *.* TO `student`@`localhost`",
+"GRANT SELECT ON `college`.* TO `student`@`localhost`"
+],
+"office": [
+"GRANT USAGE ON *.* TO `office`@`localhost`",
+"GRANT ALL PRIVILEGES ON `college`.* TO `office`@`localhost`"
+]
+},
+"leak": {
+"0": {
+"out": "Connection 152 failed: Could not connect to address=(host=localhost)(port=3306)(type=master) : (conn=188) Too many connections",
+"exit": 0,
+"slf4j": false
+},
+"1": {
+"out": "All 200 connections worked",
+"exit": 0,
+"slf4j": false
+}
+}
+};
+/* JD: the Java programs of the JDBC lab. The page shows these programs; check/measure.py writes the very same
+   text to .java files, compiles and runs them, and stores the real output in measured.json. */
+const JD={};
+JD.DB={
+ mysql:{name:'MySQL (server)',url:'jdbc:mysql://localhost:3306/college',typo:'jdbc:mysq://localhost:3306/college',bad:'jdbc:mysql://localhost:3306/colege',
+  cls:'com.mysql.cj.jdbc.Driver',jar:'mariadb-java-client.jar'},
+ sqlite:{name:'SQLite (file)',url:'jdbc:sqlite:college.db',typo:'jdbc:sqlit:college.db',bad:'jdbc:sqlite:colege.db',
+  cls:'org.sqlite.JDBC',jar:'sqlite-jdbc.jar:slf4j-api.jar'}
+};
+/* ---------- tool 2: the connection builder ---------- */
+JD.BDEF={db:'mysql',load:'auto',jar:1,url:'ok',server:1,pwd:'ok',src:'code'};
+JD.norm=o=>{o=Object.assign({},JD.BDEF,o);if(o.db==='sqlite'){o.server=1;o.pwd='ok';o.src='code'}return o};
+JD.key=o=>{o=JD.norm(o);return[o.db,o.load,o.jar,o.url,o.server,o.pwd,o.src].join('|')};
+JD.urlOf=o=>{const d=JD.DB[o.db];return o.url==='typo'?d.typo:o.url==='name'?d.bad:d.url};
+JD.connectCode=o=>{o=JD.norm(o);const d=JD.DB[o.db],my=o.db==='mysql',fn=o.load==='forname';const L=[];
+ L.push('import java.sql.*;','','class Connect {','    public static void main(String[] args) {');
+ L.push(`        String url = "${JD.urlOf(o)}";`);
+ if(my){L.push('        String user = "student";');
+  L.push(o.src==='env'?'        String pwd = System.getenv("DB_PASS");':`        String pwd = "${o.pwd==='ok'||o.src==='env'?'pass123':'pass12'}";`)}
+ L.push('        try {');
+ if(fn)L.push(`            Class.forName("${d.cls}");`,'            System.out.println("1 Driver loaded");');
+ L.push(my?'            try (Connection con = DriverManager.getConnection(url, user, pwd)) {':'            try (Connection con = DriverManager.getConnection(url)) {');
+ L.push('                System.out.println("2 Connected");','                try (Statement st = con.createStatement()) {','                    System.out.println("3 Statement created");',
+  '                    ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM student");','                    rs.next();',
+  '                    System.out.println("4 Students: " + rs.getInt(1));','                }','            }','            System.out.println("5 Closed");');
+ if(fn)L.push('        } catch (ClassNotFoundException e) {','            System.out.println("ClassNotFoundException: " + e.getMessage());');
+ L.push('        } catch (SQLException e) {','            System.out.println("SQLException: " + e.getMessage());','        }','    }','}');
+ return L.join('\n')};
+/* how it is run: classpath, environment */
+JD.runOf=o=>{o=JD.norm(o);const d=JD.DB[o.db];
+ const cp=o.jar?'.:'+d.jar:'.';
+ const env=o.db==='mysql'&&o.src==='env'?{DB_PASS:o.pwd==='ok'?'pass123':'pass12'}:{};
+ return{cp,env,cmd:'java -cp '+cp+' Connect'}};
+/* combinations we could not run: the MySQL Connector/J jar (com.mysql.cj.jdbc.Driver) is not on our check machine */
+JD.notRun=o=>{o=JD.norm(o);return o.db==='mysql'&&o.load==='forname'&&o.jar};
+JD.all=()=>{const out=[];for(const db of['mysql','sqlite'])for(const load of['auto','forname'])for(const jar of[1,0])for(const url of['ok','typo','name'])
+ for(const server of db==='mysql'?[1,0]:[1])for(const pwd of db==='mysql'?['ok','wrong']:['ok'])for(const src of db==='mysql'?['code','env']:['code'])out.push({db,load,jar,url,server,pwd,src});return out};
+
+/* ---------- tool 1: which driver accepts this URL? ---------- */
+JD.URLS={mysql:'jdbc:mysql://localhost:3306/college',postgresql:'jdbc:postgresql://localhost:5432/college',sqlite:'jdbc:sqlite:college.db',h2:'jdbc:h2:./college'};
+JD.JARS='.:mariadb-java-client.jar:sqlite-jdbc.jar:slf4j-api.jar:h2.jar';
+JD.driversCode=k=>['import java.sql.*;','import java.util.*;','','class Drivers {','    public static void main(String[] args) {',
+ `        String url = "${JD.URLS[k]}";`,'        try {','            for (Driver d : Collections.list(DriverManager.getDrivers()))',
+ '                System.out.println(d.getClass().getName() + " accepts it: " + d.acceptsURL(url));',
+ '            Driver chosen = DriverManager.getDriver(url);','            System.out.println("DriverManager picks " + chosen.getClass().getName());',
+ '        } catch (SQLException e) {','            System.out.println("SQLException: " + e.getMessage());','        }','    }','}'].join('\n');
+
+/* ---------- tool 3: the college database from Java ---------- */
+JD.Q=[
+ {id:'all',sql:['SELECT regno, name, attendance',' FROM student ORDER BY regno'],
+  body:['String regno = rs.getString("regno");','String name = rs.getString("name");','int att = rs.getInt("attendance");','System.out.println(regno + "  " + name + "  " + att);']},
+ {id:'att',sql:['SELECT name, attendance FROM student',' WHERE attendance >= 85 ORDER BY name'],
+  body:['String name = rs.getString("name");','int att = rs.getInt("attendance");','System.out.println(name + "  " + att);']},
+ {id:'due',sql:['SELECT regno, status FROM fees',' WHERE status = \'DUE\' ORDER BY regno'],
+  body:['String regno = rs.getString("regno");','String status = rs.getString("status");','System.out.println(regno + "  " + status);']},
+ {id:'count',sql:['SELECT COUNT(*) FROM student'],body:['System.out.println("Students: " + rs.getInt(1));']}];
+JD.Q.forEach(q=>q.full=q.sql.join(''));
+JD.showCode=(db,qi)=>{const q=JD.Q[qi],my=db==='mysql';
+ const sq=q.sql.map((x,i)=>i?`                   + "${x}"`:`        String sql = "${x}"`);sq[sq.length-1]+=';';
+ return['import java.sql.*;','','class ShowStudents {','    public static void main(String[] args) throws SQLException {',
+  `        String url = "${JD.DB[db].url}";`,
+  ...(my?['        Connection con = DriverManager.getConnection(','                url, "student", System.getenv("DB_PASS"));']:['        Connection con = DriverManager.getConnection(url);']),
+  '        Statement st = con.createStatement();',...sq,
+  '        ResultSet rs = st.executeQuery(sql);',
+  '        while (rs.next()) {',...q.body.map(x=>'            '+x),'        }',
+  '        rs.close();','        st.close();','        con.close();','        System.out.println("Closed");','    }','}'].join('\n')};
+
+/* ---------- tool 4: security ---------- */
+JD.hardCode=src=>['import java.sql.*;','','class Login {','    public static void main(String[] args) throws SQLException {',
+ '        String url = "jdbc:mysql://localhost:3306/college";',
+ src==='env'?'        String pwd = System.getenv("DB_PASS");':'        String pwd = "pass123";',
+ '        try (Connection con =','                DriverManager.getConnection(url, "student", pwd)) {','            System.out.println("Connected");','        }','    }','}'].join('\n');
+JD.PRIV={
+ sel:{sql:'SELECT COUNT(*) FROM fees',java:['ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM fees");','rs.next();','System.out.println("Fee rows: " + rs.getInt(1));']},
+ upd:{sql:'UPDATE student SET attendance = 100',java:['String sql = "UPDATE student SET attendance = 100";','int n = st.executeUpdate(sql);','System.out.println("Rows updated: " + n);']},
+ del:{sql:"DELETE FROM fees WHERE status = 'DUE'",java:['String sql = "DELETE FROM fees WHERE status = \'DUE\'";','int n = st.executeUpdate(sql);','System.out.println("Rows deleted: " + n);']}};
+JD.privCode=(user,act)=>['import java.sql.*;','','class Office {','    public static void main(String[] args) {',
+ '        String url = "jdbc:mysql://localhost:3306/college";',
+ '        try (Connection con = DriverManager.getConnection(',`                 url, "${user}", System.getenv("DB_PASS"));`,
+ '             Statement st = con.createStatement()) {',...JD.PRIV[act].java.map(x=>'            '+x),
+ '        } catch (SQLException e) {','            System.out.println("Error " + e.getErrorCode()','                    + ": " + e.getMessage());','        }','    }','}'].join('\n');
+JD.leakCode=close=>['import java.sql.*;','import java.util.*;','','class Leak {','    public static void main(String[] args) {',
+ '        String url = "jdbc:mysql://localhost:3306/college";','        String pwd = System.getenv("DB_PASS");',
+ '        List<Connection> open = new ArrayList<>();','        for (int i = 1; i <= 200; i++) {','            try {',
+ '                Connection con =','                    DriverManager.getConnection(url, "student", pwd);',
+ ...(close?['                // ... use it ...','                con.close();      // given back at once']
+  :['                // ... use it ...','                open.add(con);    // kept, never closed']),
+ '            } catch (SQLException e) {','                System.out.println("Connection " + i + " failed: "','                        + e.getMessage());','                return;','            }','        }',
+ '        System.out.println("All 200 connections worked");','    }','}'].join('\n');
+
+
+const {$,$$,esc,sleep}=Lab;
+const M=MEAS;
+/* ---------- Java syntax colouring ---------- */
+function hiJava(src){const KW=/^(class|public|private|static|final|void|new|return|if|else|for|while|true|false|null|try|catch|throws|throw|import|int|long|boolean)$/;
+ const TY=/^(String|System|Class|Connection|Statement|ResultSet|DriverManager|SQLException|Driver|Collections|ClassNotFoundException|List|ArrayList|Connect|Drivers|ShowStudents|Login|Office|Leak)$/;
+ return src.map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d[\d_]*\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src.split('\n')).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function mark(el,lines,cls){$$('.jl',el).forEach(d=>d.classList.toggle(cls,lines.includes(+d.dataset.l)))}
+const lineOf=(code,re)=>code.split('\n').findIndex(l=>re.test(l))+1;
+const segSet=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+const noConn=s=>s.replace(/\(conn=\d+\) /g,'');
+
+/* =================== TOOL 1: architecture and driver types =================== */
+const TOP=[{c:'java',b:'Java application',s:'your code calls java.sql methods',w:'client',h:'Your program calls DriverManager.getConnection(url, user, password).'},
+ {c:'java',b:'JDBC API (java.sql)',s:'Connection, Statement, ResultSet ...',w:'client',h:'The call goes through the JDBC interfaces in java.sql. Your code never names the database.'},
+ {c:'java',b:'DriverManager',s:'picks the driver that accepts the URL',w:'client',h:'DriverManager asks each registered driver: do you accept this URL? The first one that says yes is used.'}];
+const DB={c:'db',b:'Database',s:'MySQL, Oracle, PostgreSQL ...',w:'database server'};
+const TYPES=[
+ {n:'Type 1 · JDBC-ODBC bridge',L:[{c:'java',b:'JDBC-ODBC bridge driver',s:'turns JDBC calls into ODBC calls',w:'client',h:'Type 1: the bridge driver turns each JDBC call into an ODBC call.'},
+   {c:'native',b:'ODBC driver',s:'native code, set up on every client',w:'client',h:'The ODBC driver (native code installed on this computer) turns the ODBC call into the database’s own calls.'},
+   Object.assign({},DB,{h:'The database receives the request after two translations, which is why Type 1 is slow.'})],
+  f:['Java bridge + native ODBC driver','An ODBC driver for the database, configured on every client','No','Easy start: works with any database that has an ODBC driver','Slow (two translations); platform dependent'],
+  note:'<b class="st">Type 1</b> is obsolete: the bridge was removed from the JDK in Java 8. We checked on JDK 21: <code>Class.forName("sun.jdbc.odbc.JdbcOdbcDriver")</code> threw <b>ClassNotFoundException</b>.'},
+ {n:'Type 2 · Native-API',L:[{c:'java',b:'Native-API driver',s:'partly Java, partly native',w:'client',h:'Type 2: the driver is partly Java and calls the database vendor’s native client library.'},
+   {c:'native',b:'Database client library',s:'native code from the vendor, on every client',w:'client',h:'The vendor’s native library, installed on this computer, talks to the database.'},
+   Object.assign({},DB,{h:'The database receives the request from the native library.'})],
+  f:['Partly Java, partly native code','The vendor’s native client library on every client','No','Faster than Type 1 (no ODBC layer)','Native library needed on every client; platform dependent'],
+  note:'<b class="st">Type 2</b> uses the database’s own native library, so every computer that runs the program needs that library installed.'},
+ {n:'Type 3 · Network protocol',L:[{c:'java',b:'Network-protocol driver',s:'pure Java; talks to a middle server',w:'client',h:'Type 3: the pure Java driver sends the call over the network to a middleware server.'},
+   {c:'mid',b:'Middleware server',s:'turns calls into the database’s protocol',w:'middle server',h:'The middleware server, a separate program, turns the call into the protocol of the right database.'},
+   Object.assign({},DB,{h:'The database receives the request from the middleware server, never directly from the client.'})],
+  f:['Pure Java on the client','Nothing extra','Yes, a middleware server','Flexible: one client driver for many databases','The middle server must be set up and run; one extra hop'],
+  note:'<b class="st">Type 3</b> keeps the client pure Java, but needs a middleware server between the client and the database.'},
+ {n:'Type 4 · Thin (pure Java)',L:[{c:'java',b:'Thin driver',s:'pure Java, e.g. MySQL Connector/J',w:'client',h:'Type 4: the pure Java driver speaks the database’s own network protocol itself.'},
+   Object.assign({},DB,{s:'reached directly over its own network protocol',h:'The request goes straight to the database server. Nothing else to install: just the driver .jar on the classpath.'})],
+  f:['Pure Java','Only the driver .jar on the classpath','No','Platform independent, fast, easy to deploy','One driver per database (a MySQL driver cannot talk to Oracle)'],
+  note:'<b class="st">Type 4</b> is the usual choice today: MySQL Connector/J, the Oracle thin driver and the PostgreSQL JDBC driver are Type 4. Only a .jar file is needed.'}];
+const FROWS=['Driver is written in','Needed on each client','Middle server','Merits','Demerits'];
+const AU=[['mysql','MySQL'],['postgresql','PostgreSQL'],['sqlite','SQLite'],['h2','H2']];
+const AO={type:3,url:0};let ABUSY=0;
+function arender(){const T=TYPES[AO.type],L=[...TOP,...T.L];
+ $('#achain').innerHTML=L.map((l,i)=>(i?`<div class="arr" data-a="${i}" aria-hidden="true">▼</div>`:'')+`<div class="lay ${l.c}" data-i="${i}"><b>${esc(l.b)}</b><small>${esc(l.s)}</small><span class="where">${esc(l.w)}</span></div>`).join('');
+ $('#astep').textContent='Press Send a request to follow one call down the layers.';
+ $('#afacts').innerHTML=`<tr><th colspan="2" style="width:auto;color:var(--ink);font-size:inherit">${esc(T.n)}</th></tr>`+FROWS.map((r,i)=>`<tr><th>${r}</th><td>${esc(T.f[i])}</td></tr>`).join('');
+ const k=AU[AO.url][0],url=JD.URLS[k],m=url.match(/^(jdbc):([a-z0-9]+):(.*)$/);
+ $('#aparts').innerHTML=`<span class="p1">${m[1]}</span><span>:</span><span class="p2">${m[2]}</span><span>:</span><span class="p3">${esc(m[3])}</span>`;
+ $('#adcmd').textContent='java -cp '+JD.JARS+' Drivers';
+ const out=M.drivers[k].out.split('\n');
+ $('#adout').innerHTML=out.map(l=>/true$|picks/.test(l)?`<span class="ok">${esc(l)}</span>`:/SQLException/.test(l)?`<span class="er">${esc(l)}</span>`:`<span class="dim">${esc(l)}</span>`).join('\n');
+ $('#adcode').innerHTML=codeHTML(JD.driversCode(k));
+ const pick=(out.find(l=>/picks/.test(l))||'').replace('DriverManager picks ','');
+ const un={mysql:'MariaDB’s driver also accepts <code>jdbc:mysql:</code> URLs, so it was picked here. With MySQL Connector/J on the classpath, that driver would accept it.',
+  postgresql:'No jar on our classpath accepts <code>jdbc:postgresql:</code>, so <code>getDriver</code> threw <b>SQLException: No suitable driver</b>. Add the PostgreSQL driver jar and the same Java code works.',
+  sqlite:'For SQLite the subname is just a file name: no host, no port, no server.',h2:'H2 is a database written in Java; <code>./college</code> is a file in the current folder.'}[k];
+ $('#anote').innerHTML=T.note+' <br>URL: '+(pick?`DriverManager picked <b>${esc(pick)}</b>. `:'')+un;
+ Lab.done('arch')}
+async function asend(){if(ABUSY)return;ABUSY=1;const L=[...TOP,...TYPES[AO.type].L];$('#asend').disabled=true;
+ for(let i=0;i<L.length;i++){$$('#achain .lay').forEach(x=>x.classList.toggle('hot',+x.dataset.i===i));$$('#achain .arr').forEach(x=>x.classList.toggle('hot',+x.dataset.a<=i));
+  $('#astep').textContent=(i+1)+'. '+L[i].h;await sleep(i===L.length-1?400:1500)}
+ $('#astep').textContent+=' The answer (rows) comes back up the same path as a ResultSet.';
+ $('#asend').disabled=false;ABUSY=0}
+Lab.seg('#atype',TYPES.map(t=>t.n),i=>{if(ABUSY)return;AO.type=i;arender()},3);
+Lab.seg('#aurl',AU.map(a=>a[1]),i=>{AO.url=i;arender()});
+$('#asend').onclick=asend;
+
+/* =================== TOOL 2: connection builder =================== */
+const CO=JD.norm({});
+function classify(out){return /ClassNotFoundException/.test(out)?'cnf':/No suitable driver/.test(out)?'nodrv':/Connection refused/.test(out)?'down':/using password/.test(out)?'pwd':/to database/.test(out)?'dbname':/no such table/.test(out)?'notable':/5 Closed/.test(out)?'ok':'other'}
+const FAILSTEP={cnf:1,nodrv:2,down:2,pwd:2,dbname:2,notable:4};
+function crender(){const o=JD.norm(CO),r=M.builder[JD.key(o)],code=JD.connectCode(o),run=JD.runOf(o),my=o.db==='mysql';
+ $$('#conn .my').forEach(e=>e.hidden=!my);
+ $('#ccode').innerHTML=codeHTML(code);
+ $('#ccmd').textContent=(Object.keys(run.env).length?'DB_PASS set in the environment · ':'')+run.cmd;
+ const tag=$('#ctag');
+ if(r.notrun){tag.className='tag maybe';tag.textContent='Not run here';
+  $('#cout').innerHTML='<span class="dim">Not run: our check machine has no MySQL Connector/J jar, the jar that contains com.mysql.cj.jdbc.Driver.\nChoose “No Class.forName” to see real runs with the driver we have.</span>';
+  $('#csteps').innerHTML=['1 Load driver','2 getConnection','3 createStatement','4 executeQuery','5 Close'].map(s=>`<div class="nr"><b>${s}</b><span class="ic">?</span>not run</div>`).join('');
+  mark($('#ccode'),[],'er');
+  $('#cnote').innerHTML='With MySQL Connector/J (mysql-connector-j.jar) on the classpath, <code>Class.forName("com.mysql.cj.jdbc.Driver")</code> loads its driver class. Our machine has a different MySQL driver (MariaDB Connector/J), so we did not run this combination. <b>Since JDBC 4.0 this line is optional</b>: the jar registers its driver by itself.';return}
+ const out=r.out,kind=classify(out),lines=out.split('\n'),fs=FAILSTEP[kind]||0;
+ tag.className='tag '+(kind==='ok'?'sure':'err');tag.textContent=kind==='ok'?'Real run: it works':'Real run: an exception';
+ $('#cout').innerHTML=lines.map(l=>/^(SQLException|ClassNotFoundException)|^\S.*Exception/.test(l)?`<span class="er">${esc(l)}</span>`:/^\d /.test(l)?`<span class="ok">${esc(l)}</span>`:`<span class="er">${esc(l)}</span>`).join('\n');
+ const got=n=>lines.some(l=>l.startsWith(n+' '));const connected=got(2);
+ const st=[];
+ st.push(o.load==='auto'?['auto','↻','Skipped: JDBC 4.0 finds the driver in the jar by itself']:got(1)?['ok','✓',`Class.forName loaded ${JD.DB[o.db].cls}`]:['fail','✗','ClassNotFoundException: the jar is not on the classpath']);
+ st.push(got(2)?['ok','✓','Connected']:fs===2?['fail','✗',{nodrv:'No driver accepts this URL',down:'Server not reachable',pwd:'Access denied: wrong password',dbname:'Access denied to that database'}[kind]]:['nr','·','not reached']);
+ st.push(got(3)?['ok','✓','Statement created']:['nr','·','not reached']);
+ const cnt=(lines.find(l=>l.startsWith('4 '))||'').replace('4 ','');
+ st.push(got(4)?['ok','✓',cnt]:fs===4?['fail','✗','no such table: student']:['nr','·','not reached']);
+ st.push(got(5)?['ok','✓','Closed by try-with-resources']:connected?['auto','↻','Still closed by try-with-resources']:['nr','·','nothing to close']);
+ $('#csteps').innerHTML=st.map((s,i)=>`<div class="${s[0]}"><b>${['1 Load driver','2 getConnection','3 createStatement','4 executeQuery','5 Close'][i]}</b><span class="ic">${s[1]}</span>${esc(s[2])}</div>`).join('');
+ const fl=fs===1?lineOf(code,/Class\.forName/):fs===2?lineOf(code,/DriverManager\.getConnection/):fs===4?lineOf(code,/executeQuery/):0;
+ mark($('#ccode'),fl?[fl]:[],'er');
+ const sub=o.db==='mysql'?'mysq':'sqlit';
+ let n={ok:(my?(o.src==='env'?'The password came from the <b>DB_PASS</b> environment variable, so it is not written in Connect.java or Connect.class. ':'It works, but the password <b>pass123</b> is written in the code: see <i>Safe connections</i>. '):'SQLite needs no server, user or password: the URL names a file, <code>college.db</code>. ')+'All five steps worked, and try-with-resources closed the Statement and the Connection without any <code>close()</code> call in the code.',
+  cnf:'<code>Class.forName</code> looks for the driver class on the classpath. The jar is missing, so step 1 throws <b>ClassNotFoundException</b>, a checked exception the program must catch or declare. Nothing after it runs.',
+  nodrv:o.url==='typo'&&o.jar?`${got(1)?'Step 1 worked: the driver class loaded. ':''}The jar is there, but the subprotocol <b>${sub}</b> matches no driver. A typo in the URL gives the same <b>No suitable driver found</b> as a missing jar.`:'No driver on the classpath accepts this URL, so <code>getConnection</code> throws <b>SQLException: No suitable driver found</b>. Without <code>Class.forName</code>, this is how a missing jar shows up.',
+  down:'The driver accepted the URL, but nothing answered at localhost port 3306: the MySQL server is stopped. <code>getConnection</code> throws an <b>SQLException</b>. The exact words depend on the driver; ours says <i>Connection refused</i>.',
+  pwd:'The server answered: <b>Access denied for user student</b> (using password: YES). MySQL error code <b>1045</b>, SQLState <b>28000</b>. Log this message, but show the user only a simple “could not connect”.',
+  dbname:'There is no database called <b>colege</b>. Because user <b>student</b> has no rights on such a database, MySQL refuses with <b>Access denied ... to database</b> (error code 1044) instead of saying it does not exist.',
+  notable:'Careful! For a file that does not exist, the SQLite driver <b>creates a new empty database</b>. Steps 2 and 3 worked, then step 4 threw <b>no such table: student</b>.'+(r.newfile?' After this run, an empty file colege.db was in the folder.':''),
+  other:''}[kind];
+ $('#cnote').innerHTML=n;Lab.done('conn')}
+Lab.seg('#cdb',['MySQL server','SQLite file'],i=>{CO.db=['mysql','sqlite'][i];crender()});
+Lab.seg('#cload',['No Class.forName','Class.forName(...)'],i=>{CO.load=['auto','forname'][i];crender()});
+Lab.seg('#cjar',['jar on classpath','jar missing'],i=>{CO.jar=i?0:1;crender()});
+Lab.seg('#curl',['correct','typo in subprotocol','wrong database name'],i=>{CO.url=['ok','typo','name'][i];crender()});
+Lab.seg('#cserver',['running','stopped'],i=>{CO.server=i?0:1;crender()});
+Lab.seg('#cpwd',['right','wrong'],i=>{CO.pwd=['ok','wrong'][i];crender()});
+Lab.seg('#csrc',['written in code','environment variable'],i=>{CO.src=['code','env'][i];crender()});
+function csync(){segSet('#cdb',CO.db==='mysql'?0:1);segSet('#cload',CO.load==='auto'?0:1);segSet('#cjar',CO.jar?0:1);segSet('#curl',['ok','typo','name'].indexOf(CO.url));
+ segSet('#cserver',CO.server?0:1);segSet('#cpwd',CO.pwd==='ok'?0:1);segSet('#csrc',CO.src==='code'?0:1)}
+
+/* =================== TOOL 3: the college database from Java =================== */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let CDB=null;
+const QL=['All students','Attendance ≥ 85','Fees due','COUNT(*)'];
+const SO={db:'sqlite',q:0,i:0};let STEPS=[],RES=null,SPLAY=0;
+function fmtRow(q,cols,row){const v=c=>row[cols.indexOf(c)];
+ return {all:()=>`${v('regno')}  ${v('name')}  ${v('attendance')}`,att:()=>`${v('name')}  ${v('attendance')}`,due:()=>`${v('regno')}  ${v('status')}`,count:()=>`Students: ${row[0]}`}[q.id]()}
+function sbuild(){const q=JD.Q[SO.q],my=SO.db==='mysql';
+ const r=CDB.exec(q.full);RES=r.length?{columns:r[0].columns,rows:r[0].values}:{columns:[],rows:[]};
+ const S=[];const code=JD.showCode(SO.db,SO.q).split('\n');const L=re=>code.findIndex(l=>re.test(l))+1;
+ const base={con:'',st:'',rs:'',cur:null,out:0};let cur=Object.assign({},base);const add=(o)=>{cur=Object.assign({},cur,o);S.push(cur)};
+ add({l:L(/String url/),note:my?'The URL names the MySQL server on this computer (port 3306) and the database <b>college</b>.':'The URL names a file, <b>college.db</b>: SQLite needs no server.'});
+ add({l:my?[L(/getConnection/),L(/getConnection/)+1]:L(/getConnection/),con:'open',note:'<code>getConnection</code>: DriverManager picks the driver and opens a session. <b>con</b> is a Connection object.'+(my?' The password comes from the DB_PASS environment variable.':'')});
+ add({l:L(/createStatement/),st:'open',note:'<code>createStatement</code> makes a Statement object that sends plain SQL over this connection.'});
+ add({l:[...code.map((x,i)=>/String sql|^\s+\+ "/.test(x)?i+1:0).filter(Boolean),L(/executeQuery/)],rs:'open',cur:-1,note:'<code>executeQuery(sql)</code> sends the SELECT. The rows come back as a <b>ResultSet</b>. Its cursor starts <b>before the first row</b>.'});
+ RES.rows.forEach((row,i)=>{add({l:L(/while \(rs\.next/),cur:i,note:`<code>rs.next()</code> moves the cursor to row ${i+1} and returns <b>true</b>.`});
+  add({l:q.body.map((_,k)=>L(/while \(rs\.next/)+1+k),out:cur.out+1,note:'Read the columns of the current row with <code>getString</code> / <code>getInt</code>, and print them.'})});
+ add({l:L(/while \(rs\.next/),cur:RES.rows.length,note:'<code>rs.next()</code> returns <b>false</b>: there are no more rows, so the loop ends.'});
+ add({l:L(/rs\.close/),rs:'closed',note:'Close in reverse order: first the ResultSet ...'});
+ add({l:L(/st\.close/),st:'closed',note:'... then the Statement ...'});
+ add({l:L(/con\.close/),con:'closed',note:'... and last the Connection. A connection left open keeps a slot on the database server.'});
+ add({l:L(/"Closed"/),out:cur.out+1,note:'Done. We ran this program in Java on SQLite and on MySQL 8.0: both printed exactly these lines.'});
+ STEPS=S;
+ const lines=RES.rows.map(r=>fmtRow(q,RES.columns,r));lines.push('Closed');SO.lines=lines}
+function srender(){if(!CDB){$('#scode').innerHTML=codeHTML(JD.showCode(SO.db,SO.q));$('#snote').textContent='Loading the SQLite engine ...';return}
+ const s=STEPS[SO.i];
+ $('#scode').innerHTML=codeHTML(JD.showCode(SO.db,SO.q));mark($('#scode'),[].concat(s.l),'on');
+ $('#sstepn').textContent=`step ${SO.i+1} of ${STEPS.length}`;
+ const ob=(n,t,v)=>`<div class="obj ${v}"><small>${t}</small>${n} ${v==='open'?'open':v==='closed'?'closed':'(not yet)'}</div>`;
+ $('#sobjs').innerHTML=ob('con','Connection',s.con)+ob('st','Statement',s.st)+ob('rs','ResultSet',s.rs);
+ const n=RES.rows.length;
+ $('#scurs').textContent=s.cur===null?'No ResultSet yet.':s.cur<0?'Cursor: before the first row':s.cur>=n?'Cursor: after the last row':`Cursor: on row ${s.cur+1} of ${n}`;
+ $('#srs').innerHTML=s.cur===null?'<p class="hint" style="padding:8px 10px">executeQuery has not run yet.</p>':`<table><thead><tr><th></th>${RES.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${RES.rows.map((r,i)=>`<tr class="${i===s.cur?'on':i<s.cur?'done':''}"><td class="cur">${i===s.cur?'▶':''}</td>${r.map(v=>`<td>${v===null?'NULL':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ $('#sout').textContent=SO.lines.slice(0,s.out).join('\n');
+ $('#snote').innerHTML=s.note;
+ $('#sback').disabled=SO.i===0;$('#snext').disabled=SO.i===STEPS.length-1;
+ if(SO.i===STEPS.length-1)Lab.done('college')}
+function sgo(k){SO.i=Math.max(0,Math.min(STEPS.length-1,k));srender()}
+function sstop(){SPLAY++;$('#splay').textContent='▶ Play'}
+$('#snext').onclick=()=>{sstop();sgo(SO.i+1)};$('#sback').onclick=()=>{sstop();sgo(SO.i-1)};$('#sreset').onclick=()=>{sstop();sgo(0)};
+$('#splay').onclick=async()=>{if($('#splay').textContent.includes('Pause')){sstop();return}const id=++SPLAY;$('#splay').textContent='❚❚ Pause';if(SO.i===STEPS.length-1)sgo(0);
+ while(id===SPLAY&&SO.i<STEPS.length-1){await sleep(1300);if(id!==SPLAY)break;sgo(SO.i+1)}if(id===SPLAY)sstop()};
+Lab.seg('#sdb',['SQLite file college.db','MySQL server'],i=>{SO.db=['sqlite','mysql'][i];if(CDB){const k=SO.i;sbuild();sgo(Math.min(k,STEPS.length-1))}else srender()});
+Lab.seg('#sq',QL,i=>{sstop();SO.q=i;if(CDB){sbuild();sgo(0)}else srender()});
+srender();
+SQLready.then(SQL=>{if(!SQL){$('#snote').textContent='The SQLite engine could not load in this browser.';return}CDB=new SQL.Database();CDB.run(COLLEGE_SQL);sbuild();sgo(0)});
+
+/* =================== TOOL 4: safe connections =================== */
+const XO={mode:'pw',src:'code',user:'student',act:'del',close:0};
+$('#xsub').innerHTML=`<div data-m="pw"><div class="k">Password</div><div class="seg" id="xsrc" aria-label="Password"></div></div>
+<div data-m="priv" style="display:flex;gap:10px 22px;flex-wrap:wrap"><div><div class="k">App connects as</div><div class="seg" id="xuser" aria-label="User"></div></div><div><div class="k">The app runs</div><div class="seg" id="xact" aria-label="Statement"></div></div></div>
+<div data-m="leak"><div class="k">Each connection is</div><div class="seg" id="xclose" aria-label="Closing"></div></div>`;
+const MAXC=+M.meta.max_connections;
+function xrender(){$$('#xsub [data-m]').forEach(e=>e.hidden=e.dataset.m!==XO.mode);
+ const gr=$('#xgr'),cells=$('#xcells');gr.hidden=XO.mode!=='priv';cells.hidden=XO.mode!=='leak';$('#xleg').textContent='';
+ if(XO.mode==='pw'){const env=XO.src==='env';$('#xfile').textContent='Login.java';$('#xcode').innerHTML=codeHTML(JD.hardCode(XO.src));
+  mark($('#xcode'),[lineOf(JD.hardCode(XO.src),/String pwd/)],'on');
+  $('#xcmd').textContent='javac Login.java  then  javap -v Login.class  (lines that contain '+(env?'DB_PASS':'the password')+')';
+  $('#xout').innerHTML=M.javap[XO.src].map(l=>`<span class="${env?'ok':'er'}">${esc(l)}</span>`).join('\n');
+  $('#xbig').innerHTML=env?'<span class="good">Only the name DB_PASS is in the class file</span>':'<span class="bad">The password is inside Login.class</span>';
+  $('#xnote').innerHTML=env?'The program reads the password when it runs, from the <b>DB_PASS</b> environment variable (or a config file kept outside the code). The .java and .class files can be shared or put on GitHub without giving away the password, and the password can be changed without recompiling.'
+   :'A string literal is stored as it is in the class file’s <b>constant pool</b>. <code>javap</code>, a tool that comes with every JDK, shows <b>pass123</b> to anyone who has a copy of Login.class: a classmate, a GitHub visitor, or an attacker.'}
+ else if(XO.mode==='priv'){$('#xfile').textContent='Office.java';const code=JD.privCode(XO.user,XO.act);$('#xcode').innerHTML=codeHTML(code);
+  mark($('#xcode'),[lineOf(code,/execute(Query|Update)\(/)],'on');
+  gr.textContent='-- SHOW GRANTS FOR '+XO.user+' (real output)\n'+M.grants[XO.user].join('\n');
+  const r=M.priv[XO.user+'|'+XO.act],bad=/^Error/.test(r.out);
+  $('#xcmd').textContent='DB_PASS set for '+XO.user+' · java -cp .:mariadb-java-client.jar Office';
+  $('#xout').innerHTML=`<span class="${bad?'er':'ok'}">${esc(r.out)}</span>`;
+  $('#xbig').innerHTML=bad?'<span class="good">Refused: student may only read</span>':XO.act==='sel'?'<span class="good">Allowed: reading is all this app needs</span>':'<span class="bad">Allowed: this user can change everything</span>';
+  $('#xnote').innerHTML=XO.user==='student'?'User <b>student</b> was given only <code>GRANT SELECT ON college.*</code>. A results-viewing app needs nothing more. If the app has a bug, or an attacker takes it over through SQL injection, the database itself refuses UPDATE and DELETE (error 1142).'
+   :'User <b>office</b> has <code>ALL PRIVILEGES</code> on the college database. The same Java code '+(XO.act==='sel'?'reads the fee table; fine, but this user could also change or delete every row.':'changed real data'+(XO.act==='del'?': the two DUE fee rows were deleted.':': every attendance became 100.')+' Give each application the <b>least privilege</b> it needs.')}
+ else{$('#xfile').textContent='Leak.java';const code=JD.leakCode(XO.close);$('#xcode').innerHTML=codeHTML(code);
+  mark($('#xcode'),[lineOf(code,XO.close?/con\.close/:/open\.add/)],'on');
+  const r=M.leak[String(XO.close)];$('#xcmd').textContent='DB_PASS set · java -cp .:mariadb-java-client.jar Leak';
+  const m=r.out.match(/Connection (\d+) failed/),k=m?+m[1]:0;
+  $('#xout').innerHTML=`<span class="${k?'er':'ok'}">${esc(r.out)}</span>`;
+  cells.innerHTML=Array.from({length:200},(_,i)=>`<span class="${k?(i+1<k?'o':i+1===k?'x':''):'c'}"></span>`).join('');
+  $('#xleg').textContent=k?`Amber: ${k-1} connections opened and never closed. Red: connection ${k}, refused. Grey: never tried. Our MySQL server allows ${MAXC} connections (max_connections).`:'Green: each of the 200 connections was opened, used and closed, so only one was open at a time.';
+  $('#xbig').innerHTML=k?`<span class="bad">Connection ${k} refused: too many connections</span>`:'<span class="good">All 200 connections worked</span>';
+  $('#xnote').innerHTML=k?`Every unclosed connection keeps a slot on the server. After ${k-1} open connections the server refused the next one with <b>Too many connections</b>, so everyone else using that database is locked out too. Close connections in a <code>finally</code> block or with try-with-resources.`
+   :'Closing each connection after use gives the slot back at once. Real applications also use a <b>connection pool</b>, which reuses a few open connections.'}
+ Lab.done('secure')}
+Lab.seg('#xmode',['Password in code','Least privilege','Close connections'],i=>{XO.mode=['pw','priv','leak'][i];xrender()});
+Lab.seg('#xsrc',['written in the code','from DB_PASS'],i=>{XO.src=['code','env'][i];xrender()});
+Lab.seg('#xuser',['student (SELECT only)','office (ALL PRIVILEGES)'],i=>{XO.user=['student','office'][i];xrender()});
+Lab.seg('#xact',['SELECT','UPDATE','DELETE'],i=>{XO.act=['sel','upd','del'][i];xrender()},2);
+Lab.seg('#xclose',['never closed','closed after use'],i=>{XO.close=i;xrender()});
+function xsync(){segSet('#xmode',['pw','priv','leak'].indexOf(XO.mode));segSet('#xsrc',XO.src==='env'?1:0);segSet('#xuser',XO.user==='office'?1:0);segSet('#xact',['sel','upd','del'].indexOf(XO.act));segSet('#xclose',XO.close)}
+
+/* =================== at a glance =================== */
+const GROWS=[['Driver jar missing, with Class.forName','mysql|forname|0|ok|1|ok|code'],['Driver jar missing, no Class.forName','mysql|auto|0|ok|1|ok|code'],
+ ['Typo in the subprotocol (mysq)','mysql|auto|1|typo|1|ok|code'],['MySQL server stopped','mysql|auto|1|ok|0|ok|code'],['Wrong password','mysql|auto|1|ok|1|wrong|code'],
+ ['Wrong database name (MySQL)','mysql|auto|1|name|1|ok|code'],['Wrong file name (SQLite)','sqlite|auto|1|name|1|ok|code']];
+const STEPN=['','1 Load driver','2 getConnection','3 createStatement','4 executeQuery'];
+$('#gtab').innerHTML='<thead><tr><th>Mistake</th><th>Step that fails</th><th>Exception</th><th>First line of the message in our real run (connection number left out)</th></tr></thead><tbody>'+GROWS.map(([t,k])=>{const out=M.builder[k].out,kind=classify(out);
+ const first=noConn(out.split('\n').find(l=>/Exception/.test(l))||'');const ex=first.split(':')[0];const msg=first.slice(ex.length+2);
+ return`<tr><td>${esc(t)}</td><td>${STEPN[FAILSTEP[kind]]}</td><td><code>${esc(ex)}</code></td><td><code>${esc(msg)}</code></td></tr>`}).join('')+'</tbody>';
+$('#gurl').innerHTML='<thead><tr><th>Database</th><th>URL</th><th>Default port</th></tr></thead><tbody>'+[['MySQL','jdbc:mysql://localhost:3306/college','3306'],['PostgreSQL','jdbc:postgresql://localhost:5432/college','5432'],['Oracle (thin)','jdbc:oracle:thin:@localhost:1521:XE','1521'],['SQLite','jdbc:sqlite:college.db','none (a file)'],['H2 (embedded)','jdbc:h2:./college','none (a file)']].map(r=>`<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td>${r[2]}</td></tr>`).join('')+'</tbody>';
+
+/* =================== quiz =================== */
+Lab.quiz($('#quiz'),[
+ ['JDBC stands for',['Java Database Connectivity','Java Data Control','Joint Database Connector','Java DBMS Compiler'],0,'JDBC is the Java API (java.sql, javax.sql) for connecting to databases.'],
+ ['Which class picks the driver for a connection URL?',['Connection','DriverManager','ResultSet','Statement'],1,'DriverManager.getConnection asks each registered driver whether it accepts the URL.'],
+ ['Which driver type is pure Java and talks to the database directly?',['Type 1','Type 2','Type 3','Type 4'],3,'Type 4 (thin) drivers such as MySQL Connector/J speak the database’s own network protocol.'],
+ ['Which driver type needs a middleware server?',['Type 1','Type 2','Type 3','Type 4'],2,'Type 3 sends calls to a middle server that talks to the database.'],
+ ['In jdbc:mysql://localhost:3306/college, what is mysql?',['the protocol','the subprotocol','the port','the database name'],1,'jdbc is the protocol, mysql the subprotocol (which driver), 3306 the port, college the database.'],
+ ['The driver jar is missing and the program calls Class.forName("com.mysql.cj.jdbc.Driver"). What happens?',['SQLException: Access denied','ClassNotFoundException','the program connects anyway','a compile error'],1,'Checked by running: ClassNotFoundException: com.mysql.cj.jdbc.Driver.'],
+ ['No Class.forName, and the jar is missing. What does getConnection throw?',['ClassNotFoundException','NullPointerException','SQLException: No suitable driver found','nothing'],2,'Checked by running: SQLException: No suitable driver found for jdbc:mysql://localhost:3306/college.'],
+ ['A wrong MySQL password gives which vendor error code?',['1044','1045','1142','3306'],1,'Checked on MySQL 8.0: Access denied for user ... (using password: YES), error code 1045, SQLState 28000.'],
+ ['Where should a database password be kept?',['in a String in the code','in a comment','outside the code, e.g. an environment variable or config file','in the class name'],2,'A string literal can be read from the .class file with javap.'],
+ ['A program opens connections and never closes them. On our MySQL server (max_connections 151) it failed at',['connection 2','connection 100','connection 152','never'],2,'Checked by running: Connection 152 failed: Too many connections.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+
+arender();csync();crender();xsync();xrender();
+Lab.init('jv-jdbc');
+
+/* =================== video mode + demo API (used to record the lecture) =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('arch');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ tap,
+ async seg(id,i,gap=500){await tap($$(id+' button')[i]);await sleep(gap)},
+ /* tool 1 */
+ aset(o){Object.assign(AO,o);segSet('#atype',AO.type);segSet('#aurl',AO.url);arender()},
+ async asend(){await tap('#asend');while(ABUSY)await sleep(100)},
+ /* tool 2 */
+ cset(o){Object.assign(CO,JD.BDEF,o);csync();crender()},
+ /* tool 3 */
+ async sready(){await SQLready;while(!STEPS.length)await sleep(50)},
+ sset(o){sstop();Object.assign(SO,o);segSet('#sdb',SO.db==='mysql'?1:0);segSet('#sq',SO.q);if(CDB){sbuild();sgo(o.i||0)}},
+ async snext(n=1,gap=600){for(let k=0;k<n;k++){await tap('#snext');await sleep(gap)}},
+ /* tool 4 */
+ xset(o){Object.assign(XO,o);xsync();xrender()},
+ /* used by the checks */
+ shown(){return{arch:{out:$('#adout').innerText,facts:$('#afacts').innerText,step:$('#astep').innerText},
+  conn:{code:$('#ccode').innerText,out:$('#cout').innerText,steps:$$('#csteps>div').map(d=>d.className),cmd:$('#ccmd').innerText,tag:$('#ctag').innerText},
+  college:{code:$('#scode').innerText,out:$('#sout').innerText,lines:SO.lines,n:STEPS.length},
+  secure:{code:$('#xcode').innerText,out:$('#xout').innerText,big:$('#xbig').innerText}}},
+ state(){return{AO:{...AO},CO:{...CO},SO:{db:SO.db,q:SO.q,i:SO.i},XO:{...XO}}}
+};
+</script>
+</body>
+</html>

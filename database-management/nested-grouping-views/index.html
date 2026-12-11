@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nested Queries, Grouping, Views and Triggers Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+/* colour-coded SQL (keywords are also underlined, so colour is not the only signal) */
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 15px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.t-kw{color:#c9bcff;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.t-str{color:#fff3c4}
+.t-cm{color:#8a9bcc;font-style:italic}
+.inq{display:inline;outline:2px dashed #ffb86b;outline-offset:2px;border-radius:4px;background:rgba(255,184,107,.13)}
+.inq.on{background:rgba(255,184,107,.32)}
+.sqlbox mark{background:#ffb86b;color:#0a1230;border-radius:4px;padding:0 4px;font-weight:700}
+.sqlbox .cl{border-radius:4px}
+.sqlbox .cl.on{background:rgba(255,79,142,.30);outline:2px solid #ff4f8e;outline-offset:1px}
+.edit{width:100%;min-height:80px;resize:vertical;font:500 15px/1.5 "Red Hat Mono",monospace}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl td.wrap{white-space:pre-wrap;min-width:260px}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.hid{text-decoration:line-through;color:var(--bad)}
+.tbl tr:last-child td{border-bottom:0}
+.nul{color:var(--c4);font-style:italic;font-weight:700}
+.tcap{font:800 15px "Red Hat Display",sans-serif;padding:8px 2px 4px;color:var(--ink);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tcap small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.tcap .chgn{color:var(--accent)}
+.cmsg{border-radius:12px;padding:9px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.cmsg.err{border-color:var(--bad)}.cmsg.err b.h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok b.h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 7%,var(--panel))}.cmsg.warn b.h{color:var(--c4)}
+.cmsg .em{display:block;font:500 13px "Red Hat Mono",monospace;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.cmsg p{margin:4px 0 0;font-weight:500}
+.cmsg .tbl{margin-top:8px}
+.opl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.opl button{min-height:38px;padding:3px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;text-align:left}
+.opl button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.opl .g{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);width:100%;margin-top:2px}
+tr.rnew td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+tr.rnew td:first-child::before{content:"＋ ";color:var(--good);font-weight:800}
+td.rchg{background:color-mix(in srgb,var(--c4) 22%,transparent);font-weight:700}
+td.rchg s{color:var(--muted);font-weight:500;font-size:.86em;margin-right:4px}
+.tv{font-weight:800;white-space:nowrap}
+.tv.t{color:var(--good)}.tv.f{color:var(--bad)}.tv.u{color:var(--c4)}
+tr.keep td{background:color-mix(in srgb,var(--good) 12%,transparent)}
+tr.drop td{color:var(--muted)}
+tr.drop td.nm{text-decoration:line-through}
+tr.cur td{box-shadow:inset 0 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
+tr.cur td:first-child{box-shadow:inset 3px 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
+tr.cur td:last-child{box-shadow:inset -3px 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
+tr.wait td{opacity:.45}
+.badge{display:inline-block;font:800 12.5px "Red Hat Text",sans-serif;border-radius:999px;padding:2px 10px;border:2px solid currentColor;white-space:nowrap}
+.badge.non{color:var(--c3)}.badge.cor{color:var(--c1)}
+.runs{font:800 15px "Red Hat Text",sans-serif;display:inline-flex;gap:8px;align-items:center}
+.runs b{font:800 22px "Red Hat Display",sans-serif;color:var(--accent);min-width:22px;text-align:center}
+.stepl{font-weight:700;color:var(--muted);font-size:14px}
+/* tool 1 */
+.ngrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.ipanel{border:2px dashed #d98a2b;border-radius:12px;padding:8px 12px;background:color-mix(in srgb,#ffb86b 8%,var(--panel));margin-bottom:10px}
+.ipanel .k{margin:0 0 4px}
+.ipanel .sqlbox{font-size:14px;padding:7px 10px}
+.ipanel .note{font-size:13.5px;margin:6px 0 0;font-weight:600}
+.ires{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.chips span{font:600 13.5px "Red Hat Mono",monospace;border:1.5px solid var(--line);border-radius:8px;padding:1px 8px;background:var(--panel)}
+.final{margin-top:10px}
+/* tool 2 */
+.ggrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}
+.gf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0}
+.gf label{font:800 14px "Red Hat Mono",monospace;color:var(--c1)}
+.gf input,.gf select{font:500 15px "Red Hat Mono",monospace;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+.strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:10px 0}
+.strip span.st{font:800 13.5px "Red Hat Mono",monospace;border:2px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--panel);color:var(--muted)}
+.strip span.st.done{color:var(--ink);border-color:var(--c3)}
+.strip span.st.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.strip span.ar{color:var(--muted);font-weight:800}
+.g0{--gc:var(--c2)}.g1{--gc:var(--c3)}.g2{--gc:var(--c1)}.g3{--gc:var(--c4)}
+tr.grp td{background:color-mix(in srgb,var(--gc) 13%,transparent)}
+tr.grp td:first-child{box-shadow:inset 6px 0 0 var(--gc)}
+.gb{display:inline-block;font:800 12px "Red Hat Text",sans-serif;color:#fff;background:var(--gc);border-radius:6px;padding:1px 7px;margin-right:6px}
+tr.wout td{color:var(--muted);text-decoration:line-through}
+tr.wout td.why{text-decoration:none;font:700 12.5px "Red Hat Text",sans-serif;color:var(--bad)}
+tr.hout td{opacity:.55;text-decoration:line-through}
+tr.hout td.why{opacity:1;text-decoration:none;color:var(--bad);font:700 12.5px "Red Hat Text",sans-serif}
+td.why{font:700 12.5px "Red Hat Text",sans-serif}
+td.why.ok{color:var(--good)}
+.vals{font:500 12.5px "Red Hat Mono",monospace;color:var(--muted);white-space:normal}
+/* tool 3 */
+.vgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:22px;align-items:start}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.cat{font:600 13.5px "Red Hat Text",sans-serif;color:var(--muted);margin:6px 0}
+.cat b{color:var(--ink)}
+.t2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
+.t2.lib{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+/* tool 4 */
+.tgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}
+.eca{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:stretch;margin-bottom:8px}
+.eca div.b{border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--panel);font-size:13.5px}
+.eca div.b b{display:block;font:800 14px "Red Hat Display",sans-serif;color:var(--c2)}
+.eca div.b.lit{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.eca span{align-self:center;font-weight:800;color:var(--c4);font-size:20px}
+.slots{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+.slots span{width:96px;min-height:40px;border:2px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font:700 13px "Red Hat Mono",monospace;color:var(--muted)}
+.slots span.f{border-style:solid;border-color:var(--c3);background:color-mix(in srgb,var(--c3) 14%,transparent);color:var(--ink)}
+.slots span.x{border-style:solid;border-color:var(--bad);color:var(--bad)}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 46px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .seg button{font-size:18px;min-height:44px}
+body.video .k{font-size:17px}
+body.video .sqlbox{font-size:20px}
+body.video .ipanel .sqlbox{font-size:18px}
+body.video .ipanel .note{font-size:17px}
+body.video .edit{font-size:19px}
+body.video .opl button{font-size:17px;min-height:44px}
+body.video .opl .g{font-size:15px}
+body.video .cmsg{font-size:21px}
+body.video .cmsg .em{font-size:16px}
+body.video .cmsg p{font-size:18px}
+body.video .tbl table{font-size:21px}
+body.video .tbl th{font-size:17px}
+body.video .tcap{font-size:22px}
+body.video #ggroups,body.video #gres,body.video #ttabs>div+div{margin-top:8px}
+body.video .tcap small{font-size:16px}
+body.video .chips span{font-size:18px}
+body.video .badge{font-size:16px}
+body.video .runs{font-size:18px}
+body.video .runs b{font-size:28px}
+body.video .stepl{font-size:17px}
+body.video .gf label{font-size:17px}
+body.video .gf input,body.video .gf select{font-size:18px;padding:5px 10px}
+body.video .strip span.st{font-size:17px}
+body.video td.why{font-size:17px}
+body.video tr.wout td.why,body.video tr.hout td.why{font-size:17px}
+body.video .vals{font-size:15px}
+body.video .gb{font-size:15px}
+body.video .cat{font-size:17px}
+body.video .eca div.b{font-size:17px}
+body.video .eca div.b b{font-size:18px}
+body.video .slots span{font-size:16px;width:120px;min-height:46px}
+body.video .tbl td,body.video .tbl th{padding:4px 11px}
+@media(max-width:600px){.sqlbox{font-size:12.5px;padding:8px 10px}.ipanel .sqlbox{font-size:12.5px}}
+@media(max-width:900px){
+ .ngrid,.ggrid,.vgrid,.tgrid,.t2{grid-template-columns:minmax(0,1fr)}
+ .eca{grid-template-columns:minmax(0,1fr)}
+ .eca span{transform:rotate(90deg);justify-self:center}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 15</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Nested queries, GROUP BY, views and triggers: watch the DBMS work</h1>
+  <p class="lead" style="margin-top:14px">The college database of Chapters 14 and 15 (STUDENT, DEPARTMENT, COURSE, ENROLS) runs on a real SQL engine in your browser. Step through a subquery and see the inner query run once, or again for every outer row. Watch GROUP BY colour the rows into groups, compute COUNT, SUM, AVG, MIN and MAX for each group, and HAVING remove whole groups. Create views on live data and use one to give the librarian only the columns she needs. Fire an audit-log trigger that records every CGPA change, and use a trigger where standard SQL would use an assertion. This is Module III, Chapter 15: Nested Queries, Grouping, Views and Triggers.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 15</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: subquery stepper -->
+<section class="band tool" id="nest" data-nav="Subquery stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Nested queries: inner query once, or once per outer row?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Nested queries: is the inner query run once, or once per outer row?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a query from the slides and press <b>Next</b>. The inner query (dashed box) is run by SQLite and its result is shown. A <b>non-correlated</b> inner query runs once, before the outer query looks at any row. A <b>correlated</b> inner query uses a value from the outer row (for example <code>S.DeptNo</code>), so it runs again for every outer row. Each outer row is then tested: <b>✓ TRUE</b> (kept), <b>✗ FALSE</b> or <b>? UNKNOWN</b> (dropped; UNKNOWN comes from comparing with NULL). The last step runs the whole query in SQLite and checks that it gives the same rows.</p>
+  <div class="opl" id="npre" aria-label="Example queries"></div>
+  <div class="ngrid">
+   <div>
+    <div class="row ctl" style="justify-content:space-between"><span id="nkind"></span><span class="runs">Inner query runs: <b id="nruns">0</b></span></div>
+    <div class="sqlbox" id="nsql"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="nback">← Back</button><button class="btn" id="nplay">▶ Play</button><button class="btn primary" id="nnext">Next →</button><button class="btn" id="nreset">↺ Start again</button></div>
+    <div class="stepl" id="nstep" aria-live="polite" style="margin-top:8px"></div>
+    <div class="final" id="nfinal" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="ipanel"><div class="k">Inner query <span id="nifor"></span></div><div class="sqlbox" id="nisql"></div><div class="ires" id="nires"></div><p class="note" id="ninote"></p></div>
+    <div class="tcap"><span>Outer query: each STUDENT row is tested</span><small id="nkept"></small></div>
+    <div id="nouter"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> <code>x IN (subquery)</code>: x is one of the values returned. <code>x &gt; ALL (subquery)</code>: greater than every value; <code>x &gt; ANY (subquery)</code> (or SOME): greater than at least one. <code>= ANY</code> means the same as IN. <code>EXISTS (subquery)</code> is true if the subquery returns at least one row. A subquery that refers to a column of the outer query is <b>correlated</b> and is evaluated once for each outer row.</div>
+  <div class="tip not-video"><b>Where SQLite differs:</b> SQLite has IN, EXISTS and single-value subqueries, but not ANY, SOME or ALL. For the ANY and ALL queries the lab applies SQL's rules to the values the inner query returned, and checks the answer with an equivalent query SQLite can run: <code>&gt; ALL</code> as <code>NOT EXISTS</code> (a value for which the comparison is not TRUE), and <code>&gt; ANY</code> as <code>EXISTS</code> (a value for which it is TRUE). The exam answer uses ANY and ALL as on the slides.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: GROUP BY visualiser -->
+<section class="band alt tool" id="group" data-nav="GROUP BY visualiser">
+ <div class="wrap">
+  <div class="vhead"><h2>GROUP BY and HAVING: rows into groups, groups into a result</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">GROUP BY and HAVING: rows into groups, groups into a result</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a query from the slides, or edit the clauses and press <b>Build</b>. Then press <b>Next</b> to follow the logical order: <b>FROM</b> takes the rows, <b>WHERE</b> removes rows, <b>GROUP BY</b> puts rows with the same value into one group (colour plus a G1, G2 label), aggregates are computed for each group, <b>HAVING</b> removes whole groups, and <b>SELECT</b> gives one result row per remaining group. Every step is a query run by SQLite.</p>
+  <div class="opl" id="gpre" aria-label="Example queries"></div>
+  <div class="ggrid">
+   <div>
+    <div class="gf">
+     <label for="gsel">SELECT</label><input id="gsel" spellcheck="false" autocomplete="off">
+     <label for="gfrom">FROM</label><select id="gfrom"><option>STUDENT</option><option>ENROLS</option><option>COURSE</option><option>DEPARTMENT</option></select>
+     <label for="gwhere">WHERE</label><input id="gwhere" spellcheck="false" autocomplete="off" placeholder="(none)">
+     <label for="ggroup">GROUP BY</label><input id="ggroup" spellcheck="false" autocomplete="off" placeholder="(none: the whole table is one group)">
+     <label for="ghaving">HAVING</label><input id="ghaving" spellcheck="false" autocomplete="off" placeholder="(none)">
+    </div>
+    <div class="row ctl"><button class="btn" id="gbuild">Build</button><button class="btn" id="gback">← Back</button><button class="btn primary" id="gnext">Next →</button></div>
+    <div class="sqlbox" id="gsql"></div>
+    <div class="strip" id="gstrip" aria-label="Logical order"></div>
+    <div class="stepl" id="gstep" aria-live="polite"></div>
+    <div id="gmsg" aria-live="polite" style="margin-top:8px"></div>
+   </div>
+   <div>
+    <div id="grows"></div>
+    <div id="ggroups"></div>
+    <div id="gres"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> logical order FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. WHERE filters <i>rows</i> before grouping and cannot use an aggregate; HAVING filters <i>groups</i> after grouping and usually uses one. COUNT(*) counts rows; COUNT(column), SUM, AVG, MIN and MAX ignore NULLs. With GROUP BY, SELECT may list only grouping columns and aggregates.</div>
+  <div class="tip not-video"><b>Where SQLite differs:</b> standard SQL rejects <code>SELECT DeptNo, Name … GROUP BY DeptNo</code> (which Name?). SQLite accepts it and shows the Name from one row of each group; the lab warns you when this happens. Write the standard form in the exam.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: views -->
+<section class="band tool" id="views" data-nav="Views and least privilege">
+ <div class="wrap">
+  <div class="vhead"><h2>Views: a saved query on live data, and least privilege</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Views: a saved query on live data, and least privilege</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Run the steps in order, or type your own statement. A view stores only its <b>definition</b> (a SELECT); every time you query it, SQLite runs that SELECT on the base tables, so the view always shows current data. On the right you see a base table and the view side by side, re-read after every statement (<b>＋</b> marks a row that has just appeared). The second user, <b>librarian</b>, has been given SELECT on the view LIB_STUDENT only. SQLite has no users or GRANT, so the lab keeps the grants itself and checks every query the librarian runs (this check is simulated, the queries are real).</p>
+  <div class="vgrid">
+   <div>
+    <div class="opl" id="vpre" aria-label="Steps"></div>
+    <div class="who"><span class="k" style="margin:0">Running as</span><div class="seg" id="vuser" aria-label="User"></div></div>
+    <textarea class="edit" id="vsql" spellcheck="false" aria-label="SQL statement" rows="4"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="vrun">▶ Run</button><button class="btn" id="vreset">↺ Reset data</button></div>
+   </div>
+   <div>
+    <div id="vmsg" aria-live="polite"></div>
+    <div class="cat" id="vcat"></div>
+    <div class="t2" id="vlive"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> <code>CREATE VIEW name AS SELECT …;</code> A view is a virtual table: it stores the query, not the rows, and shows current data whenever it is used. Views simplify queries (hide a join behind a name) and give security (GRANT SELECT on a view that leaves out sensitive columns, not on the base table: least privilege). <code>DROP VIEW name;</code> removes only the definition.</div>
+  <div class="tip not-video"><b>Updating through a view:</b> in the textbook rule a view can be updated only if it is defined on one table, lists plain columns (no expressions, aggregates or DISTINCT) and has no GROUP BY or HAVING; LIB_STUDENT is such a view, GRADECARD (three tables) is not. <b>SQLite</b> does not allow INSERT, UPDATE or DELETE on any view unless you write an INSTEAD OF trigger, so here both are refused.</div>
+ </div>
+</section>
+
+<!-- TOOL 4: triggers and assertions -->
+<section class="band alt tool" id="trig" data-nav="Triggers and assertions">
+ <div class="wrap">
+  <div class="vhead"><h2 id="tvh">Audit-log trigger: every CGPA change is recorded</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Triggers: an audit log, and a trigger in place of an assertion</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A trigger follows <b>event → condition → action</b>. Choose who is logged in, then run an UPDATE. The trigger <code>trg_cgpa_log</code> fires for each updated STUDENT row and, if its condition holds, inserts the old value, the new value, who and when into CGPA_LOG. SQLite has no login users, so <i>who</i> is read from a one-row table APP_SESSION that the lab fills when you choose the user (real systems use CURRENT_USER). Two more triggers make the log append-only. The second mode shows a standard <code>CREATE ASSERTION</code>, which SQLite (like most products) does not support, and a trigger that enforces the same rule.</p>
+  <div class="row ctl"><span class="k" style="margin:0">Mode</span><div class="seg" id="tmode" aria-label="Mode"></div></div>
+  <div id="taudit">
+   <div class="tgrid">
+    <div>
+     <div class="who"><span class="k" style="margin:0">Logged in as</span><div class="seg" id="tuser" aria-label="Logged-in user"></div></div>
+     <div class="who"><span class="k" style="margin:0">Trigger</span><div class="seg" id="tform" aria-label="Trigger form"></div></div>
+     <div class="sqlbox" id="ttrg"></div>
+     <div class="opl" id="tpre" style="margin-top:10px" aria-label="Statements"></div>
+     <textarea class="edit" id="tsql" spellcheck="false" aria-label="SQL statement" rows="2"></textarea>
+     <div class="row" style="margin-top:8px"><button class="btn primary" id="trun">▶ Run</button><button class="btn" id="treset">↺ Reset data</button></div>
+    </div>
+    <div>
+     <div class="eca" id="teca"></div>
+     <div id="tmsg" aria-live="polite"></div>
+     <div id="ttabs"></div>
+    </div>
+   </div>
+  </div>
+  <div id="tassert" hidden>
+   <div class="tgrid">
+    <div>
+     <div class="k">Standard SQL (slide 13)</div>
+     <div class="sqlbox" id="aass"></div>
+     <div class="row" style="margin-top:8px"><button class="btn" id="arunass">▶ Run it in SQLite</button></div>
+     <div class="k" style="margin-top:12px">The same rule as a trigger (SQLite form)</div>
+     <div class="sqlbox" id="atrg"></div>
+     <div class="row" style="margin-top:8px"><button class="btn" id="amake">▶ Create the trigger</button><button class="btn primary" id="aenrol">＋ Enrol Anjali in the next course</button><button class="btn" id="areset">↺ Reset</button></div>
+    </div>
+    <div>
+     <div id="amsg" aria-live="polite"></div>
+     <div class="tcap"><span>Anjali's courses (ENROLS rows for VC24CS01)</span><small id="acount"></small></div>
+     <div class="slots" id="aslots"></div>
+     <div id="atab"></div>
+    </div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> a trigger = <b>event</b> (INSERT, UPDATE or DELETE on a table) + optional <b>condition</b> + <b>action</b>; BEFORE or AFTER the event; FOR EACH ROW or once per statement; OLD and NEW are the row before and after the change. An <b>assertion</b> (<code>CREATE ASSERTION name CHECK (condition)</code>) is a condition the whole database must always satisfy; it may span many rows and tables, unlike a CHECK on one row.</div>
+  <div class="tip not-video"><b>Where products differ:</b> slide 15 uses MySQL syntax (a single statement as the action, <code>NOW()</code>). SQLite writes the action between BEGIN and END, uses <code>datetime('now')</code> (shown here in UTC), and rejects a change with <code>RAISE(ABORT, …)</code>. Writing <code>AFTER UPDATE OF CGPA ON STUDENT</code> would also limit the event to updates that set CGPA. Security: an append-only log raises the bar, but someone with enough privilege can still drop a trigger, so real systems also limit privileges and copy logs to another place.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser; nothing is sent anywhere. All names, register numbers, grades and CGPAs are made-up teaching data from the chapter's slides; the courses C203 to C206 ("Elective 1" to "Elective 4") exist only in this lab, to test the six-course rule. Where SQLite differs from standard SQL, the lab says so; users and GRANT are simulated by the page.</div></footer>
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null,READY=false;
+function mark(id){if(READY)Lab.done(id)}
+/* the chapter's sample data (Chapter 14 slides 3 and 30, used again in Chapter 15) */
+const COLLEGE=`CREATE TABLE DEPARTMENT (
+  DeptNo INT PRIMARY KEY,
+  DName  VARCHAR(20) NOT NULL
+);
+CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(30) NOT NULL,
+  DeptNo   INT REFERENCES DEPARTMENT (DeptNo),
+  Semester INT,
+  CGPA     DECIMAL(3,1),
+  Mentor   CHAR(8) REFERENCES STUDENT (RegNo)
+);
+CREATE TABLE COURSE (
+  Code    CHAR(4) PRIMARY KEY,
+  Title   VARCHAR(30) NOT NULL,
+  Credits INT
+);
+CREATE TABLE ENROLS (
+  RegNo CHAR(8) REFERENCES STUDENT (RegNo),
+  Code  CHAR(4) REFERENCES COURSE (Code),
+  Grade CHAR(2),
+  PRIMARY KEY (RegNo, Code)
+);
+INSERT INTO DEPARTMENT VALUES (1, 'CompSci'), (2, 'Commerce'), (3, 'Maths');
+INSERT INTO STUDENT VALUES
+ ('VC24CS01', 'Anjali', 1, 4, 8.2, NULL),
+ ('VC24CS02', 'Fahad',  1, 4, 7.9, 'VC24CS01'),
+ ('VC24CS03', 'Meera',  1, 4, 9.1, 'VC24CS01'),
+ ('VC24BB01', 'Nihal',  2, 4, 6.8, NULL),
+ ('VC25CS07', 'Sneha',  1, 2, NULL, 'VC24CS03');
+INSERT INTO COURSE VALUES ('C201', 'DBMS', 4), ('C202', 'Networks', 3), ('C301', 'Accounts', 4);
+INSERT INTO ENROLS VALUES
+ ('VC24CS01', 'C201', 'A'), ('VC24CS01', 'C202', 'B'), ('VC24CS02', 'C201', 'B'),
+ ('VC24CS03', 'C201', 'A+'), ('VC24BB01', 'C301', 'A');`;
+function newDB(){const db=new SQLlib.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE);return db}
+function q(db,sql,params){const st=db.prepare(sql);if(params)st.bind(params);const rows=[];const cols=st.getColumnNames();while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+function fmt(v){return typeof v==='number'&&!Number.isInteger(v)?String(Math.round(v*1e6)/1e6):String(v)}
+function cell(v){return v===null?'<span class="nul">NULL</span>':esc(fmt(v))}
+function txt(v){return v===null?'NULL':typeof v==='string'?v:fmt(v)}
+function tableHTML(res,opt={}){if(!res.columns.length)return '';
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th${opt.hide&&opt.hide.includes(c)?' class="hid" title="not in the view"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.length?res.rows.map((r,i)=>`<tr class="${opt.cls?opt.cls(r,i):''}">${r.map((v,j)=>`<td${opt.wrap&&opt.wrap.includes(j)?' class="wrap"':''}>${cell(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${res.columns.length}" class="hint">(no rows)</td></tr>`}</tbody></table></div>`}
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const TV=v=>v===true?'<span class="tv t">✓ TRUE</span>':v===false?'<span class="tv f">✗ FALSE</span>':'<span class="tv u">? UNKNOWN</span>';
+/* ---- colour SQL: keywords, strings, comments ---- */
+const KW=new Set('SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE AND OR NOT NULL IS IN BETWEEN LIKE DISTINCT AS ORDER BY ASC DESC JOIN INNER LEFT ON GROUP HAVING EXISTS ANY ALL SOME CREATE VIEW DROP TRIGGER ASSERTION CHECK BEFORE AFTER FOR EACH ROW WHEN BEGIN END OF GRANT TO TABLE SELECT RAISE ABORT'.split(' '));
+function colourSQL(s){let h='',i=0;const n=s.length;
+ while(i<n){const c=s[i];
+  if(c==="'"){let j=i+1;while(j<n&&!(s[j]==="'"&&s[j+1]!=="'")){if(s[j]==="'")j++;j++}h+=`<span class="t-str">${esc(s.slice(i,j+1))}</span>`;i=j+1;continue}
+  if(c==='-'&&s[i+1]==='-'){let j=s.indexOf('\n',i);if(j<0)j=n;h+=`<span class="t-cm">${esc(s.slice(i,j))}</span>`;i=j;continue}
+  if(/[A-Za-z_]/.test(c)){let j=i;while(j<n&&/[A-Za-z0-9_]/.test(s[j]))j++;const w=s.slice(i,j);
+   h+=KW.has(w.toUpperCase())?`<span class="t-kw">${esc(w)}</span>`:esc(w);i=j;continue}
+  h+=esc(c);i++}
+ return h}
+function errBox(head,err,why){return `<div class="cmsg err"><b class="h">${head}</b><span class="em">SQLite: ${esc(err)}</span>${why?`<p>${why}</p>`:''}</div>`}
+
+/* ================= TOOL 1: subquery stepper ================= */
+/* kind: non = non-correlated (inner runs once), cor = correlated (inner uses S.col and runs per row).
+   op: IN, >, >ALL, >ANY, EXISTS, NOT EXISTS. check = a query SQLite can run that must give the same rows. */
+const NP=[
+ {n:'IN · slide 3',kind:'non',cols:['RegNo','Name'],lhs:'RegNo',op:'IN',pre:'SELECT Name FROM STUDENT\nWHERE RegNo IN (',inn:"SELECT RegNo FROM ENROLS\n                WHERE Code = 'C201'",post:');'},
+ {n:'> average · slide 3',kind:'non',cols:['Name','CGPA'],lhs:'CGPA',op:'>',pre:'SELECT Name, CGPA FROM STUDENT\nWHERE CGPA > (',inn:'SELECT AVG(CGPA)\n              FROM STUDENT',post:');'},
+ {n:'> ALL · slide 4',kind:'non',cols:['Name','DeptNo','CGPA'],lhs:'CGPA',op:'>ALL',pre:'SELECT Name FROM STUDENT\nWHERE CGPA > ALL (',inn:'SELECT CGPA\n                  FROM STUDENT\n                  WHERE DeptNo = 2',post:');',
+  check:'SELECT Name FROM STUDENT S WHERE NOT EXISTS (SELECT 1 FROM STUDENT T WHERE T.DeptNo = 2 AND (S.CGPA > T.CGPA) IS NOT 1)'},
+ {n:'> ANY · slide 21',kind:'non',cols:['Name','DeptNo','CGPA'],lhs:'CGPA',op:'>ANY',pre:'SELECT Name FROM STUDENT\nWHERE CGPA > ANY (',inn:'SELECT CGPA\n                  FROM STUDENT\n                  WHERE DeptNo = 1',post:');',
+  check:'SELECT Name FROM STUDENT S WHERE EXISTS (SELECT 1 FROM STUDENT T WHERE T.DeptNo = 1 AND S.CGPA > T.CGPA)'},
+ {n:'Correlated: above own department · slide 5',kind:'cor',cols:['Name','DeptNo','CGPA'],lhs:'CGPA',op:'>',pre:'SELECT S.Name FROM STUDENT S\nWHERE S.CGPA > (',inn:'SELECT AVG(T.CGPA)\n                FROM STUDENT T\n                WHERE T.DeptNo = S.DeptNo',post:');'},
+ {n:'NOT EXISTS · slide 6',kind:'cor',cols:['RegNo','Name'],op:'NOT EXISTS',pre:'SELECT Name FROM STUDENT S\nWHERE NOT EXISTS (',inn:'SELECT *\n                  FROM ENROLS E\n                  WHERE E.RegNo = S.RegNo',post:');'},
+ {n:'EXISTS with grades · slide 23',kind:'cor',cols:['RegNo','Name'],op:'EXISTS',pre:'SELECT Name FROM STUDENT S\nWHERE EXISTS (',inn:"SELECT * FROM ENROLS E\n              WHERE E.RegNo = S.RegNo\n              AND E.Grade LIKE 'A%'",post:');'}
+];
+let ndb=null,np=0,nstate=null,nstep=null;
+$('#npre').innerHTML=NP.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${esc(p.n)}</button>`).join('');
+$$('#npre button').forEach(b=>b.onclick=()=>{$$('#npre button').forEach(x=>x.setAttribute('aria-pressed',x===b));nset(+b.dataset.i)});
+const oneLine=s=>s.replace(/\s*\n\s*/g,' ');
+/* three-valued comparison helpers */
+function cmpGT(x,w){return x===null||w===null?null:x>w}
+function cmpEQ(x,w){return x===null||w===null?null:x===w}
+function testRow(p,row,inner){
+ const x=p.lhs?row[p.lhs]:null,vals=inner.rows.map(r=>r[0]),list=vals.map(txt).join(', ');
+ if(p.op==='IN'){const r=vals.map(w=>cmpEQ(x,w));const v=r.includes(true)?true:r.includes(null)?null:false;return{v,t:`${txt(x)} IN (${list})`}}
+ if(p.op==='>'){const w=vals.length?vals[0]:null;return{v:cmpGT(x,w),t:`${txt(x)} > ${txt(w)}`}}
+ if(p.op==='>ALL'){const r=vals.map(w=>cmpGT(x,w));const v=r.includes(false)?false:r.includes(null)?null:true;return{v,t:`${txt(x)} > ALL (${list})`}}
+ if(p.op==='>ANY'){const r=vals.map(w=>cmpGT(x,w));const v=r.includes(true)?true:r.includes(null)?null:false;return{v,t:`${txt(x)} > ANY (${list})`}}
+ if(p.op==='EXISTS')return{v:inner.rows.length>0,t:`EXISTS: inner query gave ${plural(inner.rows.length,'row')}`};
+ if(p.op==='NOT EXISTS')return{v:inner.rows.length===0,t:`NOT EXISTS: inner query gave ${plural(inner.rows.length,'row')}`};
+}
+function nset(i){np=i;const p=NP[i];
+ const outer=q(ndb,'SELECT * FROM STUDENT ORDER BY rowid');const rows=outer.rows.map(r=>Object.fromEntries(outer.columns.map((c,j)=>[c,r[j]])));
+ const refs=[...new Set([...p.inn.matchAll(/\bS\.(\w+)/g)].map(m=>m[1]))];
+ const run=row=>{let sql=oneLine(p.inn),par=null;if(p.kind==='cor'){par={};refs.forEach(c=>{sql=sql.replace(new RegExp('\\bS\\.'+c+'\\b','g'),'$'+c);par['$'+c]=row[c]})}return q(ndb,sql,par)};
+ const once=p.kind==='non'?run(null):null;
+ const per=rows.map(r=>{const inner=once||run(r);return{inner,...testRow(p,r,inner)}});
+ const kept=rows.filter((r,k)=>per[k].v===true).map(r=>r.Name);
+ const chk=q(ndb,p.check||oneLine(p.pre+p.inn+p.post).replace(/;$/,'')).rows.map(r=>r[0]);
+ nstate={p,rows,refs,once,per,kept,chk};
+ $('#nkind').innerHTML=p.kind==='non'?'<span class="badge non">Non-correlated: inner query runs once</span>':'<span class="badge cor">Correlated: inner query runs once per outer row</span>';
+ nstep.go(0)}
+function nN(){if(!nstate)return 1;return nstate.p.kind==='non'?nstate.rows.length+3:nstate.rows.length+2}
+function nrender(i){if(!nstate)return;const {p,rows,refs,per,kept,chk}=nstate,N=nN(),non=p.kind==='non';
+ const rowAt=non?i-2:i-1;                 /* index of the outer row being tested at this step */
+ const tested=i===N-1?rows.length:non?Math.max(0,i-1):i;   /* how many rows have a decision */
+ const innerShown=non?i>=1:i>=1;
+ const runs=non?(i>=1?1:0):Math.min(i,rows.length);
+ $('#nruns').textContent=runs;
+ /* SQL with inner query marked; correlated: the outer reference replaced by this row's value */
+ const on=innerShown&&i<N-1;
+ $('#nsql').innerHTML=colourSQL(p.pre)+p.inn.split('\n').map(l=>{const m=/^\s*/.exec(l)[0];return esc(m)+`<span class="inq${on?' on':''}">${colourSQL(l.slice(m.length))}</span>`}).join('\n')+colourSQL(p.post);
+ /* inner panel */
+ const cur=non?null:(rowAt>=0&&rowAt<rows.length?rowAt:null);
+ let isql=p.inn.split('\n').map((l,k)=>k?'  '+l.trim():l.trim()).join('\n');
+ if(!non&&cur!==null){$('#nisql').innerHTML=colourSQL(isql).replace(/\bS\.(\w+)\b/g,(m,c)=>`<mark>${esc(txt(rows[cur][c]))}</mark>`);$('#nifor').textContent=`(run ${cur+1} of ${rows.length}, for ${rows[cur].Name})`}
+ else{$('#nisql').innerHTML=colourSQL(isql);$('#nifor').textContent=non?(i>=1?'(run once)':'(not run yet)'):(i===N-1?'(was run once for each of the 5 rows)':'(not run yet)')}
+ let ires='',inote='';
+ if(non&&i>=1){const r=nstate.once;ires=r.rows.length===1&&r.columns.length===1?`<div class="chips"><span>${cell(r.rows[0][0])}</span></div>`:tableHTML(r);
+  inote='This result is kept and reused for every outer row. The inner query does not mention the outer table.'}
+ else if(!non&&cur!==null){const r=per[cur].inner;ires=r.rows.length===1&&r.columns.length===1?`<div class="chips"><span>${cell(r.rows[0][0])}</span></div>`:tableHTML(r);
+  inote=refs.map(c=>`S.${c} = ${txt(rows[cur][c])} comes from the outer row ${rows[cur].Name}.`).join(' ')}
+ else if(!non&&i===N-1){inote='A correlated inner query cannot be run just once: its answer depends on the outer row.'}
+ else inote=non?'Press Next: the DBMS first runs the inner query on its own.':'Press Next: the DBMS takes the first outer row, then runs the inner query for it.';
+ $('#nires').innerHTML=ires;$('#ninote').textContent=inote;
+ /* outer table */
+ const hc=p.cols.map(c=>`<th>${esc(c)}</th>`).join('');
+ const body=rows.map((r,k)=>{const done=k<tested,isCur=(non?rowAt:cur)===k&&i<N-1;const d=per[k];
+  const cls=done?(d.v===true?'keep':'drop'):'wait';
+  return `<tr class="${cls}${isCur?' cur':''}">${p.cols.map((c,j)=>`<td${c==='Name'?' class="nm"':''}>${cell(r[c])}</td>`).join('')}<td>${done?esc(d.t)+'? '+TV(d.v):''}</td><td>${done?(d.v===true?'<b class="tv t">kept</b>':'dropped'):''}</td></tr>`}).join('');
+ $('#nouter').innerHTML=`<div class="tbl"><table><thead><tr>${hc}<th>Test</th><th>Result</th></tr></thead><tbody>${body}</tbody></table></div>`;
+ const keptSoFar=rows.filter((r,k)=>k<tested&&per[k].v===true).length;
+ $('#nkept').textContent=tested?`${keptSoFar} kept of ${tested} tested`:'';
+ /* step label + final */
+ let lab='Step '+(i+1)+' of '+N+': ';
+ if(i===0)lab+='the query';else if(i===N-1)lab+='the result';else if(non&&i===1)lab+='run the inner query once';else lab+='test the outer row '+rows[non?rowAt:cur].Name;
+ $('#nstep').textContent=lab;
+ if(i===N-1){const same=JSON.stringify([...chk].sort())===JSON.stringify([...kept].sort());
+  $('#nfinal').innerHTML=`<div class="cmsg ${same?'ok':'err'}"><b class="h">Result: ${kept.length?esc(kept.join(', ')):'(no rows)'}</b><p>The inner query ran ${non?'once':rows.length+' times, once per outer row'}. SQLite ran the whole query${p.check?' (as the equivalent query below, since SQLite has no '+(p.op==='>ALL'?'ALL':'ANY')+')':''} and returned ${chk.length?esc(chk.join(', ')):'no rows'}: ${same?'the same rows ✓':'different rows ✗'}.</p>${p.check?`<span class="em">${esc(p.check)}</span>`:''}</div>`;mark('nest')}
+ else $('#nfinal').innerHTML=''}
+function nInit(){if(ndb)ndb.close();ndb=newDB();
+ if(!nstep)nstep=Lab.stepper({n:nN,render:nrender,back:$('#nback'),next:$('#nnext'),play:$('#nplay'),reset:$('#nreset'),delay:1500});
+ $$('#npre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));nset(0)}
+
+/* ================= TOOL 2: GROUP BY visualiser ================= */
+const GP=[
+ {n:'GROUP BY · slide 8',from:'STUDENT',where:'',group:'DeptNo',sel:'DeptNo, COUNT(*) AS Students, AVG(CGPA) AS AvgCGPA',having:''},
+ {n:'HAVING · slide 9',from:'ENROLS',where:'',group:'Code',sel:'Code, COUNT(*) AS Enrolled',having:'COUNT(*) >= 2'},
+ {n:'WHERE + HAVING · slide 26',from:'STUDENT',where:'Semester = 4',group:'DeptNo',sel:'DeptNo, COUNT(*)',having:'COUNT(*) > 1'},
+ {n:'HAVING AVG · slide 10',from:'STUDENT',where:'',group:'DeptNo',sel:'DeptNo, AVG(CGPA)',having:'AVG(CGPA) > 8'},
+ {n:'No GROUP BY · slide 7',from:'STUDENT',where:'',group:'',sel:'COUNT(*), COUNT(CGPA), MAX(CGPA), MIN(CGPA), AVG(CGPA)',having:''},
+ {n:'All five per group',from:'STUDENT',where:'',group:'DeptNo',sel:'DeptNo, COUNT(*), COUNT(CGPA), SUM(CGPA), MIN(CGPA), MAX(CGPA)',having:''},
+ {n:'Mistake: AVG in WHERE',from:'STUDENT',where:'AVG(CGPA) > 8',group:'DeptNo',sel:'DeptNo, AVG(CGPA)',having:''},
+ {n:'Mistake: Name not grouped · slide 25',from:'STUDENT',where:'',group:'DeptNo',sel:'DeptNo, Name',having:''}
+];
+const GST=['FROM','WHERE','GROUP BY','GROUP BY','HAVING','SELECT'];
+const GLAB=['FROM: take every row of the table','WHERE: keep only the rows that satisfy the condition','GROUP BY: rows with the same value form one group','Aggregates are computed for each group','HAVING: keep only the groups that satisfy the condition','SELECT: one result row for each remaining group'];
+const LABEL={STUDENT:'Name',ENROLS:'RegNo',COURSE:'Title',DEPARTMENT:'DName'};
+let gdb=null,gs=null,gi=0;
+$('#gpre').innerHTML=GP.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${esc(p.n)}</button>`).join('');
+$$('#gpre button').forEach(b=>b.onclick=()=>{$$('#gpre button').forEach(x=>x.setAttribute('aria-pressed',x===b));gload(+b.dataset.i)});
+function gload(i){const p=GP[i];$('#gfrom').value=p.from;$('#gwhere').value=p.where;$('#ggroup').value=p.group;$('#gsel').value=p.sel;$('#ghaving').value=p.having;gbuild()}
+function splitTop(s){const out=[];let d=0,cur='';for(const c of s){if(c==='('){d++}if(c===')'){d--}if(c===','&&d===0){out.push(cur.trim());cur=''}else cur+=c}if(cur.trim())out.push(cur.trim());return out}
+function gbuild(){
+ const from=$('#gfrom').value,where=$('#gwhere').value.trim(),group=$('#ggroup').value.trim(),sel=$('#gsel').value.trim()||'*',having=$('#ghaving').value.trim();
+ const W=where?` WHERE ${where}`:'';
+ const sqlParts=[['SELECT',`SELECT ${sel}`],['FROM',`FROM ${from}`]];if(where)sqlParts.push(['WHERE',`WHERE ${where}`]);if(group)sqlParts.push(['GROUP BY',`GROUP BY ${group}`]);if(having)sqlParts.push(['HAVING',`HAVING ${having}`]);
+ const full=sqlParts.map(x=>x[1]).join('\n');
+ const s={from,where,group,sel,having,parts:sqlParts,full,err:null,errAt:null};
+ try{const r=q(gdb,`SELECT rowid AS _r, * FROM ${from} ORDER BY rowid`);s.cols=r.columns.slice(1);s.rows=r.rows}catch(e){s.err=e.message;s.errAt=0}
+ if(!s.err){try{s.keep=new Set(where?q(gdb,`SELECT rowid FROM ${from}${W}`).rows.map(r=>r[0]):s.rows.map(r=>r[0]))}catch(e){s.err=e.message;s.errAt=1}}
+ if(!s.err){try{
+   const kq=group?q(gdb,`SELECT rowid, ${group} FROM ${from}${W} ORDER BY ${group}, rowid`).rows:[...s.keep].map(id=>[id,'(all rows)']);
+   s.key=new Map(kq.map(r=>[r[0],txt(r[1])]));s.order=kq.map(r=>r[0]);
+   s.gkeys=[...new Set(kq.map(r=>txt(r[1])))];}catch(e){s.err=e.message;s.errAt=2}}
+ if(!s.err){try{
+   const r=q(gdb,`SELECT ${group?group:"'(all rows)'"} AS _k, ${sel}${having?`, (${having}) AS _h`:''} FROM ${from}${W}${group?` GROUP BY ${group}`:''}`);
+   s.gcols=r.columns.slice(1,having?-1:undefined);
+   s.g=new Map(r.rows.map(x=>[txt(x[0]),{vals:x.slice(1,having?-1:undefined),h:having?x[x.length-1]:1}]));
+   if(!group&&!s.keep.size&&!s.g.size)s.gkeys=[];
+   if(!group&&!s.gkeys.length)s.gkeys=['(all rows)'];}catch(e){s.err=e.message;s.errAt=3}}
+ if(!s.err){try{s.final=q(gdb,full)}catch(e){s.err=e.message;s.errAt=5}}
+ /* columns used inside aggregates: list each group's values so NULLs can be seen being ignored */
+ s.aggCols=[...new Set([...(sel+' '+having).matchAll(/\b(?:COUNT|SUM|AVG|MIN|MAX)\s*\(\s*([A-Za-z_]\w*)\s*\)/gi)].map(m=>m[1]))].filter(c=>s.cols&&s.cols.some(x=>x.toLowerCase()===c.toLowerCase()));
+ /* non-standard: a plain column in SELECT that is neither grouped nor aggregated */
+ const gcols=group?splitTop(group).map(x=>x.toUpperCase()):[];
+ const hasAgg=/\b(COUNT|SUM|AVG|MIN|MAX)\s*\(/i.test(sel);
+ s.bare=(group||hasAgg)?splitTop(sel).map(x=>x.replace(/\s+AS\s+\w+$/i,'').trim()).filter(x=>!/\(/.test(x)&&x!=='*'&&!gcols.includes(x.toUpperCase())&&/^[A-Za-z_][\w.]*$/.test(x)):[];
+ gs=s;gi=0;grender();mark('group')}
+function gN(){return 6}
+function ggo(k){gi=Math.max(0,Math.min(gN()-1,k));grender()}
+function grender(){const s=gs;if(!s)return;const i=gi;
+ $('#gback').disabled=i===0;$('#gnext').disabled=i===gN()-1;
+ /* SQL with the current clause highlighted */
+ const cur=GST[i];
+ $('#gsql').innerHTML=s.parts.map(([k,t])=>`<span class="cl${k===cur?' on':''}">${colourSQL(t)}</span>`).join('\n');
+ const order=['FROM','WHERE','GROUP BY','HAVING','SELECT'],ci=order.indexOf(cur);
+ $('#gstrip').innerHTML=order.map((k,j)=>`<span class="st${j===ci?' on':j<ci?' done':''}">${k}</span>`).join('<span class="ar">→</span>');
+ $('#gstep').textContent=`Step ${i+1} of ${gN()}: ${GLAB[i]}${(i===1&&!s.where)?' (no WHERE: every row stays)':''}${(i===4&&!s.having)?' (no HAVING: every group stays)':''}${(i===2&&!s.group)?' (no GROUP BY: the whole table is one group)':''}`;
+ if(s.err&&s.errAt<=i){
+  let why='';if(/misuse of aggregate/.test(s.err))why='WHERE looks at one row at a time, before any group exists, so an aggregate such as AVG cannot be used there. Move the condition to HAVING: <code>GROUP BY DeptNo HAVING AVG(CGPA) &gt; 8</code>.';
+  else if(/syntax error/.test(s.err))why='The DBMS could not read this clause. Check commas, brackets and quotes.';
+  else if(/no such column/.test(s.err))why='A column name is wrong, or a text value is missing its quotes.';
+  $('#gmsg').innerHTML=errBox('The query stops here',s.err,why);
+ }else if(i>=5&&s.bare.length){
+  $('#gmsg').innerHTML=`<div class="cmsg warn"><b class="h">Not allowed in standard SQL</b><p>${esc(s.bare.join(', '))} is neither in GROUP BY nor inside an aggregate, so one group has several possible values. Standard SQL reports an error. SQLite accepts it and simply shows the value from one row of each group, as below. In the exam, this query is wrong.</p></div>`;
+ }else $('#gmsg').innerHTML='';
+ if(!s.rows){$('#grows').innerHTML='';$('#ggroups').innerHTML='';$('#gres').innerHTML='';return}
+ /* rows table */
+ const lc=LABEL[s.from];const gidx=k=>s.gkeys?s.gkeys.indexOf(k):-1;
+ const okW=!(s.err&&s.errAt<=1);
+ let ids=s.rows.map(r=>r[0]);
+ if(i>=2&&okW&&s.order&&!(s.err&&s.errAt<=2)){const out=ids.filter(id=>!s.keep.has(id));ids=[...s.order,...out]}
+ const byId=new Map(s.rows.map(r=>[r[0],r.slice(1)]));
+ const gone=i>=4&&s.g&&!(s.err&&s.errAt<=3)?new Set(s.gkeys.filter(k=>{const g=s.g.get(k);return !g||g.h!==1})):new Set();
+ const body=ids.map(id=>{const r=byId.get(id);
+  if(i>=1&&okW&&!s.keep.has(id))return `<tr class="wout">${r.map(v=>`<td>${cell(v)}</td>`).join('')}<td class="why">✕ removed by WHERE</td></tr>`;
+  if(i>=2&&s.key&&!(s.err&&s.errAt<=2)){const k=s.key.get(id),g=gidx(k);
+   return `<tr class="grp g${g%4}${gone.has(k)?' hout':''}">${r.map((v,j)=>`<td>${j===0?`<span class="gb">G${g+1}</span>`:''}${cell(v)}</td>`).join('')}<td class="why${gone.has(k)?'':' ok'}">${gone.has(k)?'✕ group removed by HAVING':(s.group?esc(s.group)+' = '+esc(k):'one group')}</td></tr>`}
+  return `<tr>${r.map(v=>`<td>${cell(v)}</td>`).join('')}<td class="why ok">${i>=1&&okW?'✓ kept':''}</td></tr>`}).join('');
+ const nk=okW&&i>=1?s.keep.size:s.rows.length;
+ $('#grows').innerHTML=`<div class="tcap"><span>Rows of ${esc(s.from)}</span><small>${i>=1&&okW?`${nk} of ${s.rows.length} rows pass WHERE`:plural(s.rows.length,'row')}${i>=2&&s.gkeys&&!(s.err&&s.errAt<=2)?` · ${plural(s.gkeys.length,'group')}`:''}</small></div><div class="tbl"><table><thead><tr>${s.cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+ /* groups table */
+ if(i>=3&&s.g&&!(s.err&&s.errAt<=3)){
+  const colIdx=c=>s.cols.findIndex(x=>x.toLowerCase()===c.toLowerCase());
+  const gb=s.gkeys.map((k,g)=>{const G=s.g.get(k)||{vals:s.gcols.map(()=>null),h:null};const members=s.order.filter(id=>s.key.get(id)===k);
+   const names=members.map(id=>txt(byId.get(id)[colIdx(lc)])).join(', ');
+   const vals=s.aggCols.map(c=>`${esc(c)}: ${members.map(id=>byId.get(id)[colIdx(c)]).map(v=>v===null?'NULL (ignored)':esc(fmt(v))).join(', ')}`).join('<br>');
+   const out=i>=4&&G.h!==1;
+   const hv=s.having?`<td class="why ${G.h===1?'ok':''}">${s.having&&i>=4?esc(s.having)+': '+(G.h===1?'✓ TRUE':G.h===0?'✗ FALSE':'? UNKNOWN'):''}</td>`:'';
+   return `<tr class="grp g${g%4}${out?' hout':''}"><td><span class="gb">G${g+1}</span>${esc(k)}</td><td><b>${esc(names)}</b>${vals?`<div class="vals">${vals}</div>`:''}</td>${G.vals.map(v=>`<td>${cell(v)}</td>`).join('')}${hv}</tr>`}).join('');
+  $('#ggroups').innerHTML=`<div class="tcap"><span>One row per group</span><small>${i>=4&&s.having?`${s.gkeys.length-gone.size} of ${s.gkeys.length} groups pass HAVING`:''}</small></div><div class="tbl"><table><thead><tr><th>Group</th><th>Rows in the group</th>${s.gcols.map(c=>`<th>${esc(c)}</th>`).join('')}${s.having?'<th>HAVING</th>':''}</tr></thead><tbody>${gb||`<tr><td colspan="9" class="hint">(no groups)</td></tr>`}</tbody></table></div>`}
+ else $('#ggroups').innerHTML='';
+ if(i>=5&&s.final&&!(s.err&&s.errAt<=5))$('#gres').innerHTML=`<div class="tcap"><span>Result (SQLite ran the whole query)</span><small>${plural(s.final.rows.length,'row')}</small></div>${tableHTML(s.final)}`;
+ else $('#gres').innerHTML=''}
+$('#gbuild').onclick=gbuild;$('#gnext').onclick=()=>ggo(gi+1);$('#gback').onclick=()=>ggo(gi-1);
+['#gwhere','#ggroup','#gsel','#ghaving'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')gbuild()}));
+$('#gfrom').onchange=gbuild;
+function gInit(){if(gdb)gdb.close();gdb=newDB();$$('#gpre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));gload(0)}
+
+/* ================= TOOL 3: views ================= */
+const VA=[
+ {g:'GRADECARD view (slides 11 and 27)',n:'1. CREATE VIEW GRADECARD',s:'CREATE VIEW GRADECARD AS\nSELECT S.RegNo, S.Name, C.Title, E.Grade\nFROM STUDENT S\nJOIN ENROLS E ON S.RegNo = E.RegNo\nJOIN COURSE C ON E.Code = C.Code;'},
+ {n:'2. Query the view',s:'SELECT * FROM GRADECARD;'},
+ {n:'3. Sneha joins DBMS (base table)',s:"INSERT INTO ENROLS VALUES ('VC25CS07', 'C201', 'B');"},
+ {n:'4. UPDATE through the view',s:"UPDATE GRADECARD SET Grade = 'A'\nWHERE RegNo = 'VC24CS02';"},
+ {n:'5. What is stored?',s:"SELECT type, name, sql FROM sqlite_master\nWHERE type = 'view';"},
+ {n:'6. DROP VIEW GRADECARD',s:'DROP VIEW GRADECARD;'},
+ {g:'Least privilege (slides 12 and 28)',n:'7. LIB_STUDENT + GRANT',s:'CREATE VIEW LIB_STUDENT AS\nSELECT RegNo, Name FROM STUDENT;\nGRANT SELECT ON LIB_STUDENT TO librarian;'},
+ {n:'8. Librarian reads the view',u:1,s:'SELECT * FROM LIB_STUDENT;'},
+ {n:'9. Librarian tries STUDENT',u:1,s:'SELECT Name, CGPA FROM STUDENT;'},
+ {n:'10. Librarian asks the view for CGPA',u:1,s:'SELECT CGPA FROM LIB_STUDENT;'},
+ {n:'11. Librarian tries an UPDATE',u:1,s:"UPDATE LIB_STUDENT SET Name = 'X'\nWHERE RegNo = 'VC24CS01';"}
+];
+const VUSERS=['office (owner)','librarian'];
+let vdb=null,vuser=0,vgrants=new Set(),vfocus='GRADECARD',vprev=null;
+$('#vpre').innerHTML=VA.map((a,i)=>(a.g?`<span class="g">${esc(a.g)}</span>`:'')+`<button type="button" data-i="${i}" aria-pressed="false">${esc(a.n)}</button>`).join('');
+$$('#vpre button').forEach(b=>b.onclick=()=>vact(+b.dataset.i));
+Lab.seg('#vuser',VUSERS,i=>{vuser=i});
+function vsetUser(i){vuser=i;$$('#vuser button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+function vact(i){$$('#vpre button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));const a=VA[i];vsetUser(a.u||0);$('#vsql').value=a.s;vrun()}
+function vobjects(){return q(vdb,"SELECT name, type FROM sqlite_master WHERE type IN ('table','view')").rows}
+function splitStmts(s){const out=[];let cur='',inq=false;for(const c of s){if(c==="'")inq=!inq;if(c===';'&&!inq){if(cur.trim())out.push(cur.trim());cur=''}else cur+=c}if(cur.trim())out.push(cur.trim());return out}
+function vwhy(err){
+ if(/cannot modify (\w+) because it is a view/.test(err))return 'SQLite does not allow INSERT, UPDATE or DELETE on a view (unless an INSTEAD OF trigger is written). In standard SQL a view on one table with plain columns may be updated; GRADECARD joins three tables, so it is read-only there too. Change the base table instead.';
+ if(/no such column: CGPA/i.test(err))return 'The view has only the columns in its SELECT (RegNo, Name). CGPA is not one of them, so through this view it simply does not exist.';
+ if(/no such table: GRADECARD/i.test(err))return 'The view has been dropped: its definition is gone. The base tables still hold all their rows.';
+ if(/no such table/.test(err))return 'There is no table or view with this name (yet). Create it first.';
+ if(/already exists/.test(err))return 'A table or view with this name already exists. DROP VIEW it first, or press Reset data.';
+ if(/syntax error/.test(err))return 'The DBMS could not read the statement. Check commas, brackets and quotes.';
+ return ''}
+function vrun(){const src=$('#vsql').value,stmts=splitStmts(src);let html='';const user=VUSERS[vuser];
+ for(const st of stmts){const kind=(/^\s*(\w+)/.exec(st)||[,''])[1].toUpperCase();
+  if(kind==='GRANT'||kind==='REVOKE'){const m=/^\s*(GRANT|REVOKE)\s+SELECT\s+ON\s+(\w+)\s+(TO|FROM)\s+(\w+)\s*$/i.exec(st);
+   if(!m||m[4].toLowerCase()!=='librarian'){html+=`<div class="cmsg warn"><b class="h">${esc(kind)} not understood by the lab</b><p>Write <code>GRANT SELECT ON name TO librarian</code> or <code>REVOKE SELECT ON name FROM librarian</code>.</p></div>`;continue}
+   if(vuser!==0){html+=`<div class="cmsg err"><b class="h">Permission denied (simulated)</b><p>Only the owner can give privileges.</p></div>`;continue}
+   const obj=m[2].toUpperCase();if(kind==='GRANT')vgrants.add(obj);else vgrants.delete(obj);
+   html+=`<div class="cmsg ok"><b class="h">${kind==='GRANT'?'Granted':'Revoked'} (simulated): SELECT on ${esc(obj)} ${kind==='GRANT'?'to':'from'} librarian</b><p>SQLite has no users or GRANT, so the lab records this itself. Librarian may now read: ${vgrants.size?esc([...vgrants].join(', ')):'nothing'}.</p></div>`;continue}
+  if(vuser===1){const toks=new Set((st.match(/[A-Za-z_]\w*/g)||[]).map(t=>t.toUpperCase()));
+   const used=vobjects().map(r=>r[0].toUpperCase()).filter(n=>toks.has(n));const bad=used.filter(n=>!vgrants.has(n));
+   if(kind!=='SELECT'){html+=`<div class="cmsg err"><b class="h">Permission denied (simulated): librarian may only SELECT</b><p>The librarian was given SELECT, nothing else. ${kind} needs a privilege she does not have.</p></div>`;continue}
+   if(bad.length){html+=`<div class="cmsg err"><b class="h">Permission denied (simulated): no SELECT privilege on ${esc(bad.join(', '))}</b><p>The librarian was given SELECT only on ${vgrants.size?esc([...vgrants].join(', ')):'nothing yet'}. The base table STUDENT, with CGPA and Mentor, stays closed to her: least privilege.</p></div>`;continue}}
+  try{
+   if(kind==='SELECT'){const r=q(vdb,st);const wrap=r.columns.indexOf('sql');
+    html+=`<div class="cmsg ok"><b class="h">${esc(user)}: ${plural(r.rows.length,'row')}</b>${tableHTML(r,{wrap:wrap>=0?[wrap]:[]})}${wrap>=0?'<p>Only the name and the SELECT text of each view are stored, not its rows.</p>':''}</div>`}
+   else{vdb.run(st);const n=vdb.getRowsModified();
+    const mv=/^\s*CREATE\s+VIEW\s+(\w+)/i.exec(st),dv=/^\s*DROP\s+VIEW\s+(\w+)/i.exec(st);
+    if(mv)vfocus=mv[1].toUpperCase();
+    let extra='';
+    if(mv)extra='The view is created. No rows were copied: only its definition is stored.';
+    else if(dv){const c=t=>q(vdb,`SELECT COUNT(*) FROM ${t}`).rows[0][0];extra=`Only the definition is removed. STUDENT still has ${c('STUDENT')} rows, COURSE ${c('COURSE')}, ENROLS ${c('ENROLS')}.`}
+    else if(kind==='INSERT'||kind==='UPDATE'||kind==='DELETE')extra=`${plural(n,'row')} ${kind==='INSERT'?'inserted':kind==='UPDATE'?'changed':'deleted'} in the base table. Look at the view: it shows the change at once.`;
+    html+=`<div class="cmsg ok"><b class="h">${esc(user)}: OK</b><p>${extra||'Done.'}</p></div>`}
+  }catch(e){html+=errBox(esc(user)+': refused',e.message,vwhy(e.message))}}
+ $('#vmsg').innerHTML=html||'<div class="cmsg warn"><b class="h">Type a statement first.</b></div>';vlive();mark('views')}
+function vlive(){const objs=vobjects(),views=objs.filter(r=>r[1]==='view').map(r=>r[0].toUpperCase());
+ $('#vcat').innerHTML=`Views stored in the catalogue: <b>${views.length?esc(views.join(', ')):'none'}</b> (definitions only) · librarian may read: <b>${vgrants.size?esc([...vgrants].join(', ')):'nothing'}</b>`;
+ if(!views.includes(vfocus)&&views.length)vfocus=views[views.length-1];
+ const base=vfocus==='LIB_STUDENT'?'STUDENT':'ENROLS';
+ const b=q(vdb,`SELECT * FROM ${base}`);
+ let vh='';
+ if(views.includes(vfocus)){const v=q(vdb,`SELECT * FROM ${vfocus}`);const old=vprev&&vprev.name===vfocus?new Set(vprev.rows):null;
+  vh=`<div><div class="tcap"><span>View ${esc(vfocus)}</span><small>${plural(v.rows.length,'row')}, computed now</small></div>${tableHTML(v,{cls:r=>old&&!old.has(JSON.stringify(r))?'rnew':''})}</div>`;
+  vprev={name:vfocus,rows:v.rows.map(r=>JSON.stringify(r))}}
+ else{vh=`<div><div class="tcap"><span>View ${esc(vfocus)}</span><small>not defined</small></div><div class="cmsg"><p>No view named ${esc(vfocus)} exists now.</p></div></div>`;vprev=null}
+ const hide=vfocus==='LIB_STUDENT'?['DeptNo','Semester','CGPA','Mentor']:[];
+ $('#vlive').classList.toggle('lib',vfocus==='LIB_STUDENT');$('#vlive').innerHTML=`<div><div class="tcap"><span>Base table ${base}</span><small>${plural(b.rows.length,'row')}${hide.length?' · struck-out columns are not in the view':''}</small></div>${tableHTML(b,{hide})}</div>`+vh}
+$('#vrun').onclick=vrun;
+$('#vreset').onclick=()=>{vInit();$('#vmsg').innerHTML='<div class="cmsg ok"><b class="h">Data reset.</b><p>No views, no grants.</p></div>'};
+function vInit(){if(vdb)vdb.close();vdb=newDB();vgrants=new Set();vfocus='GRADECARD';vprev=null;vsetUser(0);$$('#vpre button').forEach(b=>b.setAttribute('aria-pressed','false'));$('#vsql').value=VA[0].s;$('#vmsg').innerHTML='';vlive()}
+
+/* ================= TOOL 4: triggers + assertion ================= */
+const TFORM=[
+ {n:'Slide 15: every UPDATE',sql:`CREATE TRIGGER trg_cgpa_log
+AFTER UPDATE ON STUDENT        -- event
+FOR EACH ROW                   -- no condition
+BEGIN                          -- action
+  INSERT INTO CGPA_LOG VALUES
+    (OLD.RegNo, OLD.CGPA, NEW.CGPA,
+     (SELECT UserName FROM APP_SESSION),
+     datetime('now'));
+END;`},
+ {n:'With a condition',sql:`CREATE TRIGGER trg_cgpa_log
+AFTER UPDATE ON STUDENT        -- event
+FOR EACH ROW
+WHEN OLD.CGPA IS NOT NEW.CGPA  -- condition
+BEGIN                          -- action
+  INSERT INTO CGPA_LOG VALUES
+    (OLD.RegNo, OLD.CGPA, NEW.CGPA,
+     (SELECT UserName FROM APP_SESSION),
+     datetime('now'));
+END;`}];
+const TPROTECT=`CREATE TRIGGER trg_log_no_delete BEFORE DELETE ON CGPA_LOG
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
+CREATE TRIGGER trg_log_no_update BEFORE UPDATE ON CGPA_LOG
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;`;
+const TUSERS=['exam_cell','office_clerk'];
+const TP=[
+ {n:"Fahad's CGPA to 9.5 · slide 30",s:"UPDATE STUDENT SET CGPA = 9.5\nWHERE RegNo = 'VC24CS02';"},
+ {n:'Promote semester 4 to 5',s:'UPDATE STUDENT SET Semester = 5\nWHERE Semester = 4;'},
+ {n:"Quietly raise Nihal's CGPA",s:"UPDATE STUDENT SET CGPA = 9.9\nWHERE RegNo = 'VC24BB01';"},
+ {n:'Erase the evidence',s:'DELETE FROM CGPA_LOG;'},
+ {n:'Edit the log',s:"UPDATE CGPA_LOG SET NewCGPA = 6.8\nWHERE RegNo = 'VC24BB01';"}
+];
+let tdb=null,tuser=0,tf=0,tlast=null,tmodeI=0;
+Lab.seg('#tmode',['Audit-log trigger','Assertion → trigger'],i=>tsetMode(i));
+Lab.seg('#tuser',TUSERS,i=>{tuser=i;tdb.run('UPDATE APP_SESSION SET UserName = ?',[TUSERS[i]])});
+Lab.seg('#tform',TFORM.map(f=>f.n),i=>tsetForm(i));
+$('#tpre').innerHTML=TP.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(p.n)}</button>`).join('');
+$$('#tpre button').forEach(b=>b.onclick=()=>{$$('#tpre button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#tsql').value=TP[+b.dataset.i].s;trun()});
+function tsetForm(i){tf=i;$$('#tform button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));tdb.run('DROP TRIGGER IF EXISTS trg_cgpa_log');tdb.run(TFORM[i].sql);$('#ttrg').innerHTML=colourSQL(TFORM[i].sql);tlast=null;teca()}
+function tsnap(){const s={};['STUDENT','CGPA_LOG'].forEach(t=>{const r=q(tdb,`SELECT rowid, * FROM ${t} ORDER BY rowid`);s[t]={cols:r.columns.slice(1),rows:new Map(r.rows.map(x=>[x[0],x.slice(1)]))}});return s}
+function teca(){const L=tlast;
+ const ev=L&&L.stu?`<b>Event</b>UPDATE on STUDENT: fired for ${plural(L.n,'row')}`:L&&L.log?`<b>Event</b>${esc(L.kind)} on CGPA_LOG: trg_log_no_${L.kind==='DELETE'?'delete':'update'} fires`:'<b>Event</b>UPDATE on STUDENT';
+ const co=L&&L.stu?(tf===1?`<b>Condition</b>OLD.CGPA IS NOT NEW.CGPA: true for ${L.logged}, false for ${L.n-L.logged}`:`<b>Condition</b>none: every row counts (${L.n})`):L&&L.log?'<b>Condition</b>none':(tf===1?'<b>Condition</b>OLD.CGPA IS NOT NEW.CGPA':'<b>Condition</b>none');
+ const ac=L&&L.stu?`<b>Action</b>INSERT INTO CGPA_LOG: ${plural(L.logged,'row')} logged`:L&&L.log?'<b>Action</b>RAISE(ABORT): the statement is cancelled':'<b>Action</b>INSERT INTO CGPA_LOG';
+ const lit=!!L&&(L.stu||L.log);
+ $('#teca').innerHTML=`<div class="b${lit?' lit':''}">${ev}</div><span>➜</span><div class="b${lit?' lit':''}">${co}</div><span>➜</span><div class="b${lit&&(L.log||L.logged)?' lit':''}">${ac}</div>`}
+function trender(d){const s=tsnap();
+ const one=(t)=>{const T=s[t],x=d&&d[t];
+  const rows=[...T.rows.entries()].map(([id,row])=>{const c=x&&x.chg.get(id);return `<tr class="${x&&x.nw.has(id)?'rnew':''}">${row.map((v,j)=>c&&j in c?`<td class="rchg"><s>${cell(c[j])}</s>${cell(v)}</td>`:`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
+  const add=x&&x.nw.size?`<small class="chgn">＋ ${plural(x.nw.size,'new row')}</small>`:`<small>${plural(T.rows.size,'row')}${t==='CGPA_LOG'?' · ChangedAt is UTC':''}</small>`;
+  return `<div><div class="tcap"><span>${t}</span>${add}</div><div class="tbl"><table><thead><tr>${T.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${T.cols.length}" class="hint">(no rows yet)</td></tr>`}</tbody></table></div></div>`};
+ $('#ttabs').innerHTML=one('STUDENT')+one('CGPA_LOG')}
+function tdiff(a,b){const d={};for(const t in b){const A=a[t].rows,B=b[t].rows,x={nw:new Set(),chg:new Map()};B.forEach((row,id)=>{if(!A.has(id))x.nw.add(id);else{const o=A.get(id),c={};row.forEach((v,j)=>{if(v!==o[j])c[j]=o[j]});if(Object.keys(c).length)x.chg.set(id,c)}});d[t]=x}return d}
+function trun(){const st=$('#tsql').value.trim();if(!st)return;const kind=(/^\s*(\w+)/.exec(st)||[,''])[1].toUpperCase();
+ const tgt=(/^\s*(?:UPDATE|DELETE\s+FROM|INSERT\s+INTO)\s+(\w+)/i.exec(st)||[,''])[1].toUpperCase();
+ const a=tsnap(),logBefore=a.CGPA_LOG.rows.size;
+ try{
+  if(kind==='SELECT'){const r=q(tdb,st);$('#tmsg').innerHTML=`<div class="cmsg ok"><b class="h">${plural(r.rows.length,'row')}</b>${tableHTML(r)}</div>`;tlast=null;teca();trender(null);return}
+  tdb.run(st);const n=tdb.getRowsModified();const b=tsnap();const logged=b.CGPA_LOG.rows.size-logBefore;
+  tlast=tgt==='STUDENT'&&kind==='UPDATE'?{stu:1,n,logged}:null;
+  const who=TUSERS[tuser];
+  let msg=`${plural(n,'row')} of ${tgt||'the table'} changed by ${who}. `;
+  if(tlast)msg+=logged?`The trigger fired for ${n===1?'the updated row':'each of the '+n+' updated rows'} and wrote ${plural(logged,'log row')}: old value, new value, who (${who}) and when.`:(n?(tf===1?'The trigger fired, but its condition was false for every row (CGPA did not change), so nothing was logged.':'Nothing was logged.'):'No row matched the WHERE, so the trigger did not fire.');
+  if(tlast&&tf===0&&n&&logged&&kind==='UPDATE'&&!/CGPA/i.test(st.split(/WHERE/i)[0]))msg+=' CGPA did not change, yet every updated row was logged with the same old and new value: this is the slide 15 form, with no condition.';
+  $('#tmsg').innerHTML=`<div class="cmsg ok"><b class="h">${esc(who)}: OK</b><p>${esc(msg)}</p></div>`;teca();trender(tdiff(a,b))}
+ catch(e){tlast=tgt==='CGPA_LOG'&&(kind==='DELETE'||kind==='UPDATE')?{log:1,kind}:null;teca();
+  $('#tmsg').innerHTML=errBox(esc(TUSERS[tuser])+': refused',e.message,/append-only/.test(e.message)?'A BEFORE trigger on CGPA_LOG ran first and cancelled the statement with RAISE(ABORT). Nothing was deleted or changed: the evidence stays.':/syntax error/.test(e.message)?'The DBMS could not read the statement. Check commas, brackets and quotes.':'');trender(null)}
+ mark('trig')}
+$('#trun').onclick=trun;$('#treset').onclick=()=>{tInit();$('#tmsg').innerHTML='<div class="cmsg ok"><b class="h">Data reset.</b><p>CGPA_LOG is empty again.</p></div>'};
+function tInit(keepForm){if(tdb)tdb.close();tdb=newDB();
+ tdb.run(`CREATE TABLE CGPA_LOG (RegNo CHAR(8), OldCGPA DECIMAL(3,1), NewCGPA DECIMAL(3,1), ChangedBy VARCHAR(20), ChangedAt TIMESTAMP);
+CREATE TABLE APP_SESSION (UserName VARCHAR(20));`);
+ tdb.run('INSERT INTO APP_SESSION VALUES (?)',[TUSERS[tuser]]);tdb.run(TPROTECT);
+ tsetForm(keepForm?tf:0);$$('#tpre button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ if(!$('#tsql').value)$('#tsql').value=TP[0].s;$('#tmsg').innerHTML='';trender(null)}
+/* assertion mode */
+const ASS=`CREATE ASSERTION max_six_courses
+CHECK (NOT EXISTS (
+    SELECT RegNo FROM ENROLS
+    GROUP BY RegNo
+    HAVING COUNT(*) > 6));`;
+const ATRG=`CREATE TRIGGER max_six_courses
+BEFORE INSERT ON ENROLS
+FOR EACH ROW
+WHEN (SELECT COUNT(*) FROM ENROLS
+      WHERE RegNo = NEW.RegNo) >= 6
+BEGIN
+  SELECT RAISE(ABORT, 'more than six courses');
+END;`;
+const ANEXT=['C301','C203','C204','C205','C206'];
+let adb=null,amade=false;
+$('#aass').innerHTML=colourSQL(ASS);$('#atrg').innerHTML=colourSQL(ATRG);
+function arender(){const r=q(adb,"SELECT E.Code, C.Title, E.Grade FROM ENROLS E JOIN COURSE C ON E.Code = C.Code WHERE E.RegNo = 'VC24CS01' ORDER BY E.rowid");
+ const n=r.rows.length;$('#acount').textContent=`${n} of 6 allowed`;
+ $('#aslots').innerHTML=Array.from({length:6},(_,k)=>k<n?`<span class="f">${esc(r.rows[k][0])}</span>`:'<span>free</span>').join('')+(n>6?r.rows.slice(6).map(x=>`<span class="x">✕ ${esc(x[0])}</span>`).join(''):'');
+ $('#atab').innerHTML=tableHTML(r)}
+function aInit(){if(adb)adb.close();adb=newDB();amade=false;
+ adb.run("INSERT INTO COURSE VALUES ('C203', 'Elective 1', 3), ('C204', 'Elective 2', 3), ('C205', 'Elective 3', 3), ('C206', 'Elective 4', 3);");
+ $('#amsg').innerHTML='';arender()}
+$('#arunass').onclick=()=>{try{adb.run(ASS);$('#amsg').innerHTML='<div class="cmsg ok"><b class="h">Accepted</b></div>'}catch(e){$('#amsg').innerHTML=errBox('SQLite does not support CREATE ASSERTION',e.message,'CREATE ASSERTION is part of standard SQL, but SQLite, like most products, does not implement it: checking a database-wide condition after every change is costly. A trigger on ENROLS can enforce the same rule.')}mark('trig')};
+$('#amake').onclick=()=>{if(amade){$('#amsg').innerHTML='<div class="cmsg ok"><b class="h">The trigger already exists.</b></div>';return}adb.run(ATRG);amade=true;$('#amsg').innerHTML='<div class="cmsg ok"><b class="h">Trigger max_six_courses created</b><p>Before every new ENROLS row, it counts that student\'s rows. At six it cancels the insert.</p></div>'};
+$('#aenrol').onclick=()=>{const have=new Set(q(adb,"SELECT Code FROM ENROLS WHERE RegNo = 'VC24CS01'").rows.map(r=>r[0]));const c=ANEXT.find(x=>!have.has(x));
+ if(!c){$('#amsg').innerHTML='<div class="cmsg warn"><b class="h">No more lab courses to try. Press Reset.</b></div>';return}
+ const st=`INSERT INTO ENROLS VALUES ('VC24CS01', '${c}', NULL);`;
+ try{adb.run(st);const n=q(adb,"SELECT COUNT(*) FROM ENROLS WHERE RegNo = 'VC24CS01'").rows[0][0];
+  $('#amsg').innerHTML=`<div class="cmsg ok"><b class="h">Enrolled in ${esc(c)}: Anjali now has ${n} courses</b><span class="em">${esc(st)}</span>${!amade&&n>6?'<p>No trigger yet, so nothing stopped the seventh course. Create the trigger and reset.</p>':''}</div>`}
+ catch(e){$('#amsg').innerHTML=errBox(`Refused: ${esc(c)} would be Anjali's seventh course`,e.message,'The BEFORE INSERT trigger counted six ENROLS rows for VC24CS01 and cancelled the insert. The rule of the assertion is kept.')}
+ arender();mark('trig')};
+$('#areset').onclick=aInit;
+function tsetMode(i){tmodeI=i;$$('#tmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#taudit').hidden=i!==0;$('#tassert').hidden=i!==1;
+ $('#tvh').textContent=i===0?'Audit-log trigger: every CGPA change is recorded':'An assertion SQLite cannot run, and a trigger that can'}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['In a non-correlated subquery, the inner query is evaluated…',['once for each outer row','once, before the outer query uses its result','never','only if the outer query returns no rows'],1,'It does not refer to the outer query, so one run is enough and its result is reused.'],
+ ['WHERE S.CGPA > (SELECT AVG(T.CGPA) FROM STUDENT T WHERE T.DeptNo = S.DeptNo) is correlated because…',['it uses AVG','it uses two aliases','the inner query uses S.DeptNo from the outer row','it has brackets'],2,'A subquery that refers to a column of the outer query must be evaluated again for each outer row.'],
+ ['Commerce CGPAs are (6.8). CGPA > ALL (Commerce CGPAs) is TRUE for a CGPA of…',['6.8','any value above 6.8','any value','NULL'],1,'> ALL: greater than every value returned. 6.8 > 6.8 is FALSE, and a NULL CGPA gives UNKNOWN.'],
+ ['= ANY (subquery) means the same as…',['EXISTS','IN','> ALL','NOT IN'],1,'Equal to at least one value returned is exactly IN.'],
+ ['Which students does NOT EXISTS (SELECT * FROM ENROLS E WHERE E.RegNo = S.RegNo) return?',['Students with at least one enrolment','Students with no enrolment','All students','None'],1,'NOT EXISTS is TRUE when the inner query returns no rows: Sneha in our data.'],
+ ['STUDENT has 5 rows; one CGPA is NULL. COUNT(*) and COUNT(CGPA) are…',['5 and 5','4 and 4','5 and 4','4 and 5'],2,'COUNT(*) counts rows; COUNT(column) and the other aggregates ignore NULLs.'],
+ ['Which clause can remove whole groups using an aggregate?',['WHERE','HAVING','ORDER BY','FROM'],1,'HAVING is applied after GROUP BY; WHERE works on single rows before groups exist and cannot use an aggregate.'],
+ ['A view stores…',['a copy of the rows','only its defining query','an index','a backup of the base tables'],1,'A view is a virtual table: its SELECT runs on the base tables whenever the view is used, so it always shows current data.'],
+ ['The library should see only RegNo and Name. The least-privilege way is…',['GRANT SELECT ON STUDENT TO librarian','give the librarian the DBA password','CREATE VIEW with RegNo, Name and GRANT SELECT on the view only','DROP the CGPA column'],2,'Grant on a view that leaves out the sensitive columns, not on the base table.'],
+ ['In a trigger, OLD.CGPA and NEW.CGPA are…',['two columns of CGPA_LOG','the CGPA before and after the change','the lowest and highest CGPA','the CGPA in two databases'],1,'For row-level UPDATE triggers, OLD is the row before and NEW the row after the change.'],
+ ['A rule that no student may take more than six courses spans many ENROLS rows. Standard SQL expresses it with…',['a column CHECK','CREATE ASSERTION (or, in practice, a trigger)','a view','DEFAULT'],1,'An assertion is a database-wide condition; most products do not implement it, so a trigger is used.'],
+ ['Which type should store a fee amount like 12500.50?',['FLOAT','DECIMAL(8,2)','VARCHAR(10)','BLOB'],1,'DECIMAL is exact; approximate types like FLOAT can introduce tiny rounding errors in totals.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-nested-grouping-views');
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#nfinal').innerHTML='<div class="cmsg err"><b class="h">Could not load the SQL engine. Reload the page.</b></div>';return}SQLlib=SQL;nInit();gInit();vInit();tInit();aInit();READY=true});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('nest');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* subquery stepper */
+ async nestInit(i=0){await ALLREADY;nInit();if(i)nset(i);$$('#npre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))},
+ async npick(i){await tap(`#npre button[data-i="${i}"]`);await sleep(200)},
+ async nnext(k=1){for(let j=0;j<k;j++){await tap('#nnext');await sleep(250)}},
+ /* group */
+ async groupInit(i=0){await ALLREADY;gInit();if(i){$$('#gpre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));gload(i)}},
+ async gpick(i){await tap(`#gpre button[data-i="${i}"]`);await sleep(200)},
+ async gnext(k=1){for(let j=0;j<k;j++){await tap('#gnext');await sleep(250)}},
+ /* views */
+ async viewsInit(){await ALLREADY;vInit()},
+ async vact(i){await tap(`#vpre button[data-i="${i}"]`);await sleep(300)},
+ /* triggers */
+ async trigInit(){await ALLREADY;tuser=0;$$('#tuser button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));tsetMode(0);tInit();$('#tsql').value=TP[0].s},
+ async tuserPick(i){await tap(`#tuser button[data-i="${i}"]`);await sleep(200)},
+ async tformPick(i){await tap(`#tform button[data-i="${i}"]`);await sleep(200)},
+ async tpick(i){await tap(`#tpre button[data-i="${i}"]`);await sleep(300)},
+ async tmode(i){await tap(`#tmode button[data-i="${i}"]`);await sleep(300)},
+ async aass(){await tap('#arunass');await sleep(300)},
+ async amake(){await tap('#amake');await sleep(300)},
+ async aenrol(k=1){for(let j=0;j<k;j++){await tap('#aenrol');await sleep(300)}}
+};
+</script>
+</body>
+</html>

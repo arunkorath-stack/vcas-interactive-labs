@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL DML Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+/* colour-coded SQL (keywords are also underlined, so colour is not the only signal) */
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 15px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.t-kw{color:#c9bcff;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.t-str{color:#fff3c4}
+.t-cm{color:#8a9bcc;font-style:italic}
+.edit{width:100%;min-height:92px;resize:vertical;font:500 15px/1.5 "Red Hat Mono",monospace}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.nul{color:var(--c4);font-style:italic;font-weight:700}
+.tcap{font:800 15px "Red Hat Display",sans-serif;padding:8px 2px 4px;color:var(--ink);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tcap small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.tcap .chgn{color:var(--accent)}
+.cmsg{border-radius:12px;padding:9px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.cmsg.err{border-color:var(--bad)}.cmsg.err b.h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok b.h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 7%,var(--panel))}.cmsg.warn b.h{color:var(--c4)}
+.cmsg .em{display:block;font:500 13px "Red Hat Mono",monospace;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.cmsg p{margin:4px 0 0;font-weight:500}
+.cmsg .row{margin-top:8px}
+.opl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.opl .g{font:800 13px "Red Hat Mono",monospace;color:var(--c2);min-width:62px}
+.opl button{min-height:38px;padding:3px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.opl button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+/* changed rows (symbols as well as colour) */
+tr.rnew td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+tr.rnew td:first-child::before{content:"＋ ";color:var(--good);font-weight:800}
+tr.rdel td{background:color-mix(in srgb,var(--bad) 10%,transparent);text-decoration:line-through;color:var(--muted)}
+tr.rdel td:first-child::before{content:"✕ ";color:var(--bad);font-weight:800;display:inline-block;text-decoration:none}
+td.rchg{background:color-mix(in srgb,var(--c4) 22%,transparent);font-weight:700}
+td.rchg s{color:var(--muted);font-weight:500;font-size:.86em;margin-right:4px}
+tr.rpick td{background:color-mix(in srgb,var(--c2) 14%,transparent)}
+tr.rpick td:first-child::before{content:"▶ ";color:var(--c2);font-weight:800}
+.dgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.copyban{display:inline-block;font:800 13px "Red Hat Text",sans-serif;color:var(--c4);border:2px dashed var(--c4);border-radius:8px;padding:1px 8px}
+.guard{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.guard input{width:20px;height:20px}
+.fgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0}
+.fgrid input{font:500 16px "Red Hat Mono",monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+.fgrid label{font-weight:800;font-size:14px}
+.code2{font:500 14px "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* tool 2: WHERE truth */
+.wgrid{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:22px;align-items:start}
+.wl{display:grid;gap:5px}
+.wl button{min-height:36px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:600 13.5px "Red Hat Mono",monospace;text-align:left}
+.wl button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.wl .g{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);margin-top:4px}
+.winp{display:flex;gap:6px;align-items:center;margin:8px 0}
+.winp b{font:800 15px "Red Hat Mono",monospace;color:var(--c1)}
+.winp input{flex:1;font:500 15px "Red Hat Mono",monospace;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.tv{font-weight:800;white-space:nowrap}
+.tv.t{color:var(--good)}.tv.f{color:var(--bad)}.tv.u{color:var(--c4)}
+tr.keep td{background:color-mix(in srgb,var(--good) 11%,transparent)}
+tr.drop td:not(.pc){opacity:.5}
+tr.unk td{background:color-mix(in srgb,var(--c4) 9%,transparent)}
+.tbl th.ph{color:var(--c1);font:700 12.5px "Red Hat Mono",monospace;white-space:normal;min-width:90px}
+.tbl th.fh{color:var(--accent)}
+.pat{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pat span{border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-size:13.5px;background:var(--panel)}
+.pat span b{font-family:"Red Hat Mono",monospace;color:var(--c1)}
+.wres{margin-top:10px}
+/* tool 3: joins */
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.jsrc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);align-items:start}
+.jsrc svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.jsrc .tbl table{font-size:13.5px}
+.jsrc td.id{font:800 12px "Red Hat Text",sans-serif;color:var(--muted)}
+tr.jm td{background:color-mix(in srgb,var(--good) 10%,transparent)}
+tr.jk td{background:color-mix(in srgb,var(--c4) 16%,transparent)}
+tr.jd td{opacity:.55}
+.jst{font:800 11.5px "Red Hat Text",sans-serif;white-space:nowrap}
+.jst.m{color:var(--good)}.jst.k{color:var(--c4)}.jst.d{color:var(--bad)}
+.jres{margin-top:10px}
+.jres tr.jo td{background:color-mix(in srgb,var(--c4) 14%,transparent)}
+.jres tr.jf td{opacity:.5}
+.jsum{font-weight:700;margin:8px 0 4px}
+.jsum b{color:var(--accent)}
+.jgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:22px;align-items:start}
+/* tool 4: sets */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.sq{display:grid;gap:6px}
+.sq label{font:800 14px "Red Hat Text",sans-serif}
+.sq label span{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;text-align:center;line-height:22px;margin-right:6px;font-size:13px}
+.sq textarea{width:100%;min-height:54px;font:500 14.5px/1.45 "Red Hat Mono",monospace;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+.chips span{font:600 13.5px "Red Hat Mono",monospace;border:1.5px solid var(--line);border-radius:8px;padding:1px 8px;background:var(--panel)}
+.venn svg{width:100%;max-width:560px;display:block;margin:0 auto}
+.venn text{font:600 15px "Red Hat Mono",monospace;fill:var(--ink)}
+.venn text.lab{font:800 17px "Red Hat Display",sans-serif}
+.venn text.rg{font:700 12px "Red Hat Text",sans-serif;fill:var(--muted)}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 46px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .seg button{font-size:18px;min-height:44px}
+body.video .k{font-size:17px}
+body.video .sqlbox{font-size:19px}
+body.video .edit{font-size:20px;line-height:1.42}
+body.video .opl button{font-size:17px;min-height:44px}
+body.video .opl .g{font-size:16px;min-width:76px}
+body.video .cmsg{font-size:20px}
+body.video .cmsg .em{font-size:16px}
+body.video .cmsg p{font-size:18px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .tcap{font-size:20px}
+body.video .tcap small{font-size:16px}
+body.video .guard{font-size:17px}
+body.video .fgrid input{font-size:20px}
+body.video .fgrid label{font-size:17px}
+body.video .code2{font-size:18px}
+body.video .wl button{font-size:16px;min-height:40px}
+body.video .wl .g{font-size:15px}
+body.video .winp b,body.video .winp input{font-size:19px}
+body.video .tbl th.ph{font-size:15px}
+body.video .pat span{font-size:17px}
+body.video .jsum{font-size:20px}
+body.video .jsrc .tbl table{font-size:17px}
+body.video .jsrc td.id{font-size:14px}
+body.video .jst{font-size:14px}
+body.video .jres .tbl table{font-size:16.5px}
+body.video .jres .tbl td,body.video .jres .tbl th{padding:2px 9px}
+body.video .chips span{font-size:17px}
+body.video .sq label{font-size:17px}
+body.video .sq textarea{font-size:18px}
+body.video .venn text{font-size:17px}
+body.video .venn text.lab{font-size:19px}
+body.video .venn text.rg{font-size:14px}
+body.video #dsql{min-height:0}
+body.video .venn svg{max-width:860px}
+body.video #jrt{max-height:470px;overflow:auto}
+body.video .jsrc{grid-template-columns:minmax(0,1fr) 130px minmax(0,1fr)}
+@media(max-width:900px){
+ .dgrid,.wgrid,.jgrid,.sgrid{grid-template-columns:minmax(0,1fr)}
+ .t3{grid-template-columns:minmax(0,1fr)}
+ .jsrc{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}
+ .jsrc .tbl table{font-size:12px}
+ .jsrc .tbl th,.jsrc .tbl td{padding:3px 4px}
+ .jst{font-size:10.5px}
+}
+@media(max-width:600px){.jsrc td:last-child,.jsrc th:last-child{display:none}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 14</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>SQL DML workbench: change the college data, then query it</h1>
+  <p class="lead" style="margin-top:14px">The college database of this chapter (STUDENT, DEPARTMENT, COURSE, ENROLS) runs on a real SQL engine in your browser. Insert, update and delete rows and watch exactly which rows and cells change, with a guard that tries a WHERE-less UPDATE or DELETE on a copy first. See WHERE decide TRUE, FALSE or UNKNOWN for every row. Draw a join between two tables and watch which rows match, which are padded with NULLs and which are dropped. Finally, combine two queries with UNION, INTERSECT and EXCEPT. This is Module III, Chapter 14: SQL DML, Queries on Single and Multiple Tables.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 14</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: DML console -->
+<section class="band tool" id="dml" data-nav="DML console">
+ <div class="wrap">
+  <div class="vhead"><h2>INSERT, UPDATE, DELETE: see every row that changes</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">INSERT, UPDATE, DELETE: see every row that changes</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a statement from the slides or write your own, then press <b>Run</b>. The four tables (on the right, or below on a phone) are read from the database after every statement: <b>＋</b> new rows (green), <b>changed cells</b> with the old value struck out (amber), <b>✕</b> deleted rows (red, shown once). <b>Preview with SELECT</b> shows which rows an UPDATE or DELETE will touch before you run it. With the <b>guard</b> on, an UPDATE or DELETE with no WHERE is first tried on a copy and you are told how many rows it would change. Foreign keys are on (<code>PRAGMA foreign_keys = ON</code>; SQLite needs this, the standard does not).</p>
+  <div class="row ctl"><div class="seg" id="dmode" aria-label="Mode"></div></div>
+  <div class="dgrid">
+   <div>
+    <div id="dcons">
+     <div id="dpre"></div>
+     <textarea class="edit" id="dsql" spellcheck="false" aria-label="SQL statement" rows="4"></textarea>
+     <div class="row" style="margin-top:8px"><button class="btn primary" id="drun">▶ Run</button><button class="btn" id="dprev">Preview with SELECT</button><button class="btn" id="dreset">↺ Reset data</button></div>
+     <label class="guard" style="margin-top:8px"><input type="checkbox" id="dguard" checked> Guard: try UPDATE / DELETE without WHERE on a copy first</label>
+    </div>
+    <div id="dform" hidden>
+     <p style="margin:0 0 6px">The office's <b>name correction</b> screen has two boxes. The program puts them into an UPDATE. Both ways below run on a <b>copy</b> of the data.</p>
+     <div class="row ctl"><span class="k" style="margin:0">Input</span><div class="seg" id="fin" aria-label="Input"></div></div>
+     <div class="fgrid"><label for="frn">RegNo</label><input id="frn" spellcheck="false" autocomplete="off"><label for="fnm">New name</label><input id="fnm" spellcheck="false" autocomplete="off"></div>
+     <div class="row"><button class="btn" id="fcat">Join strings into the SQL</button><button class="btn primary" id="fpar">Parameterised (? placeholders)</button></div>
+     <div class="k" style="margin-top:10px">SQL the DBMS receives</div>
+     <div class="sqlbox" id="fsql"></div>
+    </div>
+    <div id="dmsg" aria-live="polite" style="margin-top:10px"></div>
+   </div>
+   <div>
+    <div id="dtabs"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> <code>INSERT INTO table (columns) VALUES (…);</code> <code>UPDATE table SET column = value WHERE condition;</code> <code>DELETE FROM table WHERE condition;</code> Without WHERE, UPDATE and DELETE act on every row. Delete child rows (ENROLS) before the parent row (STUDENT), unless the foreign key says ON DELETE CASCADE.</div>
+  <div class="tip not-video"><b>Security:</b> never build DML by joining the user's input into the SQL text. A quote in the input can end the string and add a condition such as <code>OR '1'='1'</code>, which is true for every row. Parameterised statements send the input separately as a value, so it can never become SQL. Least privilege and backups limit the damage if a mistake still gets through.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: WHERE, row by row -->
+<section class="band alt tool" id="where" data-nav="WHERE, row by row">
+ <div class="wrap">
+  <div class="vhead"><h2>WHERE, row by row: TRUE, FALSE or UNKNOWN</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">WHERE, row by row: TRUE, FALSE or UNKNOWN</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose a condition from the slides, or type your own after WHERE. SQLite evaluates the condition, and each of its parts, for every STUDENT row. SQL uses three values: <b>✓ TRUE</b>, <b>✗ FALSE</b> and <b>? UNKNOWN</b> (any comparison with NULL). WHERE keeps only the rows where the whole condition is TRUE.</p>
+  <div class="wgrid">
+   <div>
+    <div class="wl" id="wlist"></div>
+   </div>
+   <div>
+    <div class="winp"><b>WHERE</b><input id="wcond" spellcheck="false" aria-label="Condition after WHERE"><button class="btn primary" id="wrun">▶ Run</button></div>
+    <div id="wnote"></div>
+    <div id="wtab"></div>
+    <div class="wres" id="wres" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> AND is applied before OR, so <code>A OR B AND C</code> means <code>A OR (B AND C)</code>: add brackets. <code>BETWEEN 7 AND 8.5</code> includes both ends. In LIKE, <code>%</code> is any number of characters (even none) and <code>_</code> is exactly one. Test NULL with <code>IS NULL</code>, never <code>= NULL</code>.</div>
+  <div class="tip not-video"><b>Where SQLite differs:</b> SQLite's LIKE ignores the case of English letters, so <code>'a%'</code> also finds Anjali; many products and settings are case-sensitive. SQLite also lets you use a SELECT alias (like Percent) in WHERE; standard SQL does not, because WHERE is evaluated before SELECT.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: Join visualiser -->
+<section class="band tool" id="joins" data-nav="Join visualiser">
+ <div class="wrap">
+  <div class="vhead"><h2>Join visualiser: matched, padded with NULLs, or dropped</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Join visualiser: which rows match, which are padded, which are dropped</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Choose two tables and a kind of join. The lines show which rows were paired by the join condition. On the left table and the right table every row is marked <b>matched</b>, <b>kept with NULLs</b> (outer joins) or <b>dropped</b>. The result below is what SQLite returned for the SQL shown (the lab also asks for each row's internal rowid, to draw the lines).</p>
+  <div class="jctl"><span class="k" style="margin:0">Tables</span><div class="seg" id="jpair" aria-label="Tables"></div><button class="btn sm" id="jswap">⇄ Swap sides</button></div>
+  <div class="jctl"><span class="k" style="margin:0">Join</span><div class="seg" id="jtype" aria-label="Kind of join"></div></div>
+  <div class="jgrid">
+   <div>
+    <div class="sqlbox" id="jsql"></div>
+    <div class="jsum" id="jsum" aria-live="polite"></div>
+    <div class="hint" id="jnote"></div>
+   </div>
+   <div>
+    <div class="jsrc" id="jsrc"></div>
+   </div>
+  </div>
+  <div class="jres" id="jres"></div>
+  <div class="tip not-video"><b>Exam tip:</b> INNER JOIN keeps only matching pairs. LEFT OUTER JOIN keeps every left row (NULLs where there is no match); RIGHT keeps every right row; FULL keeps both. Two tables in FROM with no condition give the Cartesian product: rows of the first × rows of the second. NATURAL JOIN joins on <i>every</i> column with the same name.</div>
+  <div class="tip not-video" id="jver"><b>Where products differ:</b> the SQLite engine in this lab runs all six joins. SQLite added RIGHT and FULL OUTER JOIN in version 3.39; older SQLite versions do not have them. MySQL has no FULL OUTER JOIN; there it is written as a LEFT JOIN, UNION, and a RIGHT JOIN.</div>
+ </div>
+</section>
+
+<!-- TOOL 4: set operations -->
+<section class="band alt tool" id="sets" data-nav="UNION, INTERSECT, EXCEPT">
+ <div class="wrap">
+  <div class="vhead"><h2>UNION, INTERSECT, EXCEPT: combine two query results</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">UNION, INTERSECT, EXCEPT: combine two query results</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Two queries, A and B, each return a set of rows. The diagram places each value where it belongs: only in A, in both, or only in B (each region is computed by SQLite). Choose an operation to shade its region and see the result. Edit the queries to try your own; both must return the same number of compatible columns.</p>
+  <div class="row ctl"><span class="k" style="margin:0">Queries</span><div class="seg" id="spre" aria-label="Example queries"></div></div>
+  <div class="sgrid">
+   <div>
+    <div class="sq"><label for="sqa"><span style="background:var(--c2)">A</span>Query A</label><textarea id="sqa" spellcheck="false"></textarea><div class="chips" id="sca"></div>
+     <label for="sqb"><span style="background:var(--c3)">B</span>Query B</label><textarea id="sqb" spellcheck="false"></textarea><div class="chips" id="scb"></div></div>
+    <div class="row ctl" style="margin-top:6px"><div class="seg" id="sop" aria-label="Operation"></div></div>
+    <div class="sqlbox" id="ssql"></div>
+   </div>
+   <div>
+    <div class="venn" id="svenn"></div>
+    <div id="smsg" aria-live="polite" style="margin-top:8px"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> UNION gives rows in either result and removes duplicates; UNION ALL keeps them. INTERSECT gives rows in both. EXCEPT gives rows in the first but not the second (Oracle calls it MINUS). Both queries must return the same number of columns with compatible types.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser; nothing is sent anywhere. All names, register numbers and marks are made-up teaching data from the chapter's slides. Where SQLite differs from standard SQL, the lab says so; the security demonstration runs only on a copy inside this page.</div></footer>
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null,READY=false;
+function mark(id){if(READY)Lab.done(id)}
+/* the chapter's sample data (slides 3 and 30) */
+const COLLEGE=`CREATE TABLE DEPARTMENT (
+  DeptNo INT PRIMARY KEY,
+  DName  VARCHAR(20) NOT NULL
+);
+CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(30) NOT NULL,
+  DeptNo   INT REFERENCES DEPARTMENT (DeptNo),
+  Semester INT,
+  CGPA     DECIMAL(3,1),
+  Mentor   CHAR(8) REFERENCES STUDENT (RegNo)
+);
+CREATE TABLE COURSE (
+  Code    CHAR(4) PRIMARY KEY,
+  Title   VARCHAR(30) NOT NULL,
+  Credits INT
+);
+CREATE TABLE ENROLS (
+  RegNo CHAR(8) REFERENCES STUDENT (RegNo),
+  Code  CHAR(4) REFERENCES COURSE (Code),
+  Grade CHAR(2),
+  PRIMARY KEY (RegNo, Code)
+);
+INSERT INTO DEPARTMENT VALUES (1, 'CompSci'), (2, 'Commerce'), (3, 'Maths');
+INSERT INTO STUDENT VALUES
+ ('VC24CS01', 'Anjali', 1, 4, 8.2, NULL),
+ ('VC24CS02', 'Fahad',  1, 4, 7.9, 'VC24CS01'),
+ ('VC24CS03', 'Meera',  1, 4, 9.1, 'VC24CS01'),
+ ('VC24BB01', 'Nihal',  2, 4, 6.8, NULL),
+ ('VC25CS07', 'Sneha',  1, 2, NULL, 'VC24CS03');
+INSERT INTO COURSE VALUES ('C201', 'DBMS', 4), ('C202', 'Networks', 3), ('C301', 'Accounts', 4);
+INSERT INTO ENROLS VALUES
+ ('VC24CS01', 'C201', 'A'), ('VC24CS01', 'C202', 'B'), ('VC24CS02', 'C201', 'B'),
+ ('VC24CS03', 'C201', 'A+'), ('VC24BB01', 'C301', 'A');`;
+const TABLES=['STUDENT','DEPARTMENT','COURSE','ENROLS'];
+function newDB(){const db=new SQLlib.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE);return db}
+/* export() closes and reopens the database, which resets pragmas: switch foreign keys on again on both */
+function cloneDB(db){const d=new SQLlib.Database(db.export());d.run('PRAGMA foreign_keys = ON;');db.run('PRAGMA foreign_keys = ON;');return d}
+function q(db,sql,params){const st=db.prepare(sql);if(params)st.bind(params);const rows=[];const cols=st.getColumnNames();while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+function fmt(v){return typeof v==='number'&&!Number.isInteger(v)?String(Math.round(v*1e6)/1e6):String(v)}
+function cell(v){return v===null?'<span class="nul">NULL</span>':esc(fmt(v))}
+function tableHTML(res){if(!res.columns.length)return '';
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.length?res.rows.map(r=>`<tr>${r.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${res.columns.length}" class="hint">(no rows)</td></tr>`}</tbody></table></div>`}
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+/* ---- colour SQL: keywords, strings, comments ---- */
+const KW=new Set('SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE AND OR NOT NULL IS IN BETWEEN LIKE DISTINCT AS ORDER BY ASC DESC JOIN INNER LEFT RIGHT FULL OUTER CROSS NATURAL ON UNION ALL INTERSECT EXCEPT MINUS'.split(' '));
+function colourSQL(s){let h='',i=0;const n=s.length;
+ while(i<n){const c=s[i];
+  if(c==="'"){let j=i+1;while(j<n&&!(s[j]==="'"&&s[j+1]!=="'")){if(s[j]==="'")j++;j++}h+=`<span class="t-str">${esc(s.slice(i,j+1))}</span>`;i=j+1;continue}
+  if(c==='-'&&s[i+1]==='-'){let j=s.indexOf('\n',i);if(j<0)j=n;h+=`<span class="t-cm">${esc(s.slice(i,j))}</span>`;i=j;continue}
+  if(/[A-Za-z_]/.test(c)){let j=i;while(j<n&&/[A-Za-z0-9_]/.test(s[j]))j++;const w=s.slice(i,j);
+   h+=KW.has(w.toUpperCase())?`<span class="t-kw">${esc(w)}</span>`:esc(w);i=j;continue}
+  h+=esc(c);i++}
+ return h||'<span class="hint">(empty)</span>'}
+
+/* ================= TOOL 1: DML console ================= */
+const DP=[
+ {g:'INSERT',l:'Values in column order',s:"INSERT INTO DEPARTMENT VALUES (4, 'Physics');"},
+ {g:'INSERT',l:'Naming the columns',s:"INSERT INTO STUDENT (RegNo, Name, DeptNo, Semester)\nVALUES ('VC25CS08', 'Arjun', 1, 2);"},
+ {g:'INSERT',l:'Several rows',s:"INSERT INTO COURSE VALUES\n ('C302', 'Java', 4),\n ('C303', 'Python', 3);"},
+ {g:'INSERT',l:'Repeat a RegNo',s:"INSERT INTO STUDENT VALUES\n ('VC24CS01', 'Anu', 1, 4, 8.0, NULL);"},
+ {g:'INSERT',l:'Department 9',s:"INSERT INTO STUDENT VALUES\n ('VC25CS09', 'Rahul', 9, 2, NULL, NULL);"},
+ {g:'INSERT',l:'Only 3 values',s:"INSERT INTO STUDENT VALUES ('VC25CS09', 'Rahul', 1);"},
+ {g:'UPDATE',l:'Correct Fahad',s:"UPDATE STUDENT\nSET Name = 'Fahad K', CGPA = 8.0\nWHERE RegNo = 'VC24CS02';"},
+ {g:'UPDATE',l:'Promote semester 4',s:"UPDATE STUDENT\nSET Semester = 5\nWHERE Semester = 4;"},
+ {g:'UPDATE',l:'Forgot WHERE',s:"UPDATE STUDENT\nSET CGPA = 8.0;"},
+ {g:'DELETE',l:'Student first',s:"DELETE FROM STUDENT\nWHERE RegNo = 'VC24BB01';"},
+ {g:'DELETE',l:'1. Enrolments',s:"DELETE FROM ENROLS\nWHERE RegNo = 'VC24BB01';"},
+ {g:'DELETE',l:'2. Then the student',s:"DELETE FROM STUDENT\nWHERE RegNo = 'VC24BB01';"},
+ {g:'DELETE',l:'No WHERE',s:"DELETE FROM ENROLS;"}
+];
+let ddb=null,dpending=null,dlastView=null;
+$('#dpre').innerHTML=['INSERT','UPDATE','DELETE'].map(g=>`<div class="opl"><span class="g">${g}</span>${DP.map((p,i)=>p.g===g?`<button type="button" data-i="${i}" aria-pressed="false">${esc(p.l)}</button>`:'').join('')}</div>`).join('');
+$$('#dpre button').forEach(b=>b.onclick=()=>dpick(+b.dataset.i));
+function dpick(i){$$('#dpre button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));$('#dsql').value=DP[i].s;$('#dmsg').innerHTML='';dpending=null;drender(ddb)}
+function snap(db){const o={};TABLES.forEach(t=>{const r=q(db,`SELECT rowid, * FROM ${t} ORDER BY rowid`);o[t]={cols:r.columns.slice(1),rows:new Map(r.rows.map(x=>[x[0],x.slice(1)]))}});return o}
+function diffOf(a,b){const d={};TABLES.forEach(t=>{const A=a[t].rows,B=b[t].rows,x={nw:new Set(),del:new Map(),chg:new Map()};
+ B.forEach((row,id)=>{if(!A.has(id))x.nw.add(id);else{const old=A.get(id),c={};row.forEach((v,j)=>{if(v!==old[j])c[j]=old[j]});if(Object.keys(c).length)x.chg.set(id,c)}});
+ A.forEach((row,id)=>{if(!B.has(id))x.del.set(id,row)});d[t]=x});return d}
+function nChanged(d){let n=0;TABLES.forEach(t=>{n+=d[t].nw.size+d[t].del.size+d[t].chg.size});return n}
+/* draw the four tables; d = diff to highlight, pick = {table, Set(rowid)} rows chosen by a preview */
+function drender(db,d=null,pick=null,banner=''){
+ const s=snap(db);dlastView={d,pick};
+ const one=(t,big)=>{const T=s[t],x=d&&d[t],ids=[...T.rows.keys()];
+  if(x)x.del.forEach((row,id)=>ids.push(id));ids.sort((a,b)=>a-b);
+  const before=x?T.rows.size-x.nw.size+x.del.size:T.rows.size;
+  const rows=ids.map(id=>{const del=x&&x.del.has(id),row=del?x.del.get(id):T.rows.get(id),c=x&&x.chg.get(id);
+   const cls=del?'rdel':x&&x.nw.has(id)?'rnew':pick&&pick.t===t&&pick.ids.has(id)?'rpick':'';
+   return `<tr class="${cls}">${row.map((v,j)=>c&&j in c?`<td class="rchg"><s>${cell(c[j])}</s>${cell(v)}</td>`:`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
+  const cnt=before!==T.rows.size?`<small class="chgn">${before} → ${plural(T.rows.size,'row')}</small>`:`<small>${plural(T.rows.size,'row')}</small>`;
+  return `<div><div class="tcap"><span>${t}${big&&banner?' '+banner:''}</span>${cnt}</div><div class="tbl"><table><thead><tr>${T.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${T.cols.length}" class="hint">(no rows)</td></tr>`}</tbody></table></div></div>`};
+ $('#dtabs').innerHTML=one('STUDENT',true)+`<div class="t3">${one('DEPARTMENT')}${one('COURSE')}${one('ENROLS')}</div>`}
+function stmtKind(s){const m=/^\s*(\w+)/.exec(s);return m?m[1].toUpperCase():''}
+function targetOf(s){const m=/^\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(\w+)/i.exec(s);return m?m[1].toUpperCase():null}
+function whyErr(err,kind){
+ if(/UNIQUE constraint failed/.test(err))return 'Refused by the PRIMARY KEY (or a UNIQUE rule): a row with this key value already exists.';
+ if(/FOREIGN KEY constraint failed/.test(err))return kind==='INSERT'?'Refused by a FOREIGN KEY: the row it refers to (for example the department) does not exist.':kind==='DELETE'?'Refused by a FOREIGN KEY: other rows (in ENROLS) still refer to this row. Delete the child rows first, or declare the foreign key ON DELETE CASCADE.':'Refused by a FOREIGN KEY: the change would leave a reference to a row that does not exist.';
+ if(/columns but \d+ values were supplied/.test(err))return 'Without a column list you must give a value for every column, in table order. Name the columns instead.';
+ if(/NOT NULL constraint failed/.test(err))return 'Refused by NOT NULL: this column needs a value.';
+ if(/syntax error/.test(err))return 'The DBMS could not read the statement. Check commas, brackets and quotes.';
+ if(/no such column/.test(err))return 'A column name is wrong, or a text value is missing its quotes.';
+ return 'The DBMS refused the statement.'}
+function missingCols(db,s){const m=/^\s*INSERT\s+INTO\s+(\w+)\s*\(([^)]*)\)/i.exec(s);if(!m)return null;
+ const named=m[2].split(',').map(x=>x.trim().toLowerCase());
+ return q(db,'SELECT name, dflt_value FROM pragma_table_info(?)',[m[1]]).rows.filter(r=>!named.includes(String(r[0]).toLowerCase())).map(r=>r[0]+(r[1]===null?'':' (DEFAULT '+r[1]+')'))}
+function verb(kind,n){return kind==='INSERT'?plural(n,'row')+' inserted':kind==='UPDATE'?plural(n,'row')+' changed':kind==='DELETE'?plural(n,'row')+' deleted':plural(n,'row')+' changed'}
+function dexec(db,s){const tc=q(db,'SELECT total_changes()').rows[0][0];const before=snap(db);let err=null,res=null;
+ try{const r=db.exec(s);res=r.length?r[r.length-1]:null}catch(e){err=e.message}
+ const after=snap(db);return{err,res,d:diffOf(before,after),n:q(db,'SELECT total_changes()').rows[0][0]-tc}}
+function drun(force=false){
+ const s=$('#dsql').value.trim();if(!s)return;const kind=stmtKind(s),t=targetOf(s);
+ const noWhere=/^(UPDATE|DELETE)$/.test(kind)&&!/\bWHERE\b/i.test(s);
+ if(noWhere&&$('#dguard').checked&&!force){
+  const cp=cloneDB(ddb),r=dexec(cp,s);const total=t&&TABLES.includes(t)?q(ddb,`SELECT COUNT(*) FROM ${t}`).rows[0][0]:null;
+  if(r.err){cp.close();return dshowErr(r.err,kind)}
+  drender(cp,r.d,null,'<span class="copyban">PREVIEW ON A COPY</span>');cp.close();dpending=s;
+  $('#dmsg').innerHTML=`<div class="cmsg warn"><b class="h">⚠ No WHERE clause: every row of ${esc(t||'the table')} is affected</b><p>Tried on a <b>copy</b> first: this ${kind} would ${kind==='DELETE'?'delete':'change'} <b>${r.n} of ${total} rows</b>. Your real data has not changed yet.</p><p>Did you mean to add <code>WHERE …</code>? Run a SELECT with the same WHERE first to see the rows.</p><div class="row"><button class="btn primary" id="dcancel">Cancel: keep the data</button><button class="btn" id="dforce">Run it anyway</button></div></div>`;
+  $('#dcancel').onclick=()=>dcancelDo();$('#dforce').onclick=()=>drun(true);return}
+ dpending=null;const r=dexec(ddb,s);
+ if(r.err){drender(ddb);return dshowErr(r.err,kind)}
+ drender(ddb,r.d);let h;
+ if(r.res&&kind==='SELECT'){h=`<div class="cmsg ok"><b class="h">✓ SELECT: ${plural(r.res.values.length,'row')}</b></div><div style="margin-top:8px">${tableHTML({columns:r.res.columns,rows:r.res.values})}</div>`}
+ else{const mc=kind==='INSERT'?missingCols(ddb,s):null;
+  h=`<div class="cmsg ok"><b class="h">✓ ${esc(kind)}: ${verb(kind,r.n)}</b>${t?` <span class="hint">in ${esc(t)}</span>`:''}`+
+   (mc&&mc.length?`<p>Columns not named got NULL (or their DEFAULT): <b>${mc.map(esc).join(', ')}</b>.</p>`:'')+
+   (force?`<p>Every row was changed. This is why the guard exists: press <b>Reset data</b>.</p>`:'')+
+   (kind==='UPDATE'&&!force?`<p>Changed cells show the old value struck out.</p>`:'')+`</div>`}
+ $('#dmsg').innerHTML=h;mark('dml')}
+function dshowErr(err,kind){$('#dmsg').innerHTML=`<div class="cmsg err"><b class="h">✗ Refused: nothing changed</b><p>${esc(whyErr(err,kind))}</p><span class="em">SQLite: ${esc(err)}</span></div>`}
+function dcancelDo(){dpending=null;drender(ddb);$('#dmsg').innerHTML='<div class="cmsg ok"><b class="h">✓ Cancelled: nothing changed</b><p>The tables show your real data again. Add a WHERE clause that picks only the rows you mean.</p></div>'}
+function dpreview(){const s=$('#dsql').value.trim(),kind=stmtKind(s);
+ const m=/^\s*(?:UPDATE\s+(\w+)\s+SET[\s\S]*?|DELETE\s+FROM\s+(\w+)\s*?)(?:\bWHERE\b([\s\S]*?))?;?\s*$/i.exec(s);
+ if(!m||!/^(UPDATE|DELETE)$/.test(kind)){$('#dmsg').innerHTML='<div class="cmsg"><b class="h">Preview works for UPDATE and DELETE</b><p>It turns the statement into a SELECT with the same WHERE.</p></div>';return}
+ const t=(m[1]||m[2]).toUpperCase(),w=m[3]?m[3].trim():'';const sel=`SELECT * FROM ${t}${w?'\nWHERE '+w:''};`;
+ try{const ids=new Set(q(ddb,`SELECT rowid FROM ${t}${w?' WHERE '+w:''}`).rows.map(r=>r[0]));const res=q(ddb,sel.replace(/;$/,''));
+  drender(ddb,null,{t,ids});
+  $('#dmsg').innerHTML=`<div class="cmsg ok"><b class="h">▶ Preview: ${plural(ids.size,'row')} of ${t} would ${kind==='DELETE'?'be deleted':'change'}</b><div class="sqlbox" style="margin-top:6px">${colourSQL(sel)}</div><p>The rows are marked ▶ in ${t}. Nothing has changed yet.</p></div>`}
+ catch(e){dshowErr(e.message,'SELECT')}}
+$('#drun').onclick=()=>drun();$('#dprev').onclick=()=>dpreview();
+$('#dreset').onclick=()=>{ddb.close();ddb=newDB();dpending=null;drender(ddb);$('#dmsg').innerHTML='<div class="cmsg ok"><b class="h">↺ Data reset</b><p>Back to the sample data of slides 3 and 30.</p></div>'};
+/* security form: concatenated vs parameterised */
+const FIN=[{rn:'VC24CS02',nm:'Fahad K'},{rn:"x' OR '1'='1",nm:'Fahad K'}];
+Lab.seg('#fin',['Normal input','Attacker\'s input'],i=>{$('#frn').value=FIN[i].rn;$('#fnm').value=FIN[i].nm;fshow(null)});
+function fshow(kind){const rn=$('#frn').value,nm=$('#fnm').value;
+ if(kind==='par')$('#fsql').innerHTML=colourSQL("UPDATE STUDENT SET Name = ? WHERE RegNo = ?;")+`\n<span class="t-cm">-- values sent separately:\n-- ? 1 = ${esc(JSON.stringify(nm))}\n-- ? 2 = ${esc(JSON.stringify(rn))}</span>`;
+ else $('#fsql').innerHTML=colourSQL(`UPDATE STUDENT SET Name = '${nm}' WHERE RegNo = '${rn}';`)+(kind?'':`\n<span class="t-cm">-- (joined strings; press a button to run)</span>`)}
+function fgo(kind){const rn=$('#frn').value,nm=$('#fnm').value;fshow(kind);
+ const cp=cloneDB(ddb),before=snap(cp),total=q(cp,'SELECT COUNT(*) FROM STUDENT').rows[0][0];let err=null,n=0;
+ try{if(kind==='cat')cp.run(`UPDATE STUDENT SET Name = '${nm}' WHERE RegNo = '${rn}';`);else cp.run('UPDATE STUDENT SET Name = ? WHERE RegNo = ?;',[nm,rn]);n=cp.getRowsModified()}catch(e){err=e.message}
+ const d=diffOf(before,snap(cp));drender(cp,d,null,'<span class="copyban">ON A COPY</span>');cp.close();
+ let h;
+ if(err)h=`<div class="cmsg err"><b class="h">✗ SQL error</b><p>The quote in the input broke the statement. An attacker would adjust the input until it runs.</p><span class="em">SQLite: ${esc(err)}</span></div>`;
+ else if(kind==='cat'&&n===total&&total>1)h=`<div class="cmsg err"><b class="h">✗ ${n} of ${total} rows changed</b><p>The quote in the input ended the string, and <code>OR '1'='1'</code> became part of the WHERE. That condition is TRUE for every row, so every student was renamed. This is SQL injection, and it is an integrity attack.</p></div>`;
+ else if(kind==='par'&&n===0)h=`<div class="cmsg ok"><b class="h">✓ 0 of ${total} rows changed</b><p>The whole input was sent as one value. No RegNo is equal to that text, so nothing matched. The input could never become SQL.</p></div>`;
+ else h=`<div class="cmsg ok"><b class="h">✓ ${n} of ${total} rows changed</b><p>${kind==='par'?'The values were sent separately from the SQL.':'With honest input, joining strings seems to work. That is why the danger is easy to miss.'}</p></div>`;
+ $('#dmsg').innerHTML=h;mark('dml')}
+$('#fcat').onclick=()=>fgo('cat');$('#fpar').onclick=()=>fgo('par');
+Lab.seg('#dmode',['SQL console','Office form: security'],i=>dsetMode(i));
+function dsetMode(i){$('#dcons').hidden=i!==0;$('#dform').hidden=i!==1;$('#dmsg').innerHTML='';
+ if(i===1){$$('#fin button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));$('#frn').value=FIN[0].rn;$('#fnm').value=FIN[0].nm;fshow(null)}drender(ddb)}
+function dInit(){if(ddb)ddb.close();ddb=newDB();dpending=null;dpick(1);$('#dsql').value=DP[1].s}
+
+/* ================= TOOL 2: WHERE, row by row ================= */
+const WP=[
+ {g:'Comparison and logic',c:'Semester = 4 AND CGPA > 8',p:['Semester = 4','CGPA > 8'],n:'Slide 7: the merit list.'},
+ {c:'DeptNo = 1 AND NOT (Semester = 4)',p:['DeptNo = 1','NOT (Semester = 4)'],n:'Slide 9.'},
+ {c:'DeptNo = 2 OR DeptNo = 1 AND Semester = 2',p:['DeptNo = 2','DeptNo = 1 AND Semester = 2'],n:'No brackets. AND is applied first, so this means DeptNo = 2 OR (DeptNo = 1 AND Semester = 2). The two parts shown are the two sides of the OR.'},
+ {c:'(DeptNo = 2 OR DeptNo = 1) AND Semester = 2',p:['DeptNo = 2 OR DeptNo = 1','Semester = 2'],n:'With brackets the OR is done first. The two parts shown are the two sides of the AND.'},
+ {g:'BETWEEN and IN',c:'CGPA BETWEEN 7 AND 8.5',p:['CGPA >= 7','CGPA <= 8.5'],n:'BETWEEN includes both ends: it is CGPA >= 7 AND CGPA <= 8.5.'},
+ {c:'DeptNo IN (2, 3)',p:['DeptNo = 2','DeptNo = 3'],n:'IN means equal to any value in the list: DeptNo = 2 OR DeptNo = 3.'},
+ {c:'DeptNo NOT IN (2, 3)',p:['DeptNo <> 2','DeptNo <> 3'],n:'NOT IN means different from every value in the list.'},
+ {c:'DeptNo NOT IN (2, 3, NULL)',p:['DeptNo <> 2','DeptNo <> 3','DeptNo <> NULL'],n:'A NULL in the list: DeptNo <> NULL is UNKNOWN for every row, so no row can be TRUE.'},
+ {g:'LIKE',c:"Name LIKE 'A%'",p:[],n:'Slide 11.'},
+ {c:"Name LIKE '_e%'",p:[],n:'Slide 11.'},
+ {c:"Name LIKE '%a'",p:[],n:'Ends with a.'},
+ {c:"Name LIKE '_____'",p:[],n:'Five underscores: exactly five characters.'},
+ {c:"RegNo LIKE 'VC24%'",p:[],n:'Students admitted in 2024.'},
+ {c:"Name LIKE 'a%'",p:[],n:'Small a. SQLite\'s LIKE ignores the case of English letters, so Anjali is found. Many products and settings are case-sensitive and would find nobody.'},
+ {g:'NULL',c:'CGPA = NULL',p:[],n:'Comparing with NULL gives UNKNOWN, never TRUE.'},
+ {c:'CGPA IS NULL',p:[],n:'The right way: results pending.'},
+ {c:'CGPA IS NOT NULL',p:[],n:'Students who have a CGPA.'}
+];
+let wdb=null,wcur=0;
+$('#wlist').innerHTML=WP.map((w,i)=>`${w.g?`<div class="g">${esc(w.g)}</div>`:''}<button type="button" data-i="${i}" aria-pressed="false">${esc(w.c)}</button>`).join('');
+$$('#wlist button').forEach(b=>b.onclick=()=>wpick(+b.dataset.i));
+function tv(v){return v===null?'<span class="tv u">? UNKNOWN</span>':v?'<span class="tv t">✓ TRUE</span>':'<span class="tv f">✗ FALSE</span>'}
+function likeParts(c){const m=/(\w+)\s+(NOT\s+)?LIKE\s+'([^']*)'/i.exec(c);if(!m)return '';const out=[];let lit='';
+ const flush=()=>{if(lit){out.push(`<span>the text <b>${esc(lit)}</b></span>`);lit=''}};
+ for(const ch of m[3]){if(ch==='%'){flush();out.push('<span><b>%</b> any number of characters (even none)</span>')}else if(ch==='_'){flush();out.push('<span><b>_</b> exactly one character</span>')}else lit+=ch}
+ flush();return `<div class="pat"><span style="border:0;padding-left:0"><b>'${esc(m[3])}'</b> reads:</span>${out.join('<span style="border:0;padding:2px 0">then</span>')}</div>`}
+function wpick(i){wcur=i;$$('#wlist button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));$('#wcond').value=WP[i].c;wrun(WP[i])}
+function wrun(pre){const c=$('#wcond').value.trim();if(!c)return;const P=pre&&pre.c===c?pre:{c,p:[],n:''};
+ if(!pre||pre.c!==c)$$('#wlist button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ $('#wnote').innerHTML=(P.n?`<p class="hint" style="margin:0 0 6px">${esc(P.n)}</p>`:'')+likeParts(c);
+ const base=['RegNo','Name','DeptNo','Semester','CGPA','Mentor'];
+ let res,names;
+ try{res=q(wdb,`SELECT ${base.join(', ')}${P.p.map(p=>`, (${p})`).join('')}, (${c}) FROM STUDENT ORDER BY rowid`);
+  names=q(wdb,`SELECT Name FROM STUDENT WHERE ${c}`).rows.map(r=>r[0])}
+ catch(e){$('#wtab').innerHTML='';$('#wres').innerHTML=`<div class="cmsg err"><b class="h">✗ SQL error</b><span class="em">SQLite: ${esc(e.message)}</span></div>`;return}
+ const nb=base.length,np=P.p.length;
+ $('#wtab').innerHTML=`<div class="tbl"><table><thead><tr>${base.map(b=>`<th>${b}</th>`).join('')}${P.p.map(p=>`<th class="ph">${esc(p)}</th>`).join('')}<th class="ph fh">WHERE result</th></tr></thead><tbody>${res.rows.map(r=>{const f=r[nb+np];
+  return `<tr class="${f===null?'unk':f?'keep':'drop'}">${r.slice(0,nb).map(v=>`<td>${cell(v)}</td>`).join('')}${r.slice(nb).map(v=>`<td class="pc">${tv(v)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
+ const unk=res.rows.filter(r=>r[nb+np]===null).length;
+ $('#wres').innerHTML=`<div class="cmsg ok"><b class="h">${plural(names.length,'row')} kept</b>: ${names.length?names.map(esc).join(', '):'none'}<div class="sqlbox" style="margin-top:6px">${colourSQL('SELECT Name FROM STUDENT\nWHERE '+c+';')}</div>${unk?`<p>${plural(unk,'row')} gave UNKNOWN and ${unk===1?'was':'were'} left out, like FALSE.</p>`:''}</div>`;
+ mark('where')}
+$('#wrun').onclick=()=>wrun(WP[wcur]);$('#wcond').addEventListener('keydown',e=>{if(e.key==='Enter')wrun(WP[wcur])});
+function wInit(){if(wdb)wdb.close();wdb=newDB();wpick(0)}
+
+/* ================= TOOL 3: join visualiser ================= */
+const JP=[
+ {n:'STUDENT – DEPARTMENT',L:{t:'STUDENT',a:'S',c:['RegNo','Name','DeptNo']},R:{t:'DEPARTMENT',a:'D',c:['DeptNo','DName']},on:[['DeptNo','DeptNo']]},
+ {n:'STUDENT – ENROLS',L:{t:'STUDENT',a:'S',c:['RegNo','Name']},R:{t:'ENROLS',a:'E',c:['RegNo','Code','Grade']},on:[['RegNo','RegNo']]},
+ {n:'ENROLS – COURSE',L:{t:'ENROLS',a:'E',c:['RegNo','Code','Grade']},R:{t:'COURSE',a:'C',c:['Code','Title']},on:[['Code','Code']]},
+ {n:'STUDENT – STUDENT (mentor)',L:{t:'STUDENT',a:'J',c:['RegNo','Name','Mentor']},R:{t:'STUDENT',a:'M',c:['RegNo','Name']},on:[['Mentor','RegNo']],self:true}
+];
+const JT=['Cartesian product','INNER JOIN','NATURAL JOIN','LEFT OUTER','RIGHT OUTER','FULL OUTER'];
+let jdb=null,jp=0,jt=1,jsw=false,jlast=null;
+Lab.seg('#jpair',JP.map(p=>p.n),i=>{jp=i;jsw=false;jdraw()});
+Lab.seg('#jtype',JT,i=>{jt=i;jdraw()},1);
+$('#jswap').onclick=()=>{jsw=!jsw;jdraw()};
+function jconf(){const p=JP[jp];return jsw?{...p,L:p.R,R:p.L,on:p.on.map(([a,b])=>[b,a])}:p}
+function colsOf(t){return q(jdb,'SELECT name FROM pragma_table_info(?)',[t]).rows.map(r=>r[0])}
+function jdraw(){const P=jconf(),L=P.L,R=P.R,cond=P.on.map(([a,b])=>`${L.a}.${a} = ${R.a}.${b}`).join(' AND ');
+ const kind=jt;let sel,from,show,cols,common=null,extra='';
+ if(kind===2){common=colsOf(L.t).filter(c=>colsOf(R.t).includes(c));
+  cols=[...common.map(c=>({h:c,k:'c'})),...L.c.filter(c=>!common.includes(c)).map(c=>({h:L.a+'.'+c,k:'L'})),...R.c.filter(c=>!common.includes(c)).map(c=>({h:R.a+'.'+c,k:'R'}))];
+  sel=[...common,...L.c.filter(c=>!common.includes(c)).map(c=>L.a+'.'+c),...R.c.filter(c=>!common.includes(c)).map(c=>R.a+'.'+c)];
+  from=`FROM ${L.t} ${L.a} NATURAL JOIN ${R.t} ${R.a}`}
+ else{cols=[...L.c.map(c=>({h:L.a+'.'+c,k:'L'})),...R.c.map(c=>({h:R.a+'.'+c,k:'R'}))];sel=cols.map(c=>c.h);
+  from=kind===0?`FROM ${L.t} ${L.a}, ${R.t} ${R.a}`:`FROM ${L.t} ${L.a}\n  ${['','INNER JOIN','','LEFT OUTER JOIN','RIGHT OUTER JOIN','FULL OUTER JOIN'][kind]} ${R.t} ${R.a}\n  ON ${cond}`;
+  if(kind===0)extra=`, (${cond})`}
+ const shown=`SELECT ${sel.join(', ')}\n${from};`+(kind===1?`\n-- same as WHERE style:\n-- FROM ${L.t} ${L.a}, ${R.t} ${R.a}\n-- WHERE ${cond}`:'');
+ $('#jsql').innerHTML=colourSQL(shown);
+ let res;try{res=q(jdb,`SELECT ${sel.join(', ')}${extra}, ${L.a}.rowid, ${R.a}.rowid ${from}`)}catch(e){$('#jsum').innerHTML=`<span style="color:var(--bad)">SQLite: ${esc(e.message)}</span>`;return}
+ const nc=sel.length,rows=res.rows.map(r=>({v:r.slice(0,nc),ok:kind===0?r[nc]:1,l:r[r.length-2],r:r[r.length-1]}));
+ rows.sort((a,b)=>(a.l??1e9)-(b.l??1e9)||(a.r??1e9)-(b.r??1e9));
+ const Ls=q(jdb,`SELECT rowid, ${L.c.join(', ')} FROM ${L.t} ORDER BY rowid`).rows,Rs=q(jdb,`SELECT rowid, ${R.c.join(', ')} FROM ${R.t} ORDER BY rowid`).rows;
+ const lid=new Map(Ls.map((r,i)=>[r[0],i+1])),rid=new Map(Rs.map((r,i)=>[r[0],i+1]));
+ const keepL=kind===3||kind===5,keepR=kind===4||kind===5;
+ const lm=new Map(),rm=new Map();rows.forEach(x=>{if(x.l!=null&&x.r!=null&&x.ok){(lm.get(x.l)||lm.set(x.l,[]).get(x.l)).push(x.r);(rm.get(x.r)||rm.set(x.r,[]).get(x.r)).push(x.l)}});
+ const side=(T,list,m,keep,pre,other)=>`<div><div class="tcap"><span>${T.t} ${T.a}</span><small>${plural(list.length,'row')}</small></div><div class="tbl"><table><thead><tr><th></th>${T.c.map(c=>`<th>${c}</th>`).join('')}<th></th></tr></thead><tbody>${list.map((r,i)=>{const mt=m.get(r[0]);
+   const st=kind===0?'':mt?`<span class="jst m">✓ ${mt.length>1?mt.length+' matches':other(mt[0])}</span>`:keep?'<span class="jst k">+ kept, NULLs</span>':'<span class="jst d">✕ dropped</span>';
+   return `<tr data-${pre}="${r[0]}" class="${kind===0?'':mt?'jm':keep?'jk':'jd'}"><td class="id">${pre.toUpperCase()}${i+1}</td>${r.slice(1).map(v=>`<td>${cell(v)}</td>`).join('')}<td>${st}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ $('#jsrc').innerHTML=side(L,Ls,lm,keepL,'l',x=>'→ R'+rid.get(x))+'<div></div>'+side(R,Rs,rm,keepR,'r',x=>'← L'+lid.get(x))+'<svg class="lines" aria-hidden="true"></svg>';
+ const nT=rows.filter(x=>x.ok).length,padL=rows.filter(x=>x.r==null).length,padR=rows.filter(x=>x.l==null).length;
+ let sum;
+ if(kind===0)sum=`Cartesian product: <b>${Ls.length} × ${Rs.length} = ${rows.length}</b> rows. The join condition ${esc(cond)} is TRUE for only <b>${nT}</b> of them.`;
+ else{const matched=rows.length-padL-padR,dl=Ls.length-lm.size,dr=Rs.length-rm.size;
+  sum=`<b>${plural(rows.length,'row')}</b> = ${matched} matched${padL?` + ${padL} left ${padL===1?'row':'rows'} padded with NULLs`:''}${padR?` + ${padR} right ${padR===1?'row':'rows'} padded with NULLs`:''}.`+
+   ((!keepL&&dl)||(!keepR&&dr)?` Dropped: ${!keepL&&dl?plural(dl,'left row'):''}${!keepL&&dl&&!keepR&&dr?', ':''}${!keepR&&dr?plural(dr,'right row'):''}.`:'')}
+ $('#jsum').innerHTML=sum;
+ let note='';
+ if(kind===2)note=`NATURAL JOIN joins on every column with the same name in both tables: here <b>${common.length?common.map(esc).join(', '):'none'}</b>. Each common column appears once.`+(P.self?` A table joined to itself shares all its columns, so each row can match only itself, and a row with NULL in any column (NULL = NULL is UNKNOWN) drops out. That is not a self join: use two aliases and ON.`:'');
+ if(kind===0)note='The last column is the join condition, computed by SQLite for each pair. A join keeps only the TRUE pairs.';
+ if((kind===5||kind===4)&&P.R.t==='ENROLS'||kind===5&&P.L.t==='ENROLS')note+=` Every ENROLS row has its STUDENT (the foreign key makes sure), so no ENROLS row is ever unmatched here.`;
+ if(P.self&&kind!==2)note+=` Self join: two aliases, ${L.a} and ${R.a}, for the same table.`;
+ $('#jnote').innerHTML=note;
+ $('#jres').innerHTML=`<div class="tcap"><span>Result</span><small>${plural(rows.length,'row')}</small></div><div class="tbl" id="jrt"><table><thead><tr><th>pair</th>${cols.map(c=>`<th>${esc(c.h)}</th>`).join('')}${kind===0?`<th>${esc(cond)}</th>`:''}</tr></thead><tbody>${rows.map(x=>`<tr class="${kind===0?(x.ok?'':'jf'):x.l==null||x.r==null?'jo':''}"><td class="id">${x.l!=null?'L'+lid.get(x.l):'—'} + ${x.r!=null?'R'+rid.get(x.r):'—'}</td>${x.v.map(v=>`<td>${cell(v)}</td>`).join('')}${kind===0?`<td>${tv(x.ok)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+ jlast={rows,kind};requestAnimationFrame(jlines);mark('joins')}
+function jlines(){const box=$('#jsrc'),svg=box&&box.querySelector('svg.lines');if(!svg||!jlast)return;const B=box.getBoundingClientRect();
+ const pos=(sel,right)=>{const tr=box.querySelector(sel);if(!tr)return null;const r=tr.getBoundingClientRect(),tb=tr.closest('.tbl').getBoundingClientRect();return[(right?tb.right:tb.left)-B.left,r.top+r.height/2-B.top]};
+ let h='';const seen=new Set();
+ jlast.rows.forEach(x=>{if(x.l==null||x.r==null)return;const k=x.l+'-'+x.r;if(seen.has(k))return;seen.add(k);
+  const a=pos(`tr[data-l="${x.l}"]`,true),b=pos(`tr[data-r="${x.r}"]`,false);if(!a||!b)return;
+  h+=x.ok?`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--good)" stroke-width="3"/>`:`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".55"/>`});
+ svg.innerHTML=h}
+addEventListener('resize',()=>requestAnimationFrame(jlines));
+function jInit(){if(jdb)jdb.close();jdb=newDB();jdraw();$('#jver').innerHTML=`<b>Where products differ:</b> the SQLite engine in this lab (version ${esc(q(jdb,'SELECT sqlite_version()').rows[0][0])}) runs all six joins. SQLite added RIGHT and FULL OUTER JOIN in version 3.39; older SQLite versions do not have them. MySQL has no FULL OUTER JOIN; there it is written as a LEFT JOIN, UNION, and a RIGHT JOIN.`}
+
+/* ================= TOOL 4: set operations ================= */
+const SP=[
+ {n:'C201 and C202',a:"SELECT RegNo FROM ENROLS WHERE Code = 'C201'",b:"SELECT RegNo FROM ENROLS WHERE Code = 'C202'",la:'took C201 (DBMS)',lb:'took C202 (Networks)'},
+ {n:'CompSci and enrolled',a:'SELECT RegNo FROM STUDENT WHERE DeptNo = 1',b:'SELECT RegNo FROM ENROLS',la:'CompSci students',lb:'have an enrolment'},
+ {n:'Semester 4 and CGPA above 8',a:'SELECT Name FROM STUDENT WHERE Semester = 4',b:'SELECT Name FROM STUDENT WHERE CGPA > 8',la:'in semester 4',lb:'CGPA above 8'},
+ {n:'Not compatible',a:'SELECT RegNo, Grade FROM ENROLS',b:'SELECT RegNo FROM STUDENT',la:'two columns',lb:'one column'}
+];
+const SO=['UNION','UNION ALL','INTERSECT','EXCEPT','MINUS (Oracle)'];
+let sdb=null,sp=0,so=0;
+Lab.seg('#spre',SP.map(x=>x.n),i=>sset(i));
+Lab.seg('#sop',SO,i=>{so=i;srun()});
+function sset(i){sp=i;$('#sqa').value=SP[i].a;$('#sqb').value=SP[i].b;srun()}
+['#sqa','#sqb'].forEach(s=>$(s).addEventListener('change',()=>srun()));
+const strip=s=>s.trim().replace(/;\s*$/,'');
+function vals(sql){return q(sdb,sql).rows.map(r=>r.map(fmt).join(', '))}
+function venn(oa,both,ob,op,la,lb){const W=560,H=300,ax=200,bx=360,cy=158,r=128;
+ const fill='color-mix(in srgb,var(--accent) 26%,transparent)';
+ let shade='';
+ if(op===0||op===1)shade=`<circle cx="${ax}" cy="${cy}" r="${r}" fill="${fill}"/><circle cx="${bx}" cy="${cy}" r="${r}" fill="${fill}" mask="url(#vnNotA)"/>`;
+ if(op===2)shade=`<circle cx="${bx}" cy="${cy}" r="${r}" fill="${fill}" clip-path="url(#vnA)"/>`;
+ if(op===3||op===4)shade=`<circle cx="${ax}" cy="${cy}" r="${r}" fill="${fill}" mask="url(#vnNotB)"/>`;
+ const list=(arr,x)=>arr.slice(0,6).map((v,i)=>`<text x="${x}" y="${cy-((Math.min(arr.length,6)-1)*22)/2+i*22+6}" text-anchor="middle">${esc(v)}</text>`).join('')+(arr.length>6?`<text x="${x}" y="${cy+90}" text-anchor="middle">+${arr.length-6} more</text>`:'');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram: only in A ${oa.length}, in both ${both.length}, only in B ${ob.length}"><defs><clipPath id="vnA"><circle cx="${ax}" cy="${cy}" r="${r}"/></clipPath>
+ <mask id="vnNotA"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${ax}" cy="${cy}" r="${r}" fill="#000"/></mask><mask id="vnNotB"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${bx}" cy="${cy}" r="${r}" fill="#000"/></mask></defs>
+ ${shade}<circle cx="${ax}" cy="${cy}" r="${r}" fill="none" stroke="var(--c2)" stroke-width="3"/><circle cx="${bx}" cy="${cy}" r="${r}" fill="none" stroke="var(--c3)" stroke-width="3"/>
+ <text class="lab" x="${ax-60}" y="20" text-anchor="middle" style="fill:var(--c2)">A: ${esc(la)}</text><text class="lab" x="${bx+60}" y="20" text-anchor="middle" style="fill:var(--c3)">B: ${esc(lb)}</text>
+ <text class="rg" x="${ax-62}" y="${H-6}" text-anchor="middle">only A</text><text class="rg" x="${(ax+bx)/2}" y="${H-6}" text-anchor="middle">both</text><text class="rg" x="${bx+62}" y="${H-6}" text-anchor="middle">only B</text>
+ ${list(oa,ax-62)}${list(both,(ax+bx)/2)}${list(ob,bx+62)}</svg>`}
+function srun(){const A=strip($('#sqa').value),B=strip($('#sqb').value),X=SP[sp];const la=A===X.a?X.la:'query A',lb=B===X.b?X.lb:'query B';
+ const op=SO[so].replace(' (Oracle)','');const full=`${A}\n${op}\n${B};`;$('#ssql').innerHTML=colourSQL(full);
+ let va,vb;try{va=vals(A);vb=vals(B)}catch(e){$('#svenn').innerHTML='';$('#smsg').innerHTML=`<div class="cmsg err"><b class="h">✗ SQL error in a query</b><span class="em">SQLite: ${esc(e.message)}</span></div>`;return}
+ $('#sca').innerHTML=va.map(v=>`<span>${esc(v)}</span>`).join('')||'<span class="hint">(no rows)</span>';$('#scb').innerHTML=vb.map(v=>`<span>${esc(v)}</span>`).join('')||'<span class="hint">(no rows)</span>';
+ let oa=null,both,ob,res=null,err=null;
+ try{both=vals(`${A} INTERSECT ${B}`);oa=vals(`${A} EXCEPT ${B}`);ob=vals(`${B} EXCEPT ${A}`)}catch(e){oa=null}
+ $('#svenn').innerHTML=oa?venn(oa,both,ob,so,la,lb):'';
+ try{res=vals(full.replace(/;$/,''))}catch(e){err=e.message}
+ if(err&&so===4){
+  $('#smsg').innerHTML=`<div class="cmsg err"><b class="h">✗ SQLite does not know MINUS</b><p>Standard SQL calls this operation <b>EXCEPT</b>; Oracle calls it <b>MINUS</b>. The meaning is the same: rows in A but not in B.</p><span class="em">SQLite: ${esc(err)}</span><div class="row"><button class="btn primary" id="sasx">Run it as EXCEPT</button></div></div>`;
+  $('#sasx').onclick=()=>{$$('#sop button').forEach((b,k)=>b.setAttribute('aria-pressed',k===3));so=3;srun()};return}
+ if(err){$('#smsg').innerHTML=`<div class="cmsg err"><b class="h">✗ Not union-compatible</b><p>Both queries must return the same number of columns, with compatible types, in the same order. A returns ${q(sdb,A).columns.length}, B returns ${q(sdb,B).columns.length}.</p><span class="em">SQLite: ${esc(err)}</span></div>`;return}
+ const cnt={};res.forEach(v=>cnt[v]=(cnt[v]||0)+1);const dup=Object.entries(cnt).filter(([,n])=>n>1);
+ const what=['rows in A or B or both, duplicates removed','all rows of A and then all rows of B, duplicates kept','rows in both A and B','rows in A but not in B'][so];
+ $('#smsg').innerHTML=`<div class="cmsg ok"><b class="h">${esc(op)}: ${plural(res.length,'row')}</b> <span class="hint">(${what})</span><div class="chips" style="margin-top:6px">${res.map(v=>`<span>${esc(v)}</span>`).join('')||'<span class="hint">(no rows)</span>'}</div>${dup.length?`<p>${dup.map(([v,n])=>`${esc(v)} appears ${n} times`).join('; ')}: it is in both A and B, and UNION ALL keeps the copies.</p>`:''}</div>`;
+ mark('sets')}
+function sInit(){if(sdb)sdb.close();sdb=newDB();so=0;$$('#sop button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));$$('#spre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));sset(0)}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Which statement changes values in existing rows?',['INSERT','UPDATE','ALTER TABLE','SELECT'],1,'UPDATE … SET … WHERE changes values. ALTER TABLE changes the structure (DDL), not the data.'],
+ ['INSERT INTO STUDENT (RegNo, Name, DeptNo, Semester) VALUES (…); The CGPA column was not named and has no DEFAULT. It gets…',['0','an empty string','NULL','the CGPA of the previous row'],2,'Columns left out of the column list get NULL, or their DEFAULT if one is declared.'],
+ ['UPDATE STUDENT SET CGPA = 8.0; (no WHERE) changes…',['no rows','the first row only','every row of STUDENT','only rows where CGPA is NULL'],2,'Without WHERE, UPDATE and DELETE act on every row. Preview with a SELECT using the same WHERE first.'],
+ ['ENROLS refers to STUDENT with a foreign key (no CASCADE). To remove a student who has enrolments, you should…',['delete the STUDENT row first','delete the ENROLS rows first, then the STUDENT row','use DROP TABLE','use UPDATE'],1,'Child rows first; otherwise the foreign key refuses the delete.'],
+ ['WHERE DeptNo = 2 OR DeptNo = 1 AND Semester = 2 is read as…',['(DeptNo = 2 OR DeptNo = 1) AND Semester = 2','DeptNo = 2 OR (DeptNo = 1 AND Semester = 2)','an error','DeptNo = 2 AND Semester = 2'],1,'AND is applied before OR. Use brackets to say what you mean.'],
+ ["Which names match Name LIKE '_e%'?",['names starting with e','names with e as the second letter','names ending in e','names with exactly two letters'],1,'_ is exactly one character, then e, then % any number of characters.'],
+ ['Sneha has CGPA NULL. WHERE CGPA = NULL…',['returns Sneha','returns nobody','returns everyone','gives an error in every DBMS'],1,'Any comparison with NULL is UNKNOWN, and WHERE keeps only TRUE rows. Use IS NULL.'],
+ ['STUDENT has 5 rows and DEPARTMENT has 3. SELECT * FROM STUDENT, DEPARTMENT; returns…',['5 rows','3 rows','8 rows','15 rows'],3,'With no join condition, every row is paired with every row: 5 × 3 = 15 (Cartesian product).'],
+ ['To list every department, including one with no students, use…',['INNER JOIN','DEPARTMENT LEFT OUTER JOIN STUDENT','NATURAL JOIN','INTERSECT'],1,'A LEFT OUTER JOIN keeps every row of the left table, with NULLs where there is no match.'],
+ ['Students who took C201 but not C202 is a job for…',['UNION','INTERSECT','EXCEPT (MINUS in Oracle)','UNION ALL'],2,'EXCEPT returns rows of the first query that are not in the second.'],
+ ['Why is a parameterised UPDATE safer than one built by joining strings?',['It runs faster','The input is sent as a value and can never become part of the SQL','It needs no WHERE','It hides the table name'],1,"With a ? placeholder, input such as x' OR '1'='1 is just text to compare, so it cannot add a condition that is true for every row."]
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-sql-dml');
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#dmsg').innerHTML='<div class="cmsg err"><b class="h">Could not load the SQL engine. Reload the page.</b></div>';return}SQLlib=SQL;dInit();wInit();jInit();sInit();READY=true});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);if(k==='joins')requestAnimationFrame(jlines)}
+if(VIDEO)vshow('dml');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* DML console */
+ async dmlInit(){await ALLREADY;$$('#dmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));dsetMode(0);dInit();$('#dguard').checked=true},
+ async dpick(i){await tap(`#dpre button[data-i="${i}"]`)},
+ async drun(){await tap('#drun');await sleep(300)},
+ async dprev(){await tap('#dprev');await sleep(300)},
+ async dcancel(){await tap('#dcancel');await sleep(300)},
+ async dforce(){await tap('#dforce');await sleep(300)},
+ async dmode(i){await tap(`#dmode button[data-i="${i}"]`)},
+ async finput(i){await tap(`#fin button[data-i="${i}"]`)},
+ async fcat(){await tap('#fcat');await sleep(300)},
+ async fpar(){await tap('#fpar');await sleep(300)},
+ /* WHERE */
+ async whereInit(){await ALLREADY;wInit()},
+ async wpick(i){await tap(`#wlist button[data-i="${i}"]`);await sleep(200)},
+ /* joins */
+ async joinInit(p=0,t=1){await ALLREADY;jp=p;jt=t;jsw=false;$$('#jpair button').forEach((b,k)=>b.setAttribute('aria-pressed',k===p));$$('#jtype button').forEach((b,k)=>b.setAttribute('aria-pressed',k===t));jdraw()},
+ async jpair(i){await tap(`#jpair button[data-i="${i}"]`);await sleep(300)},
+ async jtype(i){await tap(`#jtype button[data-i="${i}"]`);await sleep(300)},
+ async jswap(){await tap('#jswap');await sleep(300)},
+ /* sets */
+ async setsInit(){await ALLREADY;sInit()},
+ async spre(i){await tap(`#spre button[data-i="${i}"]`);await sleep(300)},
+ async sop(i){await tap(`#sop button[data-i="${i}"]`);await sleep(300)},
+ async sasx(){await tap('#sasx');await sleep(300)}
+};
+</script>
+</body>
+</html>
