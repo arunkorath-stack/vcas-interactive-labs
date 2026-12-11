@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key-Value (Redis) and Document (MongoDB) Databases Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.02em;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.k-r{color:var(--c2)}.k-kv{color:var(--c1)}.k-d{color:var(--c3)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-size:15px}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.info{border-color:var(--c2);color:var(--c2)}.badge.warn{border-color:var(--c4);color:var(--c4)}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.p-r{border-top:6px solid var(--c2)}.p-kv{border-top:6px solid var(--c1)}.p-d{border-top:6px solid var(--c3)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.qpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qpre button{min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700;text-align:left}
+.qpre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.qpre button code{font:700 13.5px "Red Hat Mono",monospace;background:none;padding:0}
+.cmsg{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:8px}
+.cmsg.err{border-color:var(--bad)}.cmsg.err .h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok .h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn .h{color:var(--c4)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+.nul{color:var(--c4);font-style:italic;font-weight:700}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.hit td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.tbl tr.chg td{background:color-mix(in srgb,var(--c4) 18%,transparent);font-weight:700}
+/* terminals */
+.term2{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 12px;font:500 14.5px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px;max-height:330px;overflow-y:auto}
+.term2 .pr{color:#7ee0c3}
+.term2 .cmd{color:#fff;font-weight:700}
+.term2 .rp{color:#d6def5}
+.term2 .rp.e{color:#ff8a95}
+.term2 .rp.n{color:#ffd479}
+.term2 .cm{color:#8a9bcc;font-style:italic}
+.cline{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.cline input,.cline textarea{flex:1;min-width:0;font:500 15px "Red Hat Mono",monospace}
+.cline textarea{min-height:64px;resize:vertical}
+.clock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.clock .t{font:900 20px "Red Hat Display",sans-serif}
+.clock .lab{font-weight:800;font-size:14px;color:var(--muted)}
+.grp{margin-bottom:6px}
+/* key browser */
+.keys{display:flex;flex-direction:column;gap:8px}
+.kcard{border:2px solid var(--line);border-radius:12px;padding:7px 10px;background:var(--panel)}
+.kcard.new{box-shadow:0 0 0 3px color-mix(in srgb,var(--c3) 55%,transparent)}
+.kcard .kh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.kcard .kn{font:700 15px "Red Hat Mono",monospace;color:var(--c1)}
+.ty{font:800 12px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor}
+.ty.string{color:var(--c2)}.ty.list{color:var(--c3)}.ty.set{color:var(--c4)}.ty.zset{color:var(--accent)}.ty.hash{color:var(--c1)}
+.ttl{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.ttl.on{color:var(--bad)}
+.kv{margin-top:5px;font:500 14px "Red Hat Mono",monospace;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.cellb{border:1.5px solid var(--line);border-radius:7px;padding:1px 8px;background:var(--soft)}
+.cellb small{color:var(--muted);font-weight:700;margin-right:4px}
+.zrow{display:grid;grid-template-columns:28px 90px 1fr 50px;gap:6px;align-items:center;width:100%}
+.zbar{height:14px;border-radius:7px;background:var(--accent);opacity:.75}
+.kempty{color:var(--muted);font-style:italic}
+.ttlbar{height:5px;border-radius:3px;background:var(--soft);margin-top:5px;overflow:hidden}
+.ttlbar i{display:block;height:100%;background:var(--bad)}
+/* tool 2 */
+.wlog{background:var(--term);color:#d6def5;border-radius:10px;padding:8px 10px;font:500 13.5px/1.5 "Red Hat Mono",monospace;min-height:150px;white-space:pre-wrap;overflow-wrap:anywhere}
+.wlog .s{color:#ffd479}.wlog .q{color:#9fd0ff}.wlog .a{color:#7ee0c3;font-weight:700}.wlog .x{color:#ff8a95;font-weight:700}.wlog .cm{color:#8a9bcc;font-style:italic}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.resbox{min-height:64px}
+.tries{display:flex;gap:6px;margin:6px 0}
+.tries i{width:34px;height:34px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:800 15px "Red Hat Text",sans-serif;font-style:normal}
+.tries i.f{background:color-mix(in srgb,var(--bad) 20%,transparent);border-color:var(--bad);color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+/* tool 3 */
+.mout{background:var(--term);color:#d6def5;border-radius:10px;padding:8px 12px;font:500 14px/1.45 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:60px;max-height:300px;overflow-y:auto}
+.mout .e{color:#ff8a95}
+.mout .cm{color:#8a9bcc;font-style:italic}
+.docs{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.doc{background:var(--soft);border:1.5px solid var(--line);border-radius:9px;padding:4px 9px;font:500 13px/1.45 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.doc.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.doc.hit::before{content:"✓ matched  ";color:var(--good);font-weight:800}
+.doc.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--panel))}
+.doc.chg::before{content:"✎ changed  ";color:var(--c4);font-weight:800}
+.doc.ins{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 14%,var(--panel))}
+.doc.ins::before{content:"+ inserted  ";color:var(--c3);font-weight:800}
+.doc .jk{color:var(--c1);font-weight:700}
+.sub2{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);margin:10px 0 3px;text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:12px}
+.sqlres{margin-top:8px}
+.note{margin-top:12px;font-size:15.5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:32px;margin:0}
+.vhead span{font-size:17px;color:var(--muted);font-weight:700}
+/* video mode */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 48px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:18px;min-height:48px}
+body.video .seg button{font-size:18px;min-height:44px;padding:0 16px}
+body.video .tag{font-size:14px}
+body.video .badge{font-size:19px;padding:5px 14px}
+body.video .qpre button{font-size:17px;min-height:44px}
+body.video .qpre button code{font-size:16.5px}
+body.video .pane h3{font-size:23px}
+body.video .pane h3 small{font-size:15px}
+body.video .term2{font-size:19px;max-height:560px}
+body.video .cline input,body.video .cline textarea{font-size:19px}
+body.video .clock .t{font-size:26px}
+body.video .clock .lab{font-size:17px}
+body.video .kcard .kn{font-size:19px}
+body.video .ty{font-size:15px}
+body.video .ttl{font-size:16px}
+body.video .kv{font-size:18px}
+body.video .zrow{grid-template-columns:34px 120px 1fr 60px}
+body.video .zbar{height:18px}
+body.video .wlog{font-size:17px;min-height:300px}
+body.video .tries i{width:44px;height:44px;font-size:19px}
+body.video .cmsg{font-size:19px}
+body.video .mout{font-size:17px;max-height:330px}
+body.video .doc{font-size:15.5px}
+body.video .tbl table{font-size:17px}
+body.video .tbl th{font-size:15px}
+body.video .sub2{font-size:15px}
+body.video .note{font-size:19px}
+@media(max-width:820px){
+ .two{grid-template-columns:minmax(0,1fr)}
+ .zrow{grid-template-columns:24px 70px 1fr 40px}
+}
+@media(max-width:600px){.cline{flex-wrap:wrap}.cline textarea{flex-basis:100%}.cline textarea+.btn{width:100%}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 17</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Key-value and document stores: Redis and MongoDB, hands on</h1>
+  <p class="lead" style="margin-top:14px">Type real Redis commands into a small key-value store and watch every key appear with its data type and its time to live: an OTP that expires, a page counter, a student hash, a quiz leaderboard. Then put Redis to work beside the college database as a cache for the results page and as a guard that blocks a login after five wrong passwords. Finally, query the same five students as MongoDB documents and as SQL rows side by side, and check that both give the same answer. This is Module III, Chapter 17: Key-Value (Redis) and Document (MongoDB) Databases.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 17</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: Redis console -->
+<section class="band tool" id="redis" data-nav="Redis console">
+ <div class="wrap">
+  <div class="vhead"><h2>Redis console: keys, values, data types and expiry</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Redis console: keys, values, data types and expiry</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a ready command or type your own, as you would in <code>redis-cli</code>. The replies are printed the way redis-cli prints them: <code>OK</code>, <code>(integer) 1</code>, <code>"482913"</code>, <code>(nil)</code>. On the right every key is drawn with its type and its time to live. Waiting five minutes for an OTP to expire is boring, so this store has a simulated clock: press <b>+60 s</b> or <b>+5 min</b> to move time forward. Supported: SET (EX, NX, XX), GET, DEL, EXISTS, EXPIRE, TTL, PERSIST, INCR, INCRBY, DECR, DECRBY, KEYS, TYPE, LPUSH, RPUSH, LPOP, RPOP, LRANGE, LLEN, SADD, SREM, SMEMBERS, SISMEMBER, SCARD, ZADD, ZINCRBY, ZSCORE, ZRANGE, ZREVRANGE, HSET, HGET, HGETALL, HDEL, HLEN, DBSIZE, FLUSHALL, PING.</p>
+  <div class="two">
+   <div class="pane p-kv">
+    <h3><span class="tag k-kv">Key-value</span> redis-cli <small>commands and replies</small></h3>
+    <div class="grp"><span class="seg" id="rgrp" aria-label="Command group"></span></div>
+    <div class="qpre" id="rpre" aria-label="Ready commands"></div>
+    <div class="term2" id="rterm" aria-live="polite"></div>
+    <div class="cline"><input id="rin" spellcheck="false" autocomplete="off" aria-label="Redis command"><button class="btn primary" id="rrun">▶ Run</button></div>
+    <div class="clock"><span class="lab">Simulated clock</span><span class="t" id="rclock">t = 0 s</span><button class="btn" id="r60">+60 s</button><button class="btn" id="r300">+5 min</button><button class="btn" id="rreset">Reset</button></div>
+   </div>
+   <div class="pane p-kv">
+    <h3>Keys in the store <small id="rcount"></small></h3>
+    <div class="keys" id="rkeys"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: Redis at work -->
+<section class="band alt tool" id="work" data-nav="Redis at work">
+ <div class="wrap">
+  <div class="vhead"><h2>Redis at work: a results cache and a login guard</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Redis at work: a results cache and a login guard</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Left: the college results page. Each request first asks Redis for <code>result:&lt;RegNo&gt;</code>. On a miss the page runs a real SQL join on the college database (SQLite in this page), stores the answer in Redis for 600 seconds and returns it. Right: the login page counts wrong passwords in Redis with INCR and blocks the account after five failures in ten minutes. Both sides share one simulated clock. The passwords are fake teaching values; a real system stores only salted password hashes.</p>
+  <div class="clock"><span class="lab">Simulated clock</span><span class="t" id="wclock">t = 0 s</span><button class="btn" id="w60">+1 min</button><button class="btn" id="w300">+5 min</button><button class="btn" id="wreset">Reset</button></div>
+  <div class="two">
+   <div class="pane p-kv">
+    <h3><span class="tag k-kv">Cache</span> Results page <small>cache-aside, EXPIRE 600</small></h3>
+    <div class="acts" id="wreq"></div>
+    <div class="acts"><button class="btn" id="wreval">Revaluation: Fahad's DBMS grade B → A</button><button class="btn" id="wdel">DEL result:VC24CS02</button></div>
+    <div class="stats" id="wstats"></div>
+    <div class="resbox" id="wres" aria-live="polite"></div>
+    <div class="sub2">What the page did</div>
+    <div class="wlog" id="wlog"></div>
+   </div>
+   <div class="pane p-kv">
+    <h3><span class="tag k-kv">Security</span> Login guard <small>INCR + EXPIRE, limit 5</small></h3>
+    <div class="acts"><button class="btn" id="lbad">Log in as anjali, wrong password</button><button class="btn primary" id="lgood">Log in as anjali, correct password</button></div>
+    <div class="k">Failed attempts stored in <code>fail:anjali</code></div>
+    <div class="tries" id="ltries"></div>
+    <div class="resbox" id="lres" aria-live="polite"></div>
+    <div class="sub2">What the server did</div>
+    <div class="wlog" id="llog"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: MongoDB and SQL side by side -->
+<section class="band tool" id="mongo" data-nav="MongoDB and SQL">
+ <div class="wrap">
+  <div class="vhead"><h2>MongoDB and SQL side by side: same students, same questions</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">MongoDB and SQL side by side: same students, same questions</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The five students of Chapter 16 are stored twice: as documents in a <code>students</code> collection (left, a small MongoDB-style engine written in this page) and as rows in a <code>students</code> table with helper tables <code>student_club</code>, <code>courses</code> and <code>enrols</code> (right, real SQLite). Pick a task: the MongoDB command and the equivalent SQL run together, and the verdict says whether they gave the same answer. You can edit either box and run it on its own. The engine understands find, findOne, countDocuments, insertOne, insertMany, updateOne, updateMany ($set, $unset, $inc, $push), deleteOne, deleteMany, createIndex, getIndexes, aggregate ($match, $group, $sort, $project, $limit, $skip, $unwind, $lookup, $count), and the operators $eq $ne $gt $gte $lt $lte $in $nin $exists $and $or. Run <b>Reset</b> to start again.</p>
+  <div class="qpre" id="mpre" aria-label="Task"></div>
+  <div class="two">
+   <div class="pane p-d">
+    <h3><span class="tag k-d">Document</span> MongoDB shell <small>db.students, db.courses</small></h3>
+    <div class="cline"><textarea id="min" spellcheck="false" aria-label="MongoDB command"></textarea><button class="btn primary" id="mrun">▶ Run</button></div>
+    <div class="mout" id="mout" style="margin-top:8px" aria-live="polite"></div>
+    <div class="sub2" id="mcolh">students collection</div>
+    <div class="docs" id="mdocs"></div>
+   </div>
+   <div class="pane p-r">
+    <h3><span class="tag k-r">Relational</span> SQL <small>SQLite in your browser</small></h3>
+    <div class="cline"><textarea id="sin" spellcheck="false" aria-label="SQL statement"></textarea><button class="btn primary" id="srun">▶ Run</button></div>
+    <div class="sqlres" id="sout" aria-live="polite"></div>
+    <div class="sub2">students table</div>
+    <div id="stab"></div>
+   </div>
+  </div>
+  <div class="verdict" id="mverdict" aria-live="polite"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="mreset">Reset both databases</button></div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser; nothing is sent anywhere. The Redis store and the MongoDB engine are small simulations written in this page to teach the ideas and the command syntax; they are not Redis or MongoDB, and they support only the commands listed above. All names, register numbers, grades, OTPs, phone numbers and passwords are made-up teaching data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+function okMsg(a,b){return `<div class="cmsg ok"><span class="h">✓ ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+function errMsg(a,b){return `<div class="cmsg err"><span class="h">✗ ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+function warnMsg(a,b){return `<div class="cmsg warn"><span class="h">! ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+const plural=(n,w,p)=>`${n} ${n===1?w:(p||w+'s')}`;
+
+/*REDIS-ENGINE-START*/
+/* A small in-page key-value store that follows Redis semantics and redis-cli reply formats for the commands listed.
+   Time is a simulated clock in whole seconds (this.now). */
+class RedisSim{
+ constructor(){this.db=new Map();this.now=0}
+ live(k){const e=this.db.get(k);if(e&&e.exp!==null&&e.exp<=this.now){this.db.delete(k);return undefined}return e}
+ advance(s){this.now+=s;const gone=[];for(const [k,e] of [...this.db])if(e.exp!==null&&e.exp<=this.now){this.db.delete(k);gone.push(k)}return gone}
+ keys(){return [...this.db.keys()].filter(k=>this.live(k))}
+ static tokenize(line){const out=[];let i=0,s=line;
+  while(i<s.length){while(i<s.length&&/\s/.test(s[i]))i++;if(i>=s.length)break;
+   if(s[i]==='"'||s[i]==="'"){const q=s[i++];let t='';while(i<s.length&&s[i]!==q){if(s[i]==='\\'&&q==='"'&&i+1<s.length){const c=s[++i];t+=c==='n'?'\n':c==='t'?'\t':c;i++}else t+=s[i++]}
+    if(i>=s.length)return null;i++;out.push(t)}
+   else{let t='';while(i<s.length&&!/\s/.test(s[i]))t+=s[i++];out.push(t)}}
+  return out}
+ static fmtNum(x){if(Number.isInteger(x)&&Math.abs(x)<1e17)return String(x);return String(x)}
+ exec(argv){
+  const R={ok:{t:'status',v:'OK'},nil:{t:'nil'},int:v=>({t:'int',v}),bulk:v=>({t:'bulk',v:String(v)}),arr:v=>({t:'arr',v}),err:v=>({t:'err',v})};
+  if(!argv.length)return null;
+  const name=argv[0],c=name.toLowerCase(),a=argv.slice(1);
+  const AR={get:2,set:-3,del:-2,exists:-2,expire:-3,ttl:2,persist:2,incr:2,decr:2,incrby:3,decrby:3,keys:2,type:2,lpush:-3,rpush:-3,lpop:-2,rpop:-2,lrange:4,llen:2,sadd:-3,srem:-3,smembers:2,sismember:3,scard:2,zadd:-4,zincrby:4,zscore:3,zrange:-4,zrevrange:-4,hset:-4,hget:3,hgetall:2,hdel:-3,hlen:2,dbsize:1,flushall:-1,ping:-1};
+  if(!(c in AR))return R.err(`ERR unknown command '${name}', with args beginning with: `+a.map(x=>`'${x}' `).join(''));
+  const n=AR[c];if((n>0&&argv.length!==n)||(n<0&&argv.length<-n))return R.err(`ERR wrong number of arguments for '${c}' command`);
+  const WT=R.err('WRONGTYPE Operation against a key holding the wrong kind of value'),NOTINT=R.err('ERR value is not an integer or out of range'),SYN=R.err('ERR syntax error');
+  const isInt=s=>/^-?(0|[1-9]\d*)$/.test(s)&&Math.abs(Number(s))<=Number.MAX_SAFE_INTEGER;
+  const isFloat=s=>/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s);
+  const get=(k,type)=>{const e=this.live(k);if(!e)return null;if(type&&e.type!==type)throw WT;return e};
+  const put=(k,type,v)=>{const e={type,v,exp:null};this.db.set(k,e);return e};
+  try{switch(c){
+   case 'ping':return a.length?R.bulk(a[0]):{t:'status',v:'PONG'};
+   case 'set':{const [k,v,...o]=a;let ex=null,nx=false,xx=false;
+    for(let i=0;i<o.length;i++){const u=o[i].toUpperCase();
+     if(u==='EX'){if(i+1>=o.length)return SYN;const s=o[++i];if(!isInt(s))return NOTINT;if(+s<=0)return R.err("ERR invalid expire time in 'set' command");ex=+s}
+     else if(u==='NX')nx=true;else if(u==='XX')xx=true;else return SYN}
+    if(nx&&xx)return SYN;const ex0=this.live(k);if(nx&&ex0)return R.nil;if(xx&&!ex0)return R.nil;
+    const e=put(k,'string',v);if(ex!==null)e.exp=this.now+ex;return R.ok}
+   case 'get':{const e=get(a[0],'string');return e?R.bulk(e.v):R.nil}
+   case 'del':{let n=0;for(const k of a)if(this.live(k)){this.db.delete(k);n++}return R.int(n)}
+   case 'exists':{let n=0;for(const k of a)if(this.live(k))n++;return R.int(n)}
+   case 'expire':{if(!isInt(a[1]))return NOTINT;if(a.length>2)return SYN;const e=this.live(a[0]);if(!e)return R.int(0);
+    if(+a[1]<=0){this.db.delete(a[0]);return R.int(1)}e.exp=this.now+(+a[1]);return R.int(1)}
+   case 'ttl':{const e=this.live(a[0]);if(!e)return R.int(-2);return R.int(e.exp===null?-1:e.exp-this.now)}
+   case 'persist':{const e=this.live(a[0]);if(!e||e.exp===null)return R.int(0);e.exp=null;return R.int(1)}
+   case 'incr':case 'decr':case 'incrby':case 'decrby':{let by=1;if(c==='incrby'||c==='decrby'){if(!isInt(a[1]))return NOTINT;by=+a[1]}if(c[0]==='d')by=-by;
+    const e=get(a[0],'string');if(e&&!isInt(e.v))return NOTINT;const nv=(e?+e.v:0)+by;if(e)e.v=String(nv);else put(a[0],'string',String(nv));return R.int(nv)}
+   case 'keys':{const re=new RegExp('^'+a[0].replace(/[.+^${}()|\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$');return R.arr(this.keys().filter(k=>re.test(k)).sort().map(R.bulk))}
+   case 'type':{const e=this.live(a[0]);return{t:'status',v:e?e.type:'none'}}
+   case 'lpush':case 'rpush':{const k=a[0];let e=get(k,'list');if(!e)e=put(k,'list',[]);for(const v of a.slice(1)){if(c==='lpush')e.v.unshift(v);else e.v.push(v)}return R.int(e.v.length)}
+   case 'lpop':case 'rpop':{if(a.length>1)return SYN;const e=get(a[0],'list');if(!e)return R.nil;const v=c==='lpop'?e.v.shift():e.v.pop();if(!e.v.length)this.db.delete(a[0]);return R.bulk(v)}
+   case 'lrange':{if(!isInt(a[1])||!isInt(a[2]))return NOTINT;const e=get(a[0],'list');if(!e)return R.arr([]);const L=e.v.length;let s=+a[1],t=+a[2];if(s<0)s=Math.max(L+s,0);if(t<0)t=L+t;if(t>=L)t=L-1;return R.arr(s>t?[]:e.v.slice(s,t+1).map(R.bulk))}
+   case 'llen':{const e=get(a[0],'list');return R.int(e?e.v.length:0)}
+   case 'sadd':{let e=get(a[0],'set');if(!e)e=put(a[0],'set',[]);let n=0;for(const m of a.slice(1))if(!e.v.includes(m)){e.v.push(m);n++}return R.int(n)}
+   case 'srem':{const e=get(a[0],'set');if(!e)return R.int(0);let n=0;for(const m of a.slice(1)){const i=e.v.indexOf(m);if(i>=0){e.v.splice(i,1);n++}}if(!e.v.length)this.db.delete(a[0]);return R.int(n)}
+   case 'smembers':{const e=get(a[0],'set');return R.arr(e?e.v.map(R.bulk):[])}
+   case 'sismember':{const e=get(a[0],'set');return R.int(e&&e.v.includes(a[1])?1:0)}
+   case 'scard':{const e=get(a[0],'set');return R.int(e?e.v.length:0)}
+   case 'zadd':{const p=a.slice(1);if(p.length%2)return SYN;for(let i=0;i<p.length;i+=2)if(!isFloat(p[i]))return R.err('ERR value is not a valid float');
+    let e=get(a[0],'zset');if(!e)e=put(a[0],'zset',new Map());let n=0;for(let i=0;i<p.length;i+=2){if(!e.v.has(p[i+1]))n++;e.v.set(p[i+1],parseFloat(p[i]))}return R.int(n)}
+   case 'zincrby':{if(!isFloat(a[1]))return R.err('ERR value is not a valid float');let e=get(a[0],'zset');if(!e)e=put(a[0],'zset',new Map());const v=(e.v.get(a[2])||0)+parseFloat(a[1]);e.v.set(a[2],v);return R.bulk(RedisSim.fmtNum(v))}
+   case 'zscore':{const e=get(a[0],'zset');if(!e||!e.v.has(a[1]))return R.nil;return R.bulk(RedisSim.fmtNum(e.v.get(a[1])))}
+   case 'zrange':case 'zrevrange':{if(!isInt(a[1])||!isInt(a[2]))return NOTINT;let ws=false;if(a.length>3){if(a.length===4&&a[3].toUpperCase()==='WITHSCORES')ws=true;else return SYN}
+    const e=get(a[0],'zset');if(!e)return R.arr([]);const L=RedisSim.zsorted(e.v);if(c==='zrevrange')L.reverse();const N=L.length;let s=+a[1],t=+a[2];if(s<0)s=Math.max(N+s,0);if(t<0)t=N+t;if(t>=N)t=N-1;
+    const out=[];if(s<=t)for(const [m,sc] of L.slice(s,t+1)){out.push(R.bulk(m));if(ws)out.push(R.bulk(RedisSim.fmtNum(sc)))}return R.arr(out)}
+   case 'hset':{const p=a.slice(1);if(p.length%2)return R.err("ERR wrong number of arguments for 'hset' command");let e=get(a[0],'hash');if(!e)e=put(a[0],'hash',new Map());let n=0;for(let i=0;i<p.length;i+=2){if(!e.v.has(p[i]))n++;e.v.set(p[i],p[i+1])}return R.int(n)}
+   case 'hget':{const e=get(a[0],'hash');return e&&e.v.has(a[1])?R.bulk(e.v.get(a[1])):R.nil}
+   case 'hgetall':{const e=get(a[0],'hash');const out=[];if(e)for(const [f,v] of e.v){out.push(R.bulk(f));out.push(R.bulk(v))}return R.arr(out)}
+   case 'hdel':{const e=get(a[0],'hash');if(!e)return R.int(0);let n=0;for(const f of a.slice(1))if(e.v.delete(f))n++;if(!e.v.size)this.db.delete(a[0]);return R.int(n)}
+   case 'hlen':{const e=get(a[0],'hash');return R.int(e?e.v.size:0)}
+   case 'dbsize':return R.int(this.keys().length);
+   case 'flushall':{if(a.length>1)return SYN;this.db.clear();return R.ok}
+  }}catch(x){if(x&&x.t==='err')return x;throw x}
+ }
+ static zsorted(m){return [...m.entries()].sort((x,y)=>x[1]-y[1]||(x[0]<y[0]?-1:x[0]>y[0]?1:0))}
+ static quote(s){let o='"';for(const ch of s){const c=ch.charCodeAt(0);
+   if(ch==='\\')o+='\\\\';else if(ch==='"')o+='\\"';else if(ch==='\n')o+='\\n';else if(ch==='\r')o+='\\r';else if(ch==='\t')o+='\\t';
+   else if(c<32||c===127)o+='\\x'+c.toString(16).padStart(2,'0');else o+=ch}return o+'"'}
+ /* redis-cli (tty) formatting */
+ static fmt(r){if(!r)return '';switch(r.t){
+  case 'status':return r.v;case 'int':return '(integer) '+r.v;case 'nil':return '(nil)';case 'bulk':return RedisSim.quote(r.v);case 'err':return '(error) '+r.v;
+  case 'arr':{if(!r.v.length)return '(empty array)';const w=String(r.v.length).length;return r.v.map((x,i)=>String(i+1).padStart(w,' ')+') '+RedisSim.fmt(x)).join('\n')}}}
+ run(line){const argv=RedisSim.tokenize(line);if(argv===null)return{t:'err',v:'Invalid argument(s)'};return this.exec(argv)}
+}
+/*REDIS-ENGINE-END*/
+
+/* ================= TOOL 1: Redis console ================= */
+const RGROUPS=[
+ ['String + expiry',['SET otp:VC24CS01 482913','EXPIRE otp:VC24CS01 300','TTL otp:VC24CS01','GET otp:VC24CS01','SET otp:VC24CS01 482913 EX 300','INCR visits:home']],
+ ['Hash',['HSET student:VC24CS01 name Anjali sem 4','HGET student:VC24CS01 name','HGETALL student:VC24CS01','HSET student:VC24CS03 name Meera sem 4']],
+ ['Sorted set',['ZADD quiz 18 Anjali 20 Meera','ZREVRANGE quiz 0 0','ZREVRANGE quiz 0 -1 WITHSCORES','ZINCRBY quiz 3 Anjali','ZSCORE quiz Anjali']],
+ ['List',['LPUSH printq job1 job2','LRANGE printq 0 -1','RPOP printq','LLEN printq']],
+ ['Set',['SADD club:nss VC24CS01 VC24CS03','SMEMBERS club:nss','SISMEMBER club:nss VC24CS02','SCARD club:nss']],
+ ['Keys and errors',['KEYS *','TYPE quiz','DEL otp:VC24CS01','GET student:VC24CS01','INCR student:VC24CS01','DBSIZE']]];
+let rs=new RedisSim(),rlog=[],rgi=0,rnew=new Set();
+function rLine(line){line=line.trim();if(!line)return;const r=rs.run(line);
+ rlog.push({cmd:line,out:RedisSim.fmt(r),cls:r&&r.t==='err'?'e':r&&r.t==='nil'?'n':''});
+ rnew=new Set();const k=(RedisSim.tokenize(line)||[])[1];if(k&&rs.live(k)&&r.t!=='err')rnew.add(k);
+ if(rlog.length>60)rlog.shift();rRender();if(rlog.length>=3)mark('redis')}
+function rAdvance(s){const gone=rs.advance(s);rlog.push({note:`clock +${s} s → t = ${rs.now} s`+(gone.length?`: ${gone.join(', ')} expired and ${gone.length>1?'were':'was'} removed`:'')});rnew=new Set();rRender()}
+function ttlHTML(e){if(e.exp===null)return '<span class="ttl">no expiry (TTL -1)</span>';const left=e.exp-rs.now;return `<span class="ttl on">⏱ expires in ${left} s</span>`}
+function kvHTML(k,e){
+ if(e.type==='string')return `<span class="cellb">${esc(RedisSim.quote(e.v))}</span>`;
+ if(e.type==='list')return e.v.length?e.v.map((x,i)=>`<span class="cellb"><small>${i}</small>${esc(x)}</span>`).join('<span aria-hidden="true">→</span>')+'<span class="ttl"> (left … right)</span>':'';
+ if(e.type==='set')return e.v.map(x=>`<span class="cellb">${esc(x)}</span>`).join('')+'<span class="ttl"> (no order, no repeats)</span>';
+ if(e.type==='hash')return [...e.v].map(([f,v])=>`<span class="cellb"><small>${esc(f)}</small>${esc(v)}</span>`).join('');
+ if(e.type==='zset'){const L=RedisSim.zsorted(e.v).reverse();const mx=Math.max(...L.map(x=>x[1]),1);
+  return L.map(([m,s],i)=>`<div class="zrow"><b>#${i+1}</b><span>${esc(m)}</span><span class="zbar" style="width:${Math.max(4,s/mx*100)}%"></span><span>${esc(RedisSim.fmtNum(s))}</span></div>`).join('')}
+ return ''}
+function rRender(){
+ const T=$('#rterm');T.innerHTML=rlog.length?rlog.map(l=>l.note?`<div class="cm"># ${esc(l.note)}</div>`:`<div><span class="pr">127.0.0.1:6379&gt;</span> <span class="cmd">${esc(l.cmd)}</span></div><div class="rp ${l.cls}">${esc(l.out)}</div>`).join(''):'<span class="cm"># Pick a command above or type one below, then press Run.</span>';
+ T.scrollTop=T.scrollHeight;
+ const ks=rs.keys().sort();$('#rcount').textContent=`${plural(ks.length,'key')} · DBSIZE ${ks.length}`;
+ $('#rclock').textContent=`t = ${rs.now} s`;
+ $('#rkeys').innerHTML=ks.length?ks.map(k=>{const e=rs.db.get(k);const pct=e.exp!==null?Math.max(0,Math.min(100,(e.exp-rs.now)/(e.total||(e.exp-rs.now))*100)):0;
+  return `<div class="kcard${rnew.has(k)?' new':''}" data-key="${esc(k)}"><div class="kh"><span class="kn">${esc(k)}</span><span><span class="ty ${e.type}">${e.type}</span> ${ttlHTML(e)}</span></div><div class="kv">${kvHTML(k,e)}</div>${e.exp!==null?`<div class="ttlbar"><i style="width:${pct}%"></i></div>`:''}</div>`}).join(''):'<div class="kempty">The store is empty. Every key you create appears here.</div>'}
+function rSetGroup(i){rgi=i;$$('#rgrp button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ $('#rpre').innerHTML=RGROUPS[i][1].map((c,j)=>`<button type="button" data-j="${j}"><code>${esc(c)}</code></button>`).join('');
+ $$('#rpre button').forEach(b=>b.onclick=()=>{const c=RGROUPS[rgi][1][+b.dataset.j];$('#rin').value=c;rLine(c);$('#rin').value=''})}
+/* remember the full TTL so the bar can shrink */
+const _exec=RedisSim.prototype.exec;
+RedisSim.prototype.exec=function(argv){const r=_exec.call(this,argv);if(argv&&argv[1]){const e=this.db.get(argv[1]);if(e&&e.exp!==null&&(e.total===undefined||/^(expire|set)$/i.test(argv[0])))e.total=e.exp-this.now}return r};
+Lab.seg('#rgrp',RGROUPS.map(g=>g[0]),i=>rSetGroup(i),0);
+$('#rrun').onclick=()=>{rLine($('#rin').value);$('#rin').value=''};
+$('#rin').addEventListener('keydown',e=>{if(e.key==='Enter'){rLine($('#rin').value);$('#rin').value=''}});
+$('#r60').onclick=()=>rAdvance(60);$('#r300').onclick=()=>rAdvance(300);
+function rInit(){rs=new RedisSim();rlog=[];rnew=new Set();rSetGroup(0);rRender()}
+$('#rreset').onclick=rInit;
+
+/* ================= shared: SQLite engine ================= */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null,READY=false;
+function mark(id){if(READY)Lab.done(id)}
+/*SQL-START*/
+const COLLEGE=`CREATE TABLE students (
+  id   CHAR(8) PRIMARY KEY,
+  name VARCHAR(30) NOT NULL,
+  sem  INT,
+  cgpa DECIMAL(3,1)
+);
+CREATE TABLE student_club (
+  id   CHAR(8) REFERENCES students (id),
+  club VARCHAR(20),
+  PRIMARY KEY (id, club)
+);
+CREATE TABLE courses (
+  code    CHAR(4) PRIMARY KEY,
+  title   VARCHAR(30) NOT NULL,
+  credits INT
+);
+CREATE TABLE enrols (
+  id    CHAR(8) REFERENCES students (id),
+  code  CHAR(4) REFERENCES courses (code),
+  grade CHAR(2),
+  PRIMARY KEY (id, code)
+);
+INSERT INTO students VALUES
+ ('VC24CS01', 'Anjali', 4, 8.2), ('VC24CS02', 'Fahad', 4, 7.9), ('VC24CS03', 'Meera', 4, 9.1),
+ ('VC24BB01', 'Nihal', 4, 6.8), ('VC25CS07', 'Sneha', 2, NULL);
+INSERT INTO student_club VALUES ('VC24CS01', 'NSS'), ('VC24CS01', 'Coding'), ('VC24CS03', 'NSS');
+INSERT INTO courses VALUES ('C201', 'DBMS', 4), ('C202', 'Networks', 3), ('C301', 'Accounts', 4);
+INSERT INTO enrols VALUES
+ ('VC24CS01', 'C201', 'A'), ('VC24CS01', 'C202', 'B'), ('VC24CS02', 'C201', 'B'),
+ ('VC24CS03', 'C201', 'A+'), ('VC24BB01', 'C301', 'A');`;
+/*SQL-END*/
+function newDB(){const db=new SQLlib.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+const cell=v=>v===null||v===undefined?'<span class="nul">NULL</span>':esc(v);
+function tableHTML(res,rowCls){if(!res.columns.length)return '';
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.map((r,i)=>`<tr class="${rowCls?rowCls(r,i):''}">${r.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+
+/* ================= TOOL 2: Redis at work ================= */
+let wr=null,wdb=null,ws=null;
+const WSTU=[['VC24CS01','Anjali'],['VC24CS02','Fahad'],['VC24CS03','Meera']];
+const PW={anjali:'Malabar#24'};
+const RESULT_SQL=id=>`SELECT c.title, e.grade FROM enrols e JOIN courses c ON c.code = e.code WHERE e.id = '${id}' ORDER BY c.code;`;
+function wFresh(){if(wdb)wdb.close();wdb=newDB();wr=new RedisSim();ws={req:0,hit:0,miss:0,dbq:0,log:[],llog:[],res:'',lres:'',reval:false}}
+function wR(cmd,to){const r=wr.run(cmd);const out=RedisSim.fmt(r).replace(/\n/g,' ');(to||ws.log).push(`<span class="q">&gt; ${esc(cmd)}</span>  <span class="s">${esc(out)}</span>`);return r}
+function resultFromDB(id){const r=q(wdb,RESULT_SQL(id));return r.rows.map(x=>x[0]+' '+x[1]).join(', ')}
+function wRequest(i){const [id,nm]=WSTU[i];ws.req++;ws.log=[];
+ ws.log.push(`<span class="cm"># Request ${ws.req}: result page for ${esc(nm)} (${id}) at t = ${wr.now} s</span>`);
+ const g=wR(`GET result:${id}`);let val,src;
+ if(g.t==='bulk'){ws.hit++;val=g.v;src='cache';ws.log.push(`<span class="a">Cache hit: answered from Redis, main database not touched.</span>`)}
+ else{ws.miss++;ws.dbq++;ws.log.push(`<span class="x">Cache miss: ask the main database.</span>`);
+  ws.log.push(`<span class="q">SQL&gt; ${esc(RESULT_SQL(id))}</span>`);val=resultFromDB(id);ws.log.push(`<span class="s">${esc(val)}</span>`);
+  wR(`SET result:${id} "${val}" EX 600`);src='db'}
+ const fresh=resultFromDB(id);const stale=fresh!==val;
+ ws.res=(src==='cache'?(stale?warnMsg(`${esc(nm)}: ${esc(val)}`,`From the cache, but stale: the main database now says ${esc(fresh)}. Delete the key, or wait for it to expire.`):okMsg(`${esc(nm)}: ${esc(val)}`,'From the cache (cache hit), in one key lookup.')):okMsg(`${esc(nm)}: ${esc(val)}`,'From the main database (cache miss); now cached for 600 seconds.'));
+ ws.lastStale=stale;wRender();if(ws.hit>=1&&ws.miss>=1)mark('work')}
+function wReval(){ws.log=[];const s=`UPDATE enrols SET grade = 'A' WHERE id = 'VC24CS02' AND code = 'C201';`;wdb.run(s);const n=wdb.getRowsModified();
+ ws.log.push(`<span class="cm"># Revaluation published in the main database</span>`);ws.log.push(`<span class="q">SQL&gt; ${esc(s)}</span>`);ws.log.push(`<span class="s">${plural(n,'row')} changed. The cache was not told.</span>`);
+ ws.res=warnMsg('Main database updated','Redis still holds the old result:VC24CS02 until it expires or is deleted.');ws.reval=true;wRender()}
+function wDel(){ws.log=[];ws.log.push(`<span class="cm"># Invalidate the cached result after the update</span>`);const r=wR('DEL result:VC24CS02');
+ ws.res=r.v?okMsg('Cache entry deleted','The next request for Fahad will be a miss and read the new grade.'):warnMsg('Nothing to delete','result:VC24CS02 is not in the cache.');wRender()}
+function wClock(s){const gone=wr.advance(s);const m=`<span class="cm"># clock +${s} s → t = ${wr.now} s${gone.length?': '+esc(gone.join(', '))+' expired':''}</span>`;ws.log.push(m);ws.llog.push(m);wRender()}
+function wLogin(good){ws.llog=[];const u='anjali',k='fail:'+u;ws.llog.push(`<span class="cm"># Login attempt for ${u} with the ${good?'correct':'wrong'} password at t = ${wr.now} s</span>`);
+ const g=wR(`GET ${k}`,ws.llog);const n=g.t==='bulk'?parseInt(g.v,10):0;
+ if(n>=5){const t=wR(`TTL ${k}`,ws.llog);ws.llog.push(`<span class="x">Blocked before the password was even checked.</span>`);
+  ws.lres=errMsg(`Blocked: ${n} failed attempts`,`Try again in ${t.v} seconds. This stops password guessing (brute force).`);wRender();mark('work');return}
+ if(good){wR(`DEL ${k}`,ws.llog);ws.llog.push(`<span class="a">Password correct: logged in, counter cleared.</span>`);ws.lres=okMsg('Logged in as anjali','The failure counter was deleted.')}
+ else{const r=wR(`INCR ${k}`,ws.llog);if(r.v===1)wR(`EXPIRE ${k} 600`,ws.llog);ws.llog.push(`<span class="x">Wrong password: failure ${r.v} of 5 in this 10-minute window.</span>`);
+  ws.lres=r.v>=5?errMsg('Wrong password. The account is now locked for this window.',`${r.v} failures. The next attempt will be refused, even with the right password.`):warnMsg(`Wrong password (${r.v} of 5)`,`${5-r.v} more ${5-r.v===1?'try':'tries'} before the block.`)}
+ wRender()}
+function wRender(){if(!ws)return;
+ $('#wclock').textContent=`t = ${wr.now} s`;
+ $('#wstats').innerHTML=`<span class="badge info">Requests ${ws.req}</span><span class="badge good">Cache hits ${ws.hit}</span><span class="badge bad">Misses ${ws.miss}</span><span class="badge">Main-database queries ${ws.dbq}</span>`;
+ $('#wres').innerHTML=ws.res;$('#wlog').innerHTML=ws.log.length?ws.log.join('\n'):'<span class="cm"># Press a request button.</span>';
+ const e=wr.live('fail:anjali');const n=e?parseInt(e.v,10):0;
+ $('#ltries').innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=n?'f':''}" aria-label="attempt ${i} ${i<=n?'failed':'unused'}">${i<=n?'✗':i}</i>`).join('')+`<span class="ttl" style="align-self:center;margin-left:6px">${e?`${n} stored · TTL ${e.exp-wr.now} s`:'no key (TTL -2)'}</span>`;
+ $('#lres').innerHTML=ws.lres;$('#llog').innerHTML=ws.llog.length?ws.llog.join('\n'):'<span class="cm"># Press a login button.</span>'}
+$('#wreq').innerHTML=WSTU.map(([id,nm],i)=>`<button class="btn primary" data-q="${i}">Request result: ${esc(nm)}</button>`).join('');
+$$('#wreq button').forEach(b=>b.onclick=()=>wRequest(+b.dataset.q));
+$('#wreval').onclick=wReval;$('#wdel').onclick=wDel;$('#w60').onclick=()=>wClock(60);$('#w300').onclick=()=>wClock(300);
+$('#lbad').onclick=()=>wLogin(false);$('#lgood').onclick=()=>wLogin(true);
+$('#wreset').onclick=()=>{wFresh();wRender()};
+
+/*MONGO-ENGINE-START*/
+/* A small in-page document store with MongoDB-style shell syntax. Values are JSON values; numbers are doubles. */
+const Mongo=(()=>{
+ function parseLit(src,pos){let i=pos;const s=src;
+  const ws=()=>{while(i<s.length){if(/\s/.test(s[i]))i++;else if(s[i]==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++}else break}};
+  const fail=m=>{throw new Error('SyntaxError: '+m+' at position '+i)};
+  function str(){const q=s[i++];let t='';while(i<s.length&&s[i]!==q){if(s[i]==='\\'){i++;const c=s[i++];t+=c==='n'?'\n':c==='t'?'\t':c}else t+=s[i++]}if(i>=s.length)fail('unterminated string');i++;return t}
+  function val(){ws();const c=s[i];
+   if(c==='{'){i++;const o={};ws();if(s[i]==='}'){i++;return o}
+    for(;;){ws();let k;if(s[i]==='"'||s[i]==="'")k=str();else{const m=/^[A-Za-z_$][\w$.]*/.exec(s.slice(i));if(!m)fail('expected a field name');k=m[0];i+=k.length}
+     ws();if(s[i]!==':')fail("expected ':'");i++;o[k]=val();ws();if(s[i]===','){i++;ws();if(s[i]==='}'){i++;return o}continue}if(s[i]==='}'){i++;return o}fail("expected ',' or '}'")}}
+   if(c==='['){i++;const a=[];ws();if(s[i]===']'){i++;return a}
+    for(;;){a.push(val());ws();if(s[i]===','){i++;ws();if(s[i]===']'){i++;return a}continue}if(s[i]===']'){i++;return a}fail("expected ',' or ']'")}}
+   if(c==='"'||c==="'")return str();
+   const m=/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(s.slice(i));if(m){i+=m[0].length;return parseFloat(m[0])}
+   for(const [w,v] of [['true',true],['false',false],['null',null]])if(s.startsWith(w,i)&&!/[\w$]/.test(s[i+w.length]||'')){i+=w.length;return v}
+   fail('unexpected '+(c===undefined?'end of input':"'"+c+"'"))}
+  const v=val();return[v,i]}
+ function parseArgs(src,i){const args=[];const ws=()=>{while(i<src.length&&/\s/.test(src[i]))i++};ws();if(src[i]===')')return[args,i+1];
+  for(;;){const [v,j]=parseLit(src,i);args.push(v);i=j;ws();if(src[i]===','){i++;continue}if(src[i]===')')return[args,i+1];throw new Error("SyntaxError: expected ',' or ')' at position "+i)}}
+ function parseCmd(src){src=src.trim().replace(/;\s*$/,'');const m=/^db\s*\.\s*([A-Za-z_]\w*)\s*\.\s*([A-Za-z]\w*)\s*\(/.exec(src);
+  if(!m)throw new Error('SyntaxError: write commands as db.<collection>.<method>(...), for example db.students.find()');
+  let [args,i]=parseArgs(src,m[0].length);const chain=[];
+  for(;;){while(i<src.length&&/\s/.test(src[i]))i++;if(i>=src.length)break;const c=/^\.\s*([A-Za-z]\w*)\s*\(/.exec(src.slice(i));if(!c)throw new Error('SyntaxError: unexpected text: '+src.slice(i,i+20));const [a2,j]=parseArgs(src,i+c[0].length);chain.push([c[1],a2]);i=j}
+  return{coll:m[1],method:m[2],args,chain}}
+ const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ function typeRank(v){if(v===undefined||v===null)return 1;if(typeof v==='number')return 2;if(typeof v==='string')return 3;if(isObj(v))return 4;if(Array.isArray(v))return 5;if(typeof v==='boolean')return 8;return 9}
+ function cmpVal(a,b){const ta=typeRank(a),tb=typeRank(b);if(ta!==tb)return ta-tb;
+  if(ta===2||ta===3||ta===8)return a<b?-1:a>b?1:0;if(ta===1)return 0;
+  if(ta===5){for(let k=0;k<Math.min(a.length,b.length);k++){const c=cmpVal(a[k],b[k]);if(c)return c}return a.length-b.length}
+  if(ta===4){const ka=Object.keys(a),kb=Object.keys(b);for(let k=0;k<Math.min(ka.length,kb.length);k++){const c=cmpVal(a[ka[k]],b[kb[k]])||(ka[k]<kb[k]?-1:ka[k]>kb[k]?1:0);if(c)return c}return ka.length-kb.length}return 0}
+ const eq=(a,b)=>(a===undefined||a===null)&&(b===undefined||b===null)?true:typeRank(a)===typeRank(b)&&cmpVal(a,b)===0;
+ /* candidate values of a dotted path (array elements are searched, as in MongoDB) */
+ function cands(doc,path){let cur=[doc];for(const p of path.split('.')){const nx=[];
+   for(const c of cur){if(Array.isArray(c)){if(/^\d+$/.test(p)&&c[+p]!==undefined)nx.push(c[+p]);for(const e of c)if(isObj(e)&&p in e)nx.push(e[p])}else if(isObj(c)&&p in c)nx.push(c[p])}
+   cur=nx}
+  if(!cur.length)return[undefined];const out=[];for(const v of cur){out.push(v);if(Array.isArray(v))out.push(...v)}return out}
+ const isOpObj=o=>isObj(o)&&Object.keys(o).length>0&&Object.keys(o).every(k=>k[0]==='$');
+ function cmpOp(f,op,x){if(typeRank(f)!==typeRank(x)||f===undefined||f===null)return false;const c=cmpVal(f,x);return op==='$gt'?c>0:op==='$gte'?c>=0:op==='$lt'?c<0:c<=0}
+ function opMatch(cs,op,x){switch(op){
+  case '$eq':return cs.some(f=>eq(f,x));
+  case '$ne':return !cs.some(f=>eq(f,x));
+  case '$gt':case '$gte':case '$lt':case '$lte':return cs.some(f=>cmpOp(f,op,x));
+  case '$in':if(!Array.isArray(x))throw new Error('MongoServerError: $in needs an array');return cs.some(f=>x.some(y=>eq(f,y)));
+  case '$nin':if(!Array.isArray(x))throw new Error('MongoServerError: $nin needs an array');return !cs.some(f=>x.some(y=>eq(f,y)));
+  case '$exists':return (cs.length>1||cs[0]!==undefined)===!!x;
+  default:throw new Error('MongoServerError: unknown operator: '+op)}}
+ function match(doc,filter){for(const [k,cond] of Object.entries(filter||{})){
+   if(k==='$and'){if(!cond.every(f=>match(doc,f)))return false;continue}
+   if(k==='$or'){if(!cond.some(f=>match(doc,f)))return false;continue}
+   if(k==='$nor'){if(cond.some(f=>match(doc,f)))return false;continue}
+   if(k[0]==='$')throw new Error('MongoServerError: unknown top level operator: '+k);
+   const cs=cands(doc,k);
+   if(isOpObj(cond)){for(const [op,x] of Object.entries(cond))if(!opMatch(cs,op,x))return false}
+   else if(!cs.some(f=>eq(f,cond)))return false}
+  return true}
+ function project(doc,proj){if(!proj||!Object.keys(proj).length)return clone(doc);
+  const keys=Object.keys(proj).filter(k=>k!=='_id');const idOn=!('_id' in proj)||!!proj._id;
+  if(!keys.length&&proj._id)return '_id' in doc?{_id:clone(doc._id)}:{};const incl=keys.length?!!proj[keys[0]]:false;
+  if(!incl){const o=clone(doc);for(const k of keys)delPath(o,k);if(!idOn)delete o._id;return o}
+  const out={};if(idOn&&'_id' in doc)out._id=clone(doc._id);
+  const tree={};for(const k of keys){let t=tree;const ps=k.split('.');ps.forEach((p,i)=>{if(i===ps.length-1)t[p]=true;else t=t[p]=(t[p]===true?true:t[p]||{})})}
+  const pick=(v,t)=>{if(t===true)return clone(v);if(Array.isArray(v))return v.filter(isObj).map(e=>pick(e,t));if(!isObj(v))return undefined;const o={};for(const k of Object.keys(v))if(k in t){const r=pick(v[k],t[k]);if(r!==undefined)o[k]=r}return o};
+  for(const k of Object.keys(doc))if(k!=='_id'&&k in tree){const r=pick(doc[k],tree[k]);if(r!==undefined)out[k]=r}
+  return out}
+ function getPath(o,p){let c=o;for(const k of p.split('.')){if(!isObj(c))return undefined;c=c[k]}return c}
+ function setPath(o,p,v){const ps=p.split('.');let c=o;for(let i=0;i<ps.length-1;i++){if(!isObj(c[ps[i]]))c[ps[i]]={};c=c[ps[i]]}c[ps[ps.length-1]]=v}
+ function delPath(o,p){const ps=p.split('.');let c=o;for(let i=0;i<ps.length-1;i++){c=c[ps[i]];if(!isObj(c))return}delete c[ps[ps.length-1]]}
+ function sortDocs(docs,spec){const ks=Object.entries(spec);return docs.map((d,i)=>[d,i]).sort((x,y)=>{for(const [k,dir] of ks){const c=cmpVal(getPath(x[0],k),getPath(y[0],k));if(c)return dir<0?-c:c}return x[1]-y[1]}).map(x=>x[0])}
+ function applyUpdate(doc,upd){const before=JSON.stringify(doc);
+  for(const [op,fields] of Object.entries(upd)){
+   if(op==='$set')for(const [k,v] of Object.entries(fields)){if(k==='_id'&&!eq(doc._id,v))throw new Error("MongoServerError: Performing an update on the path '_id' would modify the immutable field '_id'");setPath(doc,k,clone(v))}
+   else if(op==='$unset')for(const k of Object.keys(fields))delPath(doc,k);
+   else if(op==='$inc')for(const [k,v] of Object.entries(fields)){const cur=getPath(doc,k);if(cur!==undefined&&typeof cur!=='number')throw new Error(`MongoServerError: Cannot apply $inc to a value of non-numeric type (field '${k}')`);setPath(doc,k,(cur||0)+v)}
+   else if(op==='$push')for(const [k,v] of Object.entries(fields)){const cur=getPath(doc,k);if(cur===undefined)setPath(doc,k,[clone(v)]);else if(Array.isArray(cur))cur.push(clone(v));else throw new Error(`MongoServerError: The field '${k}' must be an array`)}
+   else throw new Error('MongoServerError: unknown update operator: '+op)}
+  return JSON.stringify(doc)!==before}
+ /* sum of doubles with compensation (MongoDB sums doubles with extra precision) */
+ function nsum(xs){let s=0,c=0;for(const x of xs){const t=s+x;c+=Math.abs(s)>=Math.abs(x)?(s-t)+x:(x-t)+s;s=t}return s+c}
+ function evalExpr(e,doc){if(typeof e==='string'&&e[0]==='$')return getPath(doc,e.slice(1));if(isObj(e)){const o={};for(const [k,v] of Object.entries(e))o[k]=evalExpr(v,doc);return o}return e}
+ class DB{
+  constructor(colls){this.c={};this.idx={};this.oid=0;for(const [n,docs] of Object.entries(colls)){this.c[n]=clone(docs);this.idx[n]=[{v:2,key:{_id:1},name:'_id_'}]}}
+  coll(n){if(!this.c[n]){this.c[n]=[];this.idx[n]=[{v:2,key:{_id:1},name:'_id_'}]}return this.c[n]}
+  plan(coll,filter){/* which index a simple query can use: equality or range on one indexed field */
+   const ks=Object.keys(filter||{});for(const ix of this.idx[coll]){const f=Object.keys(ix.key)[0];if(ks.includes(f)){const cond=filter[f];
+     if(!isOpObj(cond)||Object.keys(cond).every(o=>['$eq','$gt','$gte','$lt','$lte','$in'].includes(o)))return ix}}return null}
+  run(src){const P=parseCmd(src);const C=this.coll(P.coll),N=P.coll,M=P.method,A=P.args;const T={touched:new Set(),changed:new Set(),inserted:new Set(),coll:N};
+   const chainOnly=allowed=>{for(const [c] of P.chain)if(!allowed.includes(c))throw new Error(`TypeError: .${c}() is not supported after ${M}() here`)};
+   if(M==='find'){chainOnly(['sort','limit','skip','explain']);const f=A[0]||{};let docs=C.filter(d=>match(d,f));docs.forEach(d=>T.touched.add(d._id));
+    let ex=null;for(const [c,a] of P.chain){if(c==='sort')docs=sortDocs(docs,a[0]||{});if(c==='skip')docs=docs.slice(a[0]||0);if(c==='limit'&&a[0])docs=docs.slice(0,a[0]);if(c==='explain')ex=true}
+    if(ex){const ix=this.plan(N,f);const examined=ix?C.filter(d=>match(d,{[Object.keys(ix.key)[0]]:f[Object.keys(ix.key)[0]]})).length:C.length;
+     return{kind:'explain',value:{stage:ix?'FETCH':'COLLSCAN',inputStage:ix?`IXSCAN ${fmt(ix.key)} (index ${ix.name})`:null,nReturned:docs.length,totalDocsExamined:examined},T,n:docs.length,index:ix?ix.name:null,examined}}
+    return{kind:'cursor',value:docs.map(d=>project(d,A[1])),T,n:docs.length}}
+   if(M==='findOne'){chainOnly([]);const d=C.find(x=>match(x,A[0]||{}));if(d)T.touched.add(d._id);return{kind:'value',value:d?project(d,A[1]):null,T,n:d?1:0}}
+   if(M==='countDocuments'){chainOnly([]);const n=C.filter(d=>match(d,A[0]||{})).length;return{kind:'value',value:n,T,n}}
+   if(M==='insertOne'||M==='insertMany'){chainOnly([]);const list=M==='insertOne'?[A[0]]:A[0];if(M==='insertOne'&&!isObj(A[0]))throw new Error('MongoInvalidArgumentError: insertOne needs a document');if(M==='insertMany'&&!Array.isArray(A[0]))throw new Error('MongoInvalidArgumentError: insertMany needs an array of documents');
+    const ids=[];for(const d0 of list){const d=clone(d0);if(!('_id' in d)){this.oid++;d._id={$oid:'665a0c1e'+String(this.oid).padStart(16,'0')};const o={_id:d._id};for(const k of Object.keys(d))if(k!=='_id')o[k]=d[k];Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,o)}
+     for(const ix of this.idx[N]){if(ix.name!=='_id_'&&!ix.unique)continue;const f=Object.keys(ix.key)[0];const v=getPath(d,f);
+      if(C.some(x=>eq(getPath(x,f),v)))throw new Error(`MongoServerError: E11000 duplicate key error collection: college.${N} index: ${ix.name} dup key: { ${f}: ${JSON.stringify(v===undefined?null:v)} }`)}
+     C.push(d);ids.push(d._id);T.inserted.add(d._id)}
+    return{kind:'value',value:M==='insertOne'?{acknowledged:true,insertedId:ids[0]}:{acknowledged:true,insertedIds:Object.fromEntries(ids.map((x,i)=>[String(i),x]))},T,n:ids.length}}
+   if(M==='updateOne'||M==='updateMany'){chainOnly([]);const f=A[0]||{},u=A[1];if(!isOpObj(u))throw new Error('MongoInvalidArgumentError: Update document requires atomic operators');
+    let m=0,mod=0;for(const d of C){if(!match(d,f))continue;m++;T.touched.add(d._id);const work=clone(d);if(applyUpdate(work,u)){Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,work);mod++;T.changed.add(d._id)}if(M==='updateOne')break}
+    return{kind:'value',value:{acknowledged:true,insertedId:null,matchedCount:m,modifiedCount:mod,upsertedCount:0},T,n:mod}}
+   if(M==='deleteOne'||M==='deleteMany'){chainOnly([]);const f=A[0]||{};let n=0;for(let i=0;i<C.length;){if(match(C[i],f)){T.changed.add(C[i]._id);C.splice(i,1);n++;if(M==='deleteOne')break}else i++}
+    return{kind:'value',value:{acknowledged:true,deletedCount:n},T,n,deleted:true}}
+   if(M==='createIndex'){chainOnly([]);const key=A[0];if(!isObj(key)||!Object.keys(key).length)throw new Error('MongoInvalidArgumentError: createIndex needs a key such as { name: 1 }');
+    const name=Object.entries(key).map(([k,v])=>k+'_'+v).join('_');if(!this.idx[N].some(x=>x.name===name)){
+     const ix={v:2,key:clone(key),name};if(A[1]&&A[1].unique){const f=Object.keys(key)[0];const seen=[];for(const d of C){const v=getPath(d,f);if(seen.some(s=>eq(s,v)))throw new Error(`MongoServerError: E11000 duplicate key error collection: college.${N} index: ${name} dup key: { ${f}: ${JSON.stringify(v===undefined?null:v)} }`);seen.push(v)}ix.unique=true}
+     this.idx[N].push(ix)}
+    return{kind:'value',value:name,T,n:0,raw:true}}
+   if(M==='getIndexes'){chainOnly([]);return{kind:'value',value:clone(this.idx[N]),T,n:0}}
+   if(M==='dropIndex'){chainOnly([]);const nm=typeof A[0]==='string'?A[0]:Object.entries(A[0]||{}).map(([k,v])=>k+'_'+v).join('_');const was=this.idx[N].length;const i=this.idx[N].findIndex(x=>x.name===nm&&nm!=='_id_');if(i<0)throw new Error('MongoServerError: index not found with name ['+nm+']');this.idx[N].splice(i,1);return{kind:'value',value:{nIndexesWas:was,ok:1},T,n:0}}
+   if(M==='aggregate'){chainOnly([]);if(!Array.isArray(A[0]))throw new Error('MongoInvalidArgumentError: aggregate needs an array of stages');let docs=clone(C);
+    const firstMatch=A[0][0]&&A[0][0].$match;if(firstMatch)C.filter(d=>match(d,firstMatch)).forEach(d=>T.touched.add(d._id));else C.forEach(d=>T.touched.add(d._id));
+    for(const st of A[0]){const [op]=Object.keys(st),a=st[op];
+     if(op==='$match')docs=docs.filter(d=>match(d,a));
+     else if(op==='$sort')docs=sortDocs(docs,a);
+     else if(op==='$limit')docs=docs.slice(0,a);
+     else if(op==='$skip')docs=docs.slice(a);
+     else if(op==='$count')docs=docs.length?[{[a]:docs.length}]:[];
+     else if(op==='$unwind'){const p=(typeof a==='string'?a:a.path).slice(1);const out=[];for(const d of docs){const v=getPath(d,p);if(Array.isArray(v))for(const x of v){const c=clone(d);setPath(c,p,x);out.push(c)}else if(v!==undefined&&v!==null)out.push(d)}docs=out}
+     else if(op==='$project'){const ks=Object.keys(a);const comp=ks.filter(k=>typeof a[k]==='string'||isObj(a[k]));
+      if(comp.length){const plain=ks.filter(k=>!comp.includes(k)&&k!=='_id'&&a[k]);docs=docs.map(d=>{let base={};if(a._id!==0&&'_id' in d)base._id=clone(d._id);
+        if(plain.length)Object.assign(base,project(d,Object.fromEntries(plain.map(k=>[k,1]).concat([['_id',0]]))));for(const k of comp)base[k]=evalExpr(a[k],d);return base})}
+      else docs=docs.map(d=>project(d,a))}
+     else if(op==='$lookup'){const F=this.coll(a.from);for(const d of docs){const lv=cands(d,a.localField);d[a.as]=clone(F.filter(x=>{const fv=cands(x,a.foreignField);return lv.some(l=>l!==undefined&&!Array.isArray(l)&&fv.some(y=>eq(l,y)))}))}}
+     else if(op==='$group'){const groups=new Map();for(const d of docs){const id=evalExpr(a._id,d);const key=JSON.stringify(id===undefined?null:id);if(!groups.has(key))groups.set(key,{id:id===undefined?null:id,docs:[]});groups.get(key).docs.push(d)}
+      docs=[...groups.values()].map(g=>{const o={_id:g.id};for(const [f,acc] of Object.entries(a)){if(f==='_id')continue;const [aop]=Object.keys(acc),ex=acc[aop];const vals=g.docs.map(d=>evalExpr(ex,d));const nums=vals.filter(v=>typeof v==='number');
+        if(aop==='$sum')o[f]=nsum(nums);else if(aop==='$avg')o[f]=nums.length?nsum(nums)/nums.length:null;else if(aop==='$min'||aop==='$max'){const vs=vals.filter(v=>v!==undefined&&v!==null);o[f]=vs.length?vs.reduce((x,y)=>cmpVal(x,y)*(aop==='$min'?1:-1)<=0?x:y):null}
+        else if(aop==='$push')o[f]=vals.filter(v=>v!==undefined);else if(aop==='$first')o[f]=vals[0]===undefined?null:vals[0];else throw new Error('MongoServerError: unknown group operator: '+aop)}return o})}
+     else throw new Error('MongoServerError: unsupported stage in this lab: '+op)}
+    return{kind:'cursor',value:docs,T,n:docs.length}}
+   throw new Error(`TypeError: db.${N}.${M} is not supported in this lab`)}
+ }
+ /* mongosh-like printing: strings in single quotes, short objects on one line */
+ const ident=/^[A-Za-z_$][\w$]*$/;
+ function fmt(v,ind=0){const pad=' '.repeat(ind);
+  if(v===null)return 'null';if(v===undefined)return 'undefined';
+  if(typeof v==='string')return "'"+v.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
+  if(typeof v!=='object')return String(v);
+  if(isObj(v)&&Object.keys(v).length===1&&'$oid' in v)return `ObjectId('${v.$oid}')`;
+  const arr=Array.isArray(v);const ent=arr?v.map(x=>fmt(x,ind+2)):Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>(ident.test(k)?k:"'"+k+"'")+': '+fmt(x,ind+2));
+  if(!ent.length)return arr?'[]':'{}';
+  const one=(arr?'[ ':'{ ')+ent.join(', ')+(arr?' ]':' }');
+  if(one.length+ind<=72&&!one.includes('\n'))return one;
+  return (arr?'[':'{')+'\n'+ent.map(e=>pad+'  '+e).join(',\n')+'\n'+pad+(arr?']':'}')}
+ function show(res){if(res.kind==='cursor')return res.value.length?fmt(res.value):'';if(res.raw)return String(res.value);return fmt(res.value)}
+ return{DB,parseCmd,parseLit,fmt,show,match,nsum}})();
+/*MONGO-ENGINE-END*/
+
+/* ================= TOOL 3: MongoDB and SQL side by side ================= */
+/* the documents are built from the SQL tables, plus fields that only some students have */
+const EXTRA={VC24CS01:{phones:['9446000001'],hostel:{block:'B',room:12}},VC24CS02:{bus_route:7}};
+function buildCollections(db){
+ const S=q(db,'SELECT id, name, sem, cgpa FROM students ORDER BY rowid').rows;
+ const students=S.map(([id,name,sem,cgpa])=>{const d={_id:id,name,sem};if(cgpa!==null)d.cgpa=cgpa;Object.assign(d,EXTRA[id]||{});
+  const cl=q(db,`SELECT club FROM student_club WHERE id = '${id}' ORDER BY rowid`).rows.map(r=>r[0]);if(cl.length)d.clubs=cl;
+  const cs=q(db,`SELECT code FROM enrols WHERE id = '${id}' ORDER BY rowid`).rows.map(r=>r[0]);if(cs.length)d.courses=cs;return d});
+ const courses=q(db,'SELECT code, title, credits FROM courses ORDER BY rowid').rows.map(([c,t,cr])=>({_id:c,title:t,credits:cr}));
+ return{students,courses}}
+/*PRESETS-START*/
+const MP=[
+ {label:'1 · Read all (flexible schema)',m:'db.students.find()',s:'SELECT * FROM students;',cmp:'count'},
+ {label:'2 · Filter + projection',m:'db.students.find({ cgpa: { $gt: 8 } },\n                 { name: 1, _id: 0 })',s:'SELECT name FROM students\nWHERE cgpa > 8;',cmp:'rows',f:['name']},
+ {label:'3 · Search inside an array',m:'db.students.find({ clubs: "NSS" },\n                 { name: 1, _id: 0 })',s:"SELECT s.name FROM students s\nJOIN student_club c ON c.id = s.id\nWHERE c.club = 'NSS';",cmp:'set',f:['name']},
+ {label:'4 · Sort and limit',m:'db.students.find({}, { name: 1, cgpa: 1, _id: 0 })\n  .sort({ cgpa: -1 }).limit(2)',s:'SELECT name, cgpa FROM students\nORDER BY cgpa DESC LIMIT 2;',cmp:'rows',f:['name','cgpa']},
+ {label:'5 · Update one',m:'db.students.updateOne({ _id: "VC24CS02" },\n                     { $set: { cgpa: 8.0 } })',s:"UPDATE students SET cgpa = 8.0\nWHERE id = 'VC24CS02';",cmp:'changed'},
+ {label:'6 · Insert a duplicate _id',m:'db.students.insertOne({ _id: "VC24CS01",\n  name: "Anjali", sem: 4, cgpa: 8.2 })',s:"INSERT INTO students (id, name, sem, cgpa)\nVALUES ('VC24CS01', 'Anjali', 4, 8.2);",cmp:'error'},
+ {label:'7 · Delete one',m:'db.students.deleteOne({ _id: "VC24BB01" })',s:"-- the enrolment row refers to the student (foreign key),\n-- so it must go first\nDELETE FROM enrols WHERE id = 'VC24BB01';\nDELETE FROM students WHERE id = 'VC24BB01';",cmp:'changed'},
+ {label:'8 · Aggregate: average CGPA per semester',m:'db.students.aggregate([\n  { $match: { cgpa: { $ne: null } } },\n  { $group: { _id: "$sem",\n              avgCgpa: { $avg: "$cgpa" } } }\n])',s:'SELECT sem, AVG(cgpa) AS avgCgpa\nFROM students\nWHERE cgpa IS NOT NULL\nGROUP BY sem;',cmp:'set',f:['_id','avgCgpa']},
+ {label:'9 · How is it searched? (plan)',m:'db.students.find({ name: "Meera" }).explain()',s:"EXPLAIN QUERY PLAN\nSELECT * FROM students WHERE name = 'Meera';",cmp:'plan'},
+ {label:'10 · Create an index',m:'db.students.createIndex({ name: 1 })',s:'CREATE INDEX idx_name ON students (name);',cmp:'none'},
+ {label:'11 · Referencing: $lookup',m:'db.students.aggregate([\n  { $match: { _id: "VC24CS01" } },\n  { $lookup: { from: "courses", localField: "courses",\n               foreignField: "_id", as: "details" } },\n  { $project: { name: 1, "details.title": 1 } }\n])',s:"SELECT s.name, c.title\nFROM students s\nJOIN enrols e ON e.id = s.id\nJOIN courses c ON c.code = e.code\nWHERE s.id = 'VC24CS01';",cmp:'lookup'}];
+/*PRESETS-END*/
+let mdb=null,sdb=null,mlast=null,slast=null,mpi=-1,mlastT=null,sHot=null;
+function mFresh(){if(sdb)sdb.close();sdb=newDB();const c=buildCollections(sdb);mdb=new Mongo.DB(c);mlast=null;slast=null;mlastT=null;sHot=null;mpi=-1;
+ $$('#mpre button').forEach(b=>b.setAttribute('aria-pressed','false'));$('#min').value='db.students.find()';$('#sin').value='SELECT * FROM students;';$('#mout').innerHTML='';$('#sout').innerHTML='';$('#mverdict').innerHTML=''}
+function jsonDoc(d){return Mongo.fmt(d).replace(/\n\s*/g,' ')}
+function docHTML(d,T){const cls=T&&T.coll==='students'?(T.inserted.has(d._id)?' ins':T.changed.has(d._id)?' chg':T.touched.has(d._id)?' hit':''):'';
+ return `<div class="doc${cls}">${esc(jsonDoc(d)).replace(/(\{ |, )([A-Za-z_$][\w$]*):/g,'$1<span class="jk">$2</span>:')}</div>`}
+function mRunText(src){let res;try{res=mdb.run(src);mlast={ok:true,res};mlastT=res.T;
+  let out=Mongo.show(res);if(res.kind==='explain')out='// explain() output, shortened to the key facts\n'+Mongo.fmt(res.value);
+  $('#mout').innerHTML=out?esc(out).replace(/^(\/\/.*)$/m,'<span class="cm">$1</span>'):'<span class="cm">// no documents matched</span>'}
+ catch(e){mlast={ok:false,err:e.message};mlastT=null;$('#mout').innerHTML=`<span class="e">${esc(e.message)}</span>`}
+ mRenderDocs()}
+function mRenderDocs(){$('#mdocs').innerHTML=mdb.c.students.map(d=>docHTML(d,mlastT)).join('')||'<div class="kempty">The collection is empty.</div>';
+ const del=mlastT&&mlast&&mlast.res&&mlast.res.deleted&&mlast.res.n?`<div class="kempty">${plural(mlast.res.n,'document')} deleted.</div>`:'';$('#mdocs').insertAdjacentHTML('beforeend',del);
+ $('#mcolh').textContent=`students collection: ${plural(mdb.c.students.length,'document')}`}
+function sRunText(src){const before=sdb.exec('SELECT total_changes()')[0].values[0][0];
+ try{const r=sdb.exec(src);const ch=sdb.exec('SELECT total_changes()')[0].values[0][0]-before;const last=r.length?r[r.length-1]:null;
+  slast={ok:true,res:last?{columns:last.columns,rows:last.values}:{columns:[],rows:[]},changed:ch,lastChanged:sdb.getRowsModified()};
+  let h='';if(last)h=tableHTML(slast.res);else h=okMsg(/^\s*(--[^\n]*\n\s*)*(create|drop|alter)/i.test(src)?'Done.':`${plural(ch,'row')} changed.`);
+  if(last&&!last.values.length)h=`<div class="cmsg"><span class="h">0 rows</span></div>`;
+  $('#sout').innerHTML=h}
+ catch(e){slast={ok:false,err:e.message};$('#sout').innerHTML=errMsg('Rejected by SQLite',esc(e.message))}
+ sRenderTable()}
+function sRenderTable(){const r=q(sdb,'SELECT * FROM students');const ids=new Set((mlastT&&[...mlastT.touched,...mlastT.changed,...mlastT.inserted])||[]);
+ $('#stab').innerHTML=tableHTML(r)}
+/* compare the two answers */
+const numEq=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<1e-9:a===b;
+function mVerdict(p){const M=mlast,S=slast;if(!M||!S)return;let h='';
+ const show=a=>a.map(r=>{const t=r.map(v=>typeof v==='string'?v:v===null||v===undefined?'null':String(v));return t.length>1?'('+t.join(', ')+')':t[0]}).join(', ');
+ if(p.cmp==='error'){h=(!M.ok&&!S.ok)?okMsg('Both refused the duplicate key.',`_id is the primary key of a collection: MongoDB says E11000 duplicate key; SQLite says ${esc(S.err)}.`):warnMsg('The two did not both refuse.','Reset and try again.')}
+ else if(!M.ok||!S.ok)h=errMsg('One side gave an error.',esc(M.ok?S.err:M.err));
+ else if(p.cmp==='count'){const a=M.res.n,b=S.res.rows.length;h=(a===b?okMsg:errMsg)(`${a===b?'Same number of students':'Different counts'}: ${a} documents and ${b} rows.`,'Look at the shapes: each document carries only the fields it has (Sneha has no cgpa, Fahad has bus_route). The table has the same four columns in every row and NULL where there is no value.')}
+ else if(p.cmp==='rows'||p.cmp==='set'){let a=M.res.value.map(d=>p.f.map(k=>d[k])),b=S.res.rows.map(r=>r.slice(0,p.f.length));
+  if(p.cmp==='set'){const key=r=>JSON.stringify(r);a=[...a].sort((x,y)=>key(x)<key(y)?-1:1);b=[...b].sort((x,y)=>key(x)<key(y)?-1:1)}
+  const same=a.length===b.length&&a.every((r,i)=>r.every((v,j)=>numEq(v,b[i][j])));
+  h=same?okMsg(`Same answer from both: ${esc(show(a))}${a.length?'':' (none)'}.`,{1:'',2:'find(filter, projection) is SELECT columns FROM table WHERE condition.',3:'The document stores clubs as an array inside the student, so the filter looks inside it. The table needs a separate student_club table and a join.',4:'sort({ cgpa: -1 }) is ORDER BY cgpa DESC; limit(2) is LIMIT 2.',8:'$match is WHERE, $group is GROUP BY. Sneha has no CGPA, so both leave her out.'}[MP.indexOf(p)+1]||''):errMsg('The answers differ.',`MongoDB: ${esc(show(a))} · SQL: ${esc(show(b))}`)}
+ else if(p.cmp==='changed'){const a=M.res.n,b=S.lastChanged;h=(a===b?okMsg:errMsg)(`${a===b?'Same effect':'Different effect'}: ${plural(a,'document')} ${M.res.deleted?'deleted':'modified'}, ${plural(b,'row')} ${M.res.deleted?'deleted':'changed'} in students.`,M.res.deleted?'In MongoDB the courses array was inside the document, so it went with it. In SQL the enrolment lives in another table and the foreign key made us delete it first.':'')}
+ else if(p.cmp==='plan'){const pl=S.res.rows.map(r=>r[r.length-1]).join('; ');const ix=M.res.index;h=(ix?okMsg:warnMsg)(ix?`Index used: MongoDB examined ${plural(M.res.examined,'document')}; SQLite says ${esc(pl)}.`:`No index: MongoDB scanned the whole collection (${plural(M.res.examined,'document')} examined); SQLite says ${esc(pl)}.`,ix?'An index finds the matching entries directly, like the index at the back of a textbook.':'Run task 10 to create an index on name, then run this task again.')}
+ else if(p.cmp==='lookup'){const d=M.res.value[0]||{};const a=(d.details||[]).map(x=>x.title).sort(),b=S.res.rows.map(r=>r[1]).sort();const same=JSON.stringify(a)===JSON.stringify(b);
+  h=(same?okMsg:errMsg)(`${same?'Same courses':'Different courses'}: ${esc(a.join(', '))}.`,'The student document only refers to the courses by code; $lookup fetches the course documents, like a join. Course details are kept once, shared by every student.')}
+ else if(p.cmp==='none')h=okMsg('Both created an index on name.','Now run task 9 again and compare the plans.');
+ $('#mverdict').innerHTML=h}
+function fitTA(){for(const t of [$('#min'),$('#sin')]){t.rows=Math.max(2,t.value.split('\n').length);t.style.height='auto'}}
+function mPreset(i){const p=MP[i];mpi=i;$$('#mpre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ $('#min').value=p.m;$('#sin').value=p.s;fitTA();mRunText(p.m);sRunText(p.s);mVerdict(p);mark('mongo')}
+$('#mpre').innerHTML=MP.map((p,i)=>`<button type="button" aria-pressed="false" data-i="${i}">${esc(p.label)}</button>`).join('');
+$$('#mpre button').forEach(b=>b.onclick=()=>mPreset(+b.dataset.i));
+$('#mrun').onclick=()=>{mRunText($('#min').value);$('#mverdict').innerHTML=''};
+$('#srun').onclick=()=>{sRunText($('#sin').value);$('#mverdict').innerHTML=''};
+$('#mreset').onclick=()=>{mFresh();mRenderDocs();sRenderTable()};
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['In a key-value database, how does the database find a value?',['By searching every value for a word','Only through its unique key','By joining two tables','By the order of insertion'],1,'A key-value store is like a dictionary or a cloakroom token: give the key, get the value.'],
+ ['Redis keeps its data mainly…',['On tape','In memory (RAM), with optional saving to disk','Only in the browser','In XML files'],1,'Redis is an in-memory store; RDB snapshots and the AOF log are optional persistence.'],
+ ['In the lab, after SET otp:VC24CS01 482913 and EXPIRE otp:VC24CS01 300, the clock moved 60 s. What does TTL otp:VC24CS01 reply?',['(integer) 300','(integer) 240','(integer) -1','(nil)'],1,'300 seconds minus 60 seconds gone = 240 seconds left.'],
+ ['What does TTL reply for a key that does not exist?',['(integer) 0','(integer) -1','(integer) -2','(nil)'],2,'-2 means no such key; -1 means the key exists but has no expiry.'],
+ ['Which Redis type suits a quiz leaderboard (top scores in order)?',['List','Set','Sorted set','String'],2,'A sorted set keeps unique members ordered by score; ZREVRANGE quiz 0 0 gives the top one.'],
+ ['HSET student:VC24CS01 name Anjali sem 4 creates…',['A list of four items','A hash with two fields, name and sem','Two separate string keys','A sorted set'],1,'A hash holds field-value pairs under one key; the reply (integer) 2 counts the new fields.'],
+ ['In the results cache, what happens on a cache miss?',['The page shows an error','The page queries the main database, stores the answer in Redis with an expiry and returns it','Redis queries the database by itself','Nothing is returned'],1,'This is the cache-aside pattern: check the cache, else read the database and fill the cache.'],
+ ['After the revaluation, the cached result for Fahad was stale. Which fixes it at once?',['INCR result:VC24CS02','DEL result:VC24CS02 (or wait for it to expire)','HSET result:VC24CS02','Restart the browser'],1,'Deleting the key forces the next request to read the new grade from the main database.'],
+ ['The login guard used INCR fail:anjali and EXPIRE fail:anjali 600. Why the EXPIRE?',['To delete the password','So the failure count resets by itself after ten minutes','To make INCR faster','It is not needed'],1,'The count lives only for the ten-minute window, with no clean-up program.'],
+ ['In MongoDB, a collection corresponds to a relational…',['Row','Column','Table','Database'],2,'Database = database, collection = table, document = row, field = column, _id = primary key.'],
+ ['db.students.find({ cgpa: { $gt: 8 } }, { name: 1, _id: 0 }) is the same as…',['SELECT * FROM students','SELECT name FROM students WHERE cgpa > 8','DELETE FROM students WHERE cgpa > 8','SELECT name FROM students ORDER BY cgpa'],1,'The first argument is the filter (WHERE), the second is the projection (the columns).'],
+ ['In the lab, why did the aggregation give an average CGPA only for semester 4?',['Semester 2 was deleted','Sneha (semester 2) has no cgpa, and $match { cgpa: { $ne: null } } removed her','MongoDB cannot group numbers','The index stopped it'],1,'$ne: null drops documents where cgpa is missing or null, just like WHERE cgpa IS NOT NULL.'],
+ ['When should related data be embedded in one MongoDB document?',['When it is shared by many documents','When it is read together and owned by one parent, like a student\'s phone numbers','Never','Only for numbers'],1,'Embed what belongs to one parent; reference data that is shared (course details) or grows without limit.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-keyvalue-document');
+
+rInit();
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#mverdict').innerHTML=errMsg('Could not load the SQL engine. Reload the page.');return}SQLlib=SQL;
+ wFresh();wRender();mFresh();mRenderDocs();sRenderTable();READY=true});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const elOf=el=>typeof el==='string'?document.querySelector(el):el;
+async function tap(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('redis');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async rInit(){rInit()},
+ async rGroup(i){await tap($$('#rgrp button')[i])},
+ async rPreset(g,j){if(rgi!==g)await tap($$('#rgrp button')[g]);await tap(`#rpre button[data-j="${j}"]`)},
+ async rType(cmd,ms=45){const inp=$('#rin');moveTo(inp);await sleep(600);inp.value='';for(const ch of cmd){inp.value+=ch;await sleep(ms)}await tap('#rrun')},
+ async rClock(s){await tap(s===60?'#r60':'#r300')},
+ /* tool 2 */
+ async wInit(){await ALLREADY;wFresh();wRender()},
+ async wReq(i){await tap(`#wreq button[data-q="${i}"]`)},
+ async wReval(){await tap('#wreval')},
+ async wDel(){await tap('#wdel')},
+ async wClock(s){await tap(s===60?'#w60':'#w300')},
+ async wLogin(ok){await tap(ok?'#lgood':'#lbad')},
+ /* tool 3 */
+ async mInit(){await ALLREADY;mFresh();mRenderDocs();sRenderTable()},
+ async mPreset(i){await tap(`#mpre button[data-i="${i}"]`)},
+ /* test hooks (read-only) */
+ _state:()=>({rs,ws,wr,mdb,mlast,slast})
+};
+</script>
+</body>
+</html>
