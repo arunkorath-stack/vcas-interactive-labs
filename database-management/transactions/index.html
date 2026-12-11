@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transaction Processing and System Concepts Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.02em;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:3px 11px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-size:14px}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.info{border-color:var(--c2);color:var(--c2)}.badge.warn{border-color:var(--c4);color:var(--c4)}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.qpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qpre button{min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700;text-align:left}
+.qpre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.cmsg{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:8px}
+.cmsg.err{border-color:var(--bad)}.cmsg.err .h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok .h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn .h{color:var(--c4)}
+.cmsg.info{border-color:var(--c2)}.cmsg.info .h{color:var(--c2)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.sub2{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.note{margin-top:12px;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.vals{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}
+.vals label{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:15px}
+.vals input{width:64px;min-height:36px;padding:4px 6px;font:700 15px "Red Hat Mono",monospace}
+/* schedule table */
+.sch{width:100%;border-collapse:collapse;font:500 14.5px "Red Hat Mono",monospace}
+.sch th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.sch td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sch td.tm{width:58px;white-space:nowrap;color:var(--muted);font-weight:700;text-align:right}
+.sch tr.todo td{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.sch tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sch tr.now td.tm::before{content:"▶ ";color:var(--accent)}
+.sch .v{display:inline-block;margin-left:6px;font-weight:700;color:var(--c2)}
+.sch .fl{display:inline-block;margin-left:6px;font:800 12px "Red Hat Text",sans-serif;padding:1px 7px;border-radius:999px;border:1.5px solid var(--bad);color:var(--bad);white-space:nowrap}
+.sch .fl.w{border-color:var(--c4);color:var(--c4)}
+.sch .fail{color:var(--bad);font-weight:800}
+.schwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.items{display:flex;flex-wrap:wrap;gap:8px}
+.item{border:2px solid var(--line);border-radius:12px;padding:6px 12px;min-width:84px;background:var(--soft)}
+.item b{display:block;font:800 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.item span{font:900 24px "Red Hat Mono",monospace}
+.item.chg{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--panel))}
+.item.chg b::after{content:"  changed";color:var(--c4)}
+.locs{display:flex;flex-wrap:wrap;gap:8px}
+.loc{border:1.5px dashed var(--line);border-radius:10px;padding:4px 10px;font:600 14px "Red Hat Mono",monospace}
+.loc b{font-family:"Red Hat Text",sans-serif;margin-right:6px}
+.evs{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto}
+.ev{font-size:14.5px;border-left:4px solid var(--line);padding:2px 8px}
+.ev.bad{border-color:var(--bad)}.ev.warn{border-color:var(--c4)}.ev.ok{border-color:var(--good)}
+.ev .t{font-weight:800;color:var(--muted);margin-right:4px}
+.rtab{width:100%;border-collapse:collapse;font-size:14px}
+.rtab th,.rtab td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.rtab th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.rtab td.e{font-weight:800;white-space:nowrap}
+.rtab .res{font:700 14px "Red Hat Mono",monospace}
+.rtab .bad{color:var(--bad)}.rtab .good{color:var(--good)}
+/* tool 2 */
+.term2{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 12px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px;max-height:300px;overflow-y:auto}
+.term2 .pr{color:#7ee0c3}.term2 .cmd{color:#fff;font-weight:700}.term2 .rp{color:#d6def5}.term2 .rp.e{color:#ff8a95}.term2 .cm{color:#8a9bcc;font-style:italic}
+.prog{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.prog div{font:600 14px "Red Hat Mono",monospace;padding:3px 9px;border-radius:8px;border:1px solid transparent}
+.prog div.done{color:var(--muted)}
+.prog div.done::before{content:"✓ ";color:var(--good)}
+.prog div.next{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.prog div.next::before{content:"▶ ";color:var(--accent)}
+.prog div.bad{color:var(--bad)}
+.prog div.bad::before{content:"✗ "}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.chg{background:color-mix(in srgb,var(--c4) 20%,transparent);font-weight:800}
+.tbl td.chg::after{content:" ✎";color:var(--c4)}
+.nul{color:var(--c4);font-style:italic;font-weight:700}
+.tpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sd svg{width:100%;height:auto;display:block}
+.sd .node rect{fill:var(--soft);stroke:var(--line);stroke-width:2}
+.sd .node text{fill:var(--ink);font:800 15px "Red Hat Text",sans-serif}
+.sd .node.on rect{fill:color-mix(in srgb,var(--accent) 16%,var(--panel));stroke:var(--accent);stroke-width:4}
+.sd .node.was rect{stroke:var(--c2);stroke-dasharray:5 4}
+.sd .node .nowt{fill:var(--accent);font:900 12px "Red Hat Text",sans-serif}
+.sd .arr{stroke:var(--muted);stroke-width:2;fill:none}
+.sd .arr.on{stroke:var(--accent);stroke-width:3.5}
+.sd .al{fill:var(--muted);font:700 11.5px "Red Hat Mono",monospace}
+.path{font-size:14px;font-weight:700;margin-top:4px}
+.cline{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.cline textarea{flex:1;min-width:0;min-height:72px;font:500 14px "Red Hat Mono",monospace;resize:vertical}
+/* tool 3 */
+.three{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.zone{border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:10px;background:var(--panel)}
+.zone h4{font:800 15px "Red Hat Display",sans-serif;margin:0 0 6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.zone h4 small{font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.zone.mem{border-color:var(--c1)}.zone.mem h4{color:var(--c1)}
+.zone.disk{border-color:var(--c3)}.zone.disk h4{color:var(--c3)}
+.zone.lost{opacity:.45;border-style:dashed}
+.blk{display:inline-flex;flex-direction:column;border:1.5px solid var(--line);border-radius:9px;padding:3px 9px;margin:0 6px 6px 0;font:600 14px "Red Hat Mono",monospace;background:var(--soft)}
+.blk small{font:800 11.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.blk.dirty{border-color:var(--c4)}
+.blk.dirty small::after{content:" · changed, not on disk";color:var(--c4)}
+.blk.hi{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.lg{font:500 13.5px/1.45 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:9px;padding:6px 9px;min-height:44px;max-height:210px;overflow-y:auto}
+.lg div.new{color:#ffd479;font-weight:700}
+.lg div.cm{color:#7ee0c3;font-weight:700}
+.lg .e{color:#8a9bcc;font-style:italic}
+.tx{border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:10px}
+.tx h4{margin:0 0 4px;font:800 16px "Red Hat Display",sans-serif;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
+.tx .st{font:800 12.5px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor}
+.tx .st.active{color:var(--c2)}.tx .st.committed{color:var(--good)}.tx .st.interrupted{color:var(--bad)}.tx .st.idle{color:var(--muted)}.tx .st.undone{color:var(--bad)}
+.tx .prog div{font-size:13.5px;padding:2px 7px}
+.subs{font-size:14px;margin:6px 0 0;padding-left:22px}
+.subs li{margin:1px 0}
+.subs li.skip{color:var(--muted)}
+.rec{font-size:14.5px}
+.rec div{border-left:4px solid var(--line);padding:2px 8px;margin:3px 0;color:var(--ink);font-weight:600}
+.rec div.u{border-color:var(--bad)}.rec div.r{border-color:var(--good)}
+.tog{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px}
+.tog input{width:20px;height:20px;min-height:0}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:32px;margin:0}
+.vhead span{font-size:17px;color:var(--muted);font-weight:700}
+/* video mode */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 44px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:18px;min-height:46px}
+body.video .seg button{font-size:17px;min-height:42px;padding:0 14px}
+body.video .badge{font-size:18px}
+body.video .qpre button{font-size:17px;min-height:44px}
+body.video .pane h3{font-size:23px}
+body.video .pane h3 small{font-size:15px}
+body.video .vals label{font-size:18px}
+body.video .vals input{font-size:18px;width:70px}
+body.video .sch{font-size:19.5px}
+body.video .sch th{font-size:16px}
+body.video .sch .fl{font-size:15px}
+body.video .item span{font-size:32px}
+body.video .item b{font-size:16px}
+body.video .loc{font-size:18px}
+body.video .ev{font-size:18px}
+body.video .evs{max-height:330px}
+body.video .cmsg{font-size:19px}
+body.video .rtab{font-size:17px}
+body.video .rtab th{font-size:15px}
+body.video .rtab .res{font-size:17px}
+body.video .note{font-size:17px}
+body.video .term2{font-size:17.5px;max-height:330px}
+body.video .prog div{font-size:18px}
+body.video .tbl table{font-size:19px}
+body.video .tbl th{font-size:16px}
+body.video .sd .node text{font-size:17px}
+body.video .path{font-size:18px}
+body.video .sub2{font-size:15px}
+body.video .zone h4{font-size:19px}
+body.video .zone h4 small{font-size:15px}
+body.video .blk{font-size:18px}
+body.video .blk small{font-size:14px}
+body.video .lg{font-size:16.5px;max-height:250px}
+body.video .tx h4{font-size:19px}
+body.video .tx .prog div{font-size:16.5px}
+body.video .tx .st{font-size:15px}
+body.video .subs{font-size:16.5px}
+body.video .rec{font-size:17px}
+body.video .tog{font-size:17px}
+body.video .hint{font-size:16.5px}
+body.video #ssched .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:980px){.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.three>.c1{grid-column:1/-1}}
+@media(max-width:820px){.two,.tpair,.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 18</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Transactions: interleaving, commit, rollback and the log</h1>
+  <p class="lead" style="margin-top:14px">Play the textbook schedules step by step and watch a booking disappear (lost update), a value that never existed being used (dirty read), a total that was never true (incorrect summary) and a seat count that changes under your feet (unrepeatable read). Then run a real transaction on SQLite, cut the power in the middle and watch the state diagram and the table. Finally follow read_item and write_item through the disk, the buffer and the log, crash the system, and let recovery undo and redo. This is Module IV, Chapter 18: Transaction Processing and System Concepts.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 18</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: schedules -->
+<section class="band tool" id="ssched" data-nav="Schedules">
+ <div class="wrap">
+  <div class="vhead"><h2>Schedule simulator: why concurrency control is needed</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Schedule simulator: why concurrency control is needed</h2>
+  <p class="hint not-video" style="margin-bottom:14px">X, Y and A are the free seats on three KSRTC buses (teaching values from the slides). T1 moves a group of N passengers from bus Y to bus X, so X goes down by N and Y goes up by N. T2 books M seats on bus X. T3 adds up the free seats. Pick a schedule from the slides and press <b>Next step</b>: each operation runs on the values shown, exactly as in the textbook, with no locking. The page checks every step for the four problems and, at the end, compares the result with running the same transactions one after another (serially). Or choose <b>Your own order</b> and interleave T1 and T2 yourself.</p>
+  <div class="qpre" id="spre" aria-label="Schedule"></div>
+  <div class="vals" id="svals"></div>
+  <div class="acts" id="sacts"></div>
+  <div class="two">
+   <div class="pane">
+    <h3>Schedule <small id="sinfo">time goes down</small></h3>
+    <div class="schwrap"><table class="sch" id="stab"></table></div>
+   </div>
+   <div class="pane">
+    <h3>Database items <small>values stored now</small></h3>
+    <div class="items" id="sitems"></div>
+    <div class="sub2">Program variables (each transaction's own copy)</div>
+    <div class="locs" id="slocs"></div>
+    <div class="row" style="margin-top:10px"><span class="seg" id="sview" aria-label="Right panel"></span></div>
+    <div id="sright" aria-live="polite" style="margin-top:8px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: commit, rollback and states on real SQLite -->
+<section class="band alt tool" id="atomic" data-nav="Commit and rollback">
+ <div class="wrap">
+  <div class="vhead"><h2>A real transaction on SQLite: commit, rollback and the states</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">A real transaction on SQLite: commit, rollback and the states</h2>
+  <p class="hint not-video" style="margin-bottom:14px">This page runs a real SQLite database in your browser with a <code>BUS</code> table (the same buses X and Y) and the college tables of Chapters 14 to 17. Pick a transaction and press <b>Next step</b>: every step is a real SQL statement and the reply comes from SQLite. The state diagram (Elmasri and Navathe) follows the transaction. Press <b>⚡ Power cut</b> at any time while it is running: the open transaction is thrown away, which is what SQLite's recovery does when the database is opened again after a crash (we checked this by killing a real sqlite3 process in the middle of a transaction).</p>
+  <div class="qpre" id="apre" aria-label="Transaction"></div>
+  <div class="two">
+   <div class="pane">
+    <h3>Program <small id="ainfo"></small></h3>
+    <div class="prog" id="aprog"></div>
+    <div class="acts"><button class="btn primary" id="anext">Next step ▶</button><button class="btn" id="acut">⚡ Power cut</button><button class="btn" id="aroll">ROLLBACK</button><button class="btn" id="areset">Reset tables</button></div>
+    <div class="term2" id="aterm" aria-live="polite"></div>
+    <details class="not-video" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">Type your own SQL (BEGIN, UPDATE, SELECT, COMMIT, ROLLBACK)</summary>
+     <div class="cline"><textarea id="ain" spellcheck="false" aria-label="SQL statements">BEGIN TRANSACTION;
+UPDATE BUS SET FreeSeats = FreeSeats - 2 WHERE Bus = 'Y';
+SELECT * FROM BUS;</textarea><button class="btn primary" id="arun">▶ Run</button></div>
+     <p class="hint" style="margin-top:6px">Tables: BUS, STUDENT, DEPARTMENT, COURSE, ENROLS. Try ROLLBACK and then SELECT * FROM BUS; again.</p>
+    </details>
+   </div>
+   <div class="pane">
+    <h3>Transaction state <small>state transition diagram</small></h3>
+    <div class="sd" id="adiag"></div>
+    <div class="path" id="apath"></div>
+    <div class="tpair" style="margin-top:8px">
+     <div><div class="sub2">BUS as the transaction sees it</div><div id="anow"></div></div>
+     <div><div class="sub2">Last committed BUS</div><div id="acom"></div></div>
+    </div>
+    <div id="amsg" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: buffer, log and recovery -->
+<section class="band tool" id="logrec" data-nav="Log and recovery">
+ <div class="wrap">
+  <div class="vhead"><h2>Disk, buffer and log: commit, crash and recovery</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Disk, buffer and log: commit, crash and recovery</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A model of what the DBMS does underneath. Block 1 on disk holds items X and Y, block 2 holds Z. read_item copies a block into the buffer in main memory and then the item into the program; write_item changes the buffer copy and adds a log record with the old and the new value to the log buffer. At commit the log buffer is force-written to the log file on disk. Press <b>⚡ Crash</b> to wipe main memory, then <b>Restart and recover</b>: recovery reads only the log on disk, undoes transactions without a commit record and redoes those with one. Untick <b>force-write the log at commit</b> to see what goes wrong without it.</p>
+  <div class="acts" id="lacts"><button class="btn" id="lflush">Buffer manager: write changed blocks to disk</button><button class="btn" id="lcrash">⚡ Crash</button><button class="btn primary" id="lrec">Restart and recover</button><button class="btn" id="laudit">Audit: who changed X?</button><button class="btn" id="lreset">Reset</button><label class="tog"><input type="checkbox" id="lforce" checked> force-write the log at commit</label></div>
+  <div class="three">
+   <div class="c1">
+    <div class="tx" id="lt1"></div>
+    <div class="tx" id="lt2"></div>
+   </div>
+   <div>
+    <div class="zone mem" id="lmem">
+     <h4>Main memory <small>volatile: lost in a crash</small></h4>
+     <div class="sub2" style="margin-top:0">Buffer</div><div id="lbuf"></div>
+     <div class="sub2">Program variables</div><div class="locs" id="lvars"></div>
+     <div class="sub2">Log buffer</div><div class="lg" id="llbuf"></div>
+    </div>
+    <div id="lstep" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="zone disk">
+     <h4>Disk <small>non-volatile: survives a crash</small></h4>
+     <div class="sub2" style="margin-top:0">Data blocks</div><div id="ldisk"></div>
+     <div class="sub2">Log file (append only)</div><div class="lg" id="llog"></div>
+    </div>
+    <div id="lres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine in the second tool is SQLite (sql.js, MIT licence) running entirely in your browser; nothing is sent anywhere. The schedule simulator and the disk, buffer and log model are teaching models written in this page; the "On a real DBMS" results were produced by running the same schedules with two real sessions on MySQL and PostgreSQL while this lab was built. Bus seat numbers, names and register numbers are made-up teaching data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+function msg(kind,a,b){const ic={ok:'✓',err:'✗',warn:'!',info:'i'}[kind];return `<div class="cmsg ${kind}"><span class="h">${ic} ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+const plural=(n,w,p)=>`${n} ${n===1?w:(p||w+'s')}`;
+
+/* ================= TOOL 1: schedule simulator (textbook model, no locks) ================= */
+/*SCHED-MODEL-START*/
+const PROGS={
+ T1:[['r','X'],['c','X','X - N',(v,P)=>v.X-P.N],['w','X'],['r','Y'],['c','Y','Y + N',(v,P)=>v.Y+P.N],['w','Y']],
+ T2:[['r','X'],['c','X','X - M',(v,P)=>v.X-P.M],['w','X']],
+ T3:[['c','sum','0',()=>0],['r','A'],['c','sum','sum + A',v=>v.sum+v.A],['r','X'],['c','sum','sum + X',v=>v.sum+v.X],['r','Y'],['c','sum','sum + Y',v=>v.sum+v.Y]],
+ T:[['r','X','shows X to Meera'],['r','X','reads X again when she clicks Book']]
+};
+const WRITERS=['T1','T2'];
+function opText(tx,st){if(st==='abort')return tx+' FAILS here';if(st==='commit')return 'commit;';const o=PROGS[tx][st];
+ if(o[0]==='r')return `read_item(${o[1]});`;if(o[0]==='w')return `write_item(${o[1]});`;return `${o[1]} := ${o[2]};`}
+/* run a schedule (list of [tx, stepIndex|'commit'|'abort']) on initial values P = {X,Y,A,N,M} */
+function runSchedule(steps,P){
+ const db={X:P.X,Y:P.Y,A:P.A},loc={},rows=[],writes=[],reads=[],flags=[],done={},committed=new Set(),aborted=new Set();
+ const lastW={};  /* item -> index in writes of the latest write still in force */
+ steps.forEach(([tx,st],k)=>{const t=k+1;loc[tx]=loc[tx]||{};const row={t,tx,st,text:opText(tx,st),val:null,flags:[]};
+  if(st==='abort'){aborted.add(tx);
+   const mine=writes.filter(w=>w.tx===tx&&!w.undone).reverse();
+   for(const w of mine){const later=writes.filter(x=>x.item===w.item&&x.t>w.t&&x.tx!==tx&&!x.undone);
+    db[w.item]=w.old;w.undone=true;row.flags.push({c:'w',s:`undo: ${w.item} = ${w.old}`});
+    for(const x of later){x.wiped=true;flags.push({t,kind:'dirty',bad:true,text:`${tx} failed, so its old value ${w.item} = ${w.old} is put back. ${x.tx}'s write of ${w.item} = ${x.val} at time ${x.t} is wiped out too.`})}}
+   const users=reads.filter(r=>r.from===tx);
+   for(const r of users)flags.push({t,kind:'dirty',bad:true,text:`${r.tx} had already used ${r.item} = ${r.val}, a value written by ${tx} that is now undone: a dirty read.`});
+   row.fail=true}
+  else if(st==='commit'){committed.add(tx)}
+  else{const o=PROGS[tx][st];
+   if(o[0]==='r'){const it=o[1],v=db[it];
+    const wi=lastW[it];const w=wi!==undefined?writes[wi]:null;
+    const prev=reads.filter(r=>r.tx===tx&&r.item===it).pop();
+    loc[tx][it]=v;row.val=`${it} = ${v}`;const rd={t,tx,item:it,val:v,from:null};
+    if(w&&w.tx!==tx&&!committed.has(w.tx)&&!w.undone){rd.from=w.tx;row.flags.push({c:'w',s:'uncommitted value'});flags.push({t,kind:'uncommitted',bad:false,text:`${tx} reads ${it} = ${v}, written by ${w.tx}, which has not committed yet. If ${w.tx} fails, this becomes a dirty read.`})}
+    if(prev&&prev.val!==v){row.flags.push({c:'b',s:'unrepeatable read'});flags.push({t,kind:'unrep',bad:true,text:`${tx} reads ${it} again and gets ${v}; at time ${prev.t} it got ${prev.val}. Same item, same transaction, two values.`})}
+    reads.push(rd)}
+   else if(o[0]==='c'){const v=o[3](loc[tx],P);loc[tx][o[1]]=v;row.val=`${o[1]} = ${v}`}
+   else{const it=o[1],v=loc[tx][it];const myRead=reads.filter(r=>r.tx===tx&&r.item===it).pop();
+    const between=writes.filter(w=>w.item===it&&w.tx!==tx&&!w.undone&&myRead&&w.t>myRead.t);
+    const wr={t,tx,item:it,old:db[it],val:v};db[it]=v;writes.push(wr);lastW[it]=writes.length-1;row.val=`${it} = ${v} stored`;
+    for(const b of between){row.flags.push({c:'b',s:'lost update'});flags.push({t,kind:'lost',bad:true,text:`${tx} writes ${it} = ${v}, worked out from the value it read at time ${myRead.t}. ${b.tx}'s write ${it} = ${b.val} at time ${b.t} is overwritten: ${b.tx}'s update is lost.`})}}
+   done[tx]=(done[tx]||0)+1}
+  row.db={...db};row.loc=JSON.parse(JSON.stringify(loc));rows.push(row)});
+ return{db,loc,rows,flags,committed,aborted,done}}
+/* every serial order of the writer transactions that did not fail */
+function perms(a){if(a.length<=1)return[a];const out=[];a.forEach((x,i)=>perms(a.filter((_,j)=>j!==i)).forEach(p=>out.push([x,...p])));return out}
+function serialRuns(txs,P){return perms(txs).map(order=>{const steps=[];for(const tx of order)PROGS[tx].forEach((_,i)=>steps.push([tx,i]));const r=runSchedule(steps,P);
+ const totals=[P.X+P.Y+P.A];let s=[];for(const tx of order){PROGS[tx].forEach((_,i)=>s.push([tx,i]));const q=runSchedule(s,P).db;totals.push(q.X+q.Y+q.A)}
+ return{order,db:r.db,totals}})}
+function verdict(steps,P){const R=runSchedule(steps,P);const txs=[...new Set(steps.map(s=>s[0]))];
+ const allDone=txs.every(tx=>R.aborted.has(tx)||(R.done[tx]||0)>=PROGS[tx].length);
+ const writers=txs.filter(t=>WRITERS.includes(t)&&!R.aborted.has(t));
+ const S=serialRuns(writers,P);const out={R,allDone,txs,writers,S,items:[]};
+ if(!allDone)return out;
+ const same=S.find(s=>s.db.X===R.db.X&&s.db.Y===R.db.Y&&s.db.A===R.db.A);
+ out.same=same;out.ok=!!same&&!R.flags.some(f=>f.bad);
+ if(txs.includes('T3')){const sum=R.loc.T3.sum,tot=new Set(S.flatMap(s=>s.totals));out.sum=sum;out.sumOk=tot.has(sum);out.trueTotals=[...tot]}
+ return out}
+/*SCHED-MODEL-END*/
+const BASE={X:40,Y:20,A:10,N:5,M:4};
+const SPRE=[
+ {label:'Serial: T1 then T2',cols:['T1','T2'],P:BASE,steps:[['T1',0],['T1',1],['T1',2],['T1',3],['T1',4],['T1',5],['T1','commit'],['T2',0],['T2',1],['T2',2],['T2','commit']],eng:'serial'},
+ {label:'Lost update (slide 10)',cols:['T1','T2'],P:BASE,steps:[['T1',0],['T1',1],['T2',0],['T2',1],['T1',2],['T1',3],['T2',2],['T1',4],['T1',5]],eng:'lost'},
+ {label:'Dirty read (slide 11)',cols:['T1','T2'],P:BASE,steps:[['T1',0],['T1',1],['T1',2],['T2',0],['T2',1],['T2',2],['T1',3],['T1','abort']],eng:'dirty'},
+ {label:'Incorrect summary (slide 12)',cols:['T1','T3'],P:BASE,steps:[['T3',0],['T3',1],['T3',2],['T1',0],['T1',1],['T1',2],['T3',3],['T3',4],['T3',5],['T3',6],['T1',3],['T1',4],['T1',5]],eng:'summary'},
+ {label:'Unrepeatable read (slide 13)',cols:['T','T2'],P:{X:3,Y:20,A:10,N:5,M:3},steps:[['T',0],['T2',0],['T2',1],['T2',2],['T2','commit'],['T',1]],eng:'unrepeatable'},
+ {label:'Your own order',cols:['T1','T2'],P:BASE,steps:[],custom:true}];
+let sp=0,sk=0,sP={...BASE},sCustom=[],sView=0;
+function sSteps(){return SPRE[sp].custom?sCustom:SPRE[sp].steps}
+function sVals(){$('#svals').innerHTML=['X','Y','A','N','M'].map(k=>`<label>${k} <input type="number" min="0" max="999" step="1" data-k="${k}" value="${sP[k]}" aria-label="Value of ${k}"></label>`).join('')+'<button class="btn sm" id="sdef">Slide values</button>';
+ $$('#svals input').forEach(i=>i.onchange=()=>{const v=Math.max(0,Math.min(999,Math.round(+i.value||0)));i.value=v;sP[i.dataset.k]=v;sRender()});
+ $('#sdef').onclick=()=>{sP={...SPRE[sp].P};sVals();sRender()}}
+function sActs(){const c=SPRE[sp].custom;
+ $('#sacts').innerHTML=c?`<button class="btn primary" data-a="T1">T1: next step</button><button class="btn primary" data-a="T2">T2: next step</button><button class="btn" data-a="F">T1 fails</button><button class="btn" data-a="U">↶ Undo</button><button class="btn" data-a="R">Start again</button>`
+  :`<button class="btn" data-a="B">← Back</button><button class="btn primary" data-a="N">Next step ▶</button><button class="btn" data-a="E">Run to the end</button><button class="btn" data-a="R">Start again</button>`;
+ $$('#sacts button').forEach(b=>b.onclick=()=>sAct(b.dataset.a))}
+function sAct(a){const L=sSteps().length;
+ if(a==='N')sk=Math.min(L,sk+1);else if(a==='B')sk=Math.max(0,sk-1);else if(a==='E')sk=L;else if(a==='R'){sk=0;if(SPRE[sp].custom)sCustom=[]}
+ else if(a==='U'){sCustom.pop();sk=sCustom.length}
+ else if(a==='T1'||a==='T2'){const n=sCustom.filter(s=>s[0]===a&&typeof s[1]==='number').length;if(sCustom.some(s=>s[0]===a&&s[1]==='abort'))return;if(n<PROGS[a].length){sCustom.push([a,n]);sk=sCustom.length}}
+ else if(a==='F'){const n=sCustom.filter(s=>s[0]==='T1'&&typeof s[1]==='number').length;if(n>0&&!sCustom.some(s=>s[1]==='abort')){sCustom.push(['T1','abort']);sk=sCustom.length}}
+ sRender();if(sk>=L&&L)mark('ssched')}
+function sSelect(i){sp=i;sk=0;sCustom=[];sP={...SPRE[i].P};$$('#spre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));sVals();sActs();sRender()}
+function sRender(){const pre=SPRE[sp],steps=sSteps(),cur=steps.slice(0,sk);const R=runSchedule(cur,sP),full=runSchedule(steps,sP);
+ const cols=pre.custom?['T1','T2']:pre.cols;
+ $('#sinfo').textContent=pre.custom?`${plural(cur.length,'step')} so far · time goes down`:`step ${sk} of ${steps.length} · time goes down`;
+ const rowsHTML=(pre.custom?cur:steps).map((s,k)=>{const done=k<sk,r=done?R.rows[k]:full.rows[k];const now=k===sk-1;
+  const cell=tx=>tx!==s[0]?'<td></td>':`<td>${r.fail?`<span class="fail">… ${esc(r.text)}</span>`:esc(r.text)}${done&&r.val!==null?`<span class="v">${esc(r.val)}</span>`:''}${done?r.flags.map(f=>`<span class="fl${f.c==='w'?' w':''}">${f.c==='w'?'↶':'⚠'} ${esc(f.s)}</span>`).join(''):''}</td>`;
+  return `<tr class="${done?'':'todo'}${now?' now':''}" data-t="${k+1}"><td class="tm">${k+1}</td>${cols.map(cell).join('')}</tr>`}).join('');
+ $('#stab').innerHTML=`<thead><tr><th>Time</th>${cols.map(c=>`<th>${c}${c==='T1'?' (move N from Y to X)':c==='T2'?` (book M on X)`:c==='T3'?' (sum of seats)':c==='T'?' (seat enquiry)':''}</th>`).join('')}</tr></thead><tbody>${rowsHTML||`<tr><td colspan="3" class="hint" style="padding:10px">Press T1 or T2 to add the next operation of that transaction.</td></tr>`}</tbody>`;
+ const prev=sk>0?(sk>1?R.rows[sk-2].db:{X:sP.X,Y:sP.Y,A:sP.A}):null,last=sk>0?R.rows[sk-1]:null;
+ const show=cols.includes('T3')?['X','Y','A']:cols.includes('T')?['X']:['X','Y'];
+ $('#sitems').innerHTML=show.map(k=>`<div class="item${last&&prev&&last.db[k]!==prev[k]?' chg':''}" data-item="${k}"><b>${k}</b><span>${R.db[k]}</span></div>`).join('');
+ $('#slocs').innerHTML=cols.map(tx=>{const v=R.loc[tx]||{};const ks=Object.keys(v);return `<span class="loc"><b>${tx}</b>${ks.length?ks.map(k=>`${k} = ${v[k]}`).join(', '):'<span class="hint">nothing read yet</span>'}</span>`}).join('');
+ sRight()}
+function sRight(){const pre=SPRE[sp],steps=sSteps(),cur=steps.slice(0,sk);const V=verdict(cur,sP),R=V.R;
+ if(sView===1){$('#sright').innerHTML=realHTML(pre);return}
+ const ev=R.flags.map(f=>`<div class="ev ${f.bad?'bad':'warn'}"><span class="t">t${f.t}</span>${esc(f.text)}</div>`).join('');
+ let v='';
+ if(!cur.length)v=msg('info','Press Next step to run the first operation.');
+ else if(!V.allDone||(pre.custom&&cur.length<steps.length))v='';
+ if(cur.length&&V.allDone&&(pre.custom||sk===steps.length)){
+  const ser=V.S.map(s=>`${s.order.join(' → ')||'nothing'}: X = ${s.db.X}, Y = ${s.db.Y}`).join(' · ');
+  if(V.txs.includes('T3')){v=V.sumOk?msg('ok',`T3's sum = ${V.sum}: a total that was really true.`,`True totals: ${V.trueTotals.join(' or ')}.`):msg('err',`Incorrect summary: T3 reports sum = ${V.sum}, but the true total was ${V.trueTotals.join(' or ')} before and after T1.`,`T3 read X after T1 took ${sP.N} seats from it, but read Y before T1 gave ${sP.N} back. The total is short by ${V.trueTotals[0]-V.sum}.`)}
+  else if(V.txs.includes('T')){const rr=R.rows.filter(r=>r.tx==='T').map(r=>r.val);v=rr[0]!==rr[1]?msg('err',`Unrepeatable read: T read X twice and got ${rr.map(x=>x.split(' = ')[1]).join(', then ')}.`,`Meera saw ${rr[0].split(' = ')[1]} seats, but when she clicks Book there are ${rr[1].split(' = ')[1]}. T2 changed X and committed in between.`):msg('ok','T read the same value twice.')}
+  else if(V.same&&!R.flags.some(f=>f.bad))v=msg('ok',`Final X = ${R.db.X}, Y = ${R.db.Y}: the same as the serial order ${V.same.order.join(' → ')}.`,`Correct. Serial results: ${ser}.`);
+  else{const s0=V.S[0].db;const diff=R.db.X-s0.X;
+   v=msg('err',`Wrong result: final X = ${R.db.X}, Y = ${R.db.Y}. No serial order gives this.`,`Serial${R.aborted.size?' (without the failed '+[...R.aborted].join(', ')+')':''}: ${ser}.${diff>0?` ${plural(diff,'seat')} now look${diff===1?'s':''} free that ${diff===1?'does':'do'} not exist.`:''}`)}}
+ $('#sright').innerHTML=(ev?`<div class="sub2" style="margin-top:0">Problems found</div><div class="evs" id="sevs">${ev}</div>`:(cur.length?msg('ok','No problem found so far.'):''))+`<div id="sverdict">${v}</div>`}
+
+/* results of the same five schedules on real engines (two sessions, one per transaction), produced by work/engines.py */
+/*ENGINE-RESULTS-START*/
+const ENGINE={"runs":{"serial":[{"engine":"MySQL 8.0.46","iso":"READ UNCOMMITTED","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=35","wrote X=31"]},"blocked":[],"errors":{},"final":{"A":10,"X":31,"Y":25},"sums":{},"good":true},{"engine":"MySQL 8.0.46","iso":"REPEATABLE READ","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=35","wrote X=31"]},"blocked":[],"errors":{},"final":{"A":10,"X":31,"Y":25},"sums":{},"good":true},{"engine":"PostgreSQL 16.15","iso":"READ COMMITTED","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=35","wrote X=31"]},"blocked":[],"errors":{},"final":{"A":10,"X":31,"Y":25},"sums":{},"good":true},{"engine":"PostgreSQL 16.15","iso":"REPEATABLE READ","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=35","wrote X=31"]},"blocked":[],"errors":{},"final":{"A":10,"X":31,"Y":25},"sums":{},"good":true}],"lost":[{"engine":"MySQL 8.0.46","iso":"READ UNCOMMITTED","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 7 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":25},"sums":{},"good":false},{"engine":"MySQL 8.0.46","iso":"REPEATABLE READ","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 7 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":25},"sums":{},"good":false},{"engine":"PostgreSQL 16.15","iso":"READ COMMITTED","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 7 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":25},"sums":{},"good":false},{"engine":"PostgreSQL 16.15","iso":"REPEATABLE READ","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20","wrote Y=25"],"T2":["X=40"]},"blocked":["T2: write_item(X) at time 7 waited for a lock until T1 ended"],"errors":{"T2":"could not serialize access due to concurrent update"},"final":{"A":10,"X":35,"Y":25},"sums":{},"good":true}],"dirty":[{"engine":"MySQL 8.0.46","iso":"READ UNCOMMITTED","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20"],"T2":["X=35","wrote X=31"]},"blocked":["T2: write_item(X) at time 6 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":31,"Y":20},"sums":{},"good":false},{"engine":"MySQL 8.0.46","iso":"REPEATABLE READ","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 6 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":20},"sums":{},"good":true},{"engine":"PostgreSQL 16.15","iso":"READ COMMITTED","def":true,"reads":{"T1":["X=40","wrote X=35","Y=20"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 6 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":20},"sums":{},"good":true},{"engine":"PostgreSQL 16.15","iso":"REPEATABLE READ","def":false,"reads":{"T1":["X=40","wrote X=35","Y=20"],"T2":["X=40","wrote X=36"]},"blocked":["T2: write_item(X) at time 6 waited for a lock until T1 ended"],"errors":{},"final":{"A":10,"X":36,"Y":20},"sums":{},"good":true}],"summary":[{"engine":"MySQL 8.0.46","iso":"READ UNCOMMITTED","def":false,"reads":{"T3":["A=10","X=35","Y=20"],"T1":["X=40","wrote X=35","Y=20","wrote Y=25"]},"blocked":[],"errors":{},"final":{"A":10,"X":35,"Y":25},"sums":{"T3":65},"good":false},{"engine":"MySQL 8.0.46","iso":"REPEATABLE READ","def":true,"reads":{"T3":["A=10","X=40","Y=20"],"T1":["X=40","wrote X=35","Y=20","wrote Y=25"]},"blocked":[],"errors":{},"final":{"A":10,"X":35,"Y":25},"sums":{"T3":70},"good":true},{"engine":"PostgreSQL 16.15","iso":"READ COMMITTED","def":true,"reads":{"T3":["A=10","X=40","Y=20"],"T1":["X=40","wrote X=35","Y=20","wrote Y=25"]},"blocked":[],"errors":{},"final":{"A":10,"X":35,"Y":25},"sums":{"T3":70},"good":true},{"engine":"PostgreSQL 16.15","iso":"REPEATABLE READ","def":false,"reads":{"T3":["A=10","X=40","Y=20"],"T1":["X=40","wrote X=35","Y=20","wrote Y=25"]},"blocked":[],"errors":{},"final":{"A":10,"X":35,"Y":25},"sums":{"T3":70},"good":true}],"unrepeatable":[{"engine":"MySQL 8.0.46","iso":"READ UNCOMMITTED","def":false,"reads":{"T":["X=3","X=0"],"T2":["X=3","wrote X=0"]},"blocked":[],"errors":{},"final":{"A":10,"X":0,"Y":20},"sums":{},"good":false},{"engine":"MySQL 8.0.46","iso":"REPEATABLE READ","def":true,"reads":{"T":["X=3","X=3"],"T2":["X=3","wrote X=0"]},"blocked":[],"errors":{},"final":{"A":10,"X":0,"Y":20},"sums":{},"good":true},{"engine":"PostgreSQL 16.15","iso":"READ COMMITTED","def":true,"reads":{"T":["X=3","X=0"],"T2":["X=3","wrote X=0"]},"blocked":[],"errors":{},"final":{"A":10,"X":0,"Y":20},"sums":{},"good":false},{"engine":"PostgreSQL 16.15","iso":"REPEATABLE READ","def":false,"reads":{"T":["X=3","X=3"],"T2":["X=3","wrote X=0"]},"blocked":[],"errors":{},"final":{"A":10,"X":0,"Y":20},"sums":{},"good":true}]},"note":"Two real database sessions, one per transaction, ran this schedule while the lab was built (MySQL 8.0.46 with InnoDB, and PostgreSQL 16.15). A real DBMS keeps a row it has written locked until the writer ends, so a second write of that row waits; the textbook schedule on the left has no locks. The isolation level (Chapter 21) decides what a read may see."};
+/*ENGINE-RESULTS-END*/
+function realHTML(pre){if(pre.custom||!ENGINE)return msg('info','Real-engine runs are shown for the five schedules from the slides.');
+ const rows=ENGINE.runs[pre.eng];
+ const sh=(k,v)=>v.map(x=>x.replace(/^wrote /,'wrote ')).join(', ');
+ return `<div class="sub2" style="margin-top:0">The same schedule with two real sessions</div><table class="rtab"><thead><tr><th>Engine · isolation level</th><th>Reads and writes</th><th>Result</th></tr></thead><tbody>${rows.map(r=>{
+  const rw=Object.entries(r.reads).map(([tx,v])=>`<b>${tx}</b> ${esc(v.join(', '))}`).join('<br>');
+  const wait=r.blocked.length?`<br><span class="hint">${esc(r.blocked.join('; '))}</span>`:'';
+  const err=Object.entries(r.errors).map(([tx,e])=>`<br><span class="bad">${tx} stopped: ${esc(e)}</span>`).join('');
+  const res=pre.eng==='summary'?`sum = ${r.sums.T3}`:pre.eng==='unrepeatable'?`T read ${r.reads.T.filter(x=>!x.startsWith('wrote')).map(x=>x.split('=')[1]).join(' then ')}`:`X = ${r.final.X}, Y = ${r.final.Y}`;
+  return `<tr><td class="e">${esc(r.engine)}<br><span class="hint">${esc(r.iso)}${r.def?' (default)':''}</span></td><td>${rw}${wait}${err}</td><td class="res ${r.good?'good':'bad'}">${esc(res)} ${r.good?'✓':'✗'}</td></tr>`}).join('')}</tbody></table>
+  <div class="note" style="margin-top:8px">${esc(ENGINE.note)}</div>`}
+Lab.seg('#sview',['What happened','On a real DBMS'],i=>{sView=i;sRight()},0);
+$('#spre').innerHTML=SPRE.map((p,i)=>`<button type="button" aria-pressed="false" data-i="${i}">${esc(p.label)}</button>`).join('');
+$$('#spre button').forEach(b=>b.onclick=()=>sSelect(+b.dataset.i));
+
+/* ================= shared: SQLite engine ================= */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null,READY=false;
+function mark(id){if(READY)Lab.done(id)}
+/* the college sample data of Chapters 14 to 17, plus this chapter's BUS table (slide 8 buses X and Y) */
+const COLLEGE=`CREATE TABLE DEPARTMENT (
+  DeptNo INT PRIMARY KEY,
+  DName  VARCHAR(20) NOT NULL
+);
+CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(30) NOT NULL,
+  DeptNo   INT REFERENCES DEPARTMENT (DeptNo),
+  Semester INT,
+  CGPA     DECIMAL(3,1),
+  Mentor   CHAR(8) REFERENCES STUDENT (RegNo)
+);
+CREATE TABLE COURSE (
+  Code    CHAR(4) PRIMARY KEY,
+  Title   VARCHAR(30) NOT NULL,
+  Credits INT
+);
+CREATE TABLE ENROLS (
+  RegNo CHAR(8) REFERENCES STUDENT (RegNo),
+  Code  CHAR(4) REFERENCES COURSE (Code),
+  Grade CHAR(2),
+  PRIMARY KEY (RegNo, Code)
+);
+INSERT INTO DEPARTMENT VALUES (1, 'CompSci'), (2, 'Commerce'), (3, 'Maths');
+INSERT INTO STUDENT VALUES
+ ('VC24CS01', 'Anjali', 1, 4, 8.2, NULL),
+ ('VC24CS02', 'Fahad',  1, 4, 7.9, 'VC24CS01'),
+ ('VC24CS03', 'Meera',  1, 4, 9.1, 'VC24CS01'),
+ ('VC24BB01', 'Nihal',  2, 4, 6.8, NULL),
+ ('VC25CS07', 'Sneha',  1, 2, NULL, 'VC24CS03');
+INSERT INTO COURSE VALUES ('C201', 'DBMS', 4), ('C202', 'Networks', 3), ('C301', 'Accounts', 4);
+INSERT INTO ENROLS VALUES
+ ('VC24CS01', 'C201', 'A'), ('VC24CS01', 'C202', 'B'), ('VC24CS02', 'C201', 'B'),
+ ('VC24CS03', 'C201', 'A+'), ('VC24BB01', 'C301', 'A');
+CREATE TABLE BUS (
+  Bus       CHAR(1) PRIMARY KEY,
+  Trip      VARCHAR(12),
+  FreeSeats INT NOT NULL CHECK (FreeSeats >= 0)
+);
+INSERT INTO BUS VALUES ('X', '7 am bus', 40), ('Y', '9 am bus', 20);`;
+
+/* ================= TOOL 2: a real transaction on SQLite ================= */
+let adb=null,aSt='idle',aPath=[],aPi=0,aK=0,aVars={},aLog=[],aCommitted=null,aErr=null,aMsg='',aTotal0=null;
+const APRE=[
+ {label:'T1: move a group of 5 from bus Y to bus X',steps:[
+  {t:'BEGIN_TRANSACTION',sql:()=>'BEGIN TRANSACTION;',st:'active'},
+  {t:'read_item(X)',sql:()=>"SELECT FreeSeats FROM BUS WHERE Bus = 'X';",get:'X'},
+  {t:'X := X - 5; write_item(X)',sql:()=>`UPDATE BUS SET FreeSeats = ${aVars.X-5} WHERE Bus = 'X';`},
+  {t:'read_item(Y)',sql:()=>"SELECT FreeSeats FROM BUS WHERE Bus = 'Y';",get:'Y'},
+  {t:'Y := Y + 5; write_item(Y)',sql:()=>`UPDATE BUS SET FreeSeats = ${aVars.Y+5} WHERE Bus = 'Y';`},
+  {t:'END_TRANSACTION: check total seats',sql:()=>'SELECT SUM(FreeSeats) AS Total FROM BUS;',check:true},
+  {t:'COMMIT_TRANSACTION',sql:()=>'COMMIT;',st:'committed'}]},
+ {label:'T2: book 50 seats on bus X',steps:[
+  {t:'BEGIN_TRANSACTION',sql:()=>'BEGIN TRANSACTION;',st:'active'},
+  {t:'read_item(X)',sql:()=>"SELECT FreeSeats FROM BUS WHERE Bus = 'X';",get:'X'},
+  {t:'X := X - 50; write_item(X)',sql:()=>`UPDATE BUS SET FreeSeats = ${aVars.X-50} WHERE Bus = 'X';`},
+  {t:'END_TRANSACTION',sql:()=>'SELECT SUM(FreeSeats) AS Total FROM BUS;',check:true},
+  {t:'COMMIT_TRANSACTION',sql:()=>'COMMIT;',st:'committed'}]}];
+function aQuery(sql){const r=adb.exec(sql);return r.length?r[r.length-1]:{columns:[],values:[]}}
+function aBus(){return aQuery('SELECT Bus, Trip, FreeSeats FROM BUS ORDER BY Bus;')}
+function aFmt(res){if(!res.columns.length)return '';const w=res.columns.map((c,j)=>Math.max(c.length,...res.values.map(r=>String(r[j]===null?'NULL':r[j]).length)));
+ const line=r=>r.map((v,j)=>String(v===null?'NULL':v).padEnd(w[j])).join(' | ');return [line(res.columns),w.map(x=>'-'.repeat(x)).join('-+-'),...res.values.map(line)].join('\n')}
+function aRun(sql,note){let out='',cls='';try{const r=adb.exec(sql);const last=r.length?r[r.length-1]:null;out=last?aFmt({columns:last.columns,values:last.values}):'(done)'}catch(e){out='Error: '+e.message;cls='e';aErr=e.message}
+ aLog.push({sql,out,cls,note});if(aLog.length>40)aLog.shift();return !cls}
+function aTo(st){if(st==='active'&&aSt!=='active')aPath=['active'];else aPath.push(st);aSt=st}
+function aNext(){const P=APRE[aPi];if(aK>=P.steps.length)return;const s=P.steps[aK];aErr=null;aMsg='';
+ if(aSt==='failed'){aDoRollback('Recovery: ROLLBACK undoes every change of the failed transaction.');return}
+ const sql=s.sql();const ok=aRun(sql,s.t);
+ if(ok){if(s.get){aVars[s.get]=aQuery(sql).values[0][0]}
+  if(s.st==='active'){aTo('active');aTotal0=aQuery('SELECT SUM(FreeSeats) FROM BUS;').values[0][0];aMsg=msg('info','Active: the transaction has started.','Its reads and writes come next.')}
+  if(s.check){const tot=aQuery('SELECT SUM(FreeSeats) FROM BUS;').values[0][0];aTo('partial');aMsg=msg('info',`Partially committed: all operations done. Check: total free seats ${tot}, at BEGIN ${aTotal0}${tot===aTotal0?' (same)':''}.`,'The changes are still not permanent. COMMIT comes next.')}
+  if(s.st==='committed'){aTo('committed');aCommitted=aBus();aMsg=msg('ok','Committed: the changes are permanent.','The transaction then leaves the system (terminated).');setTimeout(()=>{if(aSt==='committed'){aTo('terminated');aRender()}},900);mark('atomic')}
+  aK++}
+ else{aTo('failed');aMsg=msg('err','Failed: SQLite refused the write.',`${esc(aErr)}. The DBMS's own check stops a value that breaks the rule FreeSeats ≥ 0. Next step: ROLLBACK.`)}
+ aRender()}
+function aDoRollback(note){aRun('ROLLBACK;',note);if(aSt!=='failed')aTo('failed');aRender();aCommitted=aBus();
+ setTimeout(()=>{aTo('terminated');aMsg=msg('warn','Terminated after rollback (aborted).',`All its changes are undone: X = ${aCommitted.values[0][2]}, Y = ${aCommitted.values[1][2]}, the last committed values.`);aK=APRE[aPi].steps.length;aRender();mark('atomic')},900)}
+function aCut(){if(aSt!=='active'&&aSt!=='partial')return;aLog.push({sql:'',out:'⚡ Power cut. Main memory is lost and the transaction cannot go on. On restart, recovery finds no commit for it.',cls:'e'});
+ aTo('failed');aMsg=msg('err','Failed: power cut before COMMIT.','On restart the recovery manager rolls the transaction back.');aRender();
+ setTimeout(()=>aDoRollback('Recovery on restart: ROLLBACK of the transaction that did not commit.'),1300)}
+function aSelect(i){aPi=i;aK=0;aVars={};aErr=null;$$('#apre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ if(aSt==='active'||aSt==='partial'||aSt==='failed'){try{adb.exec('ROLLBACK;')}catch(e){}}
+ aSt='idle';aPath=[];aMsg=msg('info','Press Next step to begin.');aCommitted=aBus();aRender()}
+function aFresh(){if(adb)adb.close();adb=new SQLlib.Database();adb.run('PRAGMA foreign_keys = ON;');adb.run(COLLEGE);aLog=[];aCommitted=aBus();aSt='idle';aPath=[]}
+function aTable(res,base){return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.values.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${base&&base.values[i]&&base.values[i][j]!==v?'chg':''}">${v===null?'<span class="nul">NULL</span>':esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const NODES={active:[20,96,'Active'],partial:[200,20,'Partially committed'],committed:[420,20,'Committed'],failed:[200,172,'Failed'],terminated:[420,172,'Terminated']};
+const ARROWS=[['begin',null,'active','BEGIN'],['active','partial','END'],['partial','committed','COMMIT'],['active','failed','ABORT'],['partial','failed','ABORT'],['committed','terminated',''],['failed','terminated','']];
+function aDiag(){const W=150,H=46;const c=k=>{const [x,y]=NODES[k];return[x+W/2,y+H/2]};
+ const on=(a,b)=>{for(let i=0;i<aPath.length-1;i++)if(aPath[i]===a&&aPath[i+1]===b)return true;return false};
+ let s='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>';
+ const edge=(a,b,lab)=>{const [x1,y1]=c(a),[x2,y2]=c(b);const ex=(x,y,tx,ty)=>{const dx=tx-x,dy=ty-y;const k=Math.min(Math.abs((W/2+4)/(dx||1e-9)),Math.abs((H/2+4)/(dy||1e-9)));return[x+dx*k,y+dy*k]};
+  const [sx,sy]=ex(x1,y1,x2,y2),[tx,ty]=ex(x2,y2,x1,y1);const o=on(a,b);
+  return `<g style="color:${o?'var(--accent)':'var(--muted)'}"><line class="arr${o?' on':''}" x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" marker-end="url(#ah)"/>${lab?`<text class="al" x="${(sx+tx)/2+(a==='active'&&b==='partial'?-28:a==='active'&&b==='failed'?-30:a==='partial'&&b==='failed'?6:-20)}" y="${(sy+ty)/2+(a==='partial'&&b==='committed'?-6:a==='active'&&b==='failed'?14:4)}">${lab}</text>`:''}</g>`};
+ for(const e of ARROWS){if(e[0]==='begin')continue;s+=edge(e[0],e[1],e[2])}
+ s+=`<g style="color:var(--muted)"><line class="arr" x1="${NODES.active[0]+W/2}" y1="${NODES.active[1]-26}" x2="${NODES.active[0]+W/2}" y2="${NODES.active[1]-3}" marker-end="url(#ah)"/><text class="al" x="${NODES.active[0]+W/2+6}" y="${NODES.active[1]-12}">BEGIN</text></g>`;
+ s+=`<text class="al" x="${NODES.active[0]+4}" y="${NODES.active[1]+H+16}">READ, WRITE</text>`;
+ for(const [k,[x,y,l]] of Object.entries(NODES)){const cur=aSt===k,was=aPath.includes(k)&&!cur;
+  const words=l.split(' ');s+=`<g class="node${cur?' on':''}${was?' was':''}" data-state="${k}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="22"/>${words.length>1?`<text x="${x+W/2}" y="${y+19}" text-anchor="middle">${words[0]}</text><text x="${x+W/2}" y="${y+36}" text-anchor="middle">${words[1]}</text>`:`<text x="${x+W/2}" y="${y+H/2+5}" text-anchor="middle">${l}</text>`}${cur?`<text class="nowt" x="${x+8}" y="${y>100?y+H+15:y-5}">● NOW</text>`:''}</g>`}
+ return `<svg viewBox="0 -8 590 246" role="img" aria-label="Transaction state diagram, current state: ${esc(aSt)}">${s}</svg>`}
+const SNAME={idle:'no transaction',active:'Active',partial:'Partially committed',committed:'Committed',failed:'Failed',terminated:'Terminated'};
+function aRender(){const P=APRE[aPi];
+ $('#aprog').innerHTML=P.steps.map((s,k)=>`<div class="${k<aK?'done':k===aK&&aSt!=='terminated'&&aSt!=='failed'?'next':k===aK&&aSt==='failed'?'bad':''}">${esc(s.t)}</div>`).join('')+(aSt==='failed'&&aK<P.steps.length?'<div class="next">ROLLBACK (abort)</div>':'');
+ $('#ainfo').textContent=aSt==='idle'?'not started':`state: ${SNAME[aSt]}`;
+ const T=$('#aterm');T.innerHTML=aLog.length?aLog.map(l=>l.sql?`<div><span class="cm">-- ${esc(l.note||'')}</span></div><div><span class="pr">sqlite&gt;</span> <span class="cmd">${esc(l.sql)}</span></div><div class="rp ${l.cls}">${esc(l.out)}</div>`:`<div class="rp e">${esc(l.out)}</div>`).join(''):'<span class="cm">-- every step runs real SQL here</span>';T.scrollTop=T.scrollHeight;
+ $('#adiag').innerHTML=aDiag();$('#apath').textContent=aPath.length?'Path: '+aPath.map(k=>SNAME[k]).join(' → '):'Path: (not started)';
+ const now=aBus();$('#anow').innerHTML=aTable(now,aCommitted);$('#acom').innerHTML=aTable(aCommitted);$('#amsg').innerHTML=aMsg;
+ $('#anext').disabled=aK>=P.steps.length||aSt==='terminated';$('#acut').disabled=!(aSt==='active'||aSt==='partial');$('#aroll').disabled=!(aSt==='active'||aSt==='partial'||aSt==='failed')}
+function splitSQL(s){const out=[];let cur='',q=null;for(const ch of s){if(q){cur+=ch;if(ch===q)q=null}else if(ch==="'"||ch==='"'){q=ch;cur+=ch}else if(ch===';'){if(cur.trim())out.push(cur.trim()+';');cur=''}else cur+=ch}if(cur.trim())out.push(cur.trim());return out}
+function aFree(){for(const st of splitSQL($('#ain').value)){const u=st.toUpperCase().replace(/\s+/g,' ');aErr=null;const ok=aRun(st,'your SQL');
+  if(ok){if(/^BEGIN/.test(u)){aTo('active');aMsg=msg('info','Active: your transaction has started.')}
+   else if(/^(COMMIT|END)/.test(u)){aTo('partial');aTo('committed');aCommitted=aBus();aMsg=msg('ok','Committed.');setTimeout(()=>{if(aSt==='committed'){aTo('terminated');aRender()}},900)}
+   else if(/^ROLLBACK/.test(u)){aTo('failed');aCommitted=aBus();aMsg=msg('warn','Rolled back: every change since BEGIN is undone.');setTimeout(()=>{if(aSt==='failed'){aTo('terminated');aRender()}},900)}}
+  else if(aSt==='active')aMsg=msg('err','That statement failed.',`${esc(aErr)}. In SQLite the transaction stays open after a failed statement; end it with ROLLBACK. (PostgreSQL instead marks the whole transaction as aborted.)`)}
+ aK=APRE[aPi].steps.length;aRender()}
+$('#apre').innerHTML=APRE.map((p,i)=>`<button type="button" aria-pressed="false" data-i="${i}">${esc(p.label)}</button>`).join('');
+$$('#apre button').forEach(b=>b.onclick=()=>aSelect(+b.dataset.i));
+$('#anext').onclick=aNext;$('#acut').onclick=aCut;$('#aroll').onclick=()=>{if(aSt==='active'||aSt==='partial'||aSt==='failed'){aDoRollback('ROLLBACK: abort the transaction.')}};
+$('#areset').onclick=()=>{aFresh();aSelect(aPi)};$('#arun').onclick=aFree;
+
+/* ================= TOOL 3: disk, buffer, log, crash and recovery (teaching model) ================= */
+/*LOG-MODEL-START*/
+const LBLOCK={X:1,Y:1,Z:2};
+const LPROG={T1:[['r','X'],['c','X','X - 5',v=>v.X-5],['w','X'],['r','Y'],['c','Y','Y + 5',v=>v.Y+5],['w','Y'],['commit']],
+            T2:[['r','Z'],['c','Z','Z - 2',v=>v.Z-2],['w','Z'],['commit']]};
+function lNew(){return{disk:{1:{X:40,Y:20},2:{Z:8}},buf:{},logbuf:[],logdisk:[],vars:{T1:{},T2:{}},pc:{T1:0,T2:0},st:{T1:'idle',T2:'idle'},
+ told:new Set(),crashed:false,recovered:false,force:true,last:null,recSteps:null,newLog:0,newDisk:0,hiBlock:null}}
+function lApply(L,a){/* a = 'T1' | 'T2' | 'flush' | 'crash' | 'recover' ; returns description */
+ L.hiBlock=null;L.newLog=0;
+ if(a==='T1'||a==='T2'){if(L.crashed)return null;const tx=a,o=LPROG[tx][L.pc[tx]];if(!o)return null;const d={tx,op:o,subs:[]};
+  if(L.st[tx]==='idle'){L.logbuf.push(['start_transaction',tx]);L.newLog++;L.st[tx]='active';d.started=true}
+  if(o[0]==='r'||o[0]==='w'){const it=o[1],b=LBLOCK[it];
+   d.subs.push(`Find the address of the disk block that holds ${it}: block ${b}.`);
+   if(L.buf[b])d.subs.push({skip:true,s:`Block ${b} is already in the buffer, so it is not copied again.`});
+   else{L.buf[b]={items:{...L.disk[b]},dirty:false};d.subs.push(`Copy block ${b} from disk into a buffer in main memory.`)}
+   L.hiBlock=b;
+   if(o[0]==='r'){L.vars[tx][it]=L.buf[b].items[it];d.subs.push(`Copy ${it} = ${L.buf[b].items[it]} from the buffer into ${tx}'s program variable ${it}.`)}
+   else{const old=L.buf[b].items[it],nv=L.vars[tx][it];L.buf[b].items[it]=nv;L.buf[b].dirty=true;L.logbuf.push(['write_item',tx,it,old,nv]);L.newLog++;
+    d.subs.push(`Copy ${it} = ${nv} from the program variable into its place in the buffer.`);
+    d.subs.push({skip:true,s:`Store block ${b} back to disk: not now. The buffer manager decides when.`});
+    d.logged=`[write_item, ${tx}, ${it}, ${old}, ${nv}] added to the log buffer.`}}
+  else if(o[0]==='c'){L.vars[tx][o[1]]=o[3](L.vars[tx]);d.subs.push(`${o[1]} := ${o[2]} is worked out inside the program: ${o[1]} = ${L.vars[tx][o[1]]}. The database is not touched.`)}
+  else if(o[0]==='commit'){L.logbuf.push(['commit',tx]);L.newLog++;
+   if(L.force){const n=L.logbuf.length;L.logdisk.push(...L.logbuf);L.logbuf=[];L.newDisk=n;d.subs.push(`[commit, ${tx}] added to the log buffer.`);d.subs.push(`Force-write: all ${plural(n,'log record')} in the log buffer are written to the log file on disk.`);d.subs.push(`Commit point passed: ${tx} is committed and the user is told "Seats updated".`)}
+   else{d.subs.push(`[commit, ${tx}] added to the log buffer.`);d.subs.push({skip:true,s:'Force-write is switched off: the log records stay in main memory.'});d.subs.push(`The user is told "Seats updated" anyway.`)}
+   L.st[tx]='committed';L.told.add(tx)}
+  L.pc[tx]++;return d}
+ if(a==='flush'){if(L.crashed)return null;const dirty=Object.entries(L.buf).filter(([b,x])=>x.dirty);const n=L.logbuf.length;
+  if(n){L.logdisk.push(...L.logbuf);L.logbuf=[];L.newDisk=n}
+  for(const [b,x] of dirty){L.disk[b]={...x.items};x.dirty=false}
+  return{flush:true,blocks:dirty.map(d=>d[0]),logn:n}}
+ if(a==='crash'){if(L.crashed)return null;L.crashed=true;L.buf={};L.logbuf=[];L.vars={T1:{},T2:{}};for(const t of ['T1','T2'])if(L.st[t]==='active')L.st[t]='interrupted';return{crash:true}}
+ if(a==='recover'){if(!L.crashed||L.recovered)return null;const com=new Set(L.logdisk.filter(r=>r[0]==='commit').map(r=>r[1]));const steps=[];const item=it=>L.disk[LBLOCK[it]];
+  steps.push({k:'h',s:`Committed (commit record on disk): ${com.size?[...com].join(', '):'none'}. Not committed: ${['T1','T2'].filter(t=>!com.has(t)&&L.logdisk.some(r=>r[1]===t)).join(', ')||'none'}.`});
+  for(let i=L.logdisk.length-1;i>=0;i--){const r=L.logdisk[i];if(r[0]==='write_item'&&!com.has(r[1])){item(r[2])[r[2]]=r[3];steps.push({k:'u',s:`Undo (backwards): ${r[2]} = ${r[3]}, the old value in [write_item, ${r[1]}, ${r[2]}, ${r[3]}, ${r[4]}].`})}}
+  for(const r of L.logdisk){if(r[0]==='write_item'&&com.has(r[1])){item(r[2])[r[2]]=r[4];steps.push({k:'r',s:`Redo (forwards): ${r[2]} = ${r[4]}, the new value in [write_item, ${r[1]}, ${r[2]}, ${r[3]}, ${r[4]}].`})}}
+  for(const t of ['T1','T2']){if(com.has(t))L.st[t]='committed';else if(L.st[t]!=='idle')L.st[t]='undone'}
+  L.recovered=true;L.recSteps=steps;
+  /* expected: committed transactions applied in full to the start values; compare with what users were told */
+  const exp={X:40,Y:20,Z:8};if(com.has('T1')){exp.X-=5;exp.Y+=5}if(com.has('T2'))exp.Z-=2;
+  const now={X:L.disk[1].X,Y:L.disk[1].Y,Z:L.disk[2].Z};const lostTold=[...L.told].filter(t=>!com.has(t));
+  return{recover:true,steps,com:[...com],now,exp,ok:now.X===exp.X&&now.Y===exp.Y&&now.Z===exp.Z,lostTold}}
+ return null}
+/*LOG-MODEL-END*/
+let L=lNew(),LD=null,LR=null;
+const recTxt=r=>r[0]==='start_transaction'?`[start_transaction, ${r[1]}]`:r[0]==='commit'?`[commit, ${r[1]}]`:`[write_item, ${r[1]}, ${r[2]}, ${r[3]}, ${r[4]}]`;
+function lOpText(o){return o[0]==='r'?`read_item(${o[1]});`:o[0]==='w'?`write_item(${o[1]});`:o[0]==='c'?`${o[1]} := ${o[2]};`:'commit;'}
+function lAct(a){const d=lApply(L,a);if(!d)return;if(d.recover){LR=d;mark('logrec')}else if(d.crash)LR=null;LD=d;lRender()}
+function lRender(){
+ for(const tx of ['T1','T2']){const p=LPROG[tx],pc=L.pc[tx],st=L.st[tx];
+  $('#l'+tx.toLowerCase()).innerHTML=`<h4>${tx} <span class="st ${st}">${{idle:'not started',active:'active',committed:'committed',interrupted:'interrupted by the crash',undone:'undone by recovery'}[st]}</span></h4><div class="prog">${p.map((o,k)=>`<div class="${k<pc?'done':k===pc&&!L.crashed?'next':''}">${esc(lOpText(o))}</div>`).join('')}</div><button class="btn primary sm" data-tx="${tx}" ${pc>=p.length||L.crashed?'disabled':''}>${tx}: next step ▶</button>`;
+  $(`#l${tx.toLowerCase()} button`).onclick=()=>lAct(tx)}
+ $('#lmem').classList.toggle('lost',L.crashed);
+ const bl=Object.entries(L.buf);$('#lbuf').innerHTML=L.crashed?'<span class="hint">lost in the crash</span>':bl.length?bl.map(([b,x])=>`<span class="blk${x.dirty?' dirty':''}${+b===L.hiBlock?' hi':''}" data-blk="${b}"><small>block ${b}</small>${Object.entries(x.items).map(([k,v])=>`${k} = ${v}`).join(', ')}</span>`).join(''):'<span class="hint">empty</span>';
+ const vv=['T1','T2'].filter(t=>Object.keys(L.vars[t]).length);$('#lvars').innerHTML=L.crashed?'<span class="hint">lost in the crash</span>':vv.length?vv.map(t=>`<span class="loc"><b>${t}</b>${Object.entries(L.vars[t]).map(([k,v])=>`${k} = ${v}`).join(', ')}</span>`).join(''):'<span class="hint">none</span>';
+ const lb=L.logbuf;$('#llbuf').innerHTML=L.crashed?'<span class="e">lost in the crash</span>':lb.length?lb.map((r,i)=>`<div class="${i>=lb.length-L.newLog?'new':''}">${esc(recTxt(r))}</div>`).join(''):'<span class="e">empty</span>';
+ $('#ldisk').innerHTML=Object.entries(L.disk).map(([b,x])=>`<span class="blk" data-dblk="${b}"><small>block ${b}</small>${Object.entries(x).map(([k,v])=>`${k} = ${v}`).join(', ')}</span>`).join('');
+ const ld=L.logdisk;$('#llog').innerHTML=ld.length?ld.map((r,i)=>`<div class="${r[0]==='commit'?'cm':''}${i>=ld.length-L.newDisk&&L.newDisk?' new':''}">${esc(recTxt(r))}</div>`).join(''):'<span class="e">empty</span>';
+ L.newDisk=0;
+ let h='';const d=LD;
+ if(!d)h=msg('info','Press T1: next step or T2: next step.','Watch the buffer, the program variables and the two logs.');
+ else if(d.tx){h=`<div class="cmsg info"><span class="h">${d.tx}: ${esc(lOpText(d.op))}${d.started?` (first operation, so [start_transaction, ${d.tx}] is logged)`:''}</span><ol class="subs">${d.subs.map(s=>typeof s==='string'?`<li>${esc(s)}</li>`:`<li class="skip">${esc(s.s)}</li>`).join('')}</ol>${d.logged?`<span class="sub">${esc(d.logged)}</span>`:''}</div>`}
+ else if(d.flush)h=msg('info',d.blocks.length?`Block ${d.blocks.join(' and block ')} written to disk.`:'No changed blocks to write.',d.logn?`First the log buffer (${plural(d.logn,'record')}) was written to the log file, so every change on disk has its log record.`:'');
+ else if(d.crash)h=msg('err','Crash! Main memory is gone: the buffer, the program variables and the log buffer.','Only the disk is left: the data blocks and the log file. Press Restart and recover.');
+ else if(d.recover)h='';
+ $('#lstep').innerHTML=h;
+ let r='';if(LR){r=`<div class="cmsg ${LR.ok&&!LR.lostTold.length?'ok':'err'}"><span class="h">${LR.ok&&!LR.lostTold.length?'✓':'✗'} Recovery done: X = ${LR.now.X}, Y = ${LR.now.Y}, Z = ${LR.now.Z}</span><div class="rec">${LR.steps.map(s=>`<div class="${s.k}">${esc(s.s)}</div>`).join('')}</div><span class="sub">${LR.lostTold.length?`${LR.lostTold.join(', ')} was reported as successful, but its commit record never reached the disk, so recovery treated it as not committed. The user was told something that is not true: this is why the log is force-written before commit.`:'Committed transactions keep their effect; the others have none. All or nothing.'}</span></div>`}
+ if(LD&&LD.audit)r+=LD.audit;
+ $('#lres').innerHTML=r;
+ $('#lcrash').disabled=L.crashed;$('#lflush').disabled=L.crashed;$('#lrec').disabled=!L.crashed||L.recovered}
+function lAudit(){const rows=L.logdisk.filter(r=>r[0]==='write_item'&&r[2]==='X');
+ LD={audit:`<div class="cmsg info"><span class="h">Audit from the log file on disk: who changed X?</span><span class="sub">${rows.length?rows.map(r=>`${r[1]} changed X from ${r[3]} to ${r[4]}.`).join(' '):'No change to X has reached the log file on disk yet.'}</span></div>`};lRender()}
+$('#lflush').onclick=()=>lAct('flush');$('#lcrash').onclick=()=>lAct('crash');$('#lrec').onclick=()=>lAct('recover');$('#laudit').onclick=lAudit;
+$('#lreset').onclick=()=>{const f=L.force;L=lNew();L.force=f;LD=null;LR=null;lRender()};
+$('#lforce').onchange=e=>{L.force=e.target.checked};
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A transaction is…',['Any single SELECT statement','An executing program that forms one logical unit of database processing: all of its operations happen, or none','A table that stores money','A backup of the database'],1,'All-or-nothing is the key idea: a half-done transaction must not stay in the database.'],
+ ['In the lost update schedule (slide 10) with X = 40, N = 5 and M = 4, the lab ends with X = 36. What should X be?',['40','35','31','36'],2,'Serially, 40 − 5 − 4 = 31. T2 wrote 36 over T1\'s 35, so T1\'s update was lost.'],
+ ['Which problem happens when a transaction reads a value written by a transaction that later fails?',['Lost update','Temporary update (dirty read)','Incorrect summary','Unrepeatable read'],1,'The value was never committed; it is called dirty data.'],
+ ['In the incorrect summary schedule, T3 reported 65 although the true total was 70. Why?',['T3 added A twice','T3 read X after T1 took 5 seats from it, but read Y before T1 gave 5 back','The disk failed','T1 failed'],1,'An aggregate computed while another transaction is changing the items can give a total that was never true.'],
+ ['read_item(X) copies the item finally into…',['The log file','A program variable named X','Another disk block','The data dictionary'],1,'Find the block, copy it to a buffer if needed, then copy X into the program variable.'],
+ ['After write_item(X), when does the changed block reach the disk?',['Always at once','Now or later: the buffer manager decides','Never','Only at a crash'],1,'Step 4 may be delayed, so until then the new value is only in main memory.'],
+ ['In the SQLite tool, the power was cut after X was changed but before COMMIT. What did BUS show after recovery?',['X = 35, Y = 20','X = 40, Y = 20, the last committed values','X = 35, Y = 25','The table was empty'],1,'The transaction had not committed, so recovery rolled it back. A killed sqlite3 process behaved the same way.'],
+ ['Which state does a transaction enter after its last operation, while checks are still being made?',['Active','Partially committed','Committed','Terminated'],1,'Active → Partially committed (END_TRANSACTION) → Committed (COMMIT) → Terminated.'],
+ ['Which log record makes undo possible?',['[start_transaction, T]','[write_item, T, X, old_value, new_value], because it keeps the old value','[commit, T]','[read_item, T, X]'],1,'Undo puts back the old value; redo writes the new value again.'],
+ ['After a crash, the log on disk has [commit, T1] but no commit record for T2. Recovery will…',['Undo both','Redo T1 and undo T2','Redo both','Do nothing'],1,'Committed T1 is redone (its blocks may not be on disk); T2 never committed, so it is undone.'],
+ ['Why must the log buffer be force-written before a transaction commits?',['To make queries faster','Records still in main memory are lost in a crash, so a "successful" transaction could vanish','To delete old records','To unlock the table'],1,'In the lab, with force-write switched off, T1 was reported successful but recovery could not find its commit record.'],
+ ['Main memory and cache are examples of…',['Stable storage','Non-volatile storage','Volatile storage','Archival storage'],2,'Volatile storage loses its contents on a power failure.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-transactions');
+
+sSelect(1);lRender();
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#amsg').innerHTML=msg('err','Could not load the SQL engine. Reload the page.');return}SQLlib=SQL;
+ aFresh();aSelect(0);READY=true});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const elOf=el=>typeof el==='string'?document.querySelector(el):el;
+async function tap(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('ssched');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow({sched:'ssched',atomic:'atomic',log:'logrec'}[k]||k)},
+ /* tool 1 */
+ async sInit(){sView=0;$$('#sview button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));sSelect(1)},
+ async sPreset(i){await tap(`#spre button[data-i="${i}"]`)},
+ async sNext(n=1,gap=550){for(let i=0;i<n;i++){await tap('#sacts button[data-a="N"]');await sleep(gap)}},
+ async sEnd(){await tap('#sacts button[data-a="E"]')},
+ async sView(i){await tap($$('#sview button')[i])},
+ /* tool 2 */
+ async aInit(){await ALLREADY;aFresh();aSelect(0)},
+ async aPreset(i){await tap(`#apre button[data-i="${i}"]`)},
+ async aNext(n=1,gap=500){for(let i=0;i<n;i++){await tap('#anext');await sleep(gap)}},
+ async aCut(){await tap('#acut');await sleep(2500)},
+ /* tool 3 */
+ async lInit(){const f=true;L=lNew();L.force=f;$('#lforce').checked=true;LD=null;LR=null;lRender()},
+ async lStep(tx,n=1,gap=450){for(let i=0;i<n;i++){await tap(`#l${tx.toLowerCase()} button`);await sleep(gap)}},
+ async lFlush(){await tap('#lflush')},
+ async lCrash(){await tap('#lcrash')},
+ async lRecover(){await tap('#lrec')},
+ async lAudit(){await tap('#laudit')},
+ async lForce(on){const c=$('#lforce');if(c.checked!==on){await tap(c)}},
+ /* test hooks (read-only) */
+ _state:()=>({sp,sk,sP,L,LR,aSt,aPath,aK,bus:adb?aBus():null}),
+ _run:(steps,P)=>{const r=runSchedule(steps,P);return{db:r.db,loc:r.loc,flags:r.flags.map(f=>f.kind+': '+f.text)}},
+ _verdict:(steps,P)=>{const v=verdict(steps,P);return{same:v.same?v.same.order:null,sum:v.sum,trueTotals:v.trueTotals,S:v.S.map(s=>({order:s.order,db:s.db}))}}
+};
+</script>
+</body>
+</html>
