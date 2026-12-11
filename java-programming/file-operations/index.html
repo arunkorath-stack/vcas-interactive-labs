@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Operations Lab: FileInputStream, FileOutputStream, FileReader, FileWriter · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ file tracer ============ */
+.jcode .jl.on2::after{content:""}
+.jcode .jl.jump{opacity:.55;text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.jump::after{content:"↷ skipped";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jvar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+#jvarw[hidden]{display:none!important}
+#jvars{margin-top:4px}
+.fold{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:10px 12px;min-height:84px;display:flex;flex-direction:column;gap:10px}
+.fl{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.flh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.flh b{font:700 15px "Red Hat Mono",monospace}
+.flh .sz{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.sc{font:700 12.5px "Red Hat Text",sans-serif;padding:1px 9px;border-radius:999px;border:2px solid var(--oc);background:color-mix(in srgb,var(--oc) 10%,var(--panel))}
+.sc b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.sc.off{border-style:dashed;opacity:.65}
+.cells{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.cell{display:inline-flex;flex-direction:column;align-items:center;min-width:34px;border:2px solid var(--line);border-radius:8px;background:var(--panel);padding:1px 3px 2px;position:relative;transition:background-color 200ms ease,opacity 200ms ease}
+.cell i{font:700 15px "Red Hat Mono",monospace;font-style:normal;line-height:1.3;min-height:1.3em}
+.cell b{font:500 12px "Red Hat Mono",monospace;color:var(--muted)}
+.cell.done{opacity:.45}
+.cell.now{background:color-mix(in srgb,var(--accent) 18%,var(--panel));border-color:var(--accent);opacity:1}
+.cell.new{background:color-mix(in srgb,var(--good) 16%,var(--panel));border-color:var(--good)}
+.cell.cur{box-shadow:0 7px 0 -3px var(--oc)}
+.cell.cur::after{content:"▲ next";position:absolute;top:100%;left:50%;transform:translateX(-50%);font:800 10.5px "Red Hat Text",sans-serif;color:var(--oc);white-space:nowrap;margin-top:5px}
+.cells:has(.cur){padding-bottom:18px}
+.cell.eof{border-style:dashed}
+.cell.eof i{font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.grp{display:inline-flex;flex-direction:column;align-items:stretch;border:2px dashed var(--c1);border-radius:10px;padding:2px 3px 3px}
+.grp .gl{text-align:center;font:700 20px "Red Hat Text",sans-serif;line-height:1.2}
+.grp .gb{display:flex;gap:3px}
+.pend{margin-top:8px;border:2px dashed var(--oc);border-radius:10px;padding:5px 8px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.pend .pc{display:flex;flex-wrap:wrap;gap:2px}
+.pend .pc i{font:700 13px "Red Hat Mono",monospace;font-style:normal;color:var(--ink);padding:0 4px;border-radius:5px;background:color-mix(in srgb,var(--oc) 14%,var(--panel))}
+.rbox{border:2px solid var(--accent);border-radius:12px;padding:8px 12px;background:var(--panel);margin-top:10px}
+.rbox.idle{border-color:var(--line);color:var(--muted)}
+.rbox .rh{font-size:16px}
+.rbox .rv{font:800 18px "Red Hat Mono",monospace;color:var(--accent)}
+.hist{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;margin-top:5px}
+.hist span:not(.k){font:600 12.5px "Red Hat Mono",monospace;padding:0 5px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.hist span.last{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border-color:var(--accent);font-weight:800}
+.hist span.end{color:var(--bad)}
+.hist .k{margin-right:4px!important}
+.xf{border:2px solid var(--bad);border-radius:12px;padding:8px 12px;background:var(--panel);margin-top:10px}
+.xf .xh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
+.xf .xh b{color:var(--bad)}
+.xf .xm{font:500 14px "Red Hat Mono",monospace;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.xf.caught{border-color:var(--good)}.xf.caught .xh b{color:var(--good)}
+.nul{color:var(--muted)}
+.term-b{tab-size:4}
+.term-b .e{color:#ff8a95;white-space:pre-wrap;overflow-wrap:anywhere}
+.term-b div{white-space:pre-wrap;overflow-wrap:anywhere}
+.term-b .c{color:#8a9bcc}
+.gres{border:3px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-top:10px}
+.gres .gh{font:800 20px "Red Hat Display",sans-serif;margin-bottom:4px}
+.gres .gw{font-size:15px}
+.gres.good{border-color:var(--good)}.gres.good .gh{color:var(--good)}
+.gres.bad{border-color:var(--bad)}.gres.bad .gh{color:var(--bad)}
+.gres.warn{border-color:var(--c4)}.gres.warn .gh{color:var(--c4)}
+/* ============ writer ============ */
+.crow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0}
+.crow>.k{min-width:8.5em;margin:0}
+.seg button code{font-weight:700;font-size:14px;background:none;padding:0}
+#wtext{width:15em;font:600 16px "Red Hat Mono",monospace}
+#wcode,#pcode{font-size:13.5px;line-height:1.5}
+#wout,#pout{font-size:13.5px;min-height:70px;max-height:190px}
+#wfile{min-height:120px}
+.wl{margin:0;padding:0 0 0 2.6em;font:600 15px "Red Hat Mono",monospace}
+.wl li{padding:1px 6px;border-radius:6px}
+.wl li.new{background:color-mix(in srgb,var(--good) 16%,var(--panel))}
+.wl li::marker{color:var(--muted);font-size:12px}
+#whist{width:100%;font-size:14px;margin-top:6px}
+#whist td.no{color:var(--bad);font-weight:700}
+#wbad,#pbad{color:var(--bad);font-weight:700}
+#wbad[hidden],#pbad[hidden]{display:none}
+/* ============ path guard ============ */
+#pname{width:16em;font:600 16px "Red Hat Mono",monospace}
+#pquick{display:flex;flex-wrap:wrap;gap:6px}
+#pquick .btn.sm{font:700 13px "Red Hat Mono",monospace}
+#pinfo{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px}
+.pi{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}
+.pi span{color:var(--muted);font-weight:700;min-width:11em}
+.pi code{font-weight:700;overflow-wrap:anywhere}
+.ptree{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.tn{padding:2px 8px 2px calc(8px + var(--d)*22px);font:600 14.5px "Red Hat Mono",monospace;border-radius:8px;display:flex;gap:8px;align-items:center}
+.tn em{font:800 11px "Red Hat Text",sans-serif;font-style:normal;padding:0 7px;border-radius:999px;border:1.5px solid var(--bad);color:var(--bad)}
+.tn em.cw{border-color:var(--c2);color:var(--c2)}
+.tn.walk{background:color-mix(in srgb,var(--c2) 12%,transparent)}
+.tn.walk span::after{content:" ←";color:var(--c2)}
+.tn.hit{background:color-mix(in srgb,var(--good) 18%,transparent);outline:2px solid var(--good)}
+.tn.leak{background:color-mix(in srgb,var(--bad) 18%,transparent);outline:2px solid var(--bad)}
+.tn.miss{outline:2px dashed var(--c4)}
+.tn.hit span::after,.tn.leak span::after{content:" ← opened"}
+#glance table.t td:first-child code{white-space:nowrap}
+
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .seg button code{font-size:18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px}
+body.video .jcode{font-size:20px;line-height:1.48}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl::after{font-size:16px!important}
+body.video .vrow{font-size:19px;padding:4px 12px}
+body.video .vrow .vn small{font-size:14px}
+body.video .frame .fh{font-size:17px;padding:5px 12px}
+body.video .flh b{font-size:19px}
+body.video .flh .sz{font-size:16px}
+body.video .sc{font-size:15px}
+body.video .cell{min-width:44px}
+body.video .cell i{font-size:20px}
+body.video .cell b{font-size:15px}
+body.video .cell.cur::after{font-size:13px}
+body.video .cells:has(.cur){padding-bottom:22px}
+body.video .grp .gl{font-size:26px}
+body.video .pend{font-size:16px}
+body.video .pend .pc i{font-size:17px}
+body.video .rbox .rh{font-size:21px}
+body.video .rbox .rv{font-size:23px}
+body.video .hist span:not(.k){font-size:16px}
+body.video .xf .xh{font-size:20px}
+body.video .xf .xm{font-size:17px}
+body.video .jout .term-b{font-size:17px;min-height:70px;max-height:190px;line-height:1.35}
+body.video .jnote{font-size:20px;min-height:100px;padding:12px 18px}
+body.video .empty{font-size:18px}
+body.video .term-h{font-size:16px}
+body.video .gres .gh{font-size:26px}
+body.video .gres .gw{font-size:19px}
+body.video .crow>.k{font-size:18px;min-width:8em}
+body.video #wtext,body.video #pname{font-size:20px}
+body.video #wcode,body.video #pcode{font-size:18.5px;line-height:1.45}
+body.video #wout,body.video #pout{font-size:17px}
+body.video .wl{font-size:19px}
+body.video #whist{font-size:17px}
+body.video .pi{font-size:18px}
+body.video .tn{font-size:18px}
+body.video .tn em{font-size:14px}
+body.video #pquick .btn.sm{font-size:16px;min-height:42px}
+
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:11.5px}
+ #wcode,#pcode{font-size:10.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl::after{display:none}
+ .vrow{font-size:13px}
+ .crow>.k{min-width:0;width:100%}
+ .cell{min-width:28px}
+ .cell i{font-size:13px}.cell b{font-size:11px}
+ #wtext,#pname{width:100%}
+ .pi span{min-width:0;width:100%}
+ #wout,#pout{font-size:11.5px}
+ .tn{font-size:12.5px;padding-left:calc(6px + var(--d)*14px)}
+}
+
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 14</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Open it, read it, write it, close it</h1>
+  <p class="lead" style="margin-top:14px">Watch the four file classes work on a real-looking folder. <b style="color:#fff">FileInputStream</b> hands you one byte at a time as an int, and -1 at the end. <b style="color:#fff">FileReader</b> turns bytes into characters, so a Malayalam letter of three bytes comes back as one. <b style="color:#fff">FileOutputStream</b> and <b style="color:#fff">FileWriter</b> create files, and one little <code style="color:#fff">true</code> decides whether yesterday's data survives. Forget <code style="color:#fff">close()</code> and see what is lost. Finally, attack a report viewer with <code style="color:#fff">../</code> and fix it. This is Module II, Chapter 14: File Operations.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module II · Chapter 14</span><span>Every program here was compiled and run with javac and java (JDK 21) on real files</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: file tracer -->
+<section class="band tool" id="step" data-nav="File tracer">
+ <div class="wrap">
+  <div class="vhead"><h2>File tracer: what does read() return?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">File tracer: what does read() return?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b> (or <b>Run to end</b>). The folder on the right shows each file as boxes, one per byte: the character on top, the byte value below. A coloured <b>▲ next</b> marker shows where an open stream will read next; the dashed <b>end -1</b> box is the end of the file. The pink box says what <code>read()</code> just returned. Green boxes were just written to the disk.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl jvar" id="jvarw"><span class="k" style="margin:0">Run with</span><div class="seg" id="jvar" aria-label="Input"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jend">Run to end ⏭</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div>
+    <div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div>
+    <div class="frame top" style="margin-top:10px"><div class="fh"><span>main() variables</span><i>stack frame</i></div><div id="jvars"></div></div>
+   </div>
+   <div>
+    <div class="k">Working folder</div>
+    <div class="fold" id="jfold" aria-live="polite"></div>
+    <div id="jread" aria-live="polite"></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: overwrite / append / close -->
+<section class="band alt tool" id="write" data-nav="Overwrite or append">
+ <div class="wrap">
+  <div class="vhead"><h2>Overwrite, append and close: run it again and again</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Overwrite, append and close: run it again and again</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Attend.java writes one line to <code>attendance.txt</code>. Choose the class, the mode and whether the program remembers <code>close()</code>. Each press of <b>Run</b> is one complete run of <code>java Attend</code>, and the file stays on the disk between runs, just like on your computer. Change the settings between runs and watch the file.</p>
+  <div class="crow"><span class="k">Class</span><div class="seg" id="wcls" aria-label="Class"></div></div>
+  <div class="crow"><span class="k">Mode</span><div class="seg" id="wmode" aria-label="Mode"></div></div>
+  <div class="crow"><span class="k">After writing</span><div class="seg" id="wclose" aria-label="close"></div></div>
+  <div class="crow"><label class="k" for="wtext">Line to write</label><input id="wtext" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn primary" id="wrun">▶ Run java Attend</button><button class="btn" id="wdel">Delete attendance.txt</button><span id="wbad" hidden>Letters, digits, spaces and , . : - only (1 to 24)</span></div>
+  <div class="jstep">
+   <div><div class="k">Attend.java</div><div class="jcode" id="wcode"></div>
+    <div class="term" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Terminal</span></div><div class="term-b" id="wout" aria-live="polite"></div></div></div>
+   <div><div class="k">Working folder</div><div class="fold" id="wfile" aria-live="polite"></div>
+    <div class="gres" id="wres" aria-live="polite"></div>
+    <div class="scroll"><table class="t" id="whist"></table></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: path guard -->
+<section class="band tool" id="path" data-nav="Path guard">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: path traversal with ../</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Security: path traversal with ../</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A college server shows report files to users. The program runs in <code>/home/student/college</code> and is meant to open only files inside <code>reports/</code>. The user types the file name. Try the buttons or type your own path, then switch on the safe version. Everything is simulated inside this page; the rules were checked with real Java on a copy of this folder tree.</p>
+  <div class="crow"><span class="k">Program</span><div class="seg" id="psafe" aria-label="Program version"></div></div>
+  <div class="crow"><label class="k" for="pname">User types</label><input id="pname" maxlength="40" spellcheck="false" autocomplete="off">
+   <div id="pquick"><button class="btn sm" data-v="marks.txt">marks.txt</button><button class="btn sm" data-v="results.txt">results.txt</button><button class="btn sm" data-v="../config/db.properties">../config/db.properties</button><button class="btn sm" data-v="../../../../etc/passwd">../../../../etc/passwd</button></div>
+   <span id="pbad" hidden>Letters, digits and . _ / - only (1 to 40)</span></div>
+  <div class="jstep">
+   <div><div class="k">Report.java</div><div class="jcode" id="pcode"></div></div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="pterm">java Report</span></div><div class="term-b" id="pout" aria-live="polite"></div></div>
+    <div class="k" style="margin-top:10px">The path</div><div id="pinfo"></div>
+    <div class="k">Folders on the server</div><div class="ptree" id="ptree"></div>
+    <div class="gres" id="pres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>File operations at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>The four classes</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Class</th><th>Direction</th><th>Unit</th><th>read() / write()</th></tr></thead><tbody>
+     <tr><td><code>FileInputStream</code></td><td>read</td><td>byte</td><td><code>read()</code>: 0 to 255, or -1 at the end</td></tr>
+     <tr><td><code>FileOutputStream</code></td><td>write</td><td>byte</td><td><code>write(int b)</code>, <code>write(byte[] b)</code>: straight to the disk</td></tr>
+     <tr><td><code>FileReader</code></td><td>read</td><td>character</td><td><code>read()</code>: a character's number, or -1</td></tr>
+     <tr><td><code>FileWriter</code></td><td>write</td><td>character</td><td><code>write(String s)</code>: kept in memory until <code>flush()</code> / <code>close()</code></td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>Rules this lab checked with real Java</h3>
+    <p class="hint" style="margin:0">Opening an output stream <b>without</b> <code>true</code> empties the file at once. A missing file to read gives <code>FileNotFoundException</code>: <code>name (No such file or directory)</code> on Linux. One Malayalam letter is three bytes but one character. Java does not stop <code>../</code> in a path: check <code>getCanonicalPath()</code>.</p>
+    <p class="hint" style="margin-top:8px">Copy.java's output for logo.png, computed by the model and checked with java: <b id="gcopy"></b></p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for "write a program to copy a file", use FileInputStream and FileOutputStream with the <code>while ((b = in.read()) != -1) out.write(b);</code> loop, close both streams, and show <code>throws IOException</code> or a try-catch. A program without IOException handling does not compile.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The folders, files, names, marks and the password line are samples, and the file pictures are a teaching model of what the operating system stores. Every program, output, file content and exception message here was checked with javac and java (JDK 21) on Linux using real files; FileReader used UTF-8, the default since JDK 18. Other JDK versions and Windows may word some messages differently.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== Java syntax colouring (from the JStep code stepper of the OOP concepts lab) ===== */
+function hiJava(src){const KW=/\b(class|public|private|protected|static|final|import|for|throws|void|new|return|if|else|while|extends|this|super|true|false|null|try|catch|finally|throw)\b/;
+ const TY=/\b(int|double|boolean|char|byte|long|String|System|File|FileInputStream|FileOutputStream|FileReader|FileWriter|\w*Exception)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+
+/* ===== bytes and characters ===== */
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+const enc=s=>[...new TextEncoder().encode(s)];               /* UTF-8, the default charset of JDK 18+ */
+function utf8At(b,i){const x=b[i],c=k=>b[i+k]!==undefined&&(b[i+k]&0xC0)===0x80;if(x<0x80)return[x,1];
+ if(x>=0xC2&&x<0xE0&&c(1))return[((x&31)<<6)|(b[i+1]&63),2];if(x>=0xE0&&x<0xF0&&c(1)&&c(2))return[((x&15)<<12)|((b[i+1]&63)<<6)|(b[i+2]&63),3];return[0xFFFD,1]}
+const glyph=v=>v===10?'\\n':v===13?'\\r':v===32?'␣':v>=33&&v<127?String.fromCharCode(v):'·';
+function charName(v){return v===10?"the newline character '\\n'":v===32?"a space ' '":`'${esc(String.fromCharCode(v))}'`}
+
+/* ===== FM: a tiny model of a program working on files =====
+   m.open(cls,file,mode)  mode 'r' read, 'w' overwrite (create / empty the file), 'a' append. Returns null if a file to read is missing.
+   m.read(s)  next byte (byte streams) or next character (readers, UTF-8), -1 at the end.
+   m.write(s,bytes)  byte streams write to the disk at once; FileWriter keeps the characters in memory until close().
+   m.close(s)   m.print(text)  m.perr(text)  m.at(line, note, {rd})  takes a snapshot for the stepper. */
+function FM(files){
+ const m={vars:[],fs:files.map(f=>({n:f.n,b:f.b.slice(),bin:!!f.bin})),st:[],out:'',err:[],snaps:[],rd:null,exc:null,chg:[],nid:1,newb:{}};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ m.file=n=>m.fs.find(f=>f.n===n);
+ m.let=(n,v,d)=>{const x=m.vars.find(q=>q.n===n);if(x)x.v=v;else m.vars.push({n,v,d});m.chg.push(n)};
+ m.drop=ns=>{m.vars=m.vars.filter(x=>!ns.includes(x.n))};
+ m.open=(cls,file,mode)=>{let f=m.file(file);
+  if(mode==='r'){if(!f)return null}
+  else{if(!f){f={n:file,b:[],bin:/\.(png|jpg|pdf)$/.test(file)};m.fs.push(f)}else if(mode==='w')f.b=[];}
+  const s={id:m.nid++,cls,file,mode,pos:mode==='r'?0:f.b.length,open:true,pend:[],chars:/Reader|Writer/.test(cls),hist:[]};
+  m.st.push(s);return s};
+ m.read=s=>{const b=m.file(s.file).b;let v=-1,n=0;
+  if(s.pos<b.length){if(s.chars){[v,n]=utf8At(b,s.pos)}else{v=b[s.pos];n=1}}
+  m.rd={sid:s.id,v,at:s.pos,n};s.pos+=n;s.hist.push(v);return v};
+ m.write=(s,bytes)=>{if(s.chars){s.pend.push(...bytes)}else{const f=m.file(s.file);m.newb[f.n]=[f.b.length,f.b.length+bytes.length];f.b.push(...bytes)}};
+ m.close=s=>{if(s.pend.length){const f=m.file(s.file);m.newb[f.n]=[f.b.length,f.b.length+s.pend.length];f.b.push(...s.pend);s.pend=[]}s.open=false};
+ m.print=t=>{m.out+=t};
+ m.perr=t=>{const n=m.out.split('\n').length-1;t.split('\n').forEach((x,k)=>{if(x!=='')m.err.push(n+k)});m.out+=t};
+ m.at=(line,note,o={})=>{m.snaps.push({line,note,rdh:o.rd||'',marks:o.mark||{},vars:clone(m.vars),fs:clone(m.fs),st:clone(m.st),out:m.out,err:m.err.slice(),rd:m.rd,exc:m.exc?clone(m.exc):null,chg:m.chg.slice(),newb:clone(m.newb)});
+  m.chg=[];m.rd=null;m.newb={}};
+ return m}
+const J={I:v=>({t:'int',v}),S:v=>({t:'str',v}),NV:{t:'none'},R:s=>({t:'ref',v:s.id,cls:s.cls}),A:a=>({t:'arr',v:a})};
+const B='<b class="st">',E='</b>';
+
+/* ================= TOOL 1: file-operation tracer programs =================
+   code(v) is the exact source; files(v) the folder before the run; run(m,v) walks it with the FM model.
+   check_lab.py writes the same files into a real folder, compiles and runs every variant with javac/java (JDK 21)
+   and compares the output and every file's final bytes with this model. */
+const POEM='Rain, rain,\ngo away.\n';
+const PNG8=[137,80,78,71,13,10,26,10];          /* the 8-byte signature that starts every PNG file */
+const FNF=(p,why='No such file or directory')=>`${p} (${why})`;
+function traceFNF(name,frame){return `Exception in thread "main" java.io.FileNotFoundException: ${FNF(name)}\n\tat java.base/java.io.FileInputStream.open0(Native Method)\n\tat java.base/java.io.FileInputStream.open(FileInputStream.java:213)\n\tat java.base/java.io.FileInputStream.<init>(FileInputStream.java:152)\n\tat java.base/java.io.FileInputStream.<init>(FileInputStream.java:106)\n\tat ${frame}\n`}
+function rdBox(expr,v,tail){return `<code>${esc(expr)}</code> returned <b class="rv">${v}</b>${tail?' '+tail:''}`}
+function readLoop(m,s,o){ /* o: {loopLine, bodyLine, expr, cast, after(v)} one step per value */
+ for(;;){const v=m.read(s);m.let(o.vn,J.I(v),'int');
+  if(v===-1){m.at(o.loopLine,`${B}${o.expr} returned -1.${E} There are no more ${s.chars?'characters':'bytes'}: -1 means <b>end of file</b>, so the while loop stops.`,{rd:rdBox(o.expr,-1,'→ end of file, loop ends')});return}
+  o.body(v)}}
+
+const PROGS=[
+{id:'show',label:'ShowFile: read bytes',file:'ShowFile.java',vars:[{label:'poem.txt present',has:true},{label:'poem.txt missing',has:false}],
+ files:v=>v.has?[{n:'poem.txt',b:enc(POEM)}]:[],
+ code:()=>`import java.io.*;
+class ShowFile {
+    public static void main(String[] a) {
+        try (FileInputStream in =
+                 new FileInputStream("poem.txt")) {
+            int ch;
+            while ((ch = in.read()) != -1)
+                System.out.print((char) ch);
+        } catch (FileNotFoundException e) {
+            System.out.println("File not found");
+        } catch (IOException e) {
+            System.out.println("Read error");
+        }
+    }
+}`,run(m,v){
+ m.at(3,`${B}main() starts.${E} The folder on the right is the program's working folder. ${v.has?'poem.txt is there: 21 bytes, one box per byte.':'There is <b>no poem.txt</b> in it.'}`);
+ const s=m.open('FileInputStream','poem.txt','r');
+ if(!s){m.exc={cls:'FileNotFoundException',msg:FNF('poem.txt'),state:'fly'};
+  m.at([4,5],`${B}new FileInputStream("poem.txt") throws.${E} The file does not exist, so the constructor throws a <b>FileNotFoundException</b> with the message "poem.txt (No such file or directory)". The rest of the try block is skipped.`,{mark:{6:'jump',7:'jump',8:'jump'}});
+  m.exc.state='caught';m.let('e',J.S('FileNotFoundException'),'FileNotFoundException');
+  m.at(9,`${B}The first catch matches.${E} FileNotFoundException is checked first, which is right: it is a subclass of IOException, so it must come before catch (IOException).`,{mark:{6:'jump',7:'jump',8:'jump'}});
+  m.print('File not found\n');m.at(10,`${B}A friendly message${E} instead of a crash. The second catch is not looked at.`);
+  m.drop(['e']);m.exc=null;m.at(14,`${B}main() ends.${E} Switch to "poem.txt present" to see the read loop.`);return}
+ m.let('in',J.R(s),'FileInputStream');
+ m.at([4,5],`${B}The file is opened for reading bytes.${E} <b>in</b> refers to a FileInputStream object @${s.id}. Its pink marker shows the next byte that read() will return: byte 0.`);
+ m.let('ch',J.NV,'int');m.at(6,`${B}int ch${E} will hold each value that read() returns.`);
+ readLoop(m,s,{vn:'ch',loopLine:7,expr:'in.read()',body:c=>{m.print(String.fromCharCode(c));
+  m.at(8,`${B}in.read() returned ${c}.${E} It is not -1, so the body runs: <code>(char) ${c}</code> is ${charName(c)}, and print shows it. The marker moves on one byte.`,{rd:rdBox('in.read()',c,`→ <code>(char) ${c}</code> = <b class="rv">${esc(glyph(c))}</b>`)})}});
+ m.close(s);m.drop(['in','ch']);
+ m.at(9,`${B}The try block ends, so Java closes in automatically${E} (try-with-resources). in and ch belonged to the try block and are gone. Both catch blocks are skipped.`,{mark:{9:'jump',10:'jump',11:'jump',12:'jump'}});
+ m.at(14,`${B}main() ends.${E} Every byte of poem.txt was printed. The cast (char) works here because each English letter is exactly one byte.`)}},
+
+{id:'bytes',label:'Bytes vs characters',file:'ShowBytes.java',vars:[{label:'java ShowBytes ab.txt',args:['ab.txt']},{label:'java ShowBytes ka.txt',args:['ka.txt']}],
+ files:()=>[{n:'ab.txt',b:enc('AB')},{n:'ka.txt',b:enc('ക')}],
+ code:()=>`import java.io.*;
+class ShowBytes {
+    public static void main(String[] a) throws IOException {
+        FileInputStream in = new FileInputStream(a[0]);
+        int b;
+        while ((b = in.read()) != -1)
+            System.out.print(b + " ");
+        in.close();
+        System.out.println();
+        FileReader r = new FileReader(a[0]);
+        int c;
+        while ((c = r.read()) != -1)
+            System.out.print(c + " ");
+        r.close();
+    }
+}`,run(m,v){const fn=v.args[0],ka=fn==='ka.txt';
+ m.let('a',J.A(v.args),'String[]');
+ m.at(3,`${B}Run as: java ShowBytes ${fn}.${E} ${ka?'ka.txt holds one Malayalam letter, ക. In UTF-8 it takes <b>three</b> bytes: 224, 180 and 149.':'ab.txt holds two letters, A and B: one byte each.'}`);
+ const s=m.open('FileInputStream',fn,'r');m.let('in',J.R(s),'FileInputStream');
+ m.at(4,`${B}A FileInputStream reads raw bytes${E} from ${fn}.`);
+ m.let('b',J.NV,'int');m.at(5,`${B}int b${E} will hold each byte.`);
+ readLoop(m,s,{vn:'b',loopLine:6,expr:'in.read()',body:x=>{m.print(x+' ');
+  m.at(7,`${B}in.read() returned ${x}.${E} A byte is printed as a number from 0 to 255${x<128?`: ${x} is the code of ${charName(x)}.`:'. On its own this byte is not a letter: it is one part of ക.'}`,{rd:rdBox('in.read()',x,'→ one byte')})}});
+ m.close(s);m.at(8,`${B}in.close()${E} releases the file.`);
+ m.print('\n');m.at(9,`${B}println()${E} ends the first output line.`);
+ const r=m.open('FileReader',fn,'r');m.let('r',J.R(r),'FileReader');
+ m.at(10,`${B}Now a FileReader on the same file.${E} A reader decodes the bytes into <b>characters</b> using the character encoding (UTF-8 here).`);
+ m.let('c',J.NV,'int');m.at(11,`${B}int c${E} will hold each character's number.`);
+ readLoop(m,r,{vn:'c',loopLine:12,expr:'r.read()',body:x=>{m.print(x+' ');
+  m.at(13,`${B}r.read() returned ${x}.${E} ${ka?'FileReader took <b>three bytes</b> (224 180 149) and decoded them into <b>one character</b>, ക, whose number is 3349. That is why text in Malayalam must be read with a Reader.':`One byte became one character: ${charName(x)} is ${x}, the same as before.`}`,{rd:rdBox('r.read()',x,ka?'→ one character, ക':'→ one character')})}});
+ m.close(r);m.at(14,`${B}r.close().${E} Compare the two output lines: ${ka?'three bytes, but only one character.':'for plain English text, bytes and characters match one to one.'}`);
+ m.at(15,`${B}main() ends.${E} ${ka?'Casting each of those three bytes to char would print three wrong symbols: the "broken Malayalam" of slide 20.':'Now try ka.txt.'}`)}},
+
+{id:'copy',label:'Copy a file',file:'Copy.java',vars:[{label:'logo.png backup.png',args:['logo.png','backup.png']},{label:'missing.png backup.png',args:['missing.png','backup.png']},{label:'no arguments',args:[]}],
+ files:()=>[{n:'logo.png',b:PNG8.slice(),bin:true}],
+ code:()=>`import java.io.*;
+class Copy {
+    public static void main(String[] a)
+            throws IOException {
+        FileInputStream in =
+            new FileInputStream(a[0]);
+        FileOutputStream out =
+            new FileOutputStream(a[1]);
+        int b;
+        while ((b = in.read()) != -1)
+            out.write(b);
+        in.close(); out.close();
+        System.out.println("Copied");
+    }
+}`,run(m,v){
+ m.let('a',J.A(v.args),'String[]');
+ m.at(3,`${B}Run as: java Copy${v.args.map(x=>' '+x).join('')}.${E} ${v.args.length?`a[0] = "${v.args[0]}" is the file to read, a[1] = "${v.args[1]}" the file to create.`:'No arguments: a is an empty array.'} logo.png in the folder holds only the 8-byte signature that starts every PNG image.`);
+ if(!v.args.length){m.exc={cls:'ArrayIndexOutOfBoundsException',msg:'Index 0 out of bounds for length 0',state:'uncaught'};
+  m.perr('Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0\n\tat Copy.main(Copy.java:5)\n');
+  m.at([5,6],`${B}a[0] does not exist.${E} The array is empty, so a[0] throws <b>ArrayIndexOutOfBoundsException</b> before any file is opened. Nobody catches it: the JVM prints the stack trace and stops. Check a.length first.`,{mark:{}});return}
+ const s=m.open('FileInputStream',v.args[0],'r');
+ if(!s){m.exc={cls:'FileNotFoundException',msg:FNF(v.args[0]),state:'uncaught'};
+  m.perr(traceFNF(v.args[0],'Copy.main(Copy.java:5)'));
+  m.at([5,6],`${B}${esc(v.args[0])} does not exist.${E} The FileInputStream constructor throws <b>FileNotFoundException</b>. main only declares throws IOException, so the exception leaves main and the JVM prints it. The part in brackets comes from the operating system: this is Linux; Windows says (The system cannot find the file specified). backup.png was never created.`);return}
+ m.let('in',J.R(s),'FileInputStream');m.at([5,6],`${B}logo.png is opened for reading.${E} The marker is on byte 0.`);
+ const o=m.open('FileOutputStream',v.args[1],'w');m.let('out',J.R(o),'FileOutputStream');
+ m.at([7,8],`${B}new FileOutputStream("${v.args[1]}") creates the file${E}, empty (0 bytes). If it had existed, its old contents would have been wiped: overwrite mode.`);
+ m.let('b',J.NV,'int');m.at(9,`${B}int b${E} carries each byte across.`);
+ readLoop(m,s,{vn:'b',loopLine:10,expr:'in.read()',body:x=>{m.write(o,[x]);
+  m.at(11,`${B}in.read() returned ${x}; out.write(${x}) puts the same byte into ${v.args[1]}.${E} ${x>127?'read() gives a byte as an int from 0 to 255, never negative, so -1 is free to mean end of file.':x>=65&&x<=90?`(${x} happens to be the code of '${String.fromCharCode(x)}': the letters P N G are inside the signature.)`:''}`,{rd:rdBox('in.read()',x,`→ <code>out.write(${x})</code>`)})}});
+ m.close(s);m.close(o);m.drop(['b']);
+ m.at(12,`${B}Both streams are closed.${E} ${v.args[1]} now has the same 8 bytes as logo.png. A byte copy works for any file: images, PDFs, songs.`);
+ m.print('Copied\n');m.at(13,`${B}Copied.${E}`);
+ m.at(14,`${B}main() ends.${E} One read() and one write() per byte is slow for big files: Chapter 13's buffered streams fix that.`)}},
+
+{id:'notes',label:'FileWriter + FileReader',file:'Notes.java',vars:null,
+ files:()=>[],
+ code:()=>`import java.io.*;
+class Notes {
+    public static void main(String[] a)
+            throws IOException {
+        FileWriter w = new FileWriter("n.txt");
+        w.write("Java I/O\\nModule II\\n");
+        w.close();
+        FileReader r = new FileReader("n.txt");
+        int c;
+        while ((c = r.read()) != -1)
+            System.out.print((char) c);
+        r.close();
+    }
+}`,run(m){const T='Java I/O\nModule II\n';
+ m.at(3,`${B}main() starts.${E} The folder is empty.`);
+ const w=m.open('FileWriter','n.txt','w');m.let('w',J.R(w),'FileWriter');
+ m.at(5,`${B}new FileWriter("n.txt") creates n.txt${E} at once, with 0 bytes.`);
+ m.write(w,enc(T));
+ m.at(6,`${B}w.write(...) takes 19 characters${E}, but look at the folder: n.txt is <b>still 0 bytes</b>. FileWriter keeps the characters in memory (the dashed box) until it is flushed or closed.`);
+ m.close(w);m.at(7,`${B}w.close() writes them to the disk${E} and releases the file. n.txt now has 19 bytes. Forget close() and this text is lost: try it in the next tool.`);
+ const r=m.open('FileReader','n.txt','r');m.let('r',J.R(r),'FileReader');
+ m.at(8,`${B}A FileReader opens n.txt${E} for reading characters.`);
+ m.let('c',J.NV,'int');m.at(9,`${B}int c${E} holds each character as a number.`);
+ readLoop(m,r,{vn:'c',loopLine:10,expr:'r.read()',body:c=>{m.print(String.fromCharCode(c));
+  m.at(11,`${B}r.read() returned ${c}.${E} <code>(char) ${c}</code> is ${charName(c)}.`,{rd:rdBox('r.read()',c,`→ <code>(char) ${c}</code> = <b class="rv">${esc(glyph(c))}</b>`)})}});
+ m.close(r);m.at(12,`${B}r.close().${E} The output shows the two lines: Java I/O and Module II.`);
+ m.at(13,`${B}main() ends.${E}`)}},
+
+{id:'log',label:'Write and append',file:'Log.java',vars:[{label:'second stream with true',app:true},{label:'second stream without true',app:false}],
+ files:()=>[],
+ code:v=>`import java.io.*;
+class Log {
+    public static void main(String[] a) throws IOException {
+        FileOutputStream f1 = new FileOutputStream("log.txt");
+        f1.write("Day 1\\n".getBytes()); f1.close();
+        FileOutputStream f2 = new FileOutputStream("log.txt"${v.app?', true':''});
+        f2.write("Day 2\\n".getBytes()); f2.close();
+    }
+}`,run(m,v){
+ m.at(3,`${B}main() starts.${E} The folder is empty.`);
+ const f1=m.open('FileOutputStream','log.txt','w');m.let('f1',J.R(f1),'FileOutputStream');
+ m.at(4,`${B}f1 creates log.txt${E} (0 bytes).`);
+ m.write(f1,enc('Day 1\n'));m.at(5,`${B}"Day 1\\n".getBytes()${E} turns the text into 6 bytes; FileOutputStream writes them straight to the disk.`);
+ m.close(f1);m.at(5,`${B}f1.close()${E}: log.txt holds Day 1.`);
+ const f2=m.open('FileOutputStream','log.txt',v.app?'a':'w');m.let('f2',J.R(f2),'FileOutputStream');
+ m.at(6,v.app?`${B}new FileOutputStream("log.txt", true): append mode.${E} The old contents stay, and writing starts after the last byte.`:`${B}new FileOutputStream("log.txt"): overwrite mode.${E} Opening the file <b>empties it at once</b>. Day 1 is gone before anything is written.`);
+ m.write(f2,enc('Day 2\n'));m.at(7,`${B}f2 writes Day 2.${E}`);
+ m.close(f2);m.at(7,`${B}f2.close().${E} log.txt now holds ${v.app?'two lines: Day 1 and Day 2':'only Day 2'}.`);
+ m.at(8,`${B}main() ends.${E} The program prints nothing: the result is in the file.`)}}
+];
+function buildProg(p,vi){const v=(p.vars||[{}])[vi]||{};const m=FM(p.files(v));p.run(m,v);return{code:p.code(v),snaps:m.snaps,output:m.out,fs:m.fs,files0:p.files(v),v}}
+
+/* ================= tracer UI ================= */
+let JP=PROGS[0],JV=0,JR=buildProg(JP,0),ji=0,jplay=0;
+function valHTML(v){if(v.t==='int')return esc(String(v.v));if(v.t==='none')return '<span class="nul">no value yet</span>';
+ if(v.t==='str')return `<span class="nul">${esc(v.v)} object</span>`;
+ if(v.t==='arr')return esc('{'+v.v.map(x=>'"'+x+'"').join(', ')+'}');
+ return `<span class="ref" style="--oc:${ocol(v.v)}">@${v.v} ${esc(v.cls)}</span>`}
+function varsHTML(s){return s.vars.length?s.vars.map(x=>`<div class="vrow ${s.chg.includes(x.n)?'chg':''}"><span class="vn">${esc(x.n)}<small>${esc(x.d)}</small></span><span class="vv">${valHTML(x.v)}</span></div>`).join(''):'<div class="empty" style="padding:5px 10px">no variables yet</div>'}
+function cellsHTML(f,s){const sts=s.st.filter(x=>x.file===f.n);const rdr=sts.filter(x=>x.mode==='r');
+ const nb=s.newb[f.n],rd=s.rd&&sts.some(x=>x.id===s.rd.sid)?s.rd:null;
+ const st=i=>{let c='cell';if(nb&&i>=nb[0]&&i<nb[1])c+=' new';if(rd&&i>=rd.at&&i<rd.at+rd.n)c+=' now';
+  const op=rdr.find(x=>x.open);if(op&&i<op.pos&&!(rd&&i>=rd.at))c+=' done';return c};
+ const cur=i=>{const x=rdr.find(q=>q.open&&q.pos===i);return x?` cur" style="--oc:${ocol(x.id)}`:''};
+ let h='',i=0;const b=f.b;
+ while(i<b.length){let n=1,cp=b[i];if(!f.bin)[cp,n]=utf8At(b,i);
+  const one=k=>`<span class="${st(k)}${cur(k)}"><i>${esc(f.bin?glyph(b[k]):n>1?'':glyph(b[k]))}</i><b>${b[k]}</b></span>`;
+  if(n>1){h+=`<span class="grp"><span class="gl">${esc(String.fromCharCode(cp))}</span><span class="gb">${[...Array(n)].map((_,k)=>one(i+k)).join('')}</span></span>`}else h+=one(i);i+=n}
+ if(rdr.length){const x=rdr.find(q=>q.open&&q.pos>=b.length);const now=rd&&rd.v===-1;
+  h+=`<span class="cell eof${now?' now':''}${x?' cur':''}"${x?` style="--oc:${ocol(x.id)}"`:''}><i>end</i><b>-1</b></span>`}
+ return h||'<span class="nul">0 bytes: empty file</span>'}
+function streamChip(x,s){const v=s.vars.find(q=>q.v.t==='ref'&&q.v.v===x.id);const nm=v?v.n+' ':'';
+ const what=!x.open?'closed':x.mode==='r'?(x.chars?'reading characters':'reading bytes'):x.chars?'writing characters':x.mode==='a'?'appending bytes':'writing bytes';
+ return `<span class="sc${x.open?'':' off'}" style="--oc:${ocol(x.id)}"><b>${esc(nm)}@${x.id}</b> ${esc(x.cls)} · ${what}</span>`}
+function foldHTML(s,missing){
+ if(!s.fs.length)return `<div class="empty">${missing?esc(missing)+' is not in this folder':'empty folder: no files yet'}</div>`;
+ return s.fs.map(f=>{const sts=s.st.filter(x=>x.file===f.n);const pend=sts.filter(x=>x.pend.length);
+  return `<div class="fl"><div class="flh"><b>📄 ${esc(f.n)}</b><span class="sz">${f.b.length} byte${f.b.length===1?'':'s'} on disk</span>${sts.map(x=>streamChip(x,s)).join('')}</div>
+   <div class="cells">${cellsHTML(f,s)}</div>
+   ${pend.map(x=>`<div class="pend" style="--oc:${ocol(x.id)}"><span>Waiting inside FileWriter @${x.id}, not on disk yet:</span><span class="pc">${x.pend.map(c=>`<i>${esc(glyph(c))}</i>`).join('')}</span></div>`).join('')}</div>`}).join('')}
+function readHTML(s){
+ if(s.exc){const st=s.exc.state;return `<div class="xf ${st}"><div class="xh"><b>${st==='caught'?'✓ Caught':st==='uncaught'?'✗ Uncaught':'⚡ Thrown'}</b> <code>${esc(s.exc.cls)}</code></div><div class="xm">${esc(s.exc.msg)}</div></div>`}
+ if(s.rdh){const x=s.st.find(q=>q.id===s.rd.sid);
+  return `<div class="rbox"><div class="rh">${s.rdh}</div><div class="hist"><span class="k" style="margin:0">Values returned so far</span>${x.hist.map((h,k)=>`<span class="${k===x.hist.length-1?'last':''}${h===-1?' end':''}">${h}</span>`).join('')}</div></div>`}
+ return `<div class="rbox idle"><div class="rh">read() not called in this step</div></div>`}
+function outHTML(out,err){let lines=out.split('\n');const open=lines[lines.length-1]!=='';if(!open)lines.pop();
+ const h=lines.map((x,k)=>`<div class="${err.includes(k)?'e':''}">${esc(x)||' '}</div>`).join('');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i){const S=JR.snaps;ji=Math.max(0,Math.min(S.length-1,i));const s=S[ji];
+ const L=Array.isArray(s.line)?s.line:[s.line];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',L.includes(l));d.classList.toggle('on2',L.includes(l)&&l!==L[0]);d.classList.toggle('jump',!!s.marks[l]&&!L.includes(l))});
+ $('#jvars').innerHTML=varsHTML(s);
+ $('#jfold').innerHTML=foldHTML(s,JP.id==='show'&&!JR.v.has?'poem.txt':'');
+ $('#jread').innerHTML=readHTML(s);
+ $('#jout').innerHTML=outHTML(s.out,s.err);$('#jout').scrollTop=$('#jout').scrollHeight;
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${S.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=$('#jend').disabled=ji===S.length-1;
+ if(ji===S.length-1)Lab.done('step')}
+function jload(){JR=buildProg(JP,JV);$('#jcode').innerHTML=codeHTML(JR.code);
+ $('#jterm').textContent='java '+JP.file.replace('.java','')+(JR.v.args&&JR.v.args.length?' '+JR.v.args.join(' '):'');stopJ();jrender(0)}
+function jpick(id,vi=0){JP=PROGS.find(p=>p.id===id)||PROGS[0];JV=vi;$('#jfile').textContent=JP.file;
+ const w=$('#jvarw');if(JP.vars){w.hidden=false;Lab.seg('#jvar',JP.vars.map(v=>v.label),k=>{JV=k;jload()},vi)}else{w.hidden=true;$('#jvar').innerHTML=''}
+ jload()}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1)};$('#jreset').onclick=()=>{stopJ();jrender(0)};
+$('#jend').onclick=()=>{stopJ();jrender(JR.snaps.length-1)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JR.snaps.length-1)jrender(0);
+ while(id===jplay&&ji<JR.snaps.length-1){await sleep(Lab.reduce?400:1400);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('show');
+
+/* ================= TOOL 2: overwrite, append and close =================
+   Each press of Run is one complete run of java Attend. The file survives between runs, like a real disk.
+   Rules (checked with javac/java, JDK 21): opening without true empties the file at once; with true writing starts at the end;
+   FileOutputStream sends bytes straight to the disk; FileWriter keeps characters in memory until close() (or flush()),
+   so if close() is forgotten they are lost when the program ends. */
+const WCLS=['FileWriter','FileOutputStream'],WMODE=['overwrite','append (true)'],WCLOSE=['w.close();','forget close()'];
+const WS={cls:0,mode:0,close:0,text:'Anu present',file:null,runs:[]};
+const wOK=t=>/^[A-Za-z0-9 ,.:-]{1,24}$/.test(t);
+function wSrc(s){const fw=s.cls===0;const lit=`"${s.text}\\n"`;
+ return `import java.io.*;
+class Attend {
+    public static void main(String[] a) throws IOException {
+        ${WCLS[s.cls]} w = new ${WCLS[s.cls]}("attendance.txt"${s.mode?', true':''});
+        w.write(${lit}${fw?'':'.getBytes()'});
+        ${s.close?'// w.close();   (forgotten)':'w.close();'}
+        System.out.println("Saved");
+    }
+}`}
+function wRun(s,file){ /* returns the file after one run of the program */
+ const before=file?file.slice():null;let f=s.mode===0||!file?[]:file.slice();const emptied=s.mode===0&&before&&before.length>0;
+ const bytes=enc(s.text+'\n');let lost=false;
+ if(s.cls===1||s.close===0)f=f.concat(bytes);else lost=true;
+ return{src:wSrc(s),out:'Saved\n',file:f,before,emptied,lost,n:bytes.length}}
+function wLines(b){if(!b)return[];const t=new TextDecoder().decode(new Uint8Array(b));const L=t.split('\n');if(L[L.length-1]==='')L.pop();return L}
+function wDraw(){
+ $('#wcode').innerHTML=codeHTML(wSrc(WS));
+ const ok=wOK(WS.text);$('#wrun').disabled=!ok;$('#wbad').hidden=ok;
+ const L=wLines(WS.file);
+ $('#wfile').innerHTML=WS.file===null?'<div class="empty">attendance.txt does not exist yet</div>':
+  `<div class="flh"><b>📄 attendance.txt</b><span class="sz">${WS.file.length} byte${WS.file.length===1?'':'s'}, ${L.length} line${L.length===1?'':'s'}</span></div>`+
+  (L.length?`<ol class="wl">${L.map((x,k)=>`<li class="${WS.runs.length&&WS.runs[WS.runs.length-1].newLine===k?'new':''}">${esc(x)}</li>`).join('')}</ol>`:'<div class="empty">0 bytes: the file is empty</div>');
+ const R=WS.runs;
+ $('#wout').innerHTML=R.length?R.slice(-4).map(r=>`<div class="c">$ java Attend      (run ${r.no})</div><div>Saved</div>`).join(''):'<span class="c">(press Run to compile and run Attend.java)</span>';
+ $('#wout').scrollTop=$('#wout').scrollHeight;
+ $('#whist').innerHTML=R.length?`<thead><tr><th>Run</th><th>Program</th><th>File after the run</th></tr></thead><tbody>${R.slice(-5).map(r=>`<tr><td>${r.no}</td><td><code>${esc(r.cls)}</code>, ${esc(r.mode)}, ${r.lost?'<b class="no">no close()</b>':'close()'}</td><td class="${r.bad?'no':''}">${r.after} line${r.after===1?'':'s'}</td></tr>`).join('')}</tbody>`:'';
+ const g=$('#wres');const r=R[R.length-1];
+ if(!r){g.className='gres';g.innerHTML='<div class="gh">Ready</div><div class="gw">Choose the class, the mode and close(), then press Run. Press Run again to see what a second run does to the file.</div>';return}
+ g.className='gres '+(r.bad?'bad':'good');g.innerHTML=`<div class="gh">${esc(r.head)}</div><div class="gw">${r.why}</div>`}
+async function wDoRun(){if(!wOK(WS.text))return;const R=wRun(WS,WS.file);const no=WS.runs.length+1;
+ const beforeL=wLines(R.before).length,afterL=wLines(R.file).length;
+ let head,why,bad=false;const cls=WCLS[WS.cls];
+ if(R.lost){bad=true;head=WS.mode===0?'Data lost, and the file was wiped':'Data lost: nothing was added';
+  why=`FileWriter kept the ${R.n} characters in memory and the program ended without close(), so they never reached the disk.${WS.mode===0?` Worse, opening in overwrite mode had already emptied the file${beforeL?`: the ${beforeL} earlier line${beforeL===1?' is':'s are'} gone`:''}.`:' The old lines are untouched.'} The program still printed Saved!`}
+ else if(R.emptied){bad=beforeL>0;head=`Overwrite: ${beforeL} old line${beforeL===1?'':'s'} replaced`;why=`Without true, new ${cls}("attendance.txt") empties the file the moment it opens. Only this run's line is left. Use append mode to keep a log.`}
+ else if(WS.mode===1&&R.before){head=`Append: line ${afterL} added`;why=`With true, writing starts after the last byte. The earlier ${beforeL} line${beforeL===1?' stays':'s stay'}.`}
+ else{head=R.before?'Written':'File created and written';why=`${cls} ${R.before?'opened':'created'} attendance.txt and wrote ${R.n} bytes.${WS.cls===1&&WS.close===1?' FileOutputStream sends bytes straight to the disk, so they survived the missing close(), but the file stayed open until the program ended: always close.':''}`}
+ WS.file=R.file;WS.runs.push({no,cls,mode:WMODE[WS.mode],lost:R.lost,after:afterL,bad,head,why,newLine:R.lost?-1:afterL-1});wDraw();
+ const f=$('#wfile');f.classList.remove('jflash');void f.offsetWidth;f.classList.add('jflash')}
+Lab.seg('#wcls',WCLS.map(x=>`<code>${x}</code>`),i=>{WS.cls=i;wDraw()});
+Lab.seg('#wmode',WMODE,i=>{WS.mode=i;wDraw()});
+Lab.seg('#wclose',WCLOSE.map(x=>`<code>${esc(x)}</code>`),i=>{WS.close=i;wDraw()});
+$('#wtext').value=WS.text;$('#wtext').addEventListener('input',e=>{WS.text=e.target.value;wDraw()});
+$('#wrun').onclick=()=>{wDoRun();Lab.done('write')};
+$('#wdel').onclick=()=>{WS.file=null;WS.runs=[];wDraw()};
+wDraw();
+
+/* ================= TOOL 3: path traversal guard (security) =================
+   A simulated Linux folder. The program runs in /home/student/college. Path rules follow java.io.File and Linux
+   (checked with javac/java, JDK 21, in a real copy of this folder tree):
+   - File turns "//" into "/" and drops a trailing "/";
+   - the operating system walks the path one name at a time: ".." goes up, a missing name gives
+     "(No such file or directory)", a file used as a folder gives "(Not a directory)", opening a folder gives "(Is a directory)";
+   - getCanonicalPath() removes "." and ".." by text, even through names that do not exist. */
+const PT={home:{student:{college:{reports:{'marks.txt':'Anu,86\nRahul,72\nSana,91\n','attendance.csv':'Roll,Name,Status\n1,Anu,present\n2,Rahul,absent\n'},config:{'db.properties':'db.user=admin\ndb.password=sample-only\n'}}}}};
+const CWD=['home','student','college'],SECRET='home/student/college/config/db.properties';
+const pNode=a=>a.reduce((n,k)=>n&&typeof n==='object'?n[k]:undefined,PT);
+const pAbs=a=>'/'+a.join('/');
+function jNorm(p){let s=p.replace(/\/+/g,'/');if(s.length>1&&s.endsWith('/'))s=s.slice(0,-1);return s}
+function osOpen(path){ /* path already normalised by File; relative to CWD */
+ let cur=path.startsWith('/')?[]:CWD.slice();const walk=[cur.slice()];const parts=path.split('/').filter(x=>x!=='');
+ for(const seg of parts){const node=pNode(cur);
+  if(typeof node!=='object')return{err:'Not a directory',at:cur.slice(),walk};
+  if(seg==='.')continue;
+  if(seg==='..'){if(cur.length<=1)return{outside:true,walk};cur.pop();walk.push(cur.slice());continue}
+  if(!(seg in node))return{err:'No such file or directory',at:cur.concat(seg),walk};
+  cur.push(seg);walk.push(cur.slice())}
+ const node=pNode(cur);if(typeof node==='object')return{err:'Is a directory',at:cur.slice(),walk};
+ return{ok:true,at:cur.slice(),text:node,walk}}
+function canon(parts){const r=[];for(const s of parts){if(s===''||s==='.')continue;if(s==='..'){r.pop();continue}r.push(s)}return r}
+const PS={safe:0,name:'marks.txt'};
+const pOK=t=>/^[A-Za-z0-9._\/-]{1,40}$/.test(t);
+function pSrc(safe){return safe?`import java.io.*;
+class Report {
+    public static void main(String[] a) throws IOException {
+        String name = a[0];             // typed by the user
+        File base = new File("reports").getCanonicalFile();
+        File f = new File(base, name).getCanonicalFile();
+        if (!f.getPath().startsWith(base.getPath() + File.separator)) {
+            System.out.println("Access denied: " + name);
+            return;
+        }
+        try (FileReader r = new FileReader(f)) {
+            int c;
+            while ((c = r.read()) != -1)
+                System.out.print((char) c);
+        } catch (FileNotFoundException e) {
+            System.out.println("Report not found: " + name);
+        }
+    }
+}`:`import java.io.*;
+class Report {
+    public static void main(String[] a) throws IOException {
+        String name = a[0];             // typed by the user
+        try (FileReader r = new FileReader("reports/" + name)) {
+            int c;
+            while ((c = r.read()) != -1)
+                System.out.print((char) c);
+        } catch (FileNotFoundException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}`}
+/* run the program for one typed name: output text + what the page shows */
+function pRun(s){const name=s.name,R={src:pSrc(s.safe),name};
+ if(!s.safe){const p=jNorm('reports/'+name);R.path=p;const o=osOpen(p);Object.assign(R,o);
+  if(o.outside){R.out=null;return R}
+  R.out=o.ok?o.text:`Error: ${p} (${o.err})\n`;R.leak=o.ok&&o.at.join('/')===SECRET;R.esc=o.ok&&!o.at.join('/').startsWith('home/student/college/reports/');return R}
+ const base=CWD.concat('reports'),c=canon(base.concat(name.split('/')));R.base=pAbs(base);R.canon=pAbs(c);
+ R.inside=R.canon.startsWith(R.base+'/');
+ if(!R.inside){R.out=`Access denied: ${name}\n`;R.walk=[];return R}
+ const o=osOpen(R.canon);Object.assign(R,o);R.out=o.ok?o.text:`Report not found: ${name}\n`;return R}
+function treeHTML(R){const walk=(R.walk||[]).map(a=>a.join('/'));const at=R.at?R.at.join('/'):'';
+ const cls=k=>{let c='tn';if(walk.includes(k))c+=' walk';if(k===at)c+=R.ok?(k===SECRET?' leak':' hit'):' miss';return c};
+ const rec=(node,path,depth)=>Object.keys(node).map(k=>{const p=path.concat(k),key=p.join('/'),dir=typeof node[k]==='object';
+  return `<div class="${cls(key)}" style="--d:${depth}"><span>${dir?'📁':'📄'} ${esc(k)}${dir?'/':''}</span>${key===SECRET?'<em>secret</em>':''}${key===CWD.join('/')?'<em class="cw">current folder</em>':''}</div>`+(dir?rec(node[k],p,depth+1):'')}).join('');
+ let h=`<div class="${cls('home')}" style="--d:0"><span>📁 /home/</span></div>`+rec(PT.home,['home'],1);
+
+ return h}
+function pDraw(){const ok=pOK(PS.name);$('#pbad').hidden=ok;$('#pcode').innerHTML=codeHTML(pSrc(PS.safe));
+ $('#pterm').textContent='java Report '+(ok?PS.name:'…');
+ if(!ok){$('#pout').innerHTML='<span class="c">(type a file name: letters, digits and . _ / - only)</span>';$('#ptree').innerHTML=treeHTML({});$('#pres').className='gres';$('#pres').innerHTML='';$('#pinfo').innerHTML='';return}
+ const R=pRun(PS);
+ $('#ptree').innerHTML=treeHTML(R);
+ $('#pout').innerHTML=R.out===null?'<span class="c">(not run: this path climbs above /home/student, outside the folders this page simulates)</span>':outHTML(R.out,R.out.startsWith('Error')||R.out.startsWith('Access')||R.out.startsWith('Report not')?[0]:[]);
+ $('#pinfo').innerHTML=PS.safe?`<div class="pi"><span>base</span><code>${esc(R.base)}</code></div><div class="pi"><span>f (canonical)</span><code>${esc(R.canon)}</code></div><div class="pi"><span>inside base + "/" ?</span><b class="${R.inside?'ok':'no'}">${R.inside?'yes: allowed':'no: denied'}</b></div>`:
+  `<div class="pi"><span>"reports/" + name</span><code>${esc('reports/'+PS.name)}</code></div>${R.path!=='reports/'+PS.name?`<div class="pi"><span>File normalises it to</span><code>${esc(R.path)}</code></div>`:''}<div class="pi"><span>opened</span><code>${R.outside?'(outside the simulation)':R.ok?esc(pAbs(R.at)):'nothing: '+esc(R.err)}</code></div>`;
+ const g=$('#pres');
+ if(R.out===null){g.className='gres bad';g.innerHTML=`<div class="gh">Escaped the folder</div><div class="gw">Each "../" climbs one folder. This path leaves /home/student, where this page's simulation stops. On a real server such a path can reach system files. The safe version blocks it.</div>`;return}
+ if(PS.safe){if(!R.inside){g.className='gres good';g.innerHTML=`<div class="gh">Blocked</div><div class="gw">The canonical path ${esc(R.canon)} is not inside ${esc(R.base)}/, so the program refuses before opening anything.</div>`}
+  else if(R.ok){g.className='gres good';g.innerHTML=`<div class="gh">Allowed: a file inside reports/</div><div class="gw">getCanonicalPath() resolved every "." and "..", and the result is still inside reports/.</div>`}
+  else{g.className='gres good';g.innerHTML=`<div class="gh">Not found, and nothing leaked</div><div class="gw">The path is inside reports/ but no such file exists (${esc(R.err)}). The message names only what the user typed, not the server's folders.</div>`};return}
+ if(R.leak){g.className='gres bad';g.innerHTML=`<div class="gh">Leaked: the database password file</div><div class="gw">"../" climbed out of reports/ into config/. The program trusted user input inside a file path: this attack is called <b>path traversal</b>. Switch on the safe version.</div>`}
+ else if(R.ok&&R.esc){g.className='gres bad';g.innerHTML=`<div class="gh">Escaped reports/</div><div class="gw">The file opened is outside the reports folder. Any file the program can read is now open to the user.</div>`}
+ else if(R.ok){g.className='gres good';g.innerHTML=`<div class="gh">Normal use</div><div class="gw">The report was printed. The same code is still unsafe: try ../config/db.properties.</div>`}
+ else{g.className='gres warn';g.innerHTML=`<div class="gh">FileNotFoundException</div><div class="gw">The message is the path plus the reason in brackets. The reason comes from the operating system: this is Linux; on Windows a missing file says (The system cannot find the file specified). Notice it also tells the user how the server's folders are named.</div>`}}
+Lab.seg('#psafe',['Unsafe: "reports/" + name','Safe: getCanonicalPath() check'],i=>{PS.safe=i;pDraw()});
+$('#pname').value=PS.name;$('#pname').addEventListener('input',e=>{PS.name=e.target.value.trim();pDraw();Lab.done('path')});
+$$('#pquick button').forEach(b=>b.onclick=()=>{PS.name=b.dataset.v;$('#pname').value=PS.name;pDraw();Lab.done('path')});
+pDraw();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['in.read() on a FileInputStream returns…',['the next byte as a byte from -128 to 127','the next byte as an int from 0 to 255, or -1 at the end of the file','the next line as a String','the whole file'],1,'read() returns an int. Bytes come back as 0 to 255, so -1 can safely mean end of file.'],
+ ['A file holds AB. The loop prints b + " " for every in.read(). The output is…',['A B','65 66','1 2','-1'],1,'A is 65 and B is 66. The loop stops when read() returns -1, which is not printed.'],
+ ['The Malayalam letter ക is three bytes in UTF-8. FileReader.read() on that file returns…',['three values: 224, 180, 149','one value, 3349, then -1','-1 at once','an IOException'],1,'A Reader decodes the bytes into characters: three bytes become one character, number 3349.'],
+ ['new FileOutputStream("log.txt") on a log.txt that already has 10 lines…',['adds to the end','empties the file as soon as it opens','throws FileNotFoundException','reads the 10 lines'],1,'Without true the file is opened in overwrite mode: it is emptied at once, before any write.'],
+ ['How do you open attendance.txt for appending with FileWriter?',['new FileWriter("attendance.txt", "append")','new FileWriter("attendance.txt", true)','new FileWriter(true, "attendance.txt")','FileWriter.append("attendance.txt")'],1,'The second argument true means append mode. The same works for FileOutputStream.'],
+ ['A program does w.write("Anu present\\n") on a FileWriter and ends without close() or flush(). In the lab (JDK 21) the file gets…',['the line','nothing: the characters stayed in memory','half the line','an error message'],1,'FileWriter keeps characters in memory until flush() or close(). Always close the writer, ideally with try-with-resources.'],
+ ['new FileInputStream("missing.png") when the file is not there throws…',['IOException with no message','FileNotFoundException: missing.png (No such file or directory) on Linux','NullPointerException','ArrayIndexOutOfBoundsException'],1,'The bracket part comes from the operating system. Windows words it differently.'],
+ ['In ShowFile, why must catch (FileNotFoundException e) come before catch (IOException e)?',['It runs faster','FileNotFoundException is a subclass of IOException; the other order does not compile','Java sorts catch blocks alphabetically','It does not matter'],1,'A superclass catch above its subclass makes the subclass catch unreachable: javac reports it has already been caught.'],
+ ['Which pair should copy an image file?',['FileReader and FileWriter','FileInputStream and FileOutputStream','Scanner and PrintWriter','System.in and System.out'],1,'Images are binary. Byte streams copy every byte exactly; readers and writers would try to decode them as text.'],
+ ['A program opens new FileReader("reports/" + name), and the user types ../config/db.properties. What happens?',['FileNotFoundException','The file in config/ is opened: path traversal','Java blocks ".." automatically','The name is ignored'],1,'"../" climbs out of reports/. Java does not stop it: the program must check the canonical path.'],
+ ['The safe Report program compares f.getPath() with base.getPath() + File.separator after…',['getName()','getCanonicalFile(), which removes . and ..','length()','exists()'],1,'Only the canonical path tells you where a path really points. Then check it is inside the allowed folder.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-file-operations');
+{const b=buildProg(PROGS.find(p=>p.id==='copy'),0);$('#gcopy').textContent=b.output.trim()+'; backup.png holds '+b.fs.find(f=>f.n==='backup.png').b.join(' ');}
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=95){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('step');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tracer */
+ progSet(id,vi=0,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id,vi);jrender(i)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async variant(vi){await tap($$('#jvar button')[vi]);await sleep(200)},
+ async next(n=1,gap=600){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(300)},
+ async toEnd(){await tap('#jend');await sleep(300)},
+ async back(n=1,gap=500){for(let k=0;k<n;k++){await tap('#jback');if(k<n-1)await sleep(gap)}await sleep(300)},
+ get step(){return ji},
+ /* writer */
+ wSet(s){Object.assign(WS,s);if(s.file)WS.file=s.file.slice();pressSeg('#wcls',WS.cls);pressSeg('#wmode',WS.mode);pressSeg('#wclose',WS.close);$('#wtext').value=WS.text;wDraw()},
+ async wCls(i){await tap($$('#wcls button')[i]);await sleep(200)},
+ async wMode(i){await tap($$('#wmode button')[i]);await sleep(200)},
+ async wClose(i){await tap($$('#wclose button')[i]);await sleep(200)},
+ async wText(t){await typeIn('#wtext',t);await sleep(150)},
+ async wRun(){await tap('#wrun');await sleep(500)},
+ async wDel(){await tap('#wdel');await sleep(300)},
+ /* path guard */
+ pSet(s){Object.assign(PS,s);pressSeg('#psafe',PS.safe);$('#pname').value=PS.name;pDraw()},
+ async pSafe(i){await tap($$('#psafe button')[i]);await sleep(300)},
+ async pName(t){await typeIn('#pname',t,80);await sleep(300)},
+ async pQuick(v){await tap(`#pquick button[data-v="${v}"]`);await sleep(300)},
+ /* self tests used by check_lab.py */
+ selfTest(){const r=[];PROGS.forEach(p=>(p.vars||[{}]).forEach((v,vi)=>{const b=buildProg(p,vi);r.push({id:p.id,vi,file:p.file,args:v.args||[],code:b.code,output:b.output,
+  files0:b.files0.map(f=>({n:f.n,b:f.b})),fs:b.fs.map(f=>({n:f.n,b:f.b})),steps:b.snaps.length})}));return r},
+ wTest(seqs){return seqs.map(q=>{let file=q.start!=null?enc(q.start):null;return q.runs.map(s=>{const R=wRun(s,file);file=R.file;return{src:R.src,out:R.out,file:R.file}})})},
+ pTest(list){return list.map(s=>{const R=pRun(s);return{src:R.src,out:R.out,canon:R.canon||null,outside:R.out===null}})},
+ shownTest(){return{jout:$('#jout').innerText,wout:$('#wout').innerText,pout:$('#pout').innerText}}
+};
+</script>
+</body>
+</html>

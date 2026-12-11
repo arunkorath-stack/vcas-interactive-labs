@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming Threads Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code panel (from the JStep stepper of the Java labs) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:10px 0;font:500 14px/1.55 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.pr{background:rgba(126,224,195,.16);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.er{background:rgba(255,90,100,.25);box-shadow:inset 4px 0 0 #ff5a64}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jnote{margin-top:10px;font-size:16px;min-height:76px}
+.jnote b.st{color:var(--accent)}
+.actl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+.seg button code{font:inherit}
+[hidden]{display:none!important}
+.quiz .opts button{overflow-wrap:anywhere;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.tag{display:inline-block;font:800 13px "Red Hat Text",sans-serif;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line)}
+.tag.sure{color:var(--good);border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.tag.maybe{color:#9a5b00;border-color:#c98a1a;background:color-mix(in srgb,#f2a91f 12%,var(--panel))}
+.tag.err{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.term-b .er{color:#ff8a95}
+.term-b .dim{color:#8a9bcc}
+/* who ran each line */
+.lanes{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.lanes .lh,.lanes .lr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lanes .lh div{font:800 13.5px "Red Hat Text",sans-serif;padding:6px 8px;background:var(--soft);border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.lanes .lh div:first-child,.lanes .lr div:first-child{border-left:0}
+.lanes .lh small{display:block;font:600 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.lanes .lh .idle{color:var(--muted)}
+.lanes .lr div{min-height:30px;border-left:1px solid var(--line);padding:3px 8px;display:flex;align-items:center}
+.lanes .lr span{font:700 14px "Red Hat Mono",monospace;padding:1px 9px;border-radius:7px;border:1.5px solid var(--oc);background:color-mix(in srgb,var(--oc) 13%,var(--panel));white-space:nowrap}
+.lanes .lr+.lr div{border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+.lanes .none{padding:14px;color:var(--muted)}
+.stats{font-size:15px;margin-top:8px}
+.stats b{font-family:"Red Hat Mono",monospace}
+/* join planner */
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pal .btn{font-family:"Red Hat Mono",monospace;font-size:14.5px;min-height:40px;padding:0 12px}
+.pal .btn.off{opacity:.55;border-style:dashed}
+.jctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.outs{display:flex;flex-wrap:wrap;gap:8px}
+.outs .o{background:var(--term);color:#d6def5;border-radius:10px;padding:6px 10px;font:500 14px/1.45 "Red Hat Mono",monospace;white-space:pre;min-width:118px;border:2px solid transparent}
+.outs .o.cur{border-color:#ff4f8e}
+.outs .o .t{display:block;font:700 11.5px "Red Hat Text",sans-serif;color:#8a9bcc;margin-bottom:2px}
+.outs .more{align-self:center;color:var(--muted);font-weight:700}
+.verdict{margin:6px 0 8px;font:800 19px "Red Hat Display",sans-serif;min-height:26px}
+.verdict .good{color:var(--good)}.verdict .warn{color:#9a5b00}.verdict .bad{color:var(--bad)}
+.facts{margin:6px 0 0;padding-left:20px;font-size:15px}
+.facts li{margin:3px 0}
+/* priorities */
+.pv{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pv .btn{min-height:40px;padding:0 12px;font-family:"Red Hat Mono",monospace;font-size:14.5px}
+.pv .val{font:800 22px "Red Hat Mono",monospace;min-width:2.2em;text-align:center}
+.runs{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:4px;margin:8px 0}
+.runs span{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font:800 12px "Red Hat Mono",monospace;border:1.5px solid}
+.runs .H{background:var(--accent);border-color:var(--accent);color:#fff}
+.runs .L{background:var(--panel);border-color:var(--muted);color:var(--muted)}
+.meter{height:26px;border-radius:8px;background:var(--soft);border:1px solid var(--line);position:relative;overflow:hidden;margin:6px 0}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);transition:width 450ms var(--ease-out)}
+.cmd{font:700 14px "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+/* counter runs */
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.tiles div{border-radius:10px;border:1.5px solid;padding:4px 8px;font:700 14px "Red Hat Mono",monospace;line-height:1.3}
+.tiles div small{display:block;font:700 11.5px "Red Hat Text",sans-serif;opacity:.85}
+.tiles .ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel));color:var(--good)}
+.tiles .lost{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel));color:var(--bad)}
+.big{font:800 20px "Red Hat Display",sans-serif;margin:10px 0 4px}
+.big .good{color:var(--good)}.big .bad{color:var(--bad)}
+/* pointer + caption for recording */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jcode{font-size:19px;line-height:1.42}
+body.video .jnote{font-size:21px;min-height:96px;padding:12px 18px}
+body.video .term-h{font-size:16px}
+body.video .two{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:34px}
+body.video .tag{font-size:17px;padding:4px 14px}
+body.video .stats{font-size:20px}
+body.video #make .term-b{font-size:19px;min-height:60px;max-height:none;padding:8px 14px}
+body.video .lanes .lh div{font-size:17px}
+body.video .lanes .lh small{font-size:15px}
+body.video .lanes .lr div{min-height:36px}
+body.video .lanes .lr span{font-size:18px}
+body.video .pal .btn{font-size:18px;min-height:48px}
+body.video #join .jcode{font-size:17px;line-height:1.36}
+body.video .outs .o{font-size:18px;min-width:150px}
+body.video .outs .o .t{font-size:14px}
+body.video .verdict{font-size:27px}
+body.video .facts{font-size:20px}
+body.video .pv .btn{font-size:19px;min-height:50px}
+body.video .pv .val{font-size:30px}
+body.video #prio .jcode{font-size:18px}
+body.video .cmd{font-size:18px}
+body.video .meter{height:34px}
+body.video #prcode{font-size:15px;line-height:1.3}
+body.video .runs span{font-size:15px}
+body.video #prio .term-b{font-size:20px;min-height:60px;padding:8px 14px}
+body.video #sync .jcode{font-size:17.5px;line-height:1.36}
+body.video .tiles div{font-size:19px;padding:6px 10px}
+body.video .tiles div small{font-size:15px}
+body.video .big{font-size:28px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:12px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .lanes .lh div{font-size:12px;padding:4px 5px}.lanes .lh small{font-size:10.5px}
+ .lanes .lr div{padding:2px 4px}.lanes .lr span{font-size:12px;padding:1px 5px}
+ .pal .btn{font-size:13px;padding:0 9px}
+ .outs .o{font-size:12.5px;min-width:96px}
+ .runs{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 16</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Programming threads</h1>
+  <p class="lead" style="margin-top:14px">There are two ways to make a thread in Java: <b>extend the Thread class</b> or <b>implement the Runnable interface</b> (a lambda is the short form of Runnable). Build both, launch them with <code style="color:#fff">start()</code> and with <code style="color:#fff">run()</code>, and see which thread really ran each line. Then make the order certain with <code style="color:#fff">join()</code>, test <code style="color:#fff">setPriority()</code>, and see what <code style="color:#fff">synchronized</code> does to a shared counter. This is Module III, Chapter 16: Programming Implementation of Thread.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module III · Chapter 16</span><span>Every program here was compiled and run (javac and java, JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: two ways to make a thread -->
+<section class="band tool" id="make" data-nav="Make a thread">
+ <div class="wrap">
+  <div class="vhead"><h2>Two ways to make a thread: who really runs run()?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Two ways to make a thread: build it, run it</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick how the thread is made and how it is launched. The program on the left is complete: copy it into <code>Demo.java</code> and it compiles (or gives exactly the error shown). The table on the right puts each output line in the column of the thread that <b>really</b> printed it. With <code>run()</code> the output is the same in every run. With <code>start()</code> the order is decided by the scheduler, so we show <b>real runs</b> recorded on our computer: each one is <b>one possible run</b>.</p>
+  <div class="actl">
+   <div><div class="k">Way</div><div class="seg" id="bway" aria-label="Way"></div></div>
+   <div><div class="k">Name printed with</div><div class="seg" id="bnm" aria-label="Name printed with"></div></div>
+   <div><div class="k">Launch with</div><div class="seg" id="blaunch" aria-label="Launch with"></div></div>
+   <div><div class="k">Thread names</div><div class="seg" id="bnames" aria-label="Thread names"></div></div>
+  </div>
+  <div class="two">
+   <div><div class="ph"><div class="k">Demo.java</div><span class="hint">highlighted: the lines your choices changed</span></div><div class="jcode" id="bcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="ph"><span id="btag" class="tag"></span><button class="btn" id="bagain">⟳ Another real run</button></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="bterm">Output</span></div><div class="term-b" id="bout" aria-live="polite"></div></div>
+    <div class="k" style="margin-top:10px">Which thread really printed each line</div>
+    <div class="lanes" id="blanes"></div>
+    <div class="stats" id="bstats"></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="bnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: join, isAlive, sleep -->
+<section class="band alt tool" id="join" data-nav="join() and isAlive()">
+ <div class="wrap">
+  <div class="vhead"><h2>join(), isAlive() and sleep(): when is the output certain?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">join(), isAlive() and sleep(): make the order certain</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Thread <code>a</code> prints A1, A2 and thread <code>b</code> prints B1, B2. You write main(): add statements in order, or pick a ready-made plan. The page works out <b>every output Java allows</b> (each thread keeps its own order; nothing after <code>a.join()</code> runs until a has finished). If only one output is possible, every run prints it. We compiled these plans and ran each one 30 times: every real output was in the page’s list.</p>
+  <div class="actl"><div><div class="k">Ready-made plans</div><div class="seg" id="jpre" aria-label="Plans"></div></div></div>
+  <div class="two">
+   <div>
+    <div class="k">Add to main()</div>
+    <div class="pal" id="jpal"></div>
+    <div class="jctl"><button class="btn" id="jundo">← Undo</button><button class="btn" id="jclear">Clear</button><span class="hint" id="jcount"></span></div>
+    <div class="jcode" id="jcode" role="region" aria-label="Java program"></div>
+   </div>
+   <div>
+    <div class="verdict" id="jverd" aria-live="polite"></div>
+    <div class="ph"><div class="k" id="jouth">Possible outputs</div><button class="btn" id="jagain">⟳ Another possible output</button></div>
+    <div class="outs" id="jouts"></div>
+    <ul class="facts" id="jfacts"></ul>
+   </div>
+  </div>
+  <div class="explain jnote" id="jnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: priorities -->
+<section class="band tool" id="prio" data-nav="Priorities">
+ <div class="wrap">
+  <div class="vhead"><h2>Thread priorities: 1 to 10, and only a hint</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Thread priorities: set them, then test them</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Left: <code>setPriority()</code> and <code>getPriority()</code>. These results are certain: a new thread takes its creator’s priority, and a value outside 1 to 10 throws <code>IllegalArgumentException</code>. Right: does a high priority make a thread finish first? We ran the deck’s Low/High program 50 times in each setting on <b>one machine</b> (Linux, 2 cores). Your computer may give other numbers.</p>
+  <div class="two">
+   <div>
+    <div class="actl">
+     <div><div class="k">main’s priority</div><div class="seg" id="ppm" aria-label="main priority"></div></div>
+    </div>
+    <div class="k">New priority for t</div>
+    <div class="pv" id="ppv"><button class="btn" id="pminus" aria-label="minus one">−1</button><span class="val" id="pval">10</span><button class="btn" id="pplus" aria-label="plus one">+1</button><button class="btn" data-c="1">MIN_PRIORITY</button><button class="btn" data-c="5">NORM_PRIORITY</button><button class="btn" data-c="10">MAX_PRIORITY</button><button class="btn" data-c="15">15</button></div>
+    <div class="jcode" id="pcode" role="region" aria-label="Java program" style="margin-top:10px"></div>
+    <div class="term" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output of java Prio (the same in every run)</span></div><div class="term-b" id="pout" style="min-height:60px"></div></div>
+   </div>
+   <div>
+    <div class="k">Who finished first? Low = MIN_PRIORITY, High = MAX_PRIORITY</div>
+    <div class="seg" id="pcond" aria-label="Setting" style="margin:4px 0 6px"></div>
+    <div class="cmd" id="pcmd"></div>
+    <div class="big" id="pbart"></div><div class="meter"><i id="pbar"></i></div>
+    <div class="runs" id="pdots" aria-label="50 runs"></div>
+    <div class="hint" id="pleg"></div>
+    <div class="k" style="margin-top:10px">PrioRace.java (the deck’s program)</div><div class="jcode" id="prcode" role="region" aria-label="Java program"></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="pnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 4: shared counter -->
+<section class="band alt tool" id="sync" data-nav="synchronized counter">
+ <div class="wrap">
+  <div class="vhead"><h2>A shared counter: without and with synchronized</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Shared counter: lost updates and synchronized</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Two threads run the same task: call <code>c.add()</code> n times each, so the right answer is 2 × n. <code>count++</code> is really three steps (read, add one, write), so two threads can overwrite each other’s work. Each box is <b>one real run</b> of this exact program on our computer (20 runs per setting).</p>
+  <div class="actl">
+   <div><div class="k">add() is</div><div class="seg" id="ssync" aria-label="synchronized"></div></div>
+   <div><div class="k">n (calls per thread)</div><div class="seg" id="sn" aria-label="n"></div></div>
+   <div><div class="k">CPU</div><div class="seg" id="scores" aria-label="cores"></div></div>
+  </div>
+  <div class="two">
+   <div><div class="k">Race.java</div><div class="jcode" id="scode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="big" id="sbig" aria-live="polite"></div>
+    <div class="tiles" id="sbars" aria-label="20 real runs"></div>
+    <div class="stats" id="sstats"></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="snote" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Which name does each line print?</h2>
+  <p class="hint">Worked out by this page’s model for the two threads t1 and t2 with default names; every row was compiled and run.</p>
+  <div class="scroll"><table class="t" id="gtab"></table></div>
+  <div class="grid2">
+   <div class="card"><h3>extends Thread or implements Runnable?</h3><p>Both give a real thread when you call <code>start()</code>. <b>Runnable is preferred</b> in most programs: Java allows only one superclass, so a class that implements Runnable can still extend another class (for example JFrame in Module IV), and one Runnable object can be given to many threads. <code>getName()</code> works directly only inside a Thread subclass; a Runnable uses <code>Thread.currentThread().getName()</code>.</p></div>
+   <div class="card"><h3>What the real runs showed (one machine)</h3><p id="gmeas"></p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> when you write a thread program, show <code>start()</code> (not <code>run()</code>) in main, and write the output as “one possible output”. Mention that the order may change from run to run unless you use <code>join()</code>.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). Every program on this page was compiled and run with JDK 21 on Linux. Outputs marked “one possible run” or “real run” are examples recorded on one 2-core computer: thread order and priority effects are decided by the scheduler and the operating system and are not guaranteed. Outputs marked “certain” are the same in every run.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const MEAS={"builder":{"thread-get-start-def":["maaabbb","maaabbb","mbbbaaa","maaabbb","mbaaabb","maaabbb","maaabbb","mbbbaaa","mabbbaa","mbbbaaa","mbbbaaa","mabbbaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","mababba","mbaaabb","maaabbb","mbbbaaa","maaabbb","mbbaaab","maaabbb","mbbaaba","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mabbbaa","mbbbaaa","mbbbaaa","mbaaabb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbaaab","mbbbaaa","mbbabaa","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maabbba","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mabbbaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","maabbba","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mabbbaa","maaabbb","mbaaabb","mbbbaaa","maabbba","mbbbaaa"],"thread-get-start-own":["mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mbaaabb","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","aaambbb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbaaabb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbaaabb","mabbbaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maabbba","mabbbaa","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbaaab","mbbbaaa","maaabbb","mbbbaaa","maabbba","maaabbb","mabbbaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbaaab","maaabbb","mbbbaaa","mabbbaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mabbbaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbaaabb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa"],"thread-cur-start-def":["maaabbb","mbaaabb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mabbbaa","mbbaaab","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maabbba","maaabbb","maaabbb","maaabbb","maaabbb","mabbbaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mabbbaa","mbbbaaa","mabbbaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbabaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbaaab","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","maababb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mabbbaa","mbbbaaa","maaabbb","mbaaabb","mbbbaaa","mbaabab","maaabbb","maaabbb","mbbaaab"],"thread-cur-start-own":["mbbbaaa","mbbbaaa","maaabbb","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","mbaaabb","maaabbb","mbbabaa","mbbbaaa","maabbba","mabbbaa","mbbbaaa","mbbbaaa","mbbbaaa","mabbbaa","mabbbaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mabbbaa","mbbbaaa","mbbbaaa","aaambbb","mbbbaaa","mbababa","maabbba","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mabbbaa","mbbbaaa","mbaaabb","mbbbaaa","mbaaabb","mbbbaaa","mabbbaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbaaab","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mabbaba","mabaabb","mbaaabb","maaabbb","mbbbaaa","maaabbb","mbaaabb","maabbab","mbbbaaa","mbaaabb","mbbbaaa","mbbbaaa","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mabbbaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbababa"],"runnable-cur-start-def":["maaabbb","mbaaabb","maaabbb","mbaaabb","mabbbaa","mbaaabb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbaabba","mbaaabb","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mabbbaa","mbbbaaa","maaabbb","maaabbb","mabbbaa","mabbbaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mabbbaa","mbaaabb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbaaab","mbbbaaa","maaabbb","maaabbb","maabbba","mbbbaaa","mbaaabb","mbaaabb","maaabbb","mbbbaaa","maaabbb","mabbbaa","mbbbaaa","maabbba","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mabbbaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mabbbaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maabbba","mbbbaaa","mbbbaaa","maaabbb","mbaaabb","mabbbaa","maaabbb","maabbba","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","mbaaabb","mbaaabb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbaaabb","mabbbaa","mbaaabb","maaabbb","maaabbb"],"runnable-cur-start-own":["maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbaaabb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mabbaab","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maababb","maaabbb","maaabbb","maaabbb","mbaaabb","mabbbaa","mabbbaa","mbbaaab","maaabbb","mbbbaaa","maaabbb","maababb","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mabbbaa","mbbaaab","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","mbaaabb","mbaaabb","maabbab","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maabbba","maaabbb","mbbbaaa","maaabbb","maaabbb","mabaabb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mabbbaa","maaabbb","mbaaabb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","mbaaabb","mabbaab","mbbbaaa","mabbbaa","maaabbb","maaabbb","mbbbaaa","mbaaabb","mabbbaa","mabbbaa","mabbbaa","mabbbaa","mabbbaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbaaabb","mabbbaa"],"lambda-cur-start-def":["mbaaabb","mbbbaaa","mabbbaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbaaabb","mbbbaaa","mbbbaaa","mbbbaaa","mabbbaa","maaabbb","mbbbaaa","mbaaabb","mabbbaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbabaa","mbaaabb","maaabbb","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","mbbbaaa","maaabbb","mbababa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbaaabb","maaabbb","mbaaabb","mbbbaaa","mbabbaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbaaabb","mbaaabb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maabbab"],"lambda-cur-start-own":["mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","maaabbb","mbaaabb","mabbaab","maaabbb","maaabbb","mbaaabb","mbbbaaa","mbaaabb","mbbbaaa","mbbbaaa","mbaaabb","mabbbaa","maaabbb","mbbbaaa","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","mabbbaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","mabbbaa","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mabaabb","maaabbb","mabbbaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbaaab","mbbaaba","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","maaabbb","mbaaabb","mbbbaaa","mbbbaaa","maaabbb","maaabbb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maabbab","maaabbb","mbbbaaa","maaabbb","mbbbaaa","mbbbaaa","maabbba","mbaaabb","maaabbb","mbbbaaa","mbbbaaa","mbbbaaa","maaabbb","maaabbb","mbaaabb","mbbbaaa","maaabbb","maaabbb","maaabbb","mabbbaa","maaabbb","mbbaaba","maaabbb","mbaaabb","mbbbaaa"]},"prio":[{"id":"two","label":"2 cores, normal settings","start":"lo.start(); hi.start();","pre":"","opts":"","code":"class Work extends Thread {\n    Work(String n) { super(n); }\n    public void run() {\n        long c = 0;\n        for (int i = 0; i < 50_000_000; i++)\n            c++;\n        System.out.println(getName() + \" done\");\n    }\n}\nclass PrioRace {\n    public static void main(String[] args) {\n        Work lo = new Work(\"Low\");\n        Work hi = new Work(\"High\");\n        lo.setPriority(Thread.MIN_PRIORITY);\n        hi.setPriority(Thread.MAX_PRIORITY);\n        lo.start(); hi.start();\n    }\n}","seq":"LLHHLHHLLHHHLLHLLLHHLLLHHHHLLLLLHHLHLLLHLHHLLHLHHH"},{"id":"one","label":"1 core (taskset -c 0), normal settings","start":"lo.start(); hi.start();","pre":"taskset -c 0","opts":"","code":"class Work extends Thread {\n    Work(String n) { super(n); }\n    public void run() {\n        long c = 0;\n        for (int i = 0; i < 50_000_000; i++)\n            c++;\n        System.out.println(getName() + \" done\");\n    }\n}\nclass PrioRace {\n    public static void main(String[] args) {\n        Work lo = new Work(\"Low\");\n        Work hi = new Work(\"High\");\n        lo.setPriority(Thread.MIN_PRIORITY);\n        hi.setPriority(Thread.MAX_PRIORITY);\n        lo.start(); hi.start();\n    }\n}","seq":"LLLLHLHHLLHLHLLLLHHLHHLLLHLHHLLLHLLLLLHLHHHLHHHHHH"},{"id":"swap","label":"1 core, High started first","start":"hi.start(); lo.start();","pre":"taskset -c 0","opts":"","code":"class Work extends Thread {\n    Work(String n) { super(n); }\n    public void run() {\n        long c = 0;\n        for (int i = 0; i < 50_000_000; i++)\n            c++;\n        System.out.println(getName() + \" done\");\n    }\n}\nclass PrioRace {\n    public static void main(String[] args) {\n        Work lo = new Work(\"Low\");\n        Work hi = new Work(\"High\");\n        lo.setPriority(Thread.MIN_PRIORITY);\n        hi.setPriority(Thread.MAX_PRIORITY);\n        hi.start(); lo.start();\n    }\n}","seq":"LHHLHLHHHLHLHLLLLHHLHLLHHLHLLHHHHHHHHLHLHHLHLHLLHH"},{"id":"pol","label":"1 core, java -XX:ThreadPriorityPolicy=1","start":"lo.start(); hi.start();","pre":"taskset -c 0","opts":"-XX:ThreadPriorityPolicy=1","code":"class Work extends Thread {\n    Work(String n) { super(n); }\n    public void run() {\n        long c = 0;\n        for (int i = 0; i < 50_000_000; i++)\n            c++;\n        System.out.println(getName() + \" done\");\n    }\n}\nclass PrioRace {\n    public static void main(String[] args) {\n        Work lo = new Work(\"Low\");\n        Work hi = new Work(\"High\");\n        lo.setPriority(Thread.MIN_PRIORITY);\n        hi.setPriority(Thread.MAX_PRIORITY);\n        lo.start(); hi.start();\n    }\n}","seq":"HHHHHHHLHHHHHHHHHHHHHHHHHHHHHLLHHHHHHHHHHHHHHHHHHH"}],"race":[{"n":"1_000","sync":false,"cores":2,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000]},{"n":"1_000","sync":false,"cores":1,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000]},{"n":"1_000","sync":true,"cores":2,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000]},{"n":"1_000","sync":true,"cores":1,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000]},{"n":"100_000","sync":false,"cores":2,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 100_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[200000,200000,182321,200000,200000,200000,200000,200000,200000,200000,200000,127263,200000,200000,200000,200000,200000,189160,200000,200000]},{"n":"100_000","sync":false,"cores":1,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 100_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[200000,200000,200000,200000,200000,200000,200000,154578,200000,200000,200000,200000,200000,200000,200000,200000,200000,132309,200000,200000]},{"n":"100_000","sync":true,"cores":2,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 100_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000]},{"n":"100_000","sync":true,"cores":1,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 100_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000,200000]},{"n":"1_000_000","sync":false,"cores":2,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000000,2000000,2000000,2000000,2000000,2000000,1999633,2000000,2000000,2000000,2000000,1972017,2000000,2000000,2000000,2000000,1971403,2000000,2000000,2000000]},{"n":"1_000_000","sync":false,"cores":1,"code":"class Counter {\n    int count = 0;\n    void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000]},{"n":"1_000_000","sync":true,"cores":2,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000]},{"n":"1_000_000","sync":true,"cores":1,"code":"class Counter {\n    int count = 0;\n    synchronized void add() { count++; }\n}\nclass Race {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable task = () -> {\n            for (int i = 0; i < 1_000_000; i++)\n                c.add();\n        };\n        Thread a = new Thread(task);\n        Thread b = new Thread(task);\n        a.start(); b.start();\n        a.join(); b.join();\n        System.out.println(\"count = \" + c.count);\n    }\n}","vals":[2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000,2000000]}],"when":"OpenJDK 21.0.13, Linux, 2 CPU cores"};
+/* Model for the thread-programming lab (CYS4CJ203 Chapter 16). Plain JS, also loadable in node for the checks.
+   Tool 1 builds a real Java program (extends Thread / implements Runnable / lambda; start() or run()) and works out
+   its output; tool 2 enumerates every output Java allows for a main() made of start/join/isAlive/sleep statements;
+   tool 3 computes getPriority()/setPriority() results. Every program here was compiled and run (check_lab.py). */
+const TP=(()=>{
+/* ---------------- tool 1: two ways to make a thread ---------------- */
+/* o = {way:'thread'|'runnable'|'lambda', nm:'get'|'cur', launch:'start'|'run', names:'def'|'own'} */
+const OWN=['Counter-A','Counter-B'];
+function makeCode(o){const L=[],own=o.names==='own';
+ const me=o.nm==='get'?'getName()':'Thread.currentThread().getName()';
+ const loop=ind=>[ind+'String me = '+me+';',ind+'for (int i = 1; i <= 3; i++)',ind+'    System.out.println(me + ": " + i);'];
+ let errLine=-1,errCls='';
+ if(o.way==='thread'){
+  L.push('class MyThread extends Thread {');
+  if(own)L.push('    MyThread(String name) { super(name); }');
+  L.push('    public void run() {');L.push(...loop('        '));L.push('    }','}');
+ }else if(o.way==='runnable'){
+  L.push('class Task implements Runnable {','    public void run() {');errLine=L.length;errCls='Task';L.push(...loop('        '));L.push('    }','}');
+ }
+ L.push('class Demo {','    public static void main(String[] args) {');
+ if(o.way==='thread'){L.push(`        MyThread t1 = new MyThread(${own?'"'+OWN[0]+'"':''});`,`        MyThread t2 = new MyThread(${own?'"'+OWN[1]+'"':''});`)}
+ else if(o.way==='runnable'){L.push(`        Thread t1 = new Thread(new Task()${own?', "'+OWN[0]+'"':''});`,`        Thread t2 = new Thread(new Task()${own?', "'+OWN[1]+'"':''});`)}
+ else{L.push('        Runnable task = () -> {');errLine=L.length;errCls='Demo';L.push(...loop('            '));L.push('        };');
+  L.push(`        Thread t1 = new Thread(task${own?', "'+OWN[0]+'"':''});`,`        Thread t2 = new Thread(task${own?', "'+OWN[1]+'"':''});`)}
+ L.push(`        t1.${o.launch}();`,`        t2.${o.launch}();`,'        System.out.println("main: done");','    }','}');
+ const compiles=!(o.nm==='get'&&o.way!=='thread');
+ return{code:L.join('\n'),lines:L,compiles,errLine:compiles?-1:errLine,errCls}}
+/* javac's message when getName() is used outside a Thread subclass */
+function compileError(o){const c=makeCode(o);if(c.compiles)return null;const ln=c.lines[c.errLine];const col=ln.indexOf('getName()');
+ return[`Demo.java:${c.errLine+1}: error: cannot find symbol`,ln,' '.repeat(col)+'^','  symbol:   method getName()',`  location: class ${c.errCls}`,'1 error']}
+function names(o){return o.names==='own'?OWN.slice():['Thread-0','Thread-1']}
+/* the name each thread's lines print */
+function printed(o){const n=names(o);if(o.nm==='get')return n;return o.launch==='run'?['main','main']:n}
+/* lines of t1, t2 and main */
+function parts(o){const p=printed(o);return[[1,2,3].map(i=>p[0]+': '+i),[1,2,3].map(i=>p[1]+': '+i),['main: done']]}
+/* output for a code string: a = t1 line, b = t2 line, m = main line */
+function outFromSeq(o,seq){const P=parts(o),k=[0,0,0],r=[];for(const ch of seq){const j='abm'.indexOf(ch);r.push(P[j][k[j]++])}return r}
+const RUNSEQ='aaabbbm';
+/* number of orders Java allows when start() is used: 7!/(3!3!1!) */
+function nOrders(){return fact(7)/(fact(3)*fact(3)*fact(1))}
+function fact(n){return n<2?1:n*fact(n-1)}
+function validSeq(seq){return seq.length===7&&[...'abm'].every((c,i)=>seq.split(c).length-1===[3,3,1][i])}
+function key(o){return[o.way,o.nm,o.launch,o.names].join('-')}
+function allConfigs(){const r=[];for(const way of['thread','runnable','lambda'])for(const nm of['get','cur'])for(const launch of['start','run'])for(const nmz of['def','own'])r.push({way,nm,launch,names:nmz});return r}
+
+/* ---------------- tool 2: join(), isAlive(), sleep() ---------------- */
+const STMTS={
+ sa:{label:'a.start()',code:'a.start();'},sb:{label:'b.start()',code:'b.start();'},
+ ja:{label:'a.join()',code:'a.join();'},jb:{label:'b.join()',code:'b.join();'},
+ la:{label:'print a.isAlive()',code:'System.out.println("a alive: " + a.isAlive());'},
+ lb:{label:'print b.isAlive()',code:'System.out.println("b alive: " + b.isAlive());'},
+ sl:{label:'Thread.sleep(100)',code:'Thread.sleep(100);'}};
+const MAXS=8;
+function joinCode(list){return['class JoinDemo {','    public static void main(String[] args) throws InterruptedException {',
+ '        Thread a = new Thread(() -> {','            System.out.println("A1");','            System.out.println("A2");','        });',
+ '        Thread b = new Thread(() -> {','            System.out.println("B1");','            System.out.println("B2");','        });',
+ ...list.map(s=>'        '+STMTS[s].code),'        System.out.println("main: done");','    }','}'].join('\n')}
+const JFIRST=11;/* line number of the first statement in joinCode */
+/* can statement s be added after list? (start twice is not allowed here: it throws, see Chapter 15) */
+function canAdd(list,s){if(list.length>=MAXS)return'At most '+MAXS+' statements in this lab.';
+ if((s==='sa'||s==='sb')&&list.includes(s))return(s==='sa'?'a':'b')+' has already been started. Calling start() twice throws IllegalThreadStateException (Chapter 15).';return''}
+/* all outputs Java allows. Main runs its statements in order; thread x prints x1, x2 and then ends, only after main has
+   called x.start(); a statement after x.join() runs only after x has ended (if x was started before the join). */
+function joinOutputs(list){
+ const ev=[];const st={a:false,b:false};
+ for(const s of list){if(s==='sa'||s==='sb')st[s[1]]=true;
+  ev.push({s,starts:s[0]==='s'&&s!=='sl'?s[1]:null,waits:s[0]==='j'&&st[s[1]]?s[1]:null,alive:s[0]==='l'?s[1]:null,started:{a:st.a,b:st.b}})}
+ ev.push({s:'done',out:'main: done'});
+ const T={a:['A1','A2'],b:['B1','B2']};
+ const seen=new Map();let paths=0;
+ const go=(im,ia,ib,sa,sb,out)=>{
+  if(im===ev.length&&(!sa||ia===3)&&(!sb||ib===3)){paths++;const k=out.join('\n');seen.set(k,(seen.get(k)||0)+1);return}
+  /* main's next step */
+  if(im<ev.length){const e=ev[im];let ok=true;
+   if(e.waits==='a'&&ia<3)ok=false;if(e.waits==='b'&&ib<3)ok=false;
+   if(ok){let o=out;
+    if(e.alive){const x=e.alive;const started=e.started[x];const ended=x==='a'?ia===3:ib===3;o=out.concat(x+' alive: '+(started&&!ended))}
+    if(e.out)o=out.concat(e.out);
+    go(im+1,ia,ib,sa||e.starts==='a',sb||e.starts==='b',o)}}
+  if(sa&&ia<3)go(im,ia+1,ib,sa,sb,ia<2?out.concat(T.a[ia]):out);
+  if(sb&&ib<3)go(im,ia,ib+1,sa,sb,ib<2?out.concat(T.b[ib]):out)};
+ go(0,0,0,false,false,[]);
+ const outs=[...seen.keys()].map(k=>k.split('\n'));
+ return{outs,paths}}
+/* facts about each isAlive() print, and line positions that never change */
+function aliveFacts(list){const R=joinOutputs(list);const facts=[];
+ list.forEach((s,i)=>{if(s[0]!=='l')return;const x=s[1];const vals=new Set(R.outs.map(o=>o.find(l=>l.startsWith(x+' alive'))&&o.filter(l=>l.startsWith(x+' alive'))[list.slice(0,i).filter(t=>t===s).length]).filter(Boolean).map(l=>l.split(': ')[1]));
+  facts.push({i,x,vals:[...vals].sort()})});return facts}
+const PRESETS={
+ none:{label:'No join',list:['sa','sb']},
+ both:{label:'Start both, join both',list:['sa','sb','ja','jb']},
+ seq:{label:'One after the other',list:['sa','ja','sb','jb']},
+ alive:{label:'isAlive() checks',list:['la','sa','la','ja','la']},
+ early:{label:'join() before start()',list:['ja','sa','sb','jb']},
+ sleep:{label:'sleep() instead of join()',list:['sa','sl','sb']}};
+
+/* ---------------- tool 3: priorities ---------------- */
+const MIN=1,NORM=5,MAX=10;
+function prioCode(pm,p,expr){const L=['class Prio {','    public static void main(String[] args) {'];
+ if(pm!==NORM)L.push(`        Thread.currentThread().setPriority(${pm});`);
+ L.push('        Thread t = new Thread(() -> { });','        System.out.println(t.getPriority());',`        t.setPriority(${expr||p});`,'        System.out.println(t.getPriority());','    }','}');
+ return L.join('\n')}
+/* output lines; an invalid value stops main with an exception (its stack trace follows the first line) */
+function prioOut(pm,p){const r=[String(pm)];if(p<MIN||p>MAX){r.push('Exception in thread "main" java.lang.IllegalArgumentException');return{out:r,ex:true}}r.push(String(p));return{out:r,ex:false}}
+const CONST={1:'Thread.MIN_PRIORITY',5:'Thread.NORM_PRIORITY',10:'Thread.MAX_PRIORITY'};
+
+return{makeCode,compileError,names,printed,parts,outFromSeq,RUNSEQ,nOrders,validSeq,key,allConfigs,OWN,
+ STMTS,MAXS,joinCode,JFIRST,canAdd,joinOutputs,aliveFacts,PRESETS,MIN,NORM,MAX,prioCode,prioOut,CONST}})();
+
+
+const {$,$$,esc,sleep}=Lab;
+/* ---------- Java syntax colouring for the code panels ---------- */
+function hiJava(src){const KW=/^(class|public|private|static|final|void|new|return|if|else|for|while|true|false|null|try|catch|throws|throw|extends|implements|super|this|int|long|boolean|synchronized)$/;
+ const TY=/^(String|System|Thread|Runnable|Object|InterruptedException|MyThread|Task|Demo|Counter|Prio|Race|JoinDemo)$/;
+ return src.map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d[\d_]*\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src.split('\n')).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function mark(el,lines,cls){$$('.jl',el).forEach(d=>d.classList.toggle(cls,lines.includes(+d.dataset.l)))}
+const segSet=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+const fmt=n=>n.toLocaleString('en-US');
+const M=MEAS;
+
+/* =================== TOOL 1: two ways to make a thread =================== */
+const BO={way:'thread',nm:'get',launch:'start',names:'def',run:0};
+const WAYS=[['thread','extends Thread'],['runnable','implements Runnable'],['lambda','lambda Runnable']];
+const LCOL={main:'#2f63e0',t1:'#e0115f',t2:'#0a8f80'};
+function bseqs(){return M.builder[TP.key(BO)]||null}
+function brender(){const c=TP.makeCode(BO),err=TP.compileError(BO);
+ $('#bcode').innerHTML=codeHTML(c.code);
+ const L=c.lines;const ch=[];L.forEach((l,i)=>{if(/String me =|t[12] = new|t[12]\.(start|run)\(\)/.test(l))ch.push(i+1)});
+ mark($('#bcode'),err?[]:ch,'pr');mark($('#bcode'),err?[c.errLine+1]:[],'er');
+ const nm=TP.names(BO),tag=$('#btag'),seqs=bseqs();
+ let lanesHead=`<div class="lh"><div>main thread<small>runs main()</small></div><div class="${BO.launch==='run'?'idle':''}">t1 (${nm[0]})<small>${BO.launch==='run'?'never started: still NEW':'a new thread'}</small></div><div class="${BO.launch==='run'?'idle':''}">t2 (${nm[1]})<small>${BO.launch==='run'?'never started: still NEW':'a new thread'}</small></div></div>`;
+ $('#bagain').disabled=!!err||BO.launch==='run';
+ if(err){tag.className='tag err';tag.textContent='Does not compile';$('#bterm').textContent='javac Demo.java';
+  $('#bout').innerHTML=err.map(l=>`<span class="er">${esc(l)}</span>`).join('\n');
+  $('#blanes').innerHTML=lanesHead+'<div class="none">No thread runs: javac stops with an error, so there is no program to run.</div>';
+  $('#bstats').innerHTML=`Checked: javac printed exactly this error.`}
+ else{let seq,who;
+  if(BO.launch==='run'){seq=TP.RUNSEQ;tag.className='tag sure';tag.textContent='Certain: every run prints this';$('#bterm').textContent='Output of java Demo'}
+  else{seq=seqs[BO.run%seqs.length];tag.className='tag maybe';tag.textContent=`Real run ${BO.run%seqs.length+1} of ${seqs.length}: one possible run`;$('#bterm').textContent='Output of java Demo (one possible run)'}
+  const out=TP.outFromSeq(BO,seq);$('#bout').textContent=out.join('\n');
+  const col=ch=>BO.launch==='run'||ch==='m'?0:ch==='a'?1:2;
+  $('#blanes').innerHTML=lanesHead+[...seq].map((chr,i)=>{const k=col(chr);const oc=[LCOL.main,LCOL.t1,LCOL.t2][k];return`<div class="lr">${[0,1,2].map(j=>`<div>${j===k?`<span style="--oc:${oc}">${esc(out[i])}</span>`:''}</div>`).join('')}</div>`}).join('');
+  if(BO.launch==='run')$('#bstats').innerHTML='Checked by running: every run printed exactly these lines, in this order.';
+  else{const cnt={};seqs.forEach(s=>cnt[s]=(cnt[s]||0)+1);const diff=Object.keys(cnt).length,mf=seqs.filter(s=>s[0]==='m').length,allOk=seqs.every(TP.validSeq);
+   $('#bstats').innerHTML=`This order appeared in <b>${cnt[seq]}</b> of ${seqs.length} real runs. The ${seqs.length} runs gave <b>${diff}</b> different orders, and <i>main: done</i> came first in <b>${mf}</b> of them. Java allows <b>${TP.nOrders()}</b> orders (each thread keeps its own 1, 2, 3)${allOk?'; every recorded run is one of them':''}.`}}
+ $('#bnote').innerHTML=bnote(err);Lab.done('make')}
+function bnote(err){const W=BO.way,n=TP.names(BO);
+ if(err)return W==='runnable'?'<b class="st">Task implements Runnable</b>, so Task is <b>not</b> a Thread and has no <code>getName()</code> method: javac says <b>cannot find symbol</b>. A Runnable is only the task. To know which thread is running it, ask <code>Thread.currentThread().getName()</code>.'
+  :'Inside a lambda written in main, <code>getName()</code> would mean a method of class Demo, and Demo has none: javac says <b>cannot find symbol</b>. A lambda Runnable, like any Runnable, uses <code>Thread.currentThread().getName()</code>.';
+ if(BO.launch==='run'){if(BO.nm==='get')return`<b class="st">A trap!</b> The lines say ${n[0]} and ${n[1]}, but no new thread was made. <code>t1.run()</code> is an ordinary method call, so <b>main</b> ran every line, one after another. <code>getName()</code> gives the name of the <i>object</i> t1, not of the thread that is running. Switch to <code>Thread.currentThread().getName()</code> to see the truth.`;
+  return'<code>t1.run()</code> is an ordinary method call: <b>main</b> runs the loop, then <code>t2.run()</code>, then prints <i>main: done</i>. No new thread is created, so the output is the same in every run. This is why a student’s odd–even program can print in perfect order: it never used threads at all.'}
+ const all=Object.values(M.builder).flat(),mf=all.filter(s=>s[0]==='m').length;
+ const base=`<code>start()</code> creates a new thread and returns at once; the JVM then calls <code>run()</code> on that new thread. So main goes on and prints <i>main: done</i> while t1 and t2 work. In our ${all.length} recorded runs of these start() programs it came first ${mf===all.length?'every time':mf+' times'}, but Java does not promise that. `;
+ if(W==='thread')return base+(BO.names==='own'?'Here the constructor passes the name to <code>super(name)</code>.':'Threads made without a name are called Thread-0, Thread-1, and so on.')+' Way 1 uses up the one superclass Java allows.';
+ if(W==='runnable')return base+'Way 2: the task is a separate class; each <code>new Thread(new Task()'+(BO.names==='own'?', "Counter-A"':'')+')</code> is a worker carrying out the task. Task can still extend another class.';
+ return base+'The lambda is the short form of Runnable (Java 8 and later). Here <b>one</b> Runnable object, <code>task</code>, is shared by both threads.'}
+Lab.seg('#bway',WAYS.map(w=>w[1]),i=>{BO.way=WAYS[i][0];brender()});
+Lab.seg('#bnm',['getName()','Thread.currentThread().getName()'],i=>{BO.nm=['get','cur'][i];brender()});
+Lab.seg('#blaunch',['start()','run()'],i=>{BO.launch=['start','run'][i];brender()});
+Lab.seg('#bnames',['default','own names'],i=>{BO.names=['def','own'][i];brender()});
+$('#bagain').onclick=()=>{BO.run++;brender()};
+brender();
+
+/* =================== TOOL 2: join / isAlive / sleep =================== */
+let JL=TP.PRESETS.none.list.slice(),JI=0,JMSG='';
+const PK=Object.keys(TP.PRESETS);
+for(const [id,s] of Object.entries(TP.STMTS)){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.s=id;b.textContent=s.label;
+ b.onclick=()=>{const why=TP.canAdd(JL,id);if(why){JMSG=why;jrender();return}JL.push(id);JI=0;JMSG='';segSet('#jpre',-1);jrender()};$('#jpal').appendChild(b)}
+function jrender(){const R=TP.joinOutputs(JL),N=R.outs.length;
+ $('#jcode').innerHTML=codeHTML(TP.joinCode(JL));
+ mark($('#jcode'),JL.map((_,i)=>TP.JFIRST+i),'pr');mark($('#jcode'),JL.length?[TP.JFIRST+JL.length-1]:[],'on');
+ $$('#jpal .btn').forEach(b=>{const w=TP.canAdd(JL,b.dataset.s);b.classList.toggle('off',!!w);b.setAttribute('aria-label',b.textContent+(w?' (not allowed now)':''))});
+ $('#jundo').disabled=!JL.length;$('#jclear').disabled=!JL.length;$('#jcount').textContent=`${JL.length} of ${TP.MAXS} statements`;
+ $('#jverd').innerHTML=N===1?'<span class="good">Certain: only 1 output is possible. Every run prints it.</span>':`<span class="warn">${N} different outputs are possible: the order is not certain.</span>`;
+ $('#jouth').textContent=N===1?'The only possible output':`Possible outputs (showing ${Math.min(6,N)} of ${N})`;
+ $('#jagain').disabled=N===1;
+ const k=JI%N,show=[];for(let j=0;j<Math.min(6,N);j++)show.push((k+j)%N);
+ $('#jouts').innerHTML=show.map((j,q)=>`<div class="o ${q===0&&N>1?'cur':''}"><span class="t">${N===1?'every run':q===0?'one possible run':'also possible'}</span>${esc(R.outs[j].join('\n'))}</div>`).join('')+(N>6?`<span class="more">… and ${N-6} more</span>`:'');
+ $('#jfacts').innerHTML=jfacts(R).map(f=>`<li>${f}</li>`).join('');
+ $('#jnote').innerHTML=JMSG?`<b class="st">Not allowed:</b> ${esc(JMSG)}`:jnote(N);Lab.done('join')}
+function jfacts(R){const F=[],O=R.outs,sa=JL.includes('sa'),sb=JL.includes('sb');
+ const last=O.every(o=>o[o.length-1]==='main: done'),first=O.every(o=>o[0]==='main: done');
+ F.push(last?'<b>main: done</b> is always the last line.':first?'<b>main: done</b> is always the first line.':'<b>main: done</b> can come at different places.');
+ if(sa&&sb){const ab=O.every(o=>o.indexOf('A2')<o.indexOf('B1')),ba=O.every(o=>o.indexOf('B2')<o.indexOf('A1'));
+  F.push(ab?'All of a’s lines always come before all of b’s.':ba?'All of b’s lines always come before all of a’s.':'a’s and b’s lines can mix; inside each thread, 1 always comes before 2.')}
+ for(const x of ['a','b'])if(!JL.includes('s'+x))F.push(`${x} is never started, so ${x.toUpperCase()}1 and ${x.toUpperCase()}2 are never printed.`);
+ TP.aliveFacts(JL).forEach(f=>F.push(`Line ${TP.JFIRST+f.i}, ${f.x}.isAlive(): `+(f.vals.length>1?'<b>true or false</b>: it depends on whether '+f.x+' has finished yet.':`always <b>${f.vals[0]}</b>.`)));
+ return F}
+function jnote(N){const t=JL.join(',');
+ if(!JL.length)return'main() has no statements: a and b are created but never started, so only <i>main: done</i> is printed.';
+ if(JL.includes('ja')&&JL.indexOf('ja')<JL.indexOf('sa'))return'<code>a.join()</code> <b>before</b> <code>a.start()</code> returns at once: a is not alive yet, so main does not wait. Only the later <code>b.join()</code> holds main back.';
+ if(JL.includes('sl'))return`<code>Thread.sleep(100)</code> pauses main, so the other threads will <b>probably</b> finish first. But Java does not promise it: a busy computer may not run them in time. The page still counts <b>${N}</b> possible outputs. Use <code>join()</code> when the order matters.`;
+ if(t==='sa,ja,sb,jb')return'main starts a and waits for it to end, then starts b and waits again. Each join() is a fence: nothing after it runs until that thread has finished. One output only, but no work happens at the same time any more.';
+ if(t==='sa,sb,ja,jb')return'Both threads work at the same time, so their lines can mix. But main waits for both before printing, so <i>main: done</i> is always last. This is the usual pattern: start all workers, then join all.';
+ if(JL.some(s=>s[0]==='l'))return'<code>isAlive()</code> is false before start(), true while run() is working, and false once run() has ended. Before start() and after join() the answer is certain; in between it depends on timing.';
+ if(!JL.some(s=>s[0]==='j')){const all=Object.values(M.builder).flat(),mf=all.filter(s=>s[0]==='m').length;return`No join(): main does not wait. The new threads and main run independently, so many orders are possible. In the start() programs of the first tool, <i>main: done</i> came first in ${mf} of ${all.length} real runs, but Java does not promise any order.`}
+ return'Each <code>x.join()</code> makes main wait until thread x has finished. Lines after the join() always come after all of x’s lines.'}
+Lab.seg('#jpre',PK.map(k=>TP.PRESETS[k].label),i=>{JL=TP.PRESETS[PK[i]].list.slice();JI=0;JMSG='';jrender()});
+$('#jundo').onclick=()=>{JL.pop();JI=0;JMSG='';segSet('#jpre',-1);jrender()};
+$('#jclear').onclick=()=>{JL=[];JI=0;JMSG='';segSet('#jpre',-1);jrender()};
+$('#jagain').onclick=()=>{JI++;jrender()};
+jrender();
+
+/* =================== TOOL 3: priorities =================== */
+const PO={pm:5,p:10,expr:'Thread.MAX_PRIORITY',cond:0};const PMS=[1,5,7,10];
+function prender(){const code=TP.prioCode(PO.pm,PO.p,PO.expr),r=TP.prioOut(PO.pm,PO.p);
+ $('#pval').textContent=PO.p;$('#pminus').disabled=PO.p<=0;$('#pplus').disabled=PO.p>=15;
+ $('#pcode').innerHTML=codeHTML(code);const L=code.split('\n');const sl=L.findIndex(l=>l.includes('t.setPriority'))+1;
+ mark($('#pcode'),r.ex?[]:[sl],'pr');mark($('#pcode'),r.ex?[sl]:[],'er');
+ $('#pout').innerHTML=esc(r.out[0])+'\n'+(r.ex?`<span class="er">${esc(r.out[1])}</span>\n<span class="dim">(followed by the stack trace; main stops here)</span>`:esc(r.out[1]));
+ const c=M.prio[PO.cond],h=[...c.seq].filter(x=>x==='H').length,n=c.seq.length;
+ $('#pcmd').textContent=(c.pre?c.pre+' ':'')+'java '+(c.opts?c.opts+' ':'')+'PrioRace      // main: '+c.start;
+ $('#pbar').style.width=(100*h/n)+'%';$('#pbart').textContent=`“High done” printed first: ${h} of ${n} runs`;
+ $('#prcode').innerHTML=codeHTML(c.code);mark($('#prcode'),[c.code.split('\n').findIndex(l=>l.includes('.start()'))+1],'pr');
+ $('#pdots').innerHTML=[...c.seq].map((x,i)=>`<span class="${x}" title="run ${i+1}: ${x==='H'?'High':'Low'} first">${x}</span>`).join('');
+ $('#pleg').innerHTML='Runs 1 to 50 in the order they ran. <b>H</b> = “High done” came first, <b>L</b> = “Low done” came first. One machine, one batch of runs.';
+ $('#pnote').innerHTML=(PO.p<1||PO.p>10?`<b class="st">setPriority(${PO.p})</b> is outside 1 to 10, so Java throws <b>IllegalArgumentException</b>. Use the constants MIN_PRIORITY (1), NORM_PRIORITY (5) and MAX_PRIORITY (10) to avoid this. `
+  :`t starts with priority <b>${PO.pm}</b>, ${PO.pm===5?'the default (NORM_PRIORITY), taken from main':'taken from main, the thread that created it'}; after setPriority it is <b>${PO.p}</b>. `)+pcond(c,h,n);Lab.done('prio')}
+function pcond(c,h,n){const half=h>=n*0.3&&h<=n*0.7;
+ if(c.id==='pol')return`<b>Right:</b> started with <code>-XX:ThreadPriorityPolicy=1</code>, the JVM passes Java priorities to Linux. On one core, High finished first in <b>${h} of ${n}</b> runs. Same program, different result: whether priority matters depends on the JVM and the operating system.`;
+ const where=c.id==='two'?'on 2 cores, where each thread can have its own core':c.id==='one'?'even on 1 core':'on 1 core with High started first';
+ return`<b>Right:</b> with normal settings, ${where}, High finished first in <b>${h} of ${n}</b> runs${half?': about half, so the priority made no clear difference here':''}. A priority is only a hint to the scheduler; never use it to make a program correct.`}
+Lab.seg('#ppm',PMS.map(String),i=>{PO.pm=PMS[i];prender()},1);
+const pset=(v,e)=>{PO.p=v;PO.expr=e||'';prender()};
+$('#pminus').onclick=()=>pset(PO.p-1);$('#pplus').onclick=()=>pset(PO.p+1);
+$$('#ppv [data-c]').forEach(b=>b.onclick=()=>{const v=+b.dataset.c;pset(v,TP.CONST[v]||'')});
+Lab.seg('#pcond',M.prio.map(c=>({two:'2 cores',one:'1 core',swap:'1 core, High first',pol:'1 core, priority policy on'}[c.id])),i=>{PO.cond=i;prender()});
+prender();
+
+/* =================== TOOL 4: shared counter =================== */
+const SO={sync:false,n:'100_000',cores:2};const SN=['1_000','100_000','1_000_000'];
+function srender(){const r=M.race.find(x=>x.n===SO.n&&x.sync===SO.sync&&x.cores===SO.cores),exp=2*+SO.n.replace(/_/g,'');
+ $('#scode').innerHTML=codeHTML(r.code);const L=r.code.split('\n');const al=L.findIndex(l=>l.includes('void add()'))+1;
+ mark($('#scode'),SO.sync?[al]:[],'pr');mark($('#scode'),SO.sync?[]:[al],'er');
+ const ok=r.vals.filter(v=>v===exp).length,mn=Math.min(...r.vals);
+ $('#sbig').innerHTML=ok===r.vals.length?`<span class="good">count = ${fmt(exp)} in all ${r.vals.length} runs</span>`:`<span class="bad">Right total (${fmt(exp)}) in only ${ok} of ${r.vals.length} runs</span>`;
+ $('#sbars').innerHTML=r.vals.map((v,i)=>v===exp?`<div class="ok"><small>run ${i+1} ✓</small>${fmt(v)}</div>`:`<div class="lost"><small>run ${i+1} ✗ lost ${fmt(exp-v)}</small>${fmt(v)}</div>`).join('');
+ $('#sstats').innerHTML=ok===r.vals.length?`Every run reached ${fmt(exp)}: no update was lost.`:`✗ = updates lost. Smallest count: <b>${fmt(mn)}</b>, so <b>${fmt(exp-mn)}</b> calls of add() were lost in that run.`;
+ $('#snote').innerHTML=snote(ok,r.vals.length);Lab.done('sync')}
+function snote(ok,n){if(SO.sync)return`<b class="st">synchronized void add()</b>: only one thread at a time can be inside add(), so the read, add and write of count++ are never split. ${ok} of ${n} runs gave the right answer here, and so did every synchronized run we made.`;
+ if(SO.n==='1_000')return`All ${n} runs were right, but only by luck: with just 1,000 calls, one thread probably finished before the other even began. Correct today does not mean correct always. Try 100,000.`;
+ const other=M.race.find(x=>x.n===SO.n&&!x.sync&&x.cores!==SO.cores),exp=2*+SO.n.replace(/_/g,''),ook=other.vals.filter(v=>v===exp).length;
+ if(ok===n)return`All ${n} runs were right this time. That is luck, not design: with ${other.cores} core${other.cores>1?'s':''} and the same program, ${n-ook} of ${n} runs ${n-ook?'lost updates':'were also right, but a lost update is still possible'}.`;
+ return`Without synchronized, two threads sometimes read the same old value of count and both write back the same new value: one update is lost. This is a <b>race condition</b>. It happened in ${n-ok} of ${n} runs here (with ${other.cores} core${other.cores>1?'s':''}: ${n-ook} of ${n}). The number changes from batch to batch; only synchronized makes it zero.`}
+Lab.seg('#ssync',['not synchronized','synchronized'],i=>{SO.sync=i===1;srender()});
+Lab.seg('#sn',['1,000','100,000','1,000,000'],i=>{SO.n=SN[i];srender()},1);
+Lab.seg('#scores',['2 cores','1 core'],i=>{SO.cores=i?1:2;srender()});
+srender();
+
+/* =================== at a glance =================== */
+$('#gtab').innerHTML='<thead><tr><th>Way</th><th>Name printed with</th><th>Compiles?</th><th>With start()</th><th>With run()</th></tr></thead><tbody>'+
+ WAYS.flatMap(([w,lab])=>['get','cur'].map(nm=>{const o={way:w,nm,launch:'start',names:'def'},c=TP.makeCode(o);
+  const p1=TP.printed(o),p2=TP.printed({...o,launch:'run'});
+  return`<tr><td>${lab}</td><td><code>${nm==='get'?'getName()':'Thread.currentThread().getName()'}</code></td><td>${c.compiles?'yes':'<b class="no">no: cannot find symbol</b>'}</td><td>${c.compiles?`<code>${p1.join(', ')}</code>`:'–'}</td><td>${c.compiles?`<code>${p2.join(', ')}</code>${nm==='get'?' (but main ran them!)':''}`:'–'}</td></tr>`})).join('')+'</tbody>';
+(()=>{const all=Object.values(M.builder).flat(),mf=all.filter(s=>s[0]==='m').length;const pr=k=>{const c=M.prio.find(x=>x.id===k);return[[...c.seq].filter(x=>x==='H').length,c.seq.length]};
+ const r=M.race.filter(x=>x.n==='100_000'&&!x.sync&&x.cores===2)[0],rs=M.race.filter(x=>x.sync);
+ const [h2,n2]=pr('two'),[hp,np]=pr('pol');
+ $('#gmeas').innerHTML=`On our 2-core Linux computer (${esc(M.when)}): in ${all.length} runs of the start() programs, <i>main: done</i> was printed first ${mf} times. High priority finished first in ${h2} of ${n2} runs with normal settings, and ${hp} of ${np} with the priority policy switched on (1 core). Without synchronized, 100,000 calls per thread gave the right count in ${r.vals.filter(v=>v===200000).length} of 20 runs; with synchronized, all ${rs.length*20} runs were right. Your computer may give other numbers: that is the point.`})();
+
+/* =================== quiz =================== */
+Lab.quiz($('#quiz'),[
+ ['Which are the two ways to create a thread in Java?',['extend Thread or implement Runnable','extend Runnable or implement Thread','extend Object or implement Thread','only by calling run()'],0,'Way 1: class MyThread extends Thread and overrides run(). Way 2: class Task implements Runnable and is passed to new Thread(...).'],
+ ['What does t.start() do?',['runs run() in the main thread','creates a new thread, which then runs run()','stops the thread','restarts a finished thread'],1,'start() makes a new thread and returns at once; the JVM calls run() on that new thread.'],
+ ['A program calls t1.run() and t2.run() instead of start(). How many new threads are created?',['two','one','none','it depends on the computer'],2,'run() is an ordinary method call. main runs both loops itself, so the output is in perfect order every time.'],
+ ['Inside a class Task implements Runnable, which line prints the running thread’s name?',['System.out.println(getName());','System.out.println(Thread.currentThread().getName());','System.out.println(this.name);','System.out.println(Task.getName());'],1,'Runnable has no getName(); javac says cannot find symbol. Ask Thread.currentThread() which thread is running.'],
+ ['Why is implementing Runnable usually preferred?',['it runs faster','the class can still extend another class','it does not need start()','it gives a higher priority'],1,'Java allows only one superclass. A class that implements Runnable is free to extend another, and one Runnable can be shared by many threads.'],
+ ['main does a.start(); b.start(); a.join(); b.join(); then prints "main: done". Which is certain?',['A1 comes before B1','main: done is the last line','B2 is the last line','the output is the same in every run'],1,'main waits for both threads, so main: done is last. The A and B lines can still mix.'],
+ ['What does t.isAlive() return before t.start() is called?',['true','false','it throws an exception','5'],1,'A thread is alive only from start() until run() ends. Before start() and after join() the answer is certain: false.'],
+ ['What are the values of MIN_PRIORITY, NORM_PRIORITY and MAX_PRIORITY?',['0, 5, 10','1, 5, 10','1, 10, 100','1, 6, 10'],1,'Priorities go from 1 to 10; the default is 5.'],
+ ['What happens on t.setPriority(15)?',['priority becomes 10','priority becomes 15','IllegalArgumentException is thrown','nothing'],2,'Only 1 to 10 is allowed. Checked by running: java.lang.IllegalArgumentException.'],
+ ['Thread High has MAX_PRIORITY and Low has MIN_PRIORITY. Which is true?',['High always finishes first','Low never runs','High may get the CPU more often, but the order is not guaranteed','priority decides the output order'],2,'Priority is a hint. On our Linux computer with normal settings High finished first in only about half the runs.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-thread-programming');
+
+/* =================== video mode + demo API (used to record the lecture) =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('make');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ tap,
+ /* tap button i of a segmented control */
+ async seg(id,i,gap=500){await tap($$(id+' button')[i]);await sleep(gap)},
+ /* tool 1 */
+ bset(o){Object.assign(BO,o);segSet('#bway',WAYS.findIndex(w=>w[0]===BO.way));segSet('#bnm',['get','cur'].indexOf(BO.nm));segSet('#blaunch',['start','run'].indexOf(BO.launch));segSet('#bnames',['def','own'].indexOf(BO.names));brender()},
+ /* tool 2 */
+ jset(list,i=0){JL=list.slice();JI=i;JMSG='';segSet('#jpre',PK.findIndex(k=>TP.PRESETS[k].list.join()===JL.join()));jrender()},
+ async jadd(ids,gap=450){for(const s of [].concat(ids)){await tap(`#jpal .btn[data-s="${s}"]`);await sleep(gap)}},
+ /* tool 3 */
+ pset(o){if('p' in o&&!('expr' in o))o.expr=TP.CONST[o.p]||'';Object.assign(PO,o);segSet('#ppm',PMS.indexOf(PO.pm));segSet('#pcond',PO.cond);prender()},
+ /* tool 4 */
+ sset(o){Object.assign(SO,o);segSet('#ssync',SO.sync?1:0);segSet('#sn',SN.indexOf(SO.n));segSet('#scores',SO.cores===2?0:1);srender()},
+ /* used by the checks */
+ shown(){return{make:{tag:$('#btag').innerText,out:$('#bout').innerText,code:$('#bcode').innerText,lanes:$$('#blanes .lr').map(r=>[...r.children].findIndex(c=>c.innerText.trim())),stats:$('#bstats').innerText},
+  join:{verd:$('#jverd').innerText,outs:$$('#jouts .o').map(o=>o.innerText),code:$('#jcode').innerText,facts:$('#jfacts').innerText},
+  prio:{code:$('#pcode').innerText,out:$('#pout').innerText,bar:$('#pbart').innerText},
+  sync:{big:$('#sbig').innerText,code:$('#scode').innerText}}},
+ state(){return{BO:{...BO},JL:JL.slice(),PO:{...PO},SO:{...SO}}}
+};
+</script>
+</body>
+</html>

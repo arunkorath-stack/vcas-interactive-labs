@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL DDL Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+/* colour-coded SQL (keywords are also underlined, so colour is not the only signal) */
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 15px/1.55 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.t-kw{color:#c9bcff;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.t-ty{color:#7fe6d4}
+.t-str{color:#fff3c4}
+.t-cm{color:#8a9bcc;font-style:italic}
+.tt-kw{color:var(--c1);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:2px}
+.tt-ty{color:var(--c3);font-weight:700}
+.tt-str{color:var(--c4)}
+.tt-cm{color:var(--muted);font-style:italic}
+.edit{width:100%;min-height:96px;resize:vertical;font:500 15px/1.5 "Red Hat Mono",monospace}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .newc{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl .chg{background:color-mix(in srgb,var(--c4) 16%,transparent)}
+.tcap{font:800 15px "Red Hat Display",sans-serif;padding:8px 2px 4px;color:var(--ink)}
+.tcap small{font:500 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:9px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.cmsg.err{border-color:var(--bad)}.cmsg.err b.h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok b.h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn b.h{color:var(--c4)}
+.cmsg .em{display:block;font:500 13px "Red Hat Mono",monospace;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.cmsg p{margin:4px 0 0;font-weight:500}
+.cmsg .btn{margin-top:6px}
+/* schema cards (read from the catalog) */
+.schema{display:grid;gap:10px}
+.scard{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 12px;animation:pop 300ms var(--ease-out) both}
+.scard.focus{border-color:var(--c2)}
+.scard .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.scard .sh b{font:800 17px "Red Hat Mono",monospace;color:var(--c2)}
+.scard .sh span{font-size:13px;color:var(--muted);font-weight:700}
+.scard .tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;border-radius:999px;padding:1px 8px;margin-left:6px;border:1.5px solid currentColor}
+.tag.new{color:var(--good)}.tag.chg{color:var(--c4)}
+.ccol{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(90px,.8fr) minmax(0,2.2fr);gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:14px}
+.ccol .n{font:700 14px "Red Hat Mono",monospace}
+.ccol .ty{font:500 13.5px "Red Hat Mono",monospace;color:var(--muted)}
+.ccol.newc{background:color-mix(in srgb,var(--c3) 12%,transparent)}
+.ccol.chg{background:color-mix(in srgb,var(--c4) 14%,transparent)}
+.cb{display:inline-block;font:800 11.5px "Red Hat Text",sans-serif;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;border:1.5px solid var(--line);white-space:nowrap}
+.cb.pk{border-color:var(--accent);color:var(--accent)}.cb.nn{border-color:var(--c1);color:var(--c1)}
+.cb.uq{border-color:var(--c2);color:var(--c2)}.cb.df{border-color:var(--c3);color:var(--c3)}.cb.ck{border-color:var(--c4);color:var(--c4)}
+.cb.fk{border-color:var(--good);color:var(--good)}
+.rules{margin:4px 0 0;padding:0;list-style:none;font-size:13.5px}
+.rules li{padding:3px 0;border-top:1px dashed var(--line)}
+.rules code{font-size:13px}
+.ccompact{font:500 13.5px "Red Hat Mono",monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard.gone{border-style:dashed;opacity:.6}
+.catline{font-size:14px;color:var(--muted);margin-top:8px}
+.catline b{color:var(--ink);font-family:"Red Hat Mono",monospace}
+/* tool 1: build */
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.steps button,.opl button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.steps button[aria-pressed=true],.opl button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.goal{font-size:16px;margin:2px 0 8px}
+.tests{display:grid;gap:6px;margin-top:8px}
+.test{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--panel)}
+.test button{min-height:34px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-weight:800;font-size:13px;white-space:nowrap}
+.test code.sq{display:block;font-size:13px;line-height:1.45;white-space:pre-wrap;background:none;padding:0}
+.test .out{display:block;font-size:13.5px;font-weight:700;margin-top:2px}
+.test .out.y{color:var(--good)}.test .out.n{color:var(--bad)}.test .out.w{color:var(--c4)}
+.test .out small{font:500 12px "Red Hat Mono",monospace;color:var(--muted);display:block;overflow-wrap:anywhere}
+/* tool 2: alter */
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.opl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.forms{display:grid;gap:6px;margin:8px 0}
+.form{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--panel)}
+.form b{font-size:13px;color:var(--muted);display:block}
+.form code{display:block;font-size:14px;white-space:pre-wrap;background:none;padding:0}
+.form.std{border:2px solid var(--c2)}.form.std b{color:var(--c2)}
+.sqstat{font-weight:800;font-size:15px;margin:4px 0}
+.sqstat.y{color:var(--good)}.sqstat.n{color:var(--c4)}
+.dropped{font:500 13px "Red Hat Mono",monospace;text-decoration:line-through;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:0 6px;margin-left:4px}
+/* tool 3: remove */
+.rmgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.rops{display:grid;gap:6px}
+.rops button{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:700 14px "Red Hat Mono",monospace;text-align:left;white-space:pre-wrap}
+.rops button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.cat4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cat4 .scard{padding:6px 8px}
+.cat4 .scard .sh b{font-size:14.5px}
+.cat4 .ccompact{white-space:normal;font-size:12.5px}
+.grant{font:500 14px "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0;white-space:pre-wrap}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:4px 8px;text-align:left}
+table.cmp th{background:var(--soft);font-size:13px}
+table.cmp .on{background:color-mix(in srgb,var(--c2) 14%,transparent);font-weight:700}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 50px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .seg button{font-size:18px;min-height:44px}
+body.video .k{font-size:17px}
+body.video .sqlbox{font-size:20px}
+body.video .edit{font-size:19px;line-height:1.42}
+body.video .steps button,body.video .opl button{font-size:18px;min-height:46px}
+body.video .goal{font-size:20px}
+body.video .cmsg{font-size:20px}
+body.video .cmsg .em{font-size:16px}
+body.video .cmsg p{font-size:18px}
+body.video .test code{font-size:16.5px}
+body.video .test button{font-size:16px;min-height:40px}
+body.video .test .out{font-size:17px}
+body.video .test .out small{font-size:14.5px}
+body.video .scard .sh b{font-size:23px}
+body.video .scard .sh span{font-size:17px}
+body.video .scard .tag{font-size:15px}
+body.video .ccol{font-size:18px;padding:5px 0}
+body.video .ccol .n{font-size:19px}
+body.video .ccol .ty{font-size:18px}
+body.video .cb{font-size:15px;padding:1px 7px}
+body.video .rules{font-size:17px}
+body.video .rules code{font-size:17px}
+body.video .ccompact{font-size:17px}
+body.video .catline{font-size:17px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .tcap{font-size:20px}
+body.video .tcap small{font-size:16px}
+body.video .form b{font-size:16px}
+body.video .form code{font-size:18px}
+body.video .sqstat{font-size:19px}
+body.video .dropped{font-size:17px}
+body.video .rops button{font-size:18px;min-height:50px}
+body.video .grant{font-size:18px}
+body.video table.cmp{font-size:18px}
+body.video table.cmp th{font-size:17px}
+body.video .cat4 .scard .sh b{font-size:20px}
+body.video .cat4 .ccompact{font-size:15.5px}
+body.video .cat4 .scard .sh span{font-size:15px}
+body.video #btests .test{padding:4px 8px}
+body.video.tmode #bsql,body.video.tmode #brunrow,body.video.tmode #bmsg{display:none}
+body.video.tmode #bmini{display:block!important;font-size:19px}
+@media(max-width:900px){
+ .bgrid,.agrid,.rmgrid{grid-template-columns:minmax(0,1fr)}
+ .cat4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ccol{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+ .ccol .bs{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 13</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>SQL DDL workbench: define tables, then try to break them</h1>
+  <p class="lead" style="margin-top:14px">Start from an empty database. Write CREATE TABLE statements with data types and constraints, and watch the schema, read back from the DBMS catalog, redraw after every statement. Then test every rule with an insert it must refuse. Change tables with ALTER TABLE and see where SQLite differs from standard SQL. Finally compare DELETE, TRUNCATE and DROP, the order of dropping related tables, and who should be allowed to run DROP at all. This is Module III, Chapter 13: SQL DDL, Table Definitions and Operations.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 13</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: build the college schema -->
+<section class="band tool" id="build" data-nav="Build the schema">
+ <div class="wrap">
+  <div class="vhead"><h2>Build the college schema, then test every rule</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Build the college schema, then test every rule</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The database starts <b>empty</b>. Follow the steps: run each <code>CREATE TABLE</code>, then press the test buttons. Each test is an insert or delete that one constraint should <b>accept</b> or <b>refuse</b>. The schema on the right is read back from SQLite's catalog (<code>sqlite_master</code> and its pragmas) after every statement. You can also edit the statement, or use <b>Free</b> to write your own DDL. Foreign keys are switched on (<code>PRAGMA foreign_keys = ON</code>); SQLite needs this, the standard does not.</p>
+  <div class="bgrid">
+   <div>
+    <div class="steps" id="bsteps"></div>
+    <div class="goal" id="bgoal"></div>
+    <textarea class="edit" id="bsql" spellcheck="false" aria-label="SQL statement" rows="9"></textarea>
+    <div class="row" id="brunrow" style="margin-top:8px"><button class="btn primary" id="brun">▶ Run</button><button class="btn" id="breset">Empty database</button><span class="hint" id="bst" aria-live="polite">Loading SQLite…</span></div>
+    <div id="bmsg" aria-live="polite" style="margin-top:8px"></div>
+    <div class="sqlbox" id="bmini" hidden></div>
+    <div class="k" style="margin-top:10px" id="btk">Test the rules</div>
+    <div class="tests" id="btests"></div>
+   </div>
+   <div>
+    <div class="k">Schema, read from the catalog</div>
+    <div class="schema" id="bschema"></div>
+    <div class="catline" id="bcat"></div>
+    <div id="brows"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> <code>CREATE TABLE name (column type [constraint], …, [table constraint]);</code> A single-column key is written beside the column; a composite key is a table constraint, <code>PRIMARY KEY (RegNo, Code)</code>. Create parent tables before the tables that refer to them.</div>
+  <div class="tip not-video"><b>Where SQLite differs:</b> SQLite does not check the length in <code>CHAR(8)</code> or <code>VARCHAR(40)</code>, and it allows NULL in a PRIMARY KEY column that is not an INTEGER key (an old behaviour it keeps for compatibility). The standard, and most DBMSs, refuse both. This lab warns you (⚠) when SQLite accepts something the standard would refuse.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: ALTER TABLE -->
+<section class="band alt tool" id="alter" data-nav="ALTER TABLE">
+ <div class="wrap">
+  <div class="vhead"><h2>ALTER TABLE: the standard form, and what SQLite does</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">ALTER TABLE: the standard form, and what SQLite does</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A STUDENT table with three rows is ready. Choose a change. The <b>standard SQL</b> form is the one to write in the exam; other products are listed where they differ. <b>Run in SQLite</b> runs the standard form on the real engine and shows its real answer. Where SQLite does not support a form, <b>Run the SQLite way</b> runs what SQLite users do instead. Changes build on each other; <b>Reset STUDENT</b> starts again.</p>
+  <div class="agrid">
+   <div>
+    <div class="opl" id="aops"></div>
+    <div class="forms" id="aforms"></div>
+    <div class="row"><button class="btn primary" id="arun">▶ Run in SQLite</button><button class="btn" id="aalt" hidden>▶ Run the SQLite way</button><button class="btn" id="atest">Test: insert Semester 9</button><button class="btn" id="areset">Reset STUDENT</button></div>
+   </div>
+   <div>
+    <div class="k">STUDENT, read from the catalog</div>
+    <div id="aschema"></div>
+    <div id="arows"></div>
+    <div id="amsg" aria-live="polite" style="margin-top:10px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: DELETE, TRUNCATE, DROP -->
+<section class="band tool" id="remove" data-nav="DELETE, TRUNCATE, DROP">
+ <div class="wrap">
+  <div class="vhead"><h2>DELETE, TRUNCATE or DROP, and who may run them</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">DELETE, TRUNCATE or DROP, and who may run them</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The four tables of slide 26 are ready, with a few rows. One ENROLS row was entered by mistake. Run each statement and compare what is left: rows, structure, and the table's entry in the catalog. A backup was taken when the page loaded; <b>Restore backup</b> brings everything back. Switch the user to <b>clerk</b> to see least privilege at work. (SQLite has no users or GRANT; this lab performs the permission check the way a server DBMS would, before the statement reaches SQLite.)</p>
+  <div class="rmgrid">
+   <div>
+    <div class="row ctl"><span class="k" style="margin:0">Run as</span><div class="seg" id="rrole" aria-label="User"></div></div>
+    <div class="grant" id="rgrant"></div>
+    <div class="rops" id="rops"></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="rrestore">↺ Restore backup</button></div>
+    <div id="rmsg" aria-live="polite" style="margin-top:8px"></div>
+   </div>
+   <div>
+    <div class="k">Catalog: tables that exist now</div>
+    <div class="cat4" id="rcat"></div>
+    <div id="rrows"></div>
+    <table class="cmp" id="rcmp" aria-label="DROP, TRUNCATE and DELETE compared"></table>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> DROP TABLE removes the table and its data (DDL). TRUNCATE TABLE removes all rows but keeps the table (DDL). DELETE FROM removes chosen rows with WHERE (DML), row by row. SQLite has no TRUNCATE; it runs <code>DELETE FROM table;</code> with no WHERE quickly instead. Standard SQL also allows <code>DROP TABLE name RESTRICT</code> (refuse if anything depends on it) or <code>CASCADE</code>; SQLite accepts neither word.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, e-mail addresses and amounts are made-up test values. Where SQLite differs from standard SQL, the lab says so; the permission check for users is simulated by the page.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null;
+function newDB(script){const db=new SQLlib.Database();db.run('PRAGMA foreign_keys = ON;');if(script)db.run(script);return db}
+function q(db,sql,params){const st=db.prepare(sql);if(params)st.bind(params);const rows=[];const cols=st.getColumnNames();while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+function cell(v){return v===null?'<i class="hint">NULL</i>':esc(v)}
+function tableHTML(res,{cls={}}={}){if(!res.columns.length)return '';
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th class="${cls[c]||''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.length?res.rows.map(r=>`<tr>${r.map((v,j)=>`<td class="${cls[res.columns[j]]||''}">${cell(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${res.columns.length}" class="hint">(no rows)</td></tr>`}</tbody></table></div>`}
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+/* ---- colour SQL: keywords, types, strings, comments ---- */
+const DKW=new Set('CREATE TABLE ALTER ADD DROP TRUNCATE DELETE FROM WHERE INSERT INTO VALUES UPDATE SET SELECT PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE CHECK DEFAULT CONSTRAINT ON CASCADE RESTRICT NO ACTION COLUMN RENAME TO MODIFY INDEX BETWEEN AND OR DATA TYPE GRANT BEGIN COMMIT AS PRAGMA'.split(' '));
+const DTY=new Set('INT INTEGER DECIMAL CHAR VARCHAR VARCHAR2 DATE NUMERIC REAL TEXT'.split(' '));
+function colourSQL(s,light){const P=light?'tt-':'t-';let h='',i=0;const n=s.length;
+ while(i<n){const c=s[i];
+  if(c==="'"){let j=i+1;while(j<n&&!(s[j]==="'"&&s[j+1]!=="'")){if(s[j]==="'")j++;j++}h+=`<span class="${P}str">${esc(s.slice(i,j+1))}</span>`;i=j+1;continue}
+  if(c==='-'&&s[i+1]==='-'){let j=s.indexOf('\n',i);if(j<0)j=n;h+=`<span class="${P}cm">${esc(s.slice(i,j))}</span>`;i=j;continue}
+  if(/[A-Za-z_]/.test(c)){let j=i;while(j<n&&/[A-Za-z0-9_]/.test(s[j]))j++;const w=s.slice(i,j),W=w.toUpperCase();
+   h+=DKW.has(W)?`<span class="${P}kw">${esc(w)}</span>`:DTY.has(W)?`<span class="${P}ty">${esc(w)}</span>`:esc(w);i=j;continue}
+  h+=esc(c);i++}
+ return h||'<span class="hint">(empty)</span>'}
+
+/* ================= reading the catalog ================= */
+function tablesOf(db){return q(db,"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid").rows.map(r=>r[0])}
+function checksOf(sql){const out=[];const re=/\bCHECK\s*\(/gi;let m;
+ while((m=re.exec(sql))){let i=m.index+m[0].length,d=1,inq=false;const st=i;
+  for(;i<sql.length&&d>0;i++){const c=sql[i];if(c==="'"){inq=!inq;continue}if(inq)continue;if(c==='(')d++;else if(c===')')d--}
+  const nm=/CONSTRAINT\s+"?(\w+)"?\s*$/i.exec(sql.slice(0,m.index));
+  out.push({expr:sql.slice(st,i-1).replace(/\s+/g,' ').trim(),name:nm?nm[1]:null});re.lastIndex=i}
+ return out}
+function schemaOf(db,t){
+ const sql=q(db,"SELECT sql FROM sqlite_master WHERE type='table' AND name=?",[t]).rows[0][0];
+ const cols=q(db,'SELECT name, type, "notnull", dflt_value, pk FROM pragma_table_info(?) ORDER BY cid',[t]).rows.map(r=>({name:r[0],type:r[1],nn:!!r[2],def:r[3],pk:r[4],b:[]}));
+ const byName=Object.fromEntries(cols.map(c=>[c.name.toLowerCase(),c]));
+ const rules=[];
+ const pkc=cols.filter(c=>c.pk>0).sort((a,b)=>a.pk-b.pk);
+ const pkName=(/CONSTRAINT\s+"?(\w+)"?\s+PRIMARY\s+KEY/i.exec(sql)||[])[1];
+ if(pkc.length===1)pkc[0].b.push(['pk','PRIMARY KEY'+(pkName?' · '+pkName:'')]);
+ if(pkc.length>1){pkc.forEach(c=>c.b.push(['pk','part of PK']));rules.push(`<span class="cb pk">PRIMARY KEY</span> <code>(${pkc.map(c=>esc(c.name)).join(', ')})</code>${pkName?' named <b>'+esc(pkName)+'</b>':''}: only the pair must be unique`)}
+ cols.forEach(c=>{if(c.nn&&!c.pk)c.b.push(['nn','NOT NULL']);if(c.def!==null)c.b.push(['df','DEFAULT '+c.def])});
+ q(db,'SELECT name, "unique", origin FROM pragma_index_list(?)',[t]).rows.forEach(([iname,uq,origin])=>{
+  if(!uq||origin==='pk')return;const ic=q(db,'SELECT name FROM pragma_index_info(?)',[iname]).rows.map(r=>r[0]);
+  if(origin==='u'&&ic.length===1&&byName[ic[0].toLowerCase()])byName[ic[0].toLowerCase()].b.push(['uq','UNIQUE']);
+  else rules.push(`<span class="cb uq">UNIQUE${origin==='c'?' INDEX':''}</span> ${origin==='c'?'<b>'+esc(iname)+'</b> ':''}<code>(${ic.map(esc).join(', ')})</code>`)});
+ checksOf(sql).forEach(ck=>{const used=cols.filter(c=>new RegExp('\\b'+c.name+'\\b','i').test(ck.expr));if(used.length===1)used[0].b.push(['ck','CHECK']);
+  rules.push(`<span class="cb ck">CHECK</span> <code>${esc(ck.expr)}</code>${ck.name?' named <b>'+esc(ck.name)+'</b>':''}`)});
+ const fk={};q(db,'SELECT id, "table", "from", "to", on_update, on_delete FROM pragma_foreign_key_list(?) ORDER BY id, seq',[t]).rows.forEach(([id,tt,f,to,ou,od])=>{(fk[id]=fk[id]||{t:tt,f:[],to:[],ou,od}).f.push(f);fk[id].to.push(to)});
+ Object.values(fk).forEach(k=>{k.f.forEach(f=>{const c=byName[f.toLowerCase()];if(c)c.b.push(['fk','FK → '+k.t])});
+  const nm=(new RegExp('CONSTRAINT\\s+"?(\\w+)"?\\s+FOREIGN\\s+KEY\\s*\\(\\s*'+k.f[0],'i').exec(sql)||[])[1];
+  const act=[k.od!=='NO ACTION'?'ON DELETE '+k.od:'',k.ou!=='NO ACTION'?'ON UPDATE '+k.ou:''].filter(Boolean).join(' ');
+  rules.push(`<span class="cb fk">FOREIGN KEY</span> <code>(${k.f.map(esc).join(', ')}) REFERENCES ${esc(k.t)} (${k.to.map(x=>esc(x||'?')).join(', ')})</code>${nm?' named <b>'+esc(nm)+'</b>':''}${act?' · <b>'+esc(act)+'</b>':' · no action: refuse'}`)});
+ const n=q(db,`SELECT COUNT(*) FROM "${t}"`).rows[0][0];
+ return{t,sql,cols,rules,n}}
+function cardHTML(S,{focus=false,compact=false,tag='',colCls={}}={}){
+ const head=`<div class="sh"><b>${esc(S.t)}${tag}</b><span>${plural(S.n,'row')} · ${plural(S.cols.length,'column')}</span></div>`;
+ if(compact)return `<div class="scard"><div class="sh"><b>${esc(S.t)}${tag}</b><span>${plural(S.n,'row')}</span></div><div class="ccompact">${S.cols.map(c=>esc(c.name)+(c.pk?' (key)':'')).join(', ')}</div></div>`;
+ return `<div class="scard ${focus?'focus':''}">${head}${S.cols.map(c=>`<div class="ccol ${colCls[c.name]||''}"><span class="n">${esc(c.name)}</span><span class="ty">${esc(c.type||'(no type)')}</span><span class="bs">${c.b.map(([k,t])=>`<span class="cb ${k}">${esc(t)}</span>`).join('')}${colCls[c.name]==='newc'?'<span class="cb df">new</span>':colCls[c.name]==='chg'?'<span class="cb ck">changed</span>':''}</span></div>`).join('')}${S.rules.length?`<ul class="rules">${S.rules.map(r=>`<li>${r}</li>`).join('')}</ul>`:''}</div>`}
+/* snapshot of the catalog: sql text and row count per table */
+function snap(db){const m=new Map();tablesOf(db).forEach(t=>m.set(t,{sql:q(db,"SELECT sql FROM sqlite_master WHERE type='table' AND name=?",[t]).rows[0][0]+'|'+q(db,"SELECT group_concat(sql,';') FROM sqlite_master WHERE type='index' AND tbl_name=?",[t]).rows[0][0],n:q(db,`SELECT COUNT(*) FROM "${t}"`).rows[0][0]}));return m}
+/* what a constraint error means, from SQLite's real message */
+function explainErr(db,msg,sql=''){let m;const del=/^\s*(?:--[^\n]*\n\s*)*(DELETE|DROP)\b/i.test(sql);
+ if((m=/CHECK constraint failed: (.*)$/.exec(msg)))return{kind:'CHECK',txt:`Refused by <b>CHECK</b> <code>${esc(m[1])}</code>`};
+ if((m=/NOT NULL constraint failed: (\w+)\.(\w+)/.exec(msg)))return{kind:'NOT NULL',txt:`Refused by <b>NOT NULL</b> on <code>${esc(m[2])}</code>: a value is required`};
+ if((m=/UNIQUE constraint failed: (.*)$/.exec(msg))){const cols=m[1].split(',').map(x=>x.trim().split('.')),t=cols[0][0];
+  let pk=[];try{pk=q(db,'SELECT name FROM pragma_table_info(?) WHERE pk>0',[t]).rows.map(r=>r[0].toLowerCase())}catch(e){}
+  const names=cols.map(c=>c[1]);const isPK=pk.length===names.length&&names.every(x=>pk.includes(x.toLowerCase()));
+  return{kind:isPK?'PRIMARY KEY':'UNIQUE',txt:isPK?`Refused by the <b>PRIMARY KEY</b> <code>(${names.map(esc).join(', ')})</code>: this key value already exists`:`Refused by <b>UNIQUE</b> on <code>${names.map(esc).join(', ')}</code>: this value is already used`}}
+ if(/FOREIGN KEY constraint failed/.test(msg))return{kind:'FOREIGN KEY',txt:del?'Refused by a <b>FOREIGN KEY</b>: other rows still refer to this row (no action given, so the delete is rejected)':'Refused by a <b>FOREIGN KEY</b>: the referenced row does not exist in the parent table'};
+ if(/no such table/.test(msg))return{kind:'missing',txt:'Error: the table does not exist yet. Run its CREATE TABLE first'};
+ return{kind:'other',txt:'Error: not run'}}
+/* statements written in standard SQL (or another product's SQL) that SQLite does not accept */
+function dialectNote(sql){const s=sql.replace(/--[^\n]*/g,' ');let m;
+ if((m=/\bTRUNCATE\s+TABLE\s+(\w+)/i.exec(s)))return{txt:`<b>TRUNCATE TABLE</b> is standard SQL (and MySQL, PostgreSQL, Oracle), but SQLite has no TRUNCATE. In SQLite, <code>DELETE FROM ${esc(m[1])};</code> with no WHERE does the same job quickly.`,alt:`DELETE FROM ${m[1]};`};
+ if(/\bALTER\s+TABLE\s+\w+\s+(MODIFY|ALTER\s+COLUMN)\b/i.test(s))return{txt:'Changing a column type is written <code>ALTER COLUMN … SET DATA TYPE …</code> in standard SQL, <code>MODIFY</code> in MySQL and Oracle, <code>ALTER COLUMN … TYPE</code> in PostgreSQL. The SQLite engine in this lab supports none of them: SQLite users rebuild the table (see the ALTER TABLE tool).'};
+ if(/\bADD\s+CONSTRAINT\b/i.test(s))return{txt:'<code>ALTER TABLE … ADD CONSTRAINT</code> is standard SQL, but the SQLite engine in this lab does not support it. For a UNIQUE rule, SQLite users write <code>CREATE UNIQUE INDEX name ON table (column);</code>'};
+ if(/\bDROP\s+CONSTRAINT\b/i.test(s))return{txt:'<code>ALTER TABLE … DROP CONSTRAINT name</code> is standard SQL. The SQLite engine in this lab (version 3.45) does not support it; SQLite users rebuild the table without the rule (see the ALTER TABLE tool).'};
+ if(/\bDROP\s+TABLE\s+\w+\s+(CASCADE|RESTRICT)\b/i.test(s))return{txt:'<code>DROP TABLE name RESTRICT</code> and <code>CASCADE</code> are standard SQL. SQLite accepts neither word: write <code>DROP TABLE name;</code> and drop child tables first.'};
+ return null}
+/* what the standard would refuse but SQLite accepted: too-long CHAR/VARCHAR values, NULL in a primary key */
+function stdIssues(db){const out=[];
+ tablesOf(db).forEach(t=>{const cols=q(db,'SELECT name, type, pk FROM pragma_table_info(?)',[t]).rows;const npk=cols.filter(c=>c[2]>0).length;
+  cols.forEach(([c,ty,pk])=>{const m=/CHAR\s*\(\s*(\d+)\s*\)/i.exec(ty||'');
+   if(m){const k=q(db,`SELECT COUNT(*) FROM "${t}" WHERE length("${c}") > ${+m[1]}`).rows[0][0];if(k)out.push(`${t}.${c}: ${plural(k,'value')} longer than ${ty}`)}
+   if(pk&&!/^INTEGER$/i.test(ty||'')){const k=q(db,`SELECT COUNT(*) FROM "${t}" WHERE "${c}" IS NULL`).rows[0][0];if(k)out.push(`${t}.${c}: NULL in a PRIMARY KEY column`)}})});
+ return out}
+
+/* ================= TOOL 1: build the college schema ================= */
+const SQL_STUDENT=`CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(40) NOT NULL,
+  DOB      DATE,
+  Semester INT CHECK (Semester BETWEEN 1 AND 8),
+  Email    VARCHAR(60) UNIQUE,
+  Fee_Paid CHAR(1) DEFAULT 'N'
+);`;
+const SQL_COURSE=`CREATE TABLE COURSE (
+  Code    CHAR(9) PRIMARY KEY,
+  Title   VARCHAR(60) NOT NULL,
+  Credits INT
+);`;
+const SQL_ENROLS=`CREATE TABLE ENROLS (
+  RegNo CHAR(8),
+  Code  CHAR(9),
+  Grade CHAR(2),
+  PRIMARY KEY (RegNo, Code),
+  FOREIGN KEY (RegNo) REFERENCES STUDENT (RegNo),
+  FOREIGN KEY (Code)  REFERENCES COURSE (Code)
+);`;
+const SQL_FEE=`CREATE TABLE FEE (
+  ReceiptNo INT,
+  RegNo     CHAR(8),
+  Amount    DECIMAL(8,2),
+  CONSTRAINT pk_fee PRIMARY KEY (ReceiptNo),
+  CONSTRAINT fk_fee_stu FOREIGN KEY (RegNo)
+    REFERENCES STUDENT (RegNo) ON DELETE CASCADE,
+  CONSTRAINT chk_amt CHECK (Amount > 0)
+);`;
+const BSTEPS=[
+ {b:'1 · STUDENT',t:'STUDENT',goal:'Create STUDENT (slide 4), then try to break each rule.',sql:SQL_STUDENT,tests:[
+  "INSERT INTO STUDENT (RegNo, Name, Semester, Email)\nVALUES ('VC24CS01', 'Anu', 4, 'anu@example.com');",
+  "INSERT INTO STUDENT (RegNo, Name, Semester)\nVALUES ('VC24CS02', 'Rahul', 9);",
+  "INSERT INTO STUDENT (RegNo, Semester)\nVALUES ('VC24CS03', 4);",
+  "INSERT INTO STUDENT (RegNo, Name, Semester, Email)\nVALUES ('VC24CS04', 'Fathima', 4, 'anu@example.com');",
+  "INSERT INTO STUDENT (RegNo, Name, Semester)\nVALUES ('VC24CS01', 'Nihal', 4);",
+  "INSERT INTO STUDENT (RegNo, Name, Semester)\nVALUES ('VC24CS05', 'Sneha', 4);"]},
+ {b:'2 · COURSE',t:'COURSE',goal:'Create COURSE with a single-column primary key (slide 6).',sql:SQL_COURSE,tests:[
+  "INSERT INTO COURSE (Code, Title)\nVALUES ('C201', 'Database Management System');",
+  "INSERT INTO COURSE (Code, Title)\nVALUES ('C202', 'Object Oriented Programming in Java');",
+  "INSERT INTO COURSE (Code, Title)\nVALUES ('C201', 'Computer Networks');",
+  "INSERT INTO COURSE (Code)\nVALUES ('C203');"]},
+ {b:'3 · ENROLS',t:'ENROLS',goal:'Create ENROLS: a composite key and two foreign keys (slides 6 and 7).',sql:SQL_ENROLS,tests:[
+  "INSERT INTO ENROLS VALUES ('VC24CS01', 'C201', 'A');",
+  "INSERT INTO ENROLS VALUES ('VC24CS01', 'C202', 'B');",
+  "INSERT INTO ENROLS VALUES ('VC24CS05', 'C201', 'A');",
+  "INSERT INTO ENROLS VALUES ('VC24CS01', 'C201', 'C');",
+  "INSERT INTO ENROLS VALUES ('VC24CS99', 'C201', 'A');",
+  "DELETE FROM COURSE WHERE Code = 'C201';"]},
+ {b:'4 · FEE',t:'FEE',goal:'Create FEE with named constraints and ON DELETE CASCADE (slide 9).',sql:SQL_FEE,tests:[
+  "INSERT INTO STUDENT (RegNo, Name, Semester)\nVALUES ('VC24CS06', 'Arjun', 4);",
+  "INSERT INTO FEE VALUES (1, 'VC24CS06', 0);",
+  "INSERT INTO FEE VALUES (1, 'VC24CS06', 2500);",
+  "INSERT INTO FEE VALUES (2, 'VC24CS06', 2500);",
+  "INSERT INTO FEE VALUES (3, 'VC24CS99', 2500);",
+  "DELETE FROM STUDENT WHERE RegNo = 'VC24CS06';"]},
+ {b:'Free',t:null,goal:'Write any DDL or test statement. Try ALTER TABLE, DROP TABLE or TRUNCATE TABLE.',sql:"-- write your own statement, for example:\nALTER TABLE STUDENT ADD Phone VARCHAR(15);",tests:[]}];
+let bdb=null,bstep=0,bfocus=null,bchg={},bmarks={};
+/* run any statement on the build database and describe what happened */
+function exec1(db,sql){const before=snap(db),issBefore=new Set(stdIssues(db));let err=null,res=null;
+ try{const r=db.exec(sql);if(r.length)res={columns:r[r.length-1].columns,rows:r[r.length-1].values}}catch(e){err=e.message}
+ const after=snap(db),iss=stdIssues(db).filter(x=>!issBefore.has(x));
+ const created=[...after.keys()].filter(t=>!before.has(t)),dropped=[...before.keys()].filter(t=>!after.has(t));
+ const altered=[...after.keys()].filter(t=>before.has(t)&&before.get(t).sql!==after.get(t).sql);
+ const counts=[...after.keys()].filter(t=>before.has(t)&&before.get(t).n!==after.get(t).n).map(t=>({t,a:before.get(t).n,b:after.get(t).n}));
+ return{err,res,created,dropped,altered,counts,iss,tables:[...after.keys()]}}
+/* defaults filled in for an INSERT with a column list */
+function defaultsUsed(db,sql){const m=/INSERT\s+INTO\s+(\w+)\s*\(([^)]*)\)/i.exec(sql);if(!m)return '';
+ const given=m[2].split(',').map(x=>x.trim().toLowerCase());
+ const cols=q(db,'SELECT name, dflt_value FROM pragma_table_info(?)',[m[1]]).rows.filter(r=>r[1]!==null&&!given.includes(r[0].toLowerCase()));
+ if(!cols.length)return '';const row=q(db,`SELECT ${cols.map(c=>`"${c[0]}"`).join(', ')} FROM "${m[1]}" WHERE rowid = last_insert_rowid()`).rows[0];
+ return row?cols.map((c,i)=>`${c[0]} was not given: stored as ${row[i]===null?'NULL':"'"+row[i]+"'"} by DEFAULT`).join('; '):''}
+function bdescribe(R,sql){const L=[];
+ R.created.forEach(t=>L.push(`Table <b>${esc(t)}</b> created: the catalog now has a new entry.`));
+ R.altered.forEach(t=>L.push(`Table <b>${esc(t)}</b> changed in the catalog.`));
+ R.dropped.forEach(t=>L.push(`Table <b>${esc(t)}</b> dropped: its entry and all its rows are gone from the catalog.`));
+ const own=(/^\s*(?:--[^\n]*\n\s*)*(?:INSERT\s+INTO|DELETE\s+FROM|UPDATE)\s+(\w+)/i.exec(sql)||[])[1];
+ R.counts.forEach(c=>L.push(`${esc(c.t)}: ${c.a} → ${plural(c.b,'row')}`+(own&&c.t.toLowerCase()!==own.toLowerCase()?' <b>(changed by a referential action: ON DELETE CASCADE)</b>':'')));
+ return L}
+function brun(user=true){if(!bdb)return;const sql=$('#bsql').value;const R=exec1(bdb,sql);
+ let h;
+ if(R.err){const d=dialectNote(sql),x=explainErr(bdb,R.err,sql);
+  h=`<div class="cmsg err"><b class="h">✗ ${d?'Not supported by SQLite':x.txt}</b><span class="em">SQLite: ${esc(R.err)}</span>${d?`<p>${d.txt}</p>${d.alt?`<button class="btn sm" id="balt">▶ Run <code>${esc(d.alt)}</code> instead</button>`:''}`:''}${bdescribe(R,sql).map(l=>`<p>${l}</p>`).join('')}</div>`}
+ else{const L=bdescribe(R,sql);const dflt=defaultsUsed(bdb,sql);if(dflt)L.push(esc(dflt)+'.');
+  h=`<div class="cmsg ok"><b class="h">✓ Done.</b>${L.length?L.map(l=>`<p>${l}</p>`).join(''):'<p>No table or row changed.</p>'}${R.res?tableHTML(R.res):''}</div>`+
+   (R.iss.length?`<div class="cmsg warn" style="margin-top:6px"><b class="h">⚠ SQLite accepted this; standard SQL would refuse it</b>${R.iss.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:'')}
+ $('#bmsg').innerHTML=h;
+ const ba=$('#balt');if(ba){const d=dialectNote(sql);ba.onclick=()=>{$('#bsql').value=d.alt;brun()}}
+ bchg={};R.created.forEach(t=>bchg[t]='new');R.altered.forEach(t=>bchg[t]='chg');
+ const touched=R.created[0]||R.altered[0]||(R.counts[0]&&R.counts[0].t)||(/(?:TABLE|INTO|FROM|UPDATE)\s+(\w+)/i.exec(sql)||[])[1];
+ if(touched)bfocus=R.tables.find(t=>t.toLowerCase()===touched.toLowerCase())||bfocus;
+ brender();if(user)Lab.done('build')}
+function btest(i,user=true){const s=BSTEPS[bstep],sql=s.tests[i];const R=exec1(bdb,sql);let o;
+ if(R.err){const x=explainErr(bdb,R.err,sql);o=`<span class="out n">✗ ${x.txt}<small>SQLite: ${esc(R.err)}</small></span>`}
+ else{const L=bdescribe(R,sql).map(l=>l.replace(/<\/?b>/g,''));const d=defaultsUsed(bdb,sql);if(d)L.push(d);
+  o=`<span class="out y">✓ Accepted${L.length?': '+L.map(esc).join('; ').replace(/&lt;\/?b&gt;/g,''):''}</span>`+(R.iss.length?`<span class="out w">⚠ SQLite accepted it; standard SQL would refuse: ${R.iss.map(esc).join('; ')}</span>`:'')}
+ bmarks[bstep+':'+i]=o;
+ const tt=(/(?:INTO|FROM)\s+(\w+)/i.exec(sql)||[])[1];bchg={};
+ const fc=R.counts.find(c=>tt&&c.t.toLowerCase()!==tt.toLowerCase());
+ bfocus=fc?fc.t:(R.tables.find(t=>tt&&t.toLowerCase()===tt.toLowerCase())||bfocus);
+ brender();if(user)Lab.done('build')}
+function brender(){const ts=tablesOf(bdb);
+ if(bfocus&&!ts.includes(bfocus))bfocus=null;
+ $('#bschema').innerHTML=ts.length?ts.map(t=>{const S=schemaOf(bdb,t),tag=bchg[t]==='new'?'<span class="tag new">new</span>':bchg[t]==='chg'?'<span class="tag chg">changed</span>':'';
+  return cardHTML(S,{focus:t===bfocus,compact:VIDEO&&t!==bfocus&&ts.length>1,tag})}).join(''):'<div class="scard"><p class="hint" style="margin:6px 0">The catalog has no tables yet. Run a CREATE TABLE statement.</p></div>';
+ $('#bcat').innerHTML=`Catalog: <b>${ts.length?ts.map(esc).join(', '):'(empty)'}</b>`;
+ $('#brows').innerHTML=bfocus?`<div class="tcap">Rows of ${esc(bfocus)} <small>· the current data</small></div>`+tableHTML(q(bdb,`SELECT * FROM "${bfocus}"`)):'';
+ const s=BSTEPS[bstep];$('#btk').hidden=!s.tests.length;
+ $('#btests').innerHTML=s.tests.map((t,i)=>`<div class="test"><button type="button" data-i="${i}" aria-label="Run test ${i+1}">▶ Test ${i+1}</button><div><code class="sq">${colourSQL(t,true)}</code>${bmarks[bstep+':'+i]||''}</div></div>`).join('');
+ $$('#btests button').forEach(b=>b.onclick=()=>btest(+b.dataset.i))}
+function bmini(){const t=$('#bsql').value.trim().split('\n'),R=tablesOf(bdb);$('#bmini').innerHTML=colourSQL(t[0]+(t.length>1?' … '+t[t.length-1]:''))+`<span class="t-cm">   -- ${R.length?'in the catalog: '+R.join(', '):'catalog empty'}</span>`}
+function bgo(i){bstep=i;$$('#bsteps button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const s=BSTEPS[i];
+ const need=BSTEPS.slice(0,Math.min(i,4)).filter(x=>x.t&&!tablesOf(bdb).includes(x.t)).map(x=>x.t);
+ $('#bgoal').innerHTML='<b>Goal:</b> '+esc(s.goal)+(need.length&&s.t?` <button class="btn sm" id="bprev">Create ${need.join(', ')} for me</button>`:'');
+ const bp=$('#bprev');if(bp)bp.onclick=()=>{bprebuild(i);bgo(i)};
+ $('#bsql').value=s.sql;$('#bmsg').innerHTML='';if(s.t&&tablesOf(bdb).includes(s.t))bfocus=s.t;brender()}
+/* create the tables of the earlier steps and run their tests that are accepted */
+function bprebuild(k){for(let j=0;j<k&&j<4;j++){const s=BSTEPS[j];if(!tablesOf(bdb).includes(s.t))bdb.run(s.sql);s.tests.forEach((t,i)=>{try{bdb.run(t)}catch(e){}})}}
+$('#bsteps').innerHTML=BSTEPS.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(s.b)}</button>`).join('');
+$$('#bsteps button').forEach(b=>b.onclick=()=>bgo(+b.dataset.i));
+$('#brun').onclick=()=>brun();$('#bsql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();brun()}});
+$('#breset').onclick=()=>{if(!SQLlib)return;bdb.close();bdb=newDB();bmarks={};bfocus=null;bchg={};$('#bmsg').innerHTML='';bgo(0);$('#bst').textContent='Empty database'};
+function bInit(){bdb=newDB();$('#bst').textContent='SQLite ready · empty database';bgo(0)}
+
+/* ================= TOOL 2: ALTER TABLE ================= */
+const ALTER_BASE=`CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(40) NOT NULL,
+  Semester INT,
+  CONSTRAINT chk_sem CHECK (Semester BETWEEN 1 AND 8)
+);
+INSERT INTO STUDENT VALUES ('VC24CS01', 'Anu', 4);
+INSERT INTO STUDENT VALUES ('VC24CS02', 'Rahul', 4);
+INSERT INTO STUDENT VALUES ('VC24CS03', 'Fathima', 4);`;
+function rebuild(db,fn,what){const r=q(db,"SELECT sql FROM sqlite_master WHERE type='table' AND name='STUDENT'").rows;if(!r.length)return null;
+ const old=r[0][0],nw=fn(old);if(nw===old)return{none:`Nothing to change: ${what}`};
+ const idx=q(db,"SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='STUDENT' AND sql IS NOT NULL").rows.map(x=>x[0]+';');
+ return{sql:['BEGIN;',nw.replace(/^CREATE TABLE\s+"?STUDENT"?/i,'CREATE TABLE STUDENT_new')+';','INSERT INTO STUDENT_new SELECT * FROM STUDENT;','DROP TABLE STUDENT;','ALTER TABLE STUDENT_new RENAME TO STUDENT;',...idx,'COMMIT;'].join('\n')}}
+const AOPS=[
+ {t:'1 · Add a column',std:'ALTER TABLE STUDENT ADD Phone VARCHAR(15);',sq:'runs as written (ADD and ADD COLUMN both work).'},
+ {t:'2 · Add with DEFAULT',std:"ALTER TABLE STUDENT ADD Hostel CHAR(1) DEFAULT 'N';",sq:'runs as written.'},
+ {t:'3 · Add a NOT NULL column',std:'ALTER TABLE STUDENT ADD Blood_Group VARCHAR(3) NOT NULL;',sq:'runs as written, but watch what happens when the table already has rows.'},
+ {t:'4 · Add a UNIQUE constraint',std:'ALTER TABLE STUDENT ADD CONSTRAINT uq_phone UNIQUE (Phone);',sq:'not supported by the engine in this lab.',alt:()=>({sql:'CREATE UNIQUE INDEX uq_phone ON STUDENT (Phone);'})},
+ {t:'5 · Change a type',std:'ALTER TABLE STUDENT ALTER COLUMN Name SET DATA TYPE VARCHAR(60);',other:[['MySQL','ALTER TABLE STUDENT MODIFY Name VARCHAR(60);'],['PostgreSQL','ALTER TABLE STUDENT ALTER COLUMN Name TYPE VARCHAR(60);'],['Oracle','ALTER TABLE STUDENT MODIFY (Name VARCHAR2(60));']],sq:'not supported in any of these forms: SQLite users rebuild the table.',
+  alt:db=>rebuild(db,s=>s.replace(/(\bName\s+)VARCHAR\s*\(\s*\d+\s*\)/i,'$1VARCHAR(60)'),'Name is already VARCHAR(60).')},
+ {t:'6 · Rename a column',std:'ALTER TABLE STUDENT RENAME COLUMN Hostel TO Hosteller;',label:'Form used by SQLite, PostgreSQL, Oracle and MySQL 8',sq:'runs as written.'},
+ {t:'7 · Drop a column',std:'ALTER TABLE STUDENT DROP COLUMN Phone;',sq:'runs as written, unless something still depends on the column.',
+  alt:db=>{const ix=q(db,"SELECT DISTINCT m.name FROM sqlite_master m, pragma_index_info(m.name) i WHERE m.type='index' AND m.tbl_name='STUDENT' AND m.sql IS NOT NULL AND lower(i.name)='phone'").rows.map(r=>r[0]);
+   return ix.length?{sql:ix.map(n=>`DROP INDEX ${n};`).join('\n')+'\nALTER TABLE STUDENT DROP COLUMN Phone;'}:null}},
+ {t:'8 · Drop a named constraint',std:'ALTER TABLE STUDENT DROP CONSTRAINT chk_sem;',sq:'not supported by the engine in this lab (version 3.45): SQLite users rebuild the table without the rule.',
+  alt:db=>rebuild(db,s=>s.replace(/,\s*CONSTRAINT\s+chk_sem\s+CHECK\s*\((?:[^()]|\([^()]*\))*\)/i,''),'chk_sem is not in the table any more.')}];
+let adb=null,acur=0,aprev=null,alast=null;
+function acols(db){return q(db,"SELECT name, type FROM pragma_table_info('STUDENT') ORDER BY cid").rows}
+function arender(){const has=tablesOf(adb).includes('STUDENT');
+ if(!has){$('#aschema').innerHTML='<div class="scard gone"><p class="hint">STUDENT is not in the catalog.</p></div>';$('#arows').innerHTML='';return}
+ const S=schemaOf(adb,'STUDENT');const cc={},now=acols(adb);
+ if(aprev){now.forEach(([n,t])=>{const p=aprev.find(x=>x[0]===n);if(!p)cc[n]='newc';else if((p[1]||'')!==(t||''))cc[n]='chg'})}
+ const gone=aprev?aprev.filter(p=>!now.some(x=>x[0]===p[0])).map(p=>p[0]):[];
+ $('#aschema').innerHTML=cardHTML(S,{focus:true,colCls:cc})+(gone.length?`<p class="hint" style="margin:6px 0 0">Removed: ${gone.map(g=>`<span class="dropped">${esc(g)}</span>`).join('')}</p>`:'');
+ $('#arows').innerHTML=`<div class="tcap">Rows of STUDENT <small>· existing rows after the change</small></div>`+tableHTML(q(adb,'SELECT * FROM STUDENT'),{cls:cc})}
+function aset(i){acur=i;const o=AOPS[i];$$('#aops button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ $('#aforms').innerHTML=`<div class="form std"><b>${o.label?esc(o.label):'Standard SQL (write this in the exam)'}</b><code>${colourSQL(o.std,true)}</code></div>`+(o.other||[]).map(([p,s])=>`<div class="form"><b>${esc(p)}</b><code>${esc(s)}</code></div>`).join('')+`<div class="sqstat ${/^not supported/.test(o.sq)?'n':'y'}">In SQLite: ${esc(o.sq)}</div>`;
+ $('#aalt').hidden=true;$('#amsg').innerHTML='';$('#atest').hidden=i!==7}
+function aexec(sql){aprev=acols(adb);try{adb.exec(sql);return null}catch(e){try{adb.exec('ROLLBACK;')}catch(_){}return e.message}}
+function arun(user=true){const o=AOPS[acur];const err=aexec(o.std);
+ if(err){const alt=o.alt?o.alt(adb):null;const d=dialectNote(o.std);
+  let why='';
+  if(/NOT NULL column with default value NULL/.test(err))why='The table already has rows. Each existing row would get NULL in the new column, which breaks NOT NULL, so the change is refused. Give a DEFAULT, or add the column first and fill it in. Most DBMSs refuse this too when the table has rows.';
+  else if(/after drop column/.test(err))why='An index (the UNIQUE rule uq_phone) still uses Phone. The DBMS will not leave a rule pointing at a missing column: like RESTRICT, it refuses. Drop the rule first.';
+  else if(/no such column/.test(err))why='This change needs a column that STUDENT does not have yet. Run the earlier changes first (for example 1 · Add a column).';
+  else if(d)why=d.txt.replace(/ \(see the ALTER TABLE tool\)/,'');
+  $('#amsg').innerHTML=`<div class="cmsg err"><b class="h">✗ SQLite refused the statement</b><span class="em">SQLite: ${esc(err)}</span><p>${why}</p></div>`;
+  if(alt&&alt.sql){$('#aalt').hidden=false;alast=alt.sql;$('#amsg').innerHTML+=`<div class="k" style="margin-top:8px">The SQLite way</div><div class="sqlbox">${colourSQL(alt.sql)}</div>`}
+  else{$('#aalt').hidden=true;alast=null}}
+ else{$('#aalt').hidden=true;
+  const now=acols(adb),nw=now.filter(c=>!aprev.some(p=>p[0]===c[0])).map(c=>c[0]);let msg='';
+  if(/ADD\s+(\w+)/i.test(o.std)&&nw.length){const v=q(adb,`SELECT DISTINCT ${nw.map(c=>`"${c}"`).join(', ')} FROM STUDENT`).rows.map(r=>r.map(x=>x===null?'NULL':"'"+x+"'").join(', '));
+   msg=`Column <b>${esc(nw.join(', '))}</b> added at the end of the table. The ${plural(q(adb,'SELECT COUNT(*) FROM STUDENT').rows[0][0],'existing row')} got <b>${esc(v.join(' / '))}</b> in it${v.join()==='NULL'?' (no DEFAULT was given)':' (the DEFAULT)'}.`}
+  else if(/RENAME COLUMN/i.test(o.std))msg='The column has a new name. Its data is unchanged.';
+  else if(/DROP COLUMN/i.test(o.std))msg='The column and all its data are gone.';
+  $('#amsg').innerHTML=`<div class="cmsg ok"><b class="h">✓ Done.</b><p>${msg}</p></div>`}
+ arender();if(user)Lab.done('alter')}
+function aaltRun(){if(!alast)return;const err=aexec(alast);
+ if(err)$('#amsg').innerHTML=`<div class="cmsg err"><b class="h">✗ Not run</b><span class="em">SQLite: ${esc(err)}</span></div>`;
+ else{const rb=/STUDENT_new/.test(alast);$('#amsg').innerHTML=`<div class="cmsg ok"><b class="h">✓ Done the SQLite way</b><p>${rb?`The table was rebuilt: a new table with the changed definition, the ${plural(q(adb,'SELECT COUNT(*) FROM STUDENT').rows[0][0],'row')} copied across, the old table dropped and the new one renamed STUDENT.`:'The same rule now holds, written in a form SQLite supports.'}</p></div><div class="sqlbox" style="margin-top:6px">${colourSQL(alast)}</div>`}
+ $('#aalt').hidden=true;alast=null;arender();Lab.done('alter')}
+function atest(){const sql="INSERT INTO STUDENT (RegNo, Name, Semester)\nVALUES ('VC24CS09', 'Vishnu', 9);";aprev=acols(adb);let err=null;try{adb.exec(sql)}catch(e){err=e.message}
+ $('#amsg').innerHTML=`<div class="sqlbox">${colourSQL(sql)}</div>`+(err?`<div class="cmsg err" style="margin-top:6px"><b class="h">✗ ${explainErr(adb,err).txt}</b><span class="em">SQLite: ${esc(err)}</span></div>`:`<div class="cmsg warn" style="margin-top:6px"><b class="h">✓ Accepted: Semester 9 is now stored</b><p>No CHECK rule guards Semester any more. Remove a rule only when the data really allows it.</p></div>`);
+ arender()}
+function areset(){if(adb)adb.close();adb=newDB(ALTER_BASE);aprev=null;alast=null;arender();aset(acur)}
+$('#aops').innerHTML=AOPS.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(o.t)}</button>`).join('');
+$$('#aops button').forEach(b=>b.onclick=()=>aset(+b.dataset.i));
+$('#arun').onclick=()=>arun();$('#aalt').onclick=()=>aaltRun();$('#atest').onclick=()=>atest();$('#areset').onclick=()=>{aset(acur);areset()};
+function aInit(){adb=newDB(ALTER_BASE);aset(0);arender()}
+
+/* ================= TOOL 3: DELETE, TRUNCATE, DROP ================= */
+const RM_SQL=`CREATE TABLE DEPARTMENT (DeptNo INT PRIMARY KEY, DName VARCHAR(30) NOT NULL);
+CREATE TABLE STUDENT (RegNo CHAR(8) PRIMARY KEY, Name VARCHAR(40) NOT NULL,
+  DeptNo INT REFERENCES DEPARTMENT (DeptNo));
+CREATE TABLE COURSE (Code CHAR(9) PRIMARY KEY, Title VARCHAR(60) NOT NULL);
+CREATE TABLE ENROLS (RegNo CHAR(8) REFERENCES STUDENT (RegNo),
+  Code CHAR(9) REFERENCES COURSE (Code), PRIMARY KEY (RegNo, Code));
+INSERT INTO DEPARTMENT VALUES (1, 'Computer Science');
+INSERT INTO STUDENT VALUES ('VC24CS01', 'Anu', 1);
+INSERT INTO STUDENT VALUES ('VC24CS02', 'Rahul', 1);
+INSERT INTO STUDENT VALUES ('VC24CS03', 'Fathima', 1);
+INSERT INTO COURSE VALUES ('C201', 'Database Management System');
+INSERT INTO COURSE VALUES ('C202', 'Object Oriented Programming in Java');
+INSERT INTO ENROLS VALUES ('VC24CS01', 'C201');
+INSERT INTO ENROLS VALUES ('VC24CS01', 'C202');
+INSERT INTO ENROLS VALUES ('VC24CS02', 'C201');
+INSERT INTO ENROLS VALUES ('VC24CS02', 'C202');
+INSERT INTO ENROLS VALUES ('VC24CS03', 'C201');
+INSERT INTO ENROLS VALUES ('VC24CS03', 'C202');`;
+const ROPS=[
+ {sql:"DELETE FROM ENROLS\nWHERE RegNo = 'VC24CS03' AND Code = 'C202';",kind:'DELETE',dml:true,t:'ENROLS',note:'Removing one wrong entry: DELETE with WHERE.'},
+ {sql:'TRUNCATE TABLE ENROLS;',run:'DELETE FROM ENROLS;',kind:'TRUNCATE',t:'ENROLS',note:'Emptying a table that will be used again: TRUNCATE.'},
+ {sql:'DROP TABLE ENROLS;',kind:'DROP',t:'ENROLS',note:'A table that is not needed any more: DROP.'},
+ {sql:'DROP TABLE STUDENT;',kind:'DROP',t:'STUDENT',note:'Dropping a parent table while ENROLS still refers to it.'},
+ {sql:'DROP TABLE ENROLS;\nDROP TABLE COURSE;\nDROP TABLE STUDENT;\nDROP TABLE DEPARTMENT;',kind:'DROP',t:'ENROLS',all:true,note:'Dropping everything in the reverse order of creation (slide 26).'}];
+const ROLES=[{n:'owner',g:'-- owner: created the tables (the schema owner)'},{n:'clerk',g:'GRANT SELECT, INSERT, DELETE ON ENROLS TO clerk;'}];
+let rdb=null,rbackup=null,rrole=0,rlast=-1;
+function rcatHTML(){const ts=tablesOf(rdb);
+ return['DEPARTMENT','STUDENT','COURSE','ENROLS'].map(t=>ts.includes(t)?cardHTML(schemaOf(rdb,t),{compact:true,focus:t==='ENROLS'}):`<div class="scard gone"><div class="sh"><b>${t}</b><span>dropped</span></div><div class="ccompact">not in the catalog</div></div>`).join('')}
+function rrender(){$('#rcat').innerHTML=rcatHTML();
+ $('#rrows').innerHTML=tablesOf(rdb).includes('ENROLS')?`<div class="tcap">Rows of ENROLS <small>· structure: RegNo, Code</small></div>`+tableHTML(q(rdb,'SELECT * FROM ENROLS')):`<div class="tcap">ENROLS <small>· no table, no structure, no rows</small></div><div class="cmsg">SELECT * FROM ENROLS would now fail: no such table.</div>`;
+ const k=rlast>=0?ROPS[rlast].kind:null,on=c=>k===c?' class="on"':'';
+ $('#rcmp').innerHTML=`<tr><th>Basis</th><th${on('DROP')}>DROP TABLE</th><th${on('TRUNCATE')}>TRUNCATE TABLE</th><th${on('DELETE')}>DELETE FROM</th></tr>
+ <tr><td>Removes</td><td${on('DROP')}>Table and its data</td><td${on('TRUNCATE')}>All rows</td><td${on('DELETE')}>Chosen rows (WHERE)</td></tr>
+ <tr><td>Structure kept?</td><td${on('DROP')}>No</td><td${on('TRUNCATE')}>Yes</td><td${on('DELETE')}>Yes</td></tr>
+ <tr><td>Type</td><td${on('DROP')}>DDL</td><td${on('TRUNCATE')}>DDL</td><td${on('DELETE')}>DML</td></tr>
+ <tr><td>WHERE allowed?</td><td${on('DROP')}>No</td><td${on('TRUNCATE')}>No</td><td${on('DELETE')}>Yes</td></tr>`}
+function rgo(i,user=true){rlast=i;const o=ROPS[i];$$('#rops button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ const who=ROLES[rrole].n;
+ if(who==='clerk'&&(!o.dml||o.t!=='ENROLS')){
+  $('#rmsg').innerHTML=`<div class="cmsg err"><b class="h">✗ Permission denied (checked by the lab, before SQLite)</b><p>clerk is not the owner of ${esc(o.t)}. In standard SQL only the owner of a schema may create, alter or drop its tables. GRANT can give clerk only privileges such as SELECT, INSERT, UPDATE, DELETE and REFERENCES.${o.kind==='TRUNCATE'?' (Products differ for TRUNCATE: MySQL asks for its DROP privilege, PostgreSQL has a separate TRUNCATE privilege.)':''}</p><p>Nothing was run. The tables are safe from this account.</p></div>`;rrender();if(user)Lab.done('remove');return}
+ const before=snap(rdb);let err=null;const run=o.run||o.sql;
+ try{rdb.exec(run)}catch(e){err=e.message}
+ const after=snap(rdb);
+ const L=[];['DEPARTMENT','STUDENT','COURSE','ENROLS'].forEach(t=>{if(before.has(t)&&!after.has(t))L.push(`<b>${t}</b>: dropped, removed from the catalog with all its rows`);else if(before.has(t)&&before.get(t).n!==after.get(t).n)L.push(`<b>${t}</b>: ${before.get(t).n} → ${plural(after.get(t).n,'row')}, structure kept, still in the catalog`)});
+ let h;
+ if(err){const missing=/no such table/.test(err);
+  h=`<div class="cmsg err"><b class="h">✗ Refused</b>${missing?' · the table is not in the catalog (already dropped?). Press Restore backup.':' · a <b>FOREIGN KEY</b> in ENROLS still refers to rows of '+esc(o.t)+'. Drop the child table first.'}<span class="em">SQLite: ${esc(err)}</span>${L.length?`<p>Statements before the error did run: ${L.join('; ')}</p>`:''}${missing?'':'<p>In standard SQL, <code>DROP TABLE STUDENT RESTRICT</code> refuses while any constraint refers to the table. SQLite refuses only while referring rows exist.</p>'}</div>`}
+ else h=`<div class="cmsg ok"><b class="h">✓ ${esc(o.kind)} done</b>${o.run?`<p>SQLite has no TRUNCATE, so the lab ran <code>${esc(o.run)}</code> (no WHERE): SQLite empties the table quickly.</p>`:''}${who==='clerk'?'<p>Allowed: clerk holds the DELETE privilege on ENROLS (a DML privilege), so the DBMS lets this run.</p>':''}${L.length?L.map(l=>`<p>${l}</p>`).join(''):'<p>No rows changed.</p>'}<p>${esc(o.note)}</p></div>`;
+ $('#rmsg').innerHTML=h;rrender();if(user)Lab.done('remove')}
+function rsetRole(i){rrole=i;$$('#rrole button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#rgrant').innerHTML=colourSQL(ROLES[i].g,true)}
+Lab.seg('#rrole',['owner','clerk'],i=>{rsetRole(i);$('#rmsg').innerHTML=''});
+$('#rops').innerHTML=ROPS.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(o.sql)}</button>`).join('');
+$$('#rops button').forEach(b=>b.onclick=()=>rgo(+b.dataset.i));
+function rrestoreDo(){rdb.close();rdb=new SQLlib.Database(rbackup);rdb.run('PRAGMA foreign_keys = ON;');rlast=-1;$$('#rops button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ $('#rmsg').innerHTML='<div class="cmsg ok"><b class="h">↺ Backup restored</b><p>All four tables and their rows are back. Before DROP or TRUNCATE on real data, always take a backup.</p></div>';rrender()}
+$('#rrestore').onclick=()=>rrestoreDo();
+function rInit(){rdb=newDB(RM_SQL);rbackup=rdb.export();rdb.close();rdb=new SQLlib.Database(rbackup);rdb.run('PRAGMA foreign_keys = ON;');rsetRole(0);rlast=-1;rrender();$('#rmsg').innerHTML=''}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Which of these is a DDL statement?',['SELECT','INSERT','ALTER TABLE','UPDATE'],2,'CREATE, ALTER, DROP and TRUNCATE are DDL: they define or change the schema.'],
+ ['A column is declared Semester INT CHECK (Semester BETWEEN 1 AND 8). What happens to INSERT … Semester 9?',['It is stored as 8','It is refused','It is stored as NULL','It is stored with a warning'],1,'Every value must satisfy the CHECK condition; 9 does not, so the row is refused.'],
+ ['PRIMARY KEY on a column means…',['UNIQUE only','NOT NULL only','UNIQUE and NOT NULL','The column is indexed and may repeat'],2,'A primary key value must be present and different in every row. (SQLite alone allows NULL in a non-integer key; the standard does not.)'],
+ ['ENROLS(RegNo, Code, Grade): a student takes many courses and a course has many students. The primary key is…',['RegNo','Code','(RegNo, Code)','Grade'],2,'RegNo repeats and Code repeats; only the pair never repeats. A composite key is written as a table constraint.'],
+ ['FOREIGN KEY (RegNo) REFERENCES STUDENT (RegNo). Inserting an ENROLS row for a RegNo that is not in STUDENT…',['is accepted','is refused','adds the student automatically','sets RegNo to NULL'],1,'Referential integrity: the referenced row must exist.'],
+ ['A course is deleted and all its ENROLS rows disappear too. The foreign key was declared with…',['ON DELETE SET NULL','ON DELETE CASCADE','NO ACTION','UNIQUE'],1,'CASCADE deletes the referencing rows. SET NULL would keep them with NULL; NO ACTION would refuse the delete.'],
+ ['After ALTER TABLE STUDENT ADD Phone VARCHAR(15); the existing rows have Phone =',['an empty string','NULL (or the DEFAULT, if one is given)','0','the value from the row before'],1,'A new column is added at the end; existing rows get NULL, or the DEFAULT.'],
+ ['Which removes all rows but keeps the table structure?',['DROP TABLE','TRUNCATE TABLE','ALTER TABLE','DROP COLUMN'],1,'TRUNCATE keeps the table; DROP removes the table itself. (SQLite has no TRUNCATE; it uses DELETE FROM with no WHERE.)'],
+ ['STUDENT, COURSE and ENROLS (which refers to both) must all be dropped. Which is dropped first?',['STUDENT','COURSE','ENROLS','Any order works'],2,'Drop child tables first, parent tables last: the reverse of the creation order.'],
+ ['In standard SQL, who may run DROP TABLE on a table?',['Any user with SELECT on it','Any user with DELETE on it','The owner of the schema','Every user'],2,'Only the schema owner may create, alter or drop its tables. Give other users only the privileges their job needs.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-sql-ddl');
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#bst').textContent='Could not load the SQL engine. Reload the page.';return}SQLlib=SQL;bInit();aInit();rInit()});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('build');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* build: buildInit(k) = empty database, earlier steps already built, step k selected */
+ async buildInit(k=0){await ALLREADY;document.body.classList.remove('tmode');bdb.close();bdb=newDB();bmarks={};bfocus=null;bchg={};if(k)bprebuild(k);bgo(k);$('#bmsg').innerHTML=''},
+ async bstep(i){await tap(`#bsteps button[data-i="${i}"]`)},
+ async brun(){await tap('#brun');await sleep(300)},
+ async btest(i){await tap(`#btests button[data-i="${i}"]`);await sleep(300)},
+ tmode(on=true){bmini();document.body.classList.toggle('tmode',on)},
+ /* alter */
+ async alterInit(i=0){await ALLREADY;adb.close();adb=newDB(ALTER_BASE);aprev=null;alast=null;aset(i);arender()},
+ async aop(i){await tap(`#aops button[data-i="${i}"]`)},
+ async arun(){await tap('#arun');await sleep(300)},
+ async aalt(){await tap('#aalt');await sleep(300)},
+ async atest(){await tap('#atest');await sleep(300)},
+ /* remove */
+ async removeInit(){await ALLREADY;rdb.close();rInit()},
+ async rop(i){await tap(`#rops button[data-i="${i}"]`);await sleep(300)},
+ async role(i){await tap(`#rrole button[data-i="${i}"]`)},
+ async restore(){await tap('#rrestore');await sleep(300)}
+};
+</script>
+</body>
+</html>

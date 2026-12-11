@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction to SQL Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+/* colour-coded SQL: each clause has its own colour AND its keyword is written in it */
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 15px/1.6 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox span{border-radius:3px}
+.k-sel{color:#c9bcff;background:rgba(166,144,255,.16)}
+.k-from{color:#a9c1ff;background:rgba(126,162,255,.16)}
+.k-where{color:#7fe6d4;background:rgba(52,209,187,.15)}
+.k-order{color:#ffd27a;background:rgba(242,180,64,.16)}
+.k-other{color:#ffb0cb;background:rgba(255,79,142,.14)}
+.t-kw{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.t-str{color:#fff3c4}
+.t-cm{color:#8a9bcc!important;background:transparent!important;font-style:italic}
+.t-semi{color:#fff;font-weight:700}
+.usr{background:rgba(255,79,142,.32)!important;box-shadow:inset 0 -3px 0 #ff4f8e;border-radius:0!important}
+.edit{width:100%;min-height:96px;resize:vertical;font:500 15px/1.5 "Red Hat Mono",monospace}
+/* clause cards */
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.ccard{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center;border:2px solid var(--line);border-left-width:8px;border-radius:12px;background:var(--panel);padding:7px 12px;animation:pop 300ms var(--ease-out) both}
+.ccard b.kw{font:800 15px "Red Hat Mono",monospace}
+.ccard .o{display:block;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.ccard .m{font-size:15px;line-height:1.4}
+.ccard .m code{font-size:14px}
+.c-sel{border-left-color:var(--c1)}.c-sel b.kw{color:var(--c1)}
+.c-from{border-left-color:var(--c2)}.c-from b.kw{color:var(--c2)}
+.c-where{border-left-color:var(--c3)}.c-where b.kw{color:var(--c3)}
+.c-order{border-left-color:var(--c4)}.c-order b.kw{color:var(--c4)}
+.c-other{border-left-color:var(--accent)}.c-other b.kw{color:var(--accent)}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.hl{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tcap{font:800 14px "Red Hat Display",sans-serif;padding:6px 2px;color:var(--ink)}
+.tcap small{font:500 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:9px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel)}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}
+/* tool 1 */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.steps button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.steps button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.goal{font-size:16px;margin:2px 0 8px;min-height:24px}
+.rstat{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+/* tool 2: processing order */
+.ogrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.opre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.opre button{min-height:38px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700}
+.opre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.ostages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.ost{border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel);text-align:center;transition:border-color 200ms,background-color 200ms,opacity 200ms}
+.ost b{display:block;font:800 14px "Red Hat Mono",monospace;white-space:nowrap}
+.ost small{display:block;font-size:12px;color:var(--muted)}
+.ost.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.ost.done{border-color:var(--good)}
+.ost.none{opacity:.45;border-style:dashed}
+.written{font-size:14px;color:var(--muted);margin-top:4px}
+.written b{font-family:"Red Hat Mono",monospace;color:var(--ink)}
+.onote{border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:10px 14px;font-size:16px;min-height:96px}
+.dropc{display:inline-block;font:500 13px "Red Hat Mono",monospace;border:1px solid var(--line);border-radius:8px;padding:0 6px;margin:2px;text-decoration:line-through;color:var(--muted)}
+.pwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pgrid{position:relative;min-width:var(--minw,0px);transition:height 450ms var(--ease-io)}
+.prow{position:absolute;left:0;right:0;display:grid;grid-template-columns:var(--cols);align-items:center;height:var(--rh,34px);border-bottom:1px solid var(--line);font:500 14px "Red Hat Mono",monospace;transition:top 650ms var(--ease-io),opacity 400ms ease,background-color 300ms}
+.prow>span{padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow.hd{position:sticky;top:0;font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft);z-index:1}
+.prow.drop{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.prow.drop>span:not(.st){text-decoration:line-through;opacity:.55}
+.prow.keep{background:color-mix(in srgb,var(--good) 8%,transparent)}
+.prow.gone{opacity:0}
+.prow .st{font-weight:800}
+.prow .st.y{color:var(--good)}.prow .st.n{color:var(--bad)}
+.prow span.hl{background:color-mix(in srgb,var(--c3) 18%,transparent)}
+.prow span.newc{background:color-mix(in srgb,var(--c1) 14%,transparent)}
+/* tool 3: rules */
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.rside h3{font-size:17px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.rside h3 .lbl{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--band);color:#fff;font-size:15px}
+.rres{margin-top:8px;min-height:60px}
+.rres .tbl+.tbl{margin-top:6px}
+.verdict{margin-top:12px;border-radius:14px;border:2px solid var(--line);background:var(--panel);padding:10px 16px;font-size:16px}
+.verdict b.v{font:800 18px "Red Hat Display",sans-serif;display:block;margin-bottom:2px}
+.verdict.same{border-color:var(--good)}.verdict.same b.v{color:var(--good)}
+.verdict.diff{border-color:var(--c4)}.verdict.diff b.v{color:var(--c4)}
+.verdict.bad{border-color:var(--bad)}.verdict.bad b.v{color:var(--bad)}
+.rule-txt{font-size:16px;margin:4px 0 12px}
+#rseg{flex-wrap:wrap}
+.secgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.inrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.inrow input{flex:1 1 220px;font-family:"Red Hat Mono",monospace}
+.ipre{display:flex;gap:6px;flex-wrap:wrap}
+.ipre button{min-height:36px;padding:2px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:700 14px "Red Hat Mono",monospace}
+.prog{font:500 14px/1.55 "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.prog b{font-family:"Red Hat Text",sans-serif;color:var(--muted);font-size:12px;display:block}
+/* tool 4: algebra vs SQL */
+.agrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.apre{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.apre button{min-height:38px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;text-align:left}
+.apre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.acond{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acond select,.acond input{font-family:"Red Hat Mono",monospace;min-height:38px}
+.acond input{width:140px}
+.acols{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acols button{min-height:34px;padding:2px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font:700 13.5px "Red Hat Mono",monospace}
+.acols button[aria-pressed=true]{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,var(--panel))}
+.acols button[aria-pressed=true]::before{content:"✓ "}
+.expr{font:700 18px/1.5 "Red Hat Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;overflow-wrap:anywhere;min-height:48px}
+.expr .op{font:900 22px "Red Hat Display",serif}
+.expr .op.s,.map .s{color:var(--c3)}.expr .op.p,.map .p{color:var(--c1)}
+.expr sub{font-size:13px}
+.map{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.map span{border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px;background:var(--panel)}
+.apane h3{font-size:18px;margin-bottom:6px}
+.acount{font-weight:800;margin:6px 0}
+#asout .tbl,#aaout .tbl{max-height:480px;overflow:auto}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:20px;padding:5px 14px}
+body.video .sqlbox{font-size:22px;padding:10px 16px}
+body.video .edit{font-size:21px;min-height:120px}
+body.video #ssql{min-height:178px}
+body.video #asout .tbl,body.video #aaout .tbl{max-height:440px;overflow:hidden}
+body.video .tbl table{font-size:20px}
+body.video .tbl th{font-size:17px}
+body.video .tbl th,body.video .tbl td{padding:6px 12px}
+body.video .tcap{font-size:20px}
+body.video .tcap small{font-size:16px}
+body.video .cmsg{font-size:20px}
+body.video .steps button{font-size:18px;min-height:48px;padding:4px 14px}
+body.video .goal{font-size:21px}
+body.video .ccard{grid-template-columns:170px minmax(0,1fr);padding:8px 14px}
+body.video .ccard b.kw{font-size:21px}
+body.video .ccard .o{font-size:15px}
+body.video .ccard .m{font-size:20px}
+body.video .ccard .m code{font-size:19px}
+body.video .opre button{font-size:17px;min-height:46px}
+body.video .ost b{font-size:21px}
+body.video .ost small{font-size:15px}
+body.video .written{font-size:18px}
+body.video .onote{font-size:21px;min-height:150px;padding:12px 18px}
+body.video .dropc{font-size:18px}
+body.video .prow{font-size:20px}
+body.video .prow.hd{font-size:17px}
+body.video .rule-txt{font-size:21px}
+body.video .rside h3{font-size:22px}
+body.video .verdict{font-size:21px;padding:12px 20px}
+body.video .verdict b.v{font-size:25px}
+body.video .ipre button{font-size:19px;min-height:44px}
+body.video .inrow input{font-size:21px}
+body.video .prog{font-size:19px}
+body.video .prog b{font-size:15px}
+body.video .apre button{font-size:18px;min-height:46px}
+body.video .acond select,body.video .acond input{font-size:19px;min-height:46px}
+body.video .acols button{font-size:18px;min-height:42px}
+body.video .expr{font-size:24px}
+body.video .expr .op{font-size:30px}
+body.video .expr sub{font-size:18px}
+body.video .map span{font-size:18px}
+body.video .apane h3{font-size:23px}
+body.video .acount{font-size:20px}
+@media(max-width:900px){
+ .sgrid,.ogrid,.rgrid,.secgrid,.agrid{grid-template-columns:minmax(0,1fr)}
+ .ostages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ccard{grid-template-columns:92px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 12</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>First steps in SQL: ask the college database a question</h1>
+  <p class="lead" style="margin-top:14px">Write your first SQL queries on a small college database running inside your browser. Every query is split into its clauses, each in its own colour, with what that clause did to the rows. Watch the DBMS process a query in its own order, test the rules of writing SQL, and compare SQL with the selection and projection operations of the relational model. This is Module III, Chapter 12: Introduction to SQL.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 12</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: first steps console -->
+<section class="band tool" id="steps" data-nav="First steps">
+ <div class="wrap">
+  <div class="vhead"><h2>First steps: SELECT, FROM, WHERE, ORDER BY</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">First steps: SELECT, FROM, WHERE, ORDER BY</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Follow the numbered steps, or type your own query and press <b>Run</b> (Ctrl+Enter). The query is split into its <b>clauses</b>. Each clause has its own colour, and its card says what it did, counted from the real rows. The database (tables <code>student</code>, <code>course</code>, <code>marks</code>, <code>fees</code>) runs on a real SQLite engine in your browser. The data is fictional.</p>
+  <div class="sgrid">
+   <div>
+    <div class="steps" id="ssteps"></div>
+    <div class="goal" id="sgoal"></div>
+    <textarea class="edit" id="ssql" spellcheck="false" aria-label="SQL query"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="srun">▶ Run</button><button class="btn" id="sreset">Reset database</button><span class="hint" id="sst" aria-live="polite">Loading SQLite…</span></div>
+    <div class="k" style="margin-top:10px">The query, clause by clause</div>
+    <div class="sqlbox" id="scol" aria-label="Colour-coded query"></div>
+    <div class="cards" id="scards" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="k">Result</div>
+    <div class="rstat" id="sstat"></div>
+    <div id="sout" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> the basic form of an SQL query is <code>SELECT</code> column list <code>FROM</code> table <code>WHERE</code> condition. <code>SELECT *</code> means all columns. <code>ORDER BY</code> sorts the result: <code>ASC</code> (the default) or <code>DESC</code>.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: logical processing order -->
+<section class="band alt tool" id="order" data-nav="Processing order">
+ <div class="wrap">
+  <div class="vhead"><h2>How the DBMS reads your query</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">How the DBMS reads your query</h2>
+  <p class="hint not-video" style="margin-bottom:14px">We <b>write</b> SELECT first, but logically the DBMS starts with <b>FROM</b>: take the table, keep the rows that pass <b>WHERE</b>, keep the columns in the <b>SELECT</b> list, then <b>ORDER BY</b>. Choose a query (or bring your query from First steps) and step through it on the real rows. Each stage is computed by SQLite. (A real DBMS may use a faster plan, but the result is always the same as this order.)</p>
+  <div class="ogrid">
+   <div>
+    <div class="opre" id="opre"></div>
+    <div class="sqlbox" id="ocol"></div>
+    <div class="written">Written order: <b>SELECT → FROM → WHERE → ORDER BY</b></div>
+    <div class="ostages" id="ostg"></div>
+    <div class="row ctl"><button class="btn" id="oback">← Back</button><button class="btn primary" id="onext">Next stage →</button><button class="btn" id="oplay">▶ Play</button><span class="hint" id="ostep" aria-live="polite"></span></div>
+    <div class="onote" id="onote" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="tcap" id="ocap"></div>
+    <div class="pwrap"><div class="pgrid" id="ogrid" role="table" aria-label="Rows at this stage"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: rules of SQL, checked live -->
+<section class="band tool" id="rules" data-nav="SQL rules">
+ <div class="wrap">
+  <div class="vhead"><h2>The rules of writing SQL, checked live</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">The rules of writing SQL, checked live</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Pick a rule. Version <b>A</b> and version <b>B</b> differ in one small way. Both run on a fresh copy of the database and the lab compares the results. Edit either version and press <b>Run both</b> to test your own idea. The last rule shows why text typed by a user must never be pasted into an SQL statement.</p>
+  <div class="row ctl"><div class="seg" id="rseg" aria-label="Rule"></div></div>
+  <p class="rule-txt" id="rtxt"></p>
+  <div id="rab">
+   <div class="rgrid">
+    <div class="rside"><h3><span class="lbl">A</span>Version A</h3><textarea class="edit" id="rA" spellcheck="false" aria-label="Version A"></textarea><div class="sqlbox" id="rAc" style="margin-top:6px"></div><div class="rres" id="rAo"></div></div>
+    <div class="rside"><h3><span class="lbl">B</span>Version B</h3><textarea class="edit" id="rB" spellcheck="false" aria-label="Version B"></textarea><div class="sqlbox" id="rBc" style="margin-top:6px"></div><div class="rres" id="rBo"></div></div>
+   </div>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="rrun">▶ Run both</button></div>
+   <div class="verdict" id="rver" aria-live="polite"></div>
+  </div>
+  <div id="rsec" hidden>
+   <div class="row ctl"><div class="seg" id="xmode" aria-label="How the program uses the input"></div></div>
+   <div class="secgrid">
+    <div>
+     <div class="k">Search box on a college web page: “Find a student by name”</div>
+     <div class="inrow"><input id="xin" spellcheck="false" aria-label="Text typed by the user"><button class="btn primary" id="xgo">▶ Search</button></div>
+     <div class="ipre" id="xpre"></div>
+     <div class="prog" id="xprog"></div>
+    </div>
+    <div>
+     <div class="k">What the DBMS receives</div>
+     <div class="sqlbox" id="xsql"></div>
+     <div class="rres" id="xout" aria-live="polite"></div>
+    </div>
+   </div>
+   <div class="verdict" id="xver" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: relational algebra vs SQL -->
+<section class="band alt tool" id="algebra" data-nav="Algebra vs SQL">
+ <div class="wrap">
+  <div class="vhead"><h2>Selection and projection: relational algebra vs SQL</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Selection and projection: relational algebra vs SQL</h2>
+  <p class="hint not-video" style="margin-bottom:14px">SQL is built on the operations of the relational model. <b>Selection</b> (σ) picks rows: in SQL it is the <b>WHERE</b> clause. <b>Projection</b> (π) picks columns: in SQL it is the <b>SELECT list</b>. Choose a condition and columns. The left result is computed by this page's own small algebra engine (a relation is a <b>set</b>), the right one by SQLite. Watch what happens to duplicate rows.</p>
+  <div class="agrid">
+   <div>
+    <div class="apre" id="apre"></div>
+    <div class="k">Table</div><div class="seg" id="atab" aria-label="Table" style="margin:4px 0 8px"></div>
+    <div class="k">Selection condition (σ / WHERE)</div>
+    <div class="acond"><select id="acol" aria-label="Column"></select><select id="aop" aria-label="Operator"></select><input id="aval" spellcheck="false" aria-label="Value"></div>
+    <div class="k" style="margin-top:10px">Projection columns (π / SELECT list)</div>
+    <div class="acols" id="acols"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="adist" aria-pressed="false">DISTINCT: off</button></div>
+   </div>
+   <div class="apane">
+    <h3>Relational algebra</h3>
+    <div class="expr" id="aexpr"></div>
+    <div class="acount" id="aacount"></div>
+    <div id="aaout"></div>
+   </div>
+   <div class="apane">
+    <h3>SQL</h3>
+    <div class="sqlbox" id="asql"></div>
+    <div class="acount" id="ascount"></div>
+    <div id="asout"></div>
+   </div>
+  </div>
+  <div class="map" id="amap"><span><b class="s">σ selection</b> = WHERE</span><span><b class="p">π projection</b> = SELECT column list</span></div>
+  <div class="verdict" id="aver" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, phone numbers and marks are fictional sample data. Where SQLite differs from standard SQL, the lab says so.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Shared sample database for the CYS4CJ204 labs (same as database-approach/college_db.sql). -->
+<script type="text/plain" id="college-sql">
+-- VCAS Interactive Labs: shared sample "college" database for CYS4CJ204 DBMS labs.
+-- Fictional sample data (names, register numbers, phones and marks are made up).
+-- Written in standard SQL that also runs in SQLite (sql.js). Copy this block into later chapter labs.
+CREATE TABLE student (
+  regno      CHAR(12)    NOT NULL PRIMARY KEY,
+  name       VARCHAR(40) NOT NULL,
+  programme  VARCHAR(10) NOT NULL,
+  semester   INTEGER     NOT NULL,
+  phone      CHAR(10),
+  attendance INTEGER     CHECK (attendance BETWEEN 0 AND 100)
+);
+CREATE TABLE course (
+  course_code CHAR(9)     NOT NULL PRIMARY KEY,
+  title       VARCHAR(60) NOT NULL,
+  semester    INTEGER     NOT NULL
+);
+CREATE TABLE marks (
+  regno       CHAR(12) NOT NULL REFERENCES student(regno),
+  course_code CHAR(9)  NOT NULL REFERENCES course(course_code),
+  internal    INTEGER,
+  external    INTEGER,
+  PRIMARY KEY (regno, course_code)
+);
+CREATE TABLE fees (
+  regno      CHAR(12) NOT NULL REFERENCES student(regno),
+  semester   INTEGER  NOT NULL,
+  status     CHAR(4)  NOT NULL CHECK (status IN ('PAID', 'DUE')),
+  receipt_no INTEGER,
+  PRIMARY KEY (regno, semester)
+);
+INSERT INTO student VALUES ('VCAS24CY0001', 'Anu',     'CYS', 4, '9000000001', 92);
+INSERT INTO student VALUES ('VCAS24CY0002', 'Rahul',   'CYS', 4, '9000000002', 71);
+INSERT INTO student VALUES ('VCAS24CY0003', 'Fathima', 'CYS', 4, '9000000003', 88);
+INSERT INTO student VALUES ('VCAS24CY0004', 'Nihal',   'CYS', 4, '9000000004', 79);
+INSERT INTO student VALUES ('VCAS24CY0005', 'Sneha',   'CYS', 4, '9000000005', 95);
+INSERT INTO student VALUES ('VCAS24CY0006', 'Arjun',   'CYS', 4, '9000000006', 68);
+INSERT INTO student VALUES ('VCAS24CY0007', 'Aysha',   'CYS', 4, '9000000007', 84);
+INSERT INTO student VALUES ('VCAS24CY0008', 'Vishnu',  'CYS', 4, '9000000008', 76);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ203', 16, 61);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ204', 17, 68);
+INSERT INTO marks VALUES ('VCAS24CY0001', 'CYS4CJ205', 18, 64);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ203', 12, 40);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ204', 13, 45);
+INSERT INTO marks VALUES ('VCAS24CY0002', 'CYS4CJ205', 11, 38);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ203', 18, 70);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ204', 19, 72);
+INSERT INTO marks VALUES ('VCAS24CY0003', 'CYS4CJ205', 17, 66);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ203', 15, 55);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ204', 14, 58);
+INSERT INTO marks VALUES ('VCAS24CY0004', 'CYS4CJ205', 16, 60);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ203', 19, 74);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ204', 18, 71);
+INSERT INTO marks VALUES ('VCAS24CY0005', 'CYS4CJ205', 19, 75);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ203', 10, 36);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ204', 12, 41);
+INSERT INTO marks VALUES ('VCAS24CY0006', 'CYS4CJ205', 11, 44);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ203', 17, 63);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ204', 16, 66);
+INSERT INTO marks VALUES ('VCAS24CY0007', 'CYS4CJ205', 18, 59);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ203', 14, 52);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ204', 15, 57);
+INSERT INTO marks VALUES ('VCAS24CY0008', 'CYS4CJ205', 13, 49);
+INSERT INTO fees VALUES ('VCAS24CY0001', 4, 'PAID', 4101);
+INSERT INTO fees VALUES ('VCAS24CY0002', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0003', 4, 'PAID', 4102);
+INSERT INTO fees VALUES ('VCAS24CY0004', 4, 'PAID', 4103);
+INSERT INTO fees VALUES ('VCAS24CY0005', 4, 'PAID', 4104);
+INSERT INTO fees VALUES ('VCAS24CY0006', 4, 'DUE',  NULL);
+INSERT INTO fees VALUES ('VCAS24CY0007', 4, 'PAID', 4105);
+INSERT INTO fees VALUES ('VCAS24CY0008', 4, 'PAID', 4106);
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine + college database ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COLLEGE_SQL=document.getElementById('college-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null;
+function newCollegeDB(){const db=new SQLlib.Database();db.run(COLLEGE_SQL);return db}
+/* run one query and return {columns, rows} of the last result set (empty when the statement returns nothing) */
+function q(db,sql,params){if(params){const st=db.prepare(sql);st.bind(params);const rows=[];let cols=st.getColumnNames();while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+ const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+/* a SELECT that finds no rows gives no result set in sql.js: get its column names by preparing it */
+function emptyRes(db,sql){if(analyse(sql).statements!==1||!/^\s*(--[^\n]*\s*)*select\b/i.test(sql))return null;try{const st=db.prepare(sql);const c=st.getColumnNames();st.free();return c.length?{columns:c,rows:[]}:null}catch(e){return null}}
+function cell(v){return v===null?'<i class="hint">NULL</i>':esc(v)}
+function tableHTML(res,{hlCols=[],caption=''}={}){
+ if(!res.columns.length)return '';
+ return `${caption}<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.length?res.rows.map(r=>`<tr>${r.map((v,j)=>`<td class="${hlCols.includes(res.columns[j].toLowerCase())?'hl':''}">${cell(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${res.columns.length}" class="hint">(no rows)</td></tr>`}</tbody></table></div>`}
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+/* ================= SQL lexer: splits a statement into clauses, strings, comments ================= */
+const CLAUSE={SELECT:'sel',FROM:'from',WHERE:'where','ORDER BY':'order','GROUP BY':'other',HAVING:'other',LIMIT:'other'};
+const KW=new Set(['SELECT','FROM','WHERE','ORDER','GROUP','BY','HAVING','LIMIT','AND','OR','NOT','AS','ASC','DESC','DISTINCT','IN','LIKE','BETWEEN','IS','NULL','JOIN','ON','INSERT','INTO','VALUES','UPDATE','SET','DELETE','CREATE','TABLE','DROP','ALTER','COUNT','AVG','SUM','MIN','MAX']);
+function lex(sql){
+ const n=sql.length,type=new Array(n).fill(''),marks=[];let i=0,depth=0;
+ const isW=c=>/[A-Za-z0-9_]/.test(c||'');
+ while(i<n){const c=sql[i];
+  if(c==="'"||c==='"'){let j=i+1;while(j<n){if(sql[j]===c){if(sql[j+1]===c){j+=2;continue}break}j++}
+   const e=Math.min(j,n-1);for(let k=i;k<=e;k++)type[k]=c==="'"?'str':'id';i=e+1;continue}
+  if(c==='-'&&sql[i+1]==='-'){let j=sql.indexOf('\n',i);if(j<0)j=n;for(let k=i;k<j;k++)type[k]='cm';i=j;continue}
+  if(c==='/'&&sql[i+1]==='*'){let j=sql.indexOf('*/',i+2);j=j<0?n:j+2;for(let k=i;k<j;k++)type[k]='cm';i=j;continue}
+  if(c==='(')depth++;else if(c===')')depth=Math.max(0,depth-1);
+  if(c===';'){type[i]='semi';depth=0;marks.push({kw:';',start:i,kwEnd:i+1});i++;continue}
+  if(/[A-Za-z_]/.test(c)&&!isW(sql[i-1])){let j=i;while(j<n&&isW(sql[j]))j++;const w=sql.slice(i,j).toUpperCase();let end=j,kw=w;
+   if(w==='ORDER'||w==='GROUP'){const m=/^\s+BY\b/i.exec(sql.slice(j));if(m){end=j+m[0].length;kw=w+' BY'}}
+   if(depth===0&&CLAUSE[kw])marks.push({kw,start:i,kwEnd:end});
+   if(KW.has(w))for(let k=i;k<end;k++)type[k]='kw';
+   i=end;continue}
+  i++}
+ const cls=new Array(n).fill('');
+ marks.forEach((m,k)=>{const e=k+1<marks.length?marks[k+1].start:n;if(m.kw===';')return;for(let x=m.start;x<e;x++)cls[x]=CLAUSE[m.kw]});
+ return{type,cls,marks}}
+/* colour-coded HTML; user = [start,end) range of text typed by a user (security demo) */
+function colourSQL(sql,user){const {type,cls}=lex(sql);let h='',cur=null,buf='';
+ const key=i=>[cls[i],type[i],user&&i>=user[0]&&i<user[1]?1:0].join('|');
+ const flush=()=>{if(!buf)return;const [c,t,u]=cur.split('|');h+=`<span class="${c?'k-'+c:''} ${t?'t-'+t:''} ${u==='1'?'usr':''}">${esc(buf)}</span>`;buf=''};
+ for(let i=0;i<sql.length;i++){const k=key(i);if(k!==cur){flush();cur=k}buf+=sql[i]}flush();return h||'<span class="hint">(empty)</span>'}
+/* clause bodies of the LAST statement in the text (comments removed) */
+function analyse(sql){const {type,marks}=lex(sql);
+ const clean=(a,b)=>{let s='';for(let i=a;i<b;i++)if(type[i]!=='cm'&&type[i]!=='semi')s+=sql[i];return s.replace(/\s+/g,' ').trim()};
+ let st=0;const stm=[];let curr=[];
+ marks.forEach(m=>{if(m.kw===';'){if(curr.length)stm.push(curr);curr=[]}else curr.push(m)});if(curr.length)stm.push(curr);
+ const last=stm[stm.length-1]||[];const semis=marks.filter(m=>m.kw===';');
+ const out=[];last.forEach((m,k)=>{let e=k+1<last.length?last[k+1].start:sql.length;const sm=semis.find(s=>s.start>m.start&&s.start<e);if(sm)e=sm.start;out.push({kw:m.kw,body:clean(m.kwEnd,e)})});
+ return{clauses:out,statements:stm.length}}
+const ORD={FROM:1,WHERE:2,'GROUP BY':3,HAVING:4,SELECT:5,'ORDER BY':6,LIMIT:7};
+const ordn=n=>['1st','2nd','3rd','4th','5th','6th','7th'][n-1];
+function splitList(s){const out=[];let d=0,q=null,b='';for(const c of s){if(q){b+=c;if(c===q)q=null;continue}if(c==="'"||c==='"'){q=c;b+=c;continue}if(c==='(')d++;if(c===')')d--;if(c===','&&d===0){out.push(b.trim());b='';continue}b+=c}if(b.trim())out.push(b.trim());return out}
+
+/* ================= TOOL 1: first steps ================= */
+const STEPS=[
+ ['1 · See everything','Show every column and every row of the student table.',"SELECT * FROM student;"],
+ ['2 · Choose columns','Show only the name and attendance of each student.',"SELECT name, attendance\nFROM student;"],
+ ['3 · Choose rows','Only students with attendance of 85 or more.',"SELECT name, attendance\nFROM student\nWHERE attendance >= 85;"],
+ ['4 · Sort','The same students, highest attendance first.',"SELECT name, attendance\nFROM student\nWHERE attendance >= 85\nORDER BY attendance DESC;"],
+ ['5 · Calculate','Total marks in CYS4CJ204 for each student, highest first.',"SELECT regno, internal + external AS total\nFROM marks\nWHERE course_code = 'CYS4CJ204'\nORDER BY total DESC;"],
+ ['Your turn','Type any query and press Run. Try fees with status = \'DUE\'.',"SELECT regno, semester\nFROM fees\nWHERE status = 'DUE';"]];
+let sdb=null,sstep=0;
+function cardMeaning(c,res,db){const b=c.body;
+ try{
+  if(c.kw==='SELECT')return b==='*'?`<code>*</code> means every column: <b>${plural(res.columns.length,'column')}</b> in the result.`:`Columns to show: <code>${esc(b)}</code> → <b>${plural(res.columns.length,'column')}</b> in the result.`+(/\bAS\b/i.test(b)?' <code>AS</code> gives a calculated column a name.':'');
+  if(c.kw==='FROM'){const n=q(db,`SELECT COUNT(*) FROM ${b}`).rows[0][0];return `Table to read: <code>${esc(b)}</code>, which has <b>${plural(n,'row')}</b>.`}
+  if(c.kw==='WHERE'){const f=analyse.cur.find(x=>x.kw==='FROM');const n=q(db,`SELECT COUNT(*) FROM ${f.body}`).rows[0][0],k=q(db,`SELECT COUNT(*) FROM ${f.body} WHERE ${b}`).rows[0][0];return `Keep only rows where <code>${esc(b)}</code> is true: <b>${k} of ${n} rows</b> pass.`}
+  if(c.kw==='ORDER BY')return `Sort the result by <code>${esc(b)}</code>: `+(/\bDESC\b/i.test(b)?'<b>DESC</b>, largest first.':'<b>ascending</b> (ASC is the default), smallest first.');
+  if(c.kw==='LIMIT')return 'Cuts the result to a number of rows. LIMIT is used by SQLite and MySQL; standard SQL writes <code>FETCH FIRST n ROWS ONLY</code>.';
+  return 'Groups rows into summary rows. You will meet it in Chapter 15.'
+ }catch(e){return 'Could not be checked: '+esc(e.message)}}
+function srun(user=true){if(!sdb)return;const s=$('#ssql').value;$('#scol').innerHTML=colourSQL(s);
+ const A=analyse(s);analyse.cur=A.clauses;const isSel=A.clauses.length&&A.clauses[0].kw==='SELECT';
+ let res=null;
+ try{const r=sdb.exec(s);res=r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:emptyRes(sdb,s);
+  const ch=sdb.getRowsModified();
+  if(res){$('#sout').innerHTML=tableHTML(res);$('#sstat').innerHTML=`<span class="badge good">✓ ${plural(res.rows.length,'row')}</span><span class="badge">${plural(res.columns.length,'column')}</span>`+(A.statements>1?`<span class="badge">${A.statements} statements: last result shown</span>`:'')}
+  else{$('#sout').innerHTML=`<div class="cmsg ok">✓ Done.${/^\s*(INSERT|UPDATE|DELETE)/i.test(s)?' Rows changed: '+ch+'.':''} This statement returns no rows. Statements that define or change tables come in Chapters 13 and 14.</div>`;$('#sstat').innerHTML=''}
+  if(user)Lab.done('steps');
+ }catch(e){$('#sout').innerHTML=`<div class="cmsg err">Error: ${esc(e.message)}</div><p class="hint" style="margin-top:6px">The DBMS checks the statement before running it. Fix the part named in the message and run again.</p>`;$('#sstat').innerHTML='<span class="badge bad">✗ not run</span>'}
+ if(isSel&&res){const present=A.clauses.map(c=>c.kw).sort((a,b)=>ORD[a]-ORD[b]);
+  $('#scards').innerHTML=A.clauses.map((c,i)=>`<div class="ccard c-${CLAUSE[c.kw]}"><div><b class="kw">${esc(c.kw)}</b><span class="o">written ${ordn(i+1)} · runs ${ordn(present.indexOf(c.kw)+1)}</span></div><div class="m">${cardMeaning(c,res,sdb)}</div></div>`).join('')}
+ else $('#scards').innerHTML=isSel?'':'<p class="hint">Clause cards are shown for SELECT queries.</p>'}
+function sgo(i,run=true){sstep=i;$$('#ssteps button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#sgoal').innerHTML='<b>Goal:</b> '+esc(STEPS[i][1]);$('#ssql').value=STEPS[i][2];if(run)srun(false)}
+$('#ssteps').innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(s[0])}</button>`).join('');
+$$('#ssteps button').forEach(b=>b.onclick=()=>{sgo(+b.dataset.i);Lab.done('steps')});
+$('#srun').onclick=()=>srun();$('#ssql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();srun()}});
+$('#ssql').addEventListener('input',()=>{$('#scol').innerHTML=colourSQL($('#ssql').value)});
+$('#sreset').onclick=()=>{if(!SQLlib)return;sdb.close();sdb=newCollegeDB();srun(false);$('#sst').textContent='Sample data restored'};
+function sInit(){sdb=newCollegeDB();$('#sst').textContent='SQLite ready';sgo(0)}
+
+/* ================= TOOL 2: logical processing order ================= */
+const OPRE=[
+ ['High attendance',"SELECT name, attendance\nFROM student\nWHERE attendance >= 85\nORDER BY attendance DESC;"],
+ ['Below 80, by name',"SELECT name, phone\nFROM student\nWHERE attendance < 80\nORDER BY name;"],
+ ['Fee dues (no ORDER BY)',"SELECT regno, status\nFROM fees\nWHERE status = 'DUE';"],
+ ['CYS4CJ204 totals',"SELECT regno, internal + external AS total\nFROM marks\nWHERE course_code = 'CYS4CJ204'\nORDER BY total DESC;"]];
+const STG=[['FROM','take the table'],['WHERE','keep rows'],['SELECT','keep columns'],['ORDER BY','sort']];
+let odb=null,O=null,ostage=0,oplaying=0;
+function oprep(sql){const A=analyse(sql),C=Object.fromEntries(A.clauses.map(c=>[c.kw,c.body]));
+ if(!C.SELECT||!C.FROM)throw new Error('This animator needs a SELECT … FROM … query.');
+ if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(C.FROM))throw new Error('This animator shows one table at a time (no joins).');
+ if(/\b(DISTINCT|COUNT|SUM|AVG|MIN|MAX)\b/i.test(C.SELECT)||C['GROUP BY']||C.LIMIT)throw new Error('This animator handles SELECT, FROM, WHERE and ORDER BY only.');
+ const t=C.FROM,W=C.WHERE||null,ob=C['ORDER BY']||null;
+ const all=q(odb,`SELECT rowid AS __r, * FROM ${t} ORDER BY rowid`);
+ const tcols=all.columns.slice(1);
+ const test=W?q(odb,`SELECT rowid, (${W}) FROM ${t} ORDER BY rowid`).rows:all.rows.map(r=>[r[0],1]);
+ const keep=new Map(test.map(r=>[r[0],r[1]]));
+ const sel=q(odb,`SELECT rowid AS __r, ${C.SELECT} FROM ${t}${W?' WHERE '+W:''} ORDER BY rowid`);
+ const fin=ob?q(odb,`SELECT rowid AS __r, ${C.SELECT} FROM ${t}${W?' WHERE '+W:''} ORDER BY ${ob}`):sel;
+ const wcols=W?tcols.filter(c=>new RegExp('\\b'+c+'\\b','i').test(W.replace(/'[^']*'/g,''))):[];
+ const scols=sel.columns.slice(1);
+ return{sql,t,W,ob,sel:C.SELECT,all,tcols,keep,selRes:sel,fin,wcols,scols,dropped:tcols.filter(c=>!scols.some(s=>s.toLowerCase()===c.toLowerCase())),newcols:scols.filter(s=>!tcols.some(c=>c.toLowerCase()===s.toLowerCase()))}}
+function orowHTML(vals,cls){return vals.map((v,j)=>`<span class="${cls[j]||''}">${cell(v)}</span>`).join('')}
+function orender(){if(!O)return;const g=$('#ogrid'),V=document.body.classList.contains('video');
+ const many=O.all.rows.length>12,rh=V?(many?30:48):(many?28:34);g.style.setProperty('--rh',rh+'px');
+ const st=ostage,cols=st>=2?O.scols:O.tcols,showSt=st===1;
+ const wcol=V?170:104,cw=V?12.1:8.5;
+ /* each column as wide as its longest value (all rows of this stage's source) */
+ const srcAll=st<=1?O.all:O.selRes,off=1;
+ const wid=cols.map((c,j)=>Math.ceil(Math.max(c.length*(V?0.85:0.8),...srcAll.rows.map(r=>String(r[j+off]??'NULL').length))*cw+(V?28:22)));
+ g.style.setProperty('--cols',wid.map(w=>'minmax('+w+'px,1fr)').join(' ')+(showSt?` ${wcol}px`:''));
+ g.style.setProperty('--minw',(wid.reduce((a,b)=>a+b,0)+(showSt?wcol:0))+'px');
+ /* rows visible at this stage, in display order */
+ let list;
+ if(st<=1)list=O.all.rows.map(r=>({id:r[0],vals:r.slice(1)}));
+ else{const src=st===3?O.fin:O.selRes;list=src.rows.map(r=>({id:r[0],vals:r.slice(1)}))}
+ const hcls=cols.map(c=>st===1&&O.wcols.includes(c)?'hl':(st>=2&&O.newcols.includes(c)?'newc':''));
+ let hd=g.querySelector('.hd');if(!hd){hd=document.createElement('div');hd.className='prow hd';hd.setAttribute('role','row');g.appendChild(hd)}
+ hd.style.top='0px';hd.innerHTML=cols.map((c,j)=>`<span class="${hcls[j]}">${esc(c)}</span>`).join('')+(showSt?`<span>WHERE test</span>`:'');
+ const seen=new Set();
+ list.forEach((r,k)=>{let el=g.querySelector(`.prow[data-id="${r.id}"]`);
+  if(!el){el=document.createElement('div');el.className='prow';el.dataset.id=r.id;el.setAttribute('role','row');el.style.top=(rh*(k+1))+'px';g.appendChild(el)}
+  seen.add(String(r.id));const kv=O.keep.get(r.id);const pass=kv===1;
+  el.classList.remove('gone');el.classList.toggle('drop',st===1&&!pass);el.classList.toggle('keep',st===1&&pass);
+  el.innerHTML=orowHTML(r.vals,hcls)+(showSt?`<span class="st ${pass?'y':'n'}">${pass?'✓ true':kv===null?'✗ unknown':'✗ false'}</span>`:'');
+  el.style.top=(rh*(k+1))+'px'});
+ g.querySelectorAll('.prow:not(.hd)').forEach(el=>{if(!seen.has(el.dataset.id)){el.classList.add('gone');setTimeout(()=>{if(el.classList.contains('gone'))el.remove()},450)}});
+ g.style.height=(rh*(list.length+1))+'px';
+ /* stage strip + note */
+ const has=[true,!!O.W,true,!!O.ob];
+ $('#ostg').innerHTML=STG.map(([k,s],i)=>`<div class="ost ${i===st?'on':i<st?'done':''} ${has[i]?'':'none'}"><b>${i+1} · ${k}</b><small>${has[i]?s:'not in this query'}</small></div>`).join('');
+ const nKeep=[...O.keep.values()].filter(v=>v===1).length,N=O.all.rows.length;
+ const notes=[
+  `<b>Stage 1 · FROM ${esc(O.t)}</b>: the DBMS starts with every row of the table: <b>${N} rows, ${O.tcols.length} columns</b>. Nothing is chosen yet.`,
+  O.W?`<b>Stage 2 · WHERE ${esc(O.W)}</b>: the condition is tested on each row. <b>${nKeep} ${nKeep===1?'row passes':'rows pass'}</b> (✓), <b>${N-nKeep} ${N-nKeep===1?'is':'are'} removed</b> (✗). The tested column is shaded.`:`<b>Stage 2 · no WHERE</b>: every row is kept.`,
+  `<b>Stage 3 · SELECT ${esc(O.sel)}</b>: only these columns are kept, for the ${plural(O.selRes.rows.length,'row')} that passed.`+(O.dropped.length?` Removed: ${O.dropped.map(c=>`<span class="dropc">${esc(c)}</span>`).join('')}`:'')+(O.newcols.length?` New calculated column: <b>${O.newcols.map(esc).join(', ')}</b>.`:'')+(O.wcols.some(c=>O.dropped.includes(c))?' WHERE could use a column that SELECT does not show, because WHERE ran first.':''),
+  O.ob?`<b>Stage 4 · ORDER BY ${esc(O.ob)}</b>: the result rows are sorted${/\bDESC\b/i.test(O.ob)?', largest first':', smallest first'}. This is the final result.`+(O.newcols.some(c=>new RegExp('\\b'+c+'\\b','i').test(O.ob))?` ORDER BY can use the name <b>${O.newcols.map(esc).join(', ')}</b> because SELECT has already run.`:''):`<b>Stage 4 · no ORDER BY</b>: the result is final. Without ORDER BY, SQL does not promise any row order.`];
+ $('#onote').innerHTML=notes[st];
+ $('#ocap').innerHTML=[`Table <b>${esc(O.t)}</b> <small>· all rows</small>`,`Testing each row <small>· WHERE</small>`,`After SELECT <small>· chosen columns only</small>`,`Final result <small>· after ORDER BY</small>`][st];
+ $('#ostep').textContent=`Stage ${st+1} of 4`;$('#oback').disabled=st===0;$('#onext').disabled=st===3;
+ if(st===3)Lab.done('order')}
+function oload(sql){$('#ocol').innerHTML=colourSQL(sql);$('#ogrid').innerHTML='';try{O=oprep(sql)}catch(e){O=null;$('#ogrid').style.height='auto';$('#ogrid').innerHTML=`<div class="cmsg err" style="margin:8px">${esc(e.message)}</div>`;$('#onote').textContent='Choose one of the ready queries, or write a one-table query in First steps.';$('#ostg').innerHTML='';$('#ocap').textContent='';return}ostage=0;orender()}
+function ostop(){oplaying++;$('#oplay').textContent='▶ Play'}
+function ogo(i){if(!O)return;ostage=Math.max(0,Math.min(3,i));orender()}
+$('#onext').onclick=()=>{ostop();ogo(ostage+1)};$('#oback').onclick=()=>{ostop();ogo(ostage-1)};
+$('#oplay').onclick=async()=>{if($('#oplay').textContent.includes('Pause')){ostop();return}const id=++oplaying;$('#oplay').textContent='❚❚ Pause';if(ostage===3)ogo(0);while(id===oplaying&&ostage<3){await sleep(Lab.reduce?300:2200);if(id!==oplaying)break;ogo(ostage+1)}if(id===oplaying)$('#oplay').textContent='▶ Play'};
+function oInit(){odb=newCollegeDB();
+ $('#opre').innerHTML=OPRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${esc(p[0])}</button>`).join('')+`<button type="button" data-i="mine" aria-pressed="false">↺ My query from First steps</button>`;
+ $$('#opre button').forEach(b=>b.onclick=()=>{ostop();$$('#opre button').forEach(x=>x.setAttribute('aria-pressed',x===b));oload(b.dataset.i==='mine'?$('#ssql').value:OPRE[+b.dataset.i][1])});
+ oload(OPRE[0][1])}
+
+/* ================= TOOL 3: rules ================= */
+const RULES=[
+ {t:'Keywords: any case',txt:'SQL keywords such as SELECT and FROM are <b>not case-sensitive</b>. Table and column names written without quotes are not case-sensitive either. By convention we write keywords in capitals so they stand out.',
+  A:"SELECT name FROM student\nWHERE regno = 'VCAS24CY0003';",B:"select NAME from Student\nwhere REGNO = 'VCAS24CY0003';",
+  same:'Both versions return the same row. The DBMS reads <code>select</code> and <code>SELECT</code>, <code>Student</code> and <code>student</code>, as the same word.',diff:'The results differ. Look at what else you changed.'},
+ {t:'Text values: exact case',txt:'Inside single quotes we write a <b>value</b>, and the value is compared exactly as written. <code>\'Anu\'</code> and <code>\'ANU\'</code> are different values.',
+  A:"SELECT regno, name FROM student\nWHERE name = 'Anu';",B:"SELECT regno, name FROM student\nWHERE name = 'ANU';",
+  same:'Same result here. Try values that differ only in case.',diff:'The data holds <code>Anu</code>, so <code>\'ANU\'</code> matches no row. Keywords ignore case; values in quotes do not.'},
+ {t:'Quotes for text',txt:'Text values go inside <b>single quotes</b>. Numbers are written without quotes. A word without quotes is read as the name of a column. (Standard SQL uses double quotes only around names, never around values.)',
+  A:"SELECT name FROM student\nWHERE name = 'Anu';",B:"SELECT name FROM student\nWHERE name = Anu;",
+  same:'Same result.',diff:'Version B fails: without quotes, <code>Anu</code> is taken as a column name, and the student table has no column called Anu.'},
+ {t:'Semicolons',txt:'A <b>semicolon</b> ends a statement. Between two statements it is required. Many tools accept the last statement without one, but writing it every time is good practice.',
+  A:"SELECT COUNT(*) FROM student;\nSELECT COUNT(*) FROM course;",B:"SELECT COUNT(*) FROM student\nSELECT COUNT(*) FROM course;",
+  same:'Same result.',diff:'Version A runs as two statements and gives two answers. In version B the DBMS meets a second SELECT in the middle of the first statement: syntax error.'},
+ {t:'Comments',txt:'<code>--</code> starts a comment that runs to the end of the line. <code>/* … */</code> can cover several lines. The DBMS ignores comments completely.',
+  A:"SELECT name FROM student\nWHERE attendance < 75; -- shortage list",B:"SELECT name FROM student\n-- WHERE attendance < 75\n;",
+  same:'Same result.',diff:'In version B the whole WHERE line is a comment, so the DBMS sees no condition and returns every student.'},
+ {t:'Free format',txt:'SQL is <b>free format</b>: spaces, tabs and new lines between words do not change the meaning. Put each clause on its own line so the query is easy to read.',
+  A:"SELECT name, attendance FROM student WHERE attendance > 90;",B:"SELECT name,\n       attendance\nFROM   student\nWHERE  attendance > 90;",
+  same:'Same result: only the layout differs. One clause per line is easier to read and to check.',diff:'The results differ. Look at what else you changed.'},
+ {t:'User input is data',sec:true,txt:'Text typed by a user must <b>never be pasted into the SQL text</b>. If it is, a quote in the input can end the value early and the rest becomes part of the query. Send the input as a <b>parameter</b> instead: the DBMS then treats it as one value only. (Chapter 4 showed this attack in detail; here it is a rule to remember from your very first query.)'}];
+let rcur=0;
+function runOne(sql){const db=newCollegeDB();try{const r=db.exec(sql);const e=r.length?null:emptyRes(db,sql);return{ok:true,sets:e?[e]:r.map(x=>({columns:x.columns,rows:x.values}))}}catch(e){return{ok:false,err:e.message}}finally{db.close()}}
+function resHTML(R){if(!R.ok)return `<div class="cmsg err">Error: ${esc(R.err)}</div>`;if(!R.sets.length)return '<div class="cmsg ok">✓ Done (no rows returned).</div>';
+ return R.sets.map((s,i)=>tableHTML(s,{caption:R.sets.length>1?`<div class="tcap">Result ${i+1}</div>`:''})+`<p class="hint">${plural(s.rows.length,'row')}</p>`).join('')}
+function rrun(user=true){const r=RULES[rcur];if(r.sec)return;const a=$('#rA').value,b=$('#rB').value;
+ $('#rAc').innerHTML=colourSQL(a);$('#rBc').innerHTML=colourSQL(b);
+ const RA=runOne(a),RB=runOne(b);$('#rAo').innerHTML=resHTML(RA);$('#rBo').innerHTML=resHTML(RB);
+ const vals=R=>JSON.stringify(R.sets.map(s=>s.rows));
+ let cls,head,body;
+ if(RA.ok&&RB.ok&&vals(RA)===vals(RB)){cls='same';head='✓ Same result';body=r.same}
+ else if(RA.ok&&RB.ok){cls='diff';head='≠ Different results';body=r.diff}
+ else{cls='bad';head=`✗ ${!RA.ok&&!RB.ok?'Both versions fail':!RA.ok?'Version A fails':'Version B fails'}`;body=r.diff}
+ $('#rver').className='verdict '+cls;$('#rver').innerHTML=`<b class="v">${head}</b>${body}`;if(user)Lab.done('rules')}
+function rset(i){rcur=i;const r=RULES[i];$('#rtxt').innerHTML=r.txt;$('#rab').hidden=!!r.sec;$('#rsec').hidden=!r.sec;
+ if(r.sec){xrun(false);return}$('#rA').value=r.A;$('#rB').value=r.B;rrun(false)}
+Lab.seg('#rseg',RULES.map((r,i)=>`${i+1} · ${r.t}`),i=>rset(i));
+$('#rrun').onclick=()=>rrun();
+['#rA','#rB'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();rrun()}}));
+/* security: pasted vs parameter */
+let xmode='paste';
+const XPRE=['Anu','anu',"D'Souza","x' OR '1'='1"];
+function xrun(user=true){const inp=$('#xin').value;const db=newCollegeDB();
+ const pre="SELECT regno, name FROM student WHERE name = '",post="';";
+ let sql,range,R;
+ if(xmode==='paste'){sql=pre+inp+post;range=[pre.length,pre.length+inp.length];
+  $('#xprog').innerHTML=`<b>Program (unsafe: pastes the input into the SQL text)</b>${esc('sql = "SELECT regno, name FROM student WHERE name = \'" + input + "\';"')}`;
+  try{const r=db.exec(sql);R={ok:true,res:r.length?{columns:r[0].columns,rows:r[0].values}:{columns:['regno','name'],rows:[]}}}catch(e){R={ok:false,err:e.message}}}
+ else{sql="SELECT regno, name FROM student WHERE name = ?;";range=null;
+  $('#xprog').innerHTML=`<b>Program (safe: the input is sent as a parameter)</b>${esc('sql = "SELECT regno, name FROM student WHERE name = ?;"\nrun(sql, [input])')}`;
+  try{R={ok:true,res:q(db,sql,[inp])}}catch(e){R={ok:false,err:e.message}}}
+ const real=q(db,'SELECT COUNT(*) FROM student WHERE name = ?',[inp]).rows[0][0],total=q(db,'SELECT COUNT(*) FROM student').rows[0][0];db.close();
+ $('#xsql').innerHTML=colourSQL(sql,range)+(xmode==='param'?`\n<span class="t-cm">-- parameter 1 = </span><span class="usr">${esc(inp)}</span><span class="t-cm"> (always one text value)</span>`:'');
+ $('#xout').innerHTML=R.ok?tableHTML(R.res)+`<p class="hint">${plural(R.res.rows.length,'row')} returned</p>`:`<div class="cmsg err">Error: ${esc(R.err)}</div>`;
+ let cls,head,body;const quote=inp.includes("'");
+ if(!R.ok){cls='bad';head='✗ The query broke';body=`The quote inside <code>${esc(inp)}</code> ended the text value early, so the rest of the input was read as SQL and the statement became invalid. A genuine name stopped the search from working.`}
+ else if(R.res.rows.length>real){cls='bad';head=`✗ ${R.res.rows.length} of ${total} students leaked`;body=`No student is named <code>${esc(inp)}</code>, yet rows came back. The quote in the input closed the value, and <code>OR '1'='1'</code> became part of the WHERE clause (the pink, underlined part is what the user typed). That condition is true for every row.`}
+ else if(xmode==='param'&&quote){cls='same';head=`✓ Safe: ${plural(R.res.rows.length,'row')}`;body=`The DBMS compared <code>name</code> with the whole input as one value. The quote${/\bOR\b/i.test(inp)?' and the word OR':''} inside it ${/\bOR\b/i.test(inp)?'are':'is'} just characters, so the WHERE clause cannot change.`}
+ else{cls='same';head=`✓ ${plural(R.res.rows.length,'row')}`;body=R.res.rows.length?'An ordinary search: the input stayed inside the value.':'No student has exactly this name (remember: text values are case-sensitive).'}
+ $('#xver').className='verdict '+cls;$('#xver').innerHTML=`<b class="v">${head}</b>${body}`;if(user)Lab.done('rules')}
+Lab.seg('#xmode',['Pasted into the SQL text (unsafe)','Sent as a parameter (safe)'],i=>{xmode=i?'param':'paste';xrun()});
+$('#xpre').innerHTML=XPRE.map((p,i)=>`<button type="button" data-i="${i}">${esc(p)}</button>`).join('');
+$$('#xpre button').forEach(b=>b.onclick=()=>{$('#xin').value=XPRE[+b.dataset.i];xrun()});
+$('#xgo').onclick=()=>xrun();$('#xin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();xrun()}});
+$('#xin').value='Anu';
+
+/* ================= TOOL 4: relational algebra vs SQL ================= */
+const OPS=[['=','='],['<>','≠'],['<','<'],['<=','≤'],['>','>'],['>=','≥'],['none','(no condition)']];
+const APRE=[
+ ['Attendance 85 or more','student','attendance','>=','85',['name','attendance'],false],
+ ['Course codes in marks','marks','','none','',['course_code'],false],
+ ['Programme of semester 4','student','semester','=','4',['programme'],false],
+ ['Fee dues','fees','status','=','DUE',['regno'],false]];
+let adb=null,A4={t:'student',col:'attendance',op:'>=',val:'85',cols:['name','attendance'],dist:false},ATAB={},ATYPES={};
+const TABS=['student','marks','fees'];
+function aInit(){adb=newCollegeDB();
+ TABS.forEach(t=>{const all=q(adb,`SELECT * FROM ${t}`);ATAB[t]=all;ATYPES[t]=Object.fromEntries(q(adb,`SELECT name, type FROM pragma_table_info('${t}')`).rows)});
+ $('#aop').innerHTML=OPS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+ $('#apre').innerHTML=APRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${esc(p[0])}</button>`).join('');
+ $$('#apre button').forEach(b=>b.onclick=()=>{$$('#apre button').forEach(x=>x.setAttribute('aria-pressed',x===b));apreset(+b.dataset.i)});
+ Lab.seg('#atab',TABS,i=>{const t=TABS[i];const c=ATAB[t].columns;A4={t,col:c[0],op:'none',val:'',cols:[c[0]],dist:A4.dist};afill();arun()});
+ $('#acol').onchange=()=>{A4.col=$('#acol').value;arun()};$('#aop').onchange=()=>{A4.op=$('#aop').value;arun()};$('#aval').oninput=()=>{A4.val=$('#aval').value;arun()};
+ $('#adist').onclick=()=>{A4.dist=!A4.dist;arun()};
+ apreset(0,false)}
+function apreset(i,user=true){const p=APRE[i];A4={t:p[1],col:p[2]||ATAB[p[1]].columns[0],op:p[3],val:p[4],cols:[...p[5]],dist:p[6]};afill();arun(user)}
+function afill(){const c=ATAB[A4.t].columns;$$('#atab button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===A4.t));
+ $('#acol').innerHTML=c.map(x=>`<option${x===A4.col?' selected':''}>${x}</option>`).join('');$('#aop').value=A4.op;$('#aval').value=A4.val;
+ $('#acols').innerHTML=c.map(x=>`<button type="button" data-c="${x}" aria-pressed="${A4.cols.includes(x)}">${x}</button>`).join('');
+ $$('#acols button').forEach(b=>b.onclick=()=>{const x=b.dataset.c;if(A4.cols.includes(x)){if(A4.cols.length>1)A4.cols=A4.cols.filter(y=>y!==x)}else A4.cols=c.filter(y=>A4.cols.includes(y)||y===x);afill();arun()})}
+const isNumCol=(t,c)=>/INT/i.test(ATYPES[t][c]||'');
+function aval(){return isNumCol(A4.t,A4.col)&&/^-?\d+(\.\d+)?$/.test(A4.val.trim())?Number(A4.val.trim()):A4.val}
+/* the page's own algebra engine: σ then π, result is a SET of tuples */
+function algebra(){const T=ATAB[A4.t],ci=T.columns.indexOf(A4.col),v=aval();
+ const cmp=(x)=>{if(x===null)return false;const a=typeof v==='number'?Number(x):String(x),b=v;
+  switch(A4.op){case'=':return a===b;case'<>':return a!==b;case'<':return a<b;case'<=':return a<=b;case'>':return a>b;case'>=':return a>=b;default:return true}};
+ const sig=T.rows.filter(r=>A4.op==='none'||(typeof v==='number'&&typeof r[ci]!=='number'?false:cmp(r[ci])));
+ const idx=A4.cols.map(c=>T.columns.indexOf(c));const seen=new Set(),out=[];
+ sig.forEach(r=>{const t=idx.map(i=>r[i]),k=JSON.stringify(t);if(!seen.has(k)){seen.add(k);out.push(t)}});
+ return{columns:A4.cols,rows:out,afterSigma:sig.length}}
+function sqlText(){const lit=typeof aval()==='number'?String(aval()):`'${String(A4.val).replace(/'/g,"''")}'`;
+ return `SELECT ${A4.dist?'DISTINCT ':''}${A4.cols.join(', ')}\nFROM ${A4.t}`+(A4.op==='none'?'':`\nWHERE ${A4.col} ${A4.op} ${lit}`)+';'}
+function arun(user=true){if(!adb)return;afill();
+ const opT=(OPS.find(o=>o[0]===A4.op)||[])[1];
+ const vShow=typeof aval()==='number'?String(aval()):`'${esc(A4.val)}'`;
+ $('#aexpr').innerHTML=`<span class="op p">π</span><sub>${esc(A4.cols.join(', '))}</sub> ( `+(A4.op==='none'?esc(A4.t):`<span class="op s">σ</span><sub>${esc(A4.col)} ${esc(opT)} ${vShow}</sub> ( ${esc(A4.t)} )`)+' )';
+ const AL=algebra();
+ $('#aacount').textContent=`${plural(AL.rows.length,'tuple')} (a set: duplicates removed)`;
+ $('#aaout').innerHTML=tableHTML(AL);
+ const st=sqlText();$('#asql').innerHTML=colourSQL(st);
+ /* SQLite runs it with the value bound as a parameter (see the security rule) */
+ const ps=`SELECT ${A4.dist?'DISTINCT ':''}${A4.cols.join(', ')} FROM ${A4.t}`+(A4.op==='none'?'':` WHERE ${A4.col} ${A4.op} ?`);
+ let S;try{S=q(adb,ps,A4.op==='none'?undefined:[aval()])}catch(e){$('#asout').innerHTML=`<div class="cmsg err">${esc(e.message)}</div>`;return}
+ $('#ascount').textContent=plural(S.rows.length,'row')+(A4.dist?' (DISTINCT)':'');$('#asout').innerHTML=tableHTML(S);
+ const key=r=>JSON.stringify(r),aset=new Set(AL.rows.map(key)),sk=S.rows.map(key),sset=new Set(sk);
+ const sameSet=aset.size===sset.size&&[...aset].every(k=>sset.has(k));
+ let cls,head,body;
+ if(sameSet&&sk.length===aset.size){cls='same';head='✓ Same rows';body=(A4.op==='none'?`No selection condition: all ${plural(AL.afterSigma,'row')} are used, and π kept the chosen columns.`:`σ kept ${plural(AL.afterSigma,'row')} and π kept the chosen columns.`)+` SQL's WHERE and SELECT list gave exactly the same rows.`+(A4.dist?' DISTINCT removed the duplicates, just like the algebra.':'')}
+ else if(sameSet){cls='diff';head=`≠ SQL kept ${sk.length-aset.size} duplicate row${sk.length-aset.size===1?'':'s'}`;body=`The algebra result is a set, so the repeated values appear once: ${plural(aset.size,'tuple')}. SQL keeps duplicates unless you write <b>SELECT DISTINCT</b>: ${plural(sk.length,'row')}. Press <b>DISTINCT</b> to compare again.`}
+ else{cls='bad';head='✗ Results differ';body='The two engines disagree on this input. Check the value and its type.'}
+ $('#aver').className='verdict '+cls;$('#aver').innerHTML=`<b class="v">${head}</b>${body}`;
+ $('#adist').textContent='DISTINCT: '+(A4.dist?'on':'off');$('#adist').setAttribute('aria-pressed',A4.dist);
+ if(user)Lab.done('algebra')}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['SQL stands for…',['Structured Query Language','Simple Question Language','Sequential Query Logic','Standard Question List'],0,'SQL is the Structured Query Language, the standard language of relational databases.'],
+ ['SQL is called a declarative (non-procedural) language because…',['It has no keywords','You state WHAT data you want; the DBMS decides HOW to get it','It only works on one table','It cannot change data'],1,'You describe the result you want; the DBMS chooses the steps (the query plan).'],
+ ['In SELECT name FROM student WHERE attendance >= 85, which clause chooses the rows?',['SELECT','FROM','WHERE','There is no such clause'],2,'WHERE keeps only the rows for which the condition is true.'],
+ ['Logically, which clause does the DBMS process first?',['SELECT','FROM','WHERE','ORDER BY'],1,'FROM gives the table to work on; then WHERE, then SELECT, then ORDER BY.'],
+ ['Which statement is true?',['Keywords are case-sensitive','Text values in quotes are compared exactly as written','Semicolons are never needed','Comments are executed'],1,"Keywords ignore case, but 'Anu' and 'ANU' are different values."],
+ ['SELECT * means…',['Multiply all columns','All columns of the table','All tables','Only the key column'],1,'The asterisk stands for every column.'],
+ ['ORDER BY attendance DESC gives…',['Lowest attendance first','Highest attendance first','Only the top student','An error'],1,'DESC sorts in descending order; ASC (the default) is ascending.'],
+ ['Selection (σ) in relational algebra corresponds in SQL to…',['The SELECT list','The WHERE clause','ORDER BY','FROM'],1,'Selection picks rows, as WHERE does. Projection (π) picks columns, as the SELECT list does.'],
+ ['SELECT course_code FROM marks returns 24 rows, but π course_code (marks) has 3 tuples. Why?',['SQL lost rows','SQL keeps duplicate rows; an algebra relation is a set','The algebra is wrong','marks has 3 rows'],1,'SQL tables and results can contain duplicates. SELECT DISTINCT removes them.'],
+ ['A login page builds SQL by pasting what the user typed. The safe fix is to…',['Ask users to type carefully','Send the input as a parameter (prepared statement)','Use lower-case keywords','Remove the semicolon'],1,'With a parameter the input is always treated as a value, never as part of the SQL text.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-sql-intro');
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#sst').textContent='Could not load the SQL engine. Reload the page.';return}SQLlib=SQL;sInit();oInit();rset(0);aInit()});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeInto(el,text,cps=28){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(600);el.focus();el.value='';for(const ch of text){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(1000/cps)}}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);if(k==='order'&&O)orender()}
+if(VIDEO)vshow('steps');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* first steps */
+ async stepsInit(i=0){await ALLREADY;sdb.close();sdb=newCollegeDB();sgo(i)},
+ async step(i){await tap(`#ssteps button[data-i="${i}"]`)},
+ async type(text){await typeInto('#ssql',text)},
+ async run(){await tap('#srun')},
+ /* processing order */
+ async orderInit(i=0){await ALLREADY;ostop();$$('#opre button').forEach((x,k)=>x.setAttribute('aria-pressed',k===i));oload(OPRE[i][1])},
+ async opreset(i){await tap(`#opre button[data-i="${i}"]`);await sleep(300)},
+ async onext(){await tap('#onext');await sleep(750)},
+ /* rules */
+ async rulesInit(i=0){await ALLREADY;xmode='paste';$$('#xmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));$('#xin').value='Anu';$$('#rseg button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));rset(i)},
+ async rule(i){await tap($$('#rseg button')[i])},
+ async rrun(){await tap('#rrun')},
+ async xmode(m){const b=$$('#xmode button')[m==='paste'?0:1];if(b.getAttribute('aria-pressed')!=='true')await tap(b)},
+ async xinput(i){await tap(`#xpre button[data-i="${i}"]`)},
+ /* algebra */
+ async algebraInit(i=0){await ALLREADY;$$('#apre button').forEach((x,k)=>x.setAttribute('aria-pressed',k===i));apreset(i,false)},
+ async apreset(i){await tap(`#apre button[data-i="${i}"]`)},
+ async distinct(){await tap('#adist')}
+};
+</script>
+</body>
+</html>

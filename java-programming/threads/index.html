@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads and Thread States Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code panel (from the JStep stepper of the Java labs) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:10px 0;font:500 14px/1.55 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.pr{background:rgba(126,224,195,.16);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jnote{margin-top:10px;font-size:16px;min-height:76px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.jctl .hint{min-width:110px}
+.actl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+/* ===== state machine ===== */
+.smgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"l r" "p p";gap:clamp(14px,2.4vw,30px);align-items:start}
+.smgrid>.sml{grid-area:l}.smgrid>.smr{grid-area:r}.smgrid>.proof{grid-area:p}
+.diag{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:6px}
+.diag svg{display:block;width:100%;height:auto}
+.diag .nb rect{fill:var(--panel);stroke:var(--line);stroke-width:2.5;transition:fill 250ms ease,stroke 250ms ease}
+.diag .nb text{fill:var(--ink);font:800 21px "Red Hat Mono",monospace;text-anchor:middle}
+.diag .nb text.sub{font:600 14px "Red Hat Text",sans-serif;fill:var(--muted)}
+.diag .nb.on rect{fill:var(--accent);stroke:var(--accent)}
+.diag .nb.on text{fill:#fff}
+.diag .nb.on text.sub{fill:#ffe1ec}
+.diag .nb.was rect{stroke:var(--accent);stroke-dasharray:6 5}
+.diag .ar path{fill:none;stroke:var(--muted);stroke-width:2.2;opacity:.75}
+.diag .ar text{font:700 17px "Red Hat Mono",monospace;fill:var(--muted)}
+.diag .ar.hot path{stroke:var(--accent);stroke-width:4.5;opacity:1}
+.diag .ar.hot text{fill:var(--accent)}
+.diag .tmark{font:800 15px "Red Hat Text",sans-serif;fill:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.chips span{font:700 14px "Red Hat Text",sans-serif;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel)}
+.chips span b{font-family:"Red Hat Mono",monospace}
+.chips span.held{border-color:var(--c4);color:var(--c4)}
+.evg{margin-bottom:8px}
+.evg .k{margin-bottom:4px}
+.evb{display:flex;flex-wrap:wrap;gap:6px}
+.evb .btn{font-family:"Red Hat Mono",monospace;font-size:14.5px;min-height:40px;padding:0 12px}
+.evb .btn.off{opacity:.55;border-style:dashed}
+.evb .btn.who-main{border-color:color-mix(in srgb,var(--c1) 55%,var(--line))}
+.evb .btn.who-t{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.evb .btn.who-o{border-color:color-mix(in srgb,var(--c4) 55%,var(--line))}
+.slog .term-b{min-height:120px;max-height:230px;font-size:14px}
+.slog .term-b .row1{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px}
+.slog .term-b .n{color:#5f6f9c}
+.slog .term-b .ev{color:#e8ecf7}
+.slog .term-b .stx{color:#7ee0c3;font-weight:700}
+.slog .term-b .cx{color:#8a9bcc}
+.slog .term-b .ex{color:#ff8a95;font-weight:700}
+.slog .term-b .last .ev{color:#ffd479}
+.proof{margin-top:4px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.proof .term-b{min-height:80px;font-size:14.5px}
+.proof .term-b .hl{background:rgba(126,224,195,.18);color:#7ee0c3;font-weight:700;border-radius:4px}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+/* ===== memory ===== */
+[hidden]{display:none!important}
+.mgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.proc{position:relative;border:2.5px solid var(--c1);border-radius:16px;background:color-mix(in srgb,var(--c1) 5%,var(--panel));padding:10px 12px 12px}
+.proc>h4{font:800 16px "Red Hat Display",sans-serif;color:var(--c1);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.proc>h4 small{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.stacks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stk{border:2px solid var(--line);border-radius:12px;background:var(--panel);min-height:120px;overflow:hidden}
+.stk .sh{font:800 14px "Red Hat Text",sans-serif;padding:4px 8px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.stk .sh i{font:700 11.5px "Red Hat Mono",monospace;font-style:normal;color:var(--muted)}
+.stk.act{border-color:var(--accent)}
+.stk.act .sh{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.stk.none{border-style:dashed;opacity:.6}
+.stk .fr{margin:6px;border:1.5px solid var(--line);border-radius:9px}
+.stk .fr .fh{font:700 12px "Red Hat Mono",monospace;color:var(--muted);padding:2px 7px;border-bottom:1px dashed var(--line)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;font:500 14px "Red Hat Mono",monospace}
+.vrow .vv{font-weight:700}
+.vrow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.ref{display:inline-flex;align-items:center;gap:5px;padding:0 7px 0 5px;border-radius:999px;border:2px solid var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--oc)}
+.heapw{margin-top:46px;border:2px solid var(--c3);border-radius:12px;background:var(--panel);padding:6px 10px 10px}
+.heapw .k{color:var(--c3)}
+.heap{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-around}
+.heapw .hk{margin:8px 0 0;text-align:center}
+.jobj{border:2px solid var(--oc);border-radius:10px;background:var(--panel);overflow:hidden;min-width:120px}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:3px 9px;background:color-mix(in srgb,var(--oc) 16%,var(--panel))}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc);margin-right:4px}
+.jobj .fr2{padding:3px 9px;font:500 14px "Red Hat Mono",monospace}
+.jobj .fr2 b{font-size:16px}
+.jobj.chg .fr2{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.marrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.empty{color:var(--muted);font-size:13px;padding:6px 8px}
+.mout .term-b{min-height:40px;max-height:80px;font-size:16px}
+.twoproc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.twoproc .stacks{grid-template-columns:minmax(0,1fr)}
+.osbar{margin-top:10px;text-align:center;font:700 14px "Red Hat Text",sans-serif;color:var(--muted);border:2px dashed var(--line);border-radius:12px;padding:6px}
+/* ===== timeline ===== */
+.tl{overflow-x:auto;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.tlg{display:grid;gap:4px;align-items:center;min-width:560px}
+.tlg .lab{font:800 14px "Red Hat Text",sans-serif;white-space:nowrap;padding-right:8px}
+.tlg .lab small{display:block;font:600 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.tc{height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);display:grid;place-items:center;font:700 13px "Red Hat Mono",monospace;text-align:center;line-height:1.1;padding:0 2px;opacity:1;transition:opacity 200ms ease}
+.tc.A{background:color-mix(in srgb,var(--c2) 22%,var(--panel));border-color:var(--c2)}
+.tc.B{background:color-mix(in srgb,var(--c4) 22%,var(--panel));border-color:var(--c4)}
+.tc.idle{color:var(--muted);font-weight:500}
+.tc.hide{opacity:0}
+.ts{height:30px;border-radius:6px;font:700 11.5px "Red Hat Text",sans-serif;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ts.running{background:var(--good);color:#fff}
+.ts.ready{background:color-mix(in srgb,var(--good) 18%,var(--panel));color:var(--good);border:1.5px dashed var(--good)}
+.ts.BLOCKED{background:color-mix(in srgb,var(--bad) 16%,var(--panel));color:var(--bad);border:1.5px solid var(--bad)}
+.ts.NEW,.ts.TERMINATED{color:var(--muted);border:1.5px solid var(--line)}
+.ts.hide{opacity:0}
+.tcode{font:700 15px "Red Hat Mono",monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin-bottom:10px;white-space:pre-wrap}
+body.video .tcode{font-size:19px}
+.tick{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);text-align:center}
+.tres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.tres .term-b{min-height:60px;font-size:17px}
+.verdict{margin:6px 0;font:800 19px "Red Hat Display",sans-serif;min-height:26px}
+.verdict .good{color:var(--good)}.verdict .bad{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:13.5px;color:var(--muted)}
+.legend .ts{display:inline-grid;width:auto;padding:0 8px;height:22px;vertical-align:middle}
+/* pointer + caption for recording */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jcode{font-size:19px;line-height:1.42}
+body.video .jcode .jl.on::after{font-size:15px}
+body.video .jnote{font-size:21px;min-height:96px;padding:12px 18px}
+body.video .term-h{font-size:16px}
+/* state machine in video */
+body.video #sm .smgrid{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);grid-template-areas:"l r" "l p";grid-template-rows:auto 1fr;gap:12px 30px}
+body.video #sm .jctl{display:none}
+body.video .diag .ar text{font-size:17px}
+body.video .chips span{font-size:19px;padding:5px 14px}
+body.video .evb{flex-wrap:nowrap}
+body.video .evb .btn{font-size:17.5px;min-height:48px;padding:0 12px;flex:none}
+body.video .evg{margin-bottom:10px}
+body.video .slog .term-b{font-size:19px;min-height:150px;max-height:300px}
+body.video #sm .proof{margin-top:0;grid-template-columns:minmax(0,1fr);gap:8px}
+body.video #sm .proof .jcode{font-size:16px;line-height:1.3;padding:6px 0}
+body.video #sm .proof .term-b{font-size:18px;min-height:60px;padding:8px 14px}
+body.video #sm .ph .hint{display:none}
+body.video #sm .smnote{font-size:20px;min-height:110px}
+/* memory in video */
+body.video #mem .jcode{font-size:17.5px;line-height:1.45}
+body.video #mem .mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.video .heapw{margin-top:60px}
+body.video .proc>h4{font-size:21px}
+body.video .proc>h4 small{font-size:17px}
+body.video .stk .sh{font-size:19px}
+body.video .stk .sh i{font-size:15px}
+body.video .stk .fr .fh{font-size:15px}
+body.video .vrow{font-size:19px}
+body.video .jobj .oh{font-size:18px}
+body.video .jobj .fr2{font-size:19px}
+body.video .jobj .fr2 b{font-size:22px}
+body.video .stk{min-height:170px}
+body.video .mout .term-b{font-size:22px}
+body.video .osbar{font-size:19px}
+/* timeline in video */
+body.video .tlg .lab{font-size:19px}
+body.video .tlg .lab small{font-size:15px}
+body.video .tc{height:60px;font-size:17px}
+body.video .ts{height:40px;font-size:15px}
+body.video .tick{font-size:14px}
+body.video .tres .term-b{font-size:24px;min-height:80px}
+body.video .verdict{font-size:26px}
+body.video .legend{font-size:17px}
+body.video .legend .ts{height:28px}
+@media(max-width:1000px){.smgrid,.mgrid,.proof,.tres{grid-template-columns:minmax(0,1fr)}.smgrid{grid-template-areas:"l" "r" "p"}}
+@media(max-width:600px){
+ .tlg{min-width:0}
+ .jcode{font-size:12px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after{display:none}
+ .stacks{gap:5px}
+ .stk .sh{font-size:12px;padding:3px 5px}.stk .sh i{font-size:10px}
+ .stk .fr{margin:4px}.stk .fr .fh{font-size:10.5px;padding:2px 4px}
+ .vrow{font-size:12px;padding:3px 4px}.ref{padding:0 4px 0 3px;gap:3px}
+ .stk .fh .lam{display:none}
+ .jobj{min-width:0}.jobj .oh,.jobj .fr2{font-size:12px}
+ .twoproc{grid-template-columns:minmax(0,1fr)}
+ .twoproc .stacks{grid-template-columns:minmax(0,1fr)}
+ .evb .btn{font-size:13px;padding:0 9px}
+ .slog .term-b{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 15</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Threads and thread states</h1>
+  <p class="lead" style="margin-top:14px">A <b>thread</b> is one path of execution inside a running program. Every thread has its own stack, but all the threads of a process share one heap. Drive a thread through all six states that <code style="color:#fff">getState()</code> can return, see two threads share one object, and watch the scheduler mix their work on one CPU core and on two. This is Module III, Chapter 15: Thread: concept of thread and thread state.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module III · Chapter 15</span><span>Every state and output here was checked with real threads (javac and java, JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: thread state machine -->
+<section class="band tool" id="sm" data-nav="Thread states">
+ <div class="wrap">
+  <div class="vhead"><h2>Thread states: what does t.getState() say now?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Thread state machine: fire events, watch t.getState()</h2>
+  <p class="hint not-video" style="margin-bottom:12px">We watch one thread, <code>t</code>. Press the buttons in any order. <b>main</b> can start t; <b>t</b> itself can sleep, wait, enter a <code>synchronized</code> block, join a helper thread or finish run(); <b>other threads</b> can call <code>notify()</code>, take or release the lock, and time can pass. A button that t cannot do right now is dashed: press it anyway to see why. The diagram shows the six values of <code>Thread.State</code>, exactly as Java prints them. Every sequence of events was also run with real Java threads (28 situations × 11 events, three times each), and <code>getState()</code> agreed every time.</p>
+  <div class="smgrid">
+   <div class="sml">
+    <div class="diag" id="sdiag"></div>
+    <div class="chips" id="schips" aria-live="polite"></div>
+    <div class="explain jnote smnote" id="snote" aria-live="polite"></div>
+    <div class="term slog" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>What t.getState() returns after each event</span></div><div class="term-b" id="slog" aria-live="polite"></div></div>
+   </div>
+   <div class="smr">
+    <div class="evg"><div class="k">main does</div><div class="evb" id="evmain"></div></div>
+    <div class="evg"><div class="k">t’s run() does</div><div class="evb" id="evt"></div></div>
+    <div class="evg"><div class="k">Other threads, and time</div><div class="evb" id="evo"></div></div>
+    <div class="jctl"><button class="btn" id="sundo">← Undo</button><button class="btn" id="sreset">Reset</button><span class="hint" id="scount"></span></div>
+   </div>
+   <div class="proof" id="sproof">
+     <div><div class="ph"><div class="k" id="pfile">StartState.java</div><span class="hint">a real program for this transition</span></div><div class="jcode" id="pcode" role="region" aria-label="Java program"></div></div>
+     <div><div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="pterm">Output of java StartState</span></div><div class="term-b" id="pout"></div></div>
+      <p class="hint not-video" style="margin-top:8px">Each proof program was run 30 times with JDK 21: every run printed these lines. The short <code>Thread.sleep(100)</code> pauses give t time to reach the point we look at.</p></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: one process, many threads -->
+<section class="band alt tool" id="mem" data-nav="Process and threads">
+ <div class="wrap">
+  <div class="vhead"><h2>One process, many threads: shared heap, own stacks</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Process and threads in memory</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Shared.java makes one <code>Counter</code> object and two threads that both add to it. Step through: each thread gets <b>its own stack</b> (its own local variables, like <code>mine</code>), but there is only <b>one heap</b>, so both threads change the <b>same</b> object. Choose the order the scheduler might pick: the final answer is 3 every time (real <code>java Shared</code> printed 3 in 30 of 30 runs). Then switch to <b>two processes</b> to see what is different.</p>
+  <div class="actl">
+   <div><div class="k">Picture</div><div class="seg" id="mmode" aria-label="Picture"></div></div>
+   <div id="morderw"><div class="k">One possible order after start()</div><div class="seg" id="morder" aria-label="Order"></div></div>
+  </div>
+  <div class="mgrid" id="mone">
+   <div>
+    <div class="jctl">
+     <button class="btn" id="mback">← Back</button>
+     <button class="btn primary" id="mnext">Next →</button>
+     <button class="btn" id="mplay">▶ Play</button>
+     <button class="btn" id="mreset">Reset</button>
+     <span class="hint" id="mcount" aria-live="polite"></span>
+    </div>
+    <div class="k">Shared.java</div><div class="jcode" id="mcode" role="region" aria-label="Java program"></div>
+   </div>
+   <div>
+    <div class="proc" id="mproc"></div>
+    <div class="term mout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output of java Shared</span></div><div class="term-b" id="mout"></div></div>
+    <div class="explain jnote" id="mnote" aria-live="polite"></div>
+   </div>
+  </div>
+  <div id="mtwo" hidden>
+   <div class="twoproc" id="mtwoproc"></div>
+   <div class="osbar">Operating system: the only way between two processes (files, pipes, sockets)</div>
+   <div class="explain jnote" id="mtwonote"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: scheduler timeline -->
+<section class="band tool" id="time" data-nav="Scheduler timeline">
+ <div class="wrap">
+  <div class="vhead"><h2 id="tvh">The scheduler: one core or two?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Scheduler timeline: two threads, one core or two</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Threads A and B are started one after the other. On <b>one core</b> only one thread runs at a time and the scheduler switches between them (concurrency); on <b>two cores</b> both can run at the same moment (parallelism). Press <b>Another run</b>: each run is <b>one possible run</b>, picked at random like a real scheduler might. The order is not guaranteed, so a correct program must not depend on it. In the state rows, <i>running</i> and <i>ready</i> are both <code>RUNNABLE</code> to Java.</p>
+  <div class="actl">
+   <div><div class="k">Program</div><div class="seg" id="tprog" aria-label="Program"></div></div>
+   <div><div class="k">CPU</div><div class="seg" id="tcores" aria-label="Cores"></div></div>
+   <div><button class="btn primary" id="tagain">⟳ Another run</button></div>
+  </div>
+  <div class="tcode" id="tcode"></div>
+  <div class="tl"><div class="tlg" id="tgrid"></div>
+   <div class="legend"><span><span class="ts running">running</span> RUNNABLE, on a core</span><span><span class="ts ready">ready</span> RUNNABLE, waiting for a core</span><span><span class="ts BLOCKED">BLOCKED</span> waiting for the lock</span><span><span class="ts NEW">NEW</span> / <span class="ts TERMINATED">TERMINATED</span></span></div>
+  </div>
+  <div class="tres">
+   <div><div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="toutt">Output: one possible run</span></div><div class="term-b" id="tout" aria-live="polite"></div></div>
+    <div class="verdict" id="tverd" aria-live="polite"></div></div>
+   <div class="explain jnote" id="tnote" style="margin-top:0"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Which event moves t from which state?</h2>
+  <p class="hint">Worked out by this page’s model, the same model that drives the state machine above and that was checked with real threads.</p>
+  <div class="scroll"><table class="t" id="gtab"></table></div>
+  <div class="grid2">
+   <div class="card"><h3>Textbook view vs Java’s view</h3><p>Textbooks draw <b>New → Runnable → Running → Blocked/Waiting → Dead</b>. Java’s <code>Thread.State</code> has six values: <b>NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED</b>. Java has no separate RUNNING value: ready and running are both RUNNABLE. The textbook’s “blocked/waiting” is split into BLOCKED (lock), WAITING (no time limit) and TIMED_WAITING (with a time limit).</p></div>
+   <div class="card"><h3>What the real runs showed</h3><p>Running a program in which two threads print A1 A2 A3 and B1 B2 B3 (like the deck’s example) 200 times on a 2-core Linux machine gave <b>9 different orders</b>; a second batch of 200 gave 11. Two threads each doing <code>count++</code> 100,000 times without a lock finished below 200,000 in <b>5 of 20</b> runs; with <code>synchronized</code> it was 200,000 in all 20. Your computer may give other numbers: that is the point.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for “explain the life cycle of a thread”, draw the diagram with every arrow labelled by the method that causes it: start(), sleep(), wait(), notify(), join(), lock, run() ends. A labelled diagram explains more than a page of text.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The diagrams and timelines are teaching pictures. Every program on this page compiles; every state shown was checked with real threads and <code>getState()</code> (JDK 21 on Linux), and the lost-update results were checked by forcing real threads into each order. Thread order on a real computer is decided by the scheduler and is not guaranteed: outputs marked “one possible run” are examples, not predictions.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+/* Thread-state model for the threads lab (CYS4CJ203 Chapter 15). Plain JS, also loadable in node for the checks.
+   One watched thread t, a second thread B that can hold a lock, and a helper thread that t can join().
+   Every state this model gives was checked with real threads (check/Driver.java, JDK 21). */
+const TH=(()=>{
+const STATES=['NEW','RUNNABLE','BLOCKED','WAITING','TIMED_WAITING','TERMINATED'];
+const EVENTS=[
+ {id:'start',who:'main',label:'t.start()',code:'t.start();'},
+ {id:'sleep',who:'t',label:'Thread.sleep(500)',code:'Thread.sleep(500);'},
+ {id:'wait',who:'t',label:'lock.wait()',code:'synchronized (lock) { lock.wait(); }'},
+ {id:'sync',who:'t',label:'synchronized (lock)',code:'synchronized (lock) { count++; }'},
+ {id:'join',who:'t',label:'helper.join()',code:'helper.join();'},
+ {id:'end',who:'t',label:'run() ends',code:'}   // end of run()'},
+ {id:'time',who:'clock',label:'500 ms pass',code:''},
+ {id:'notify',who:'B',label:'lock.notify()',code:'synchronized (lock) { lock.notify(); }'},
+ {id:'take',who:'B',label:'B takes the lock',code:'synchronized (lock) {   // B keeps the lock'},
+ {id:'release',who:'B',label:'B releases the lock',code:'}   // B leaves synchronized'},
+ {id:'hend',who:'helper',label:'helper finishes',code:''}];
+const EX='java.lang.IllegalThreadStateException';
+const init=()=>({st:'NEW',why:'',lock:false,helper:true});
+const clone=s=>({st:s.st,why:s.why,lock:s.lock,helper:s.helper});
+/* not running: why t cannot execute a line of run() now */
+function notRunning(s){
+ if(s.st==='NEW')return 't has not started: run() is not running yet, so t cannot execute anything. Call t.start() first.';
+ if(s.st==='TERMINATED')return 'run() has already ended. A terminated thread executes nothing more.';
+ if(s.st==='TIMED_WAITING')return 't is asleep inside sleep(500). It cannot execute its next line until the time is over.';
+ if(s.st==='WAITING')return s.why==='join'?'t is stuck inside helper.join(). It cannot execute its next line until helper finishes.':'t is stuck inside lock.wait(). It cannot execute its next line until another thread calls notify().';
+ if(s.st==='BLOCKED')return 't is BLOCKED at synchronized, waiting for the lock. It cannot execute its next line until B releases the lock.';
+ return ''}
+/* step(s, ev) -> {s: new state, kind: 'move'|'same'|'cannot'|'error', ex, msg} */
+function step(s0,ev){const s=clone(s0);let kind='same',ex='',msg='';
+ const run=s.st==='RUNNABLE';
+ const mv=(st,why,m)=>{s.st=st;s.why=why||'';kind='move';msg=m};
+ switch(ev){
+ case 'start':
+  if(s.st==='NEW')mv('RUNNABLE','','<b>start()</b> creates a new path of execution and calls run() on it. t is now <b>RUNNABLE</b>: running, or ready and waiting for a CPU. Java does not separate ready and running.');
+  else{kind='error';ex=EX;msg=`<b>start()</b> again: t is ${s.st}, not NEW, so Java throws <b>IllegalThreadStateException</b>. A thread can be started only once. To run the task again, create a new Thread object.`}
+  break;
+ case 'sleep':
+  if(run)mv('TIMED_WAITING','sleep','t calls <b>Thread.sleep(500)</b>. It stops for 500 ms and does not use the CPU: <b>TIMED_WAITING</b>, waiting with a time limit. sleep() keeps any locks t holds (here t holds none).');
+  else{kind='cannot';msg=notRunning(s)}
+  break;
+ case 'wait':
+  if(!run){kind='cannot';msg=notRunning(s);break}
+  if(s.lock)mv('BLOCKED','wait-enter','To call wait(), t must first enter <b>synchronized (lock)</b>. B holds the lock, so t cannot even get in: <b>BLOCKED</b>. It will call wait() after B releases the lock.');
+  else mv('WAITING','wait','t enters synchronized (lock) and calls <b>lock.wait()</b>. It gives the lock back and waits with <b>no time limit</b> until another thread calls notify(): <b>WAITING</b>.');
+  break;
+ case 'sync':
+  if(!run){kind='cannot';msg=notRunning(s);break}
+  if(s.lock)mv('BLOCKED','enter','t reaches <b>synchronized (lock)</b>, but B holds the lock. Only one thread can be inside, so t stops at the door: <b>BLOCKED</b>, waiting for a monitor lock.');
+  else msg='t reaches <b>synchronized (lock)</b>. The lock is free, so t goes in, does count++, and comes out at once. t stays <b>RUNNABLE</b>.';
+  break;
+ case 'join':
+  if(!run){kind='cannot';msg=notRunning(s);break}
+  if(s.helper)mv('WAITING','join','t calls <b>helper.join()</b>: it waits, with no time limit, until the helper thread ends: <b>WAITING</b>.');
+  else msg='t calls <b>helper.join()</b>, but helper has already finished, so join() returns at once. t stays <b>RUNNABLE</b>.';
+  break;
+ case 'end':
+  if(run)mv('TERMINATED','','The last line of <b>run()</b> has run, so t is <b>TERMINATED</b> (dead). It can never run again; calling start() now throws an exception.');
+  else{kind='cannot';msg=notRunning(s)}
+  break;
+ case 'time':
+  if(s.st==='TIMED_WAITING')mv('RUNNABLE','','The 500 ms are over. t wakes up and goes back to <b>RUNNABLE</b>: ready for the CPU again. (It goes to the queue, not straight to the CPU.)');
+  else if(s.st==='WAITING')msg='Time passes, but <b>WAITING</b> has no time limit. t stays WAITING ' + (s.why==='join'?'until helper finishes.':'until another thread calls notify().');
+  else if(s.st==='BLOCKED')msg='Time passes, but t still needs the lock. It stays <b>BLOCKED</b> until B releases it.';
+  else msg=`Time passes. Nothing makes t change: it stays <b>${s.st}</b>.`;
+  break;
+ case 'notify':
+  if(s.st==='WAITING'&&s.why==='wait'){
+   if(s.lock)mv('BLOCKED','reacquire','B calls <b>lock.notify()</b> while it still holds the lock. t wakes up, but it must get the lock back before it can return from wait(). B still has it, so t is <b>BLOCKED</b>.');
+   else mv('RUNNABLE','','B enters synchronized (lock), calls <b>lock.notify()</b> and leaves. t wakes up, takes the lock back, returns from wait() and is <b>RUNNABLE</b> again.')}
+  else{msg=s.st==='TIMED_WAITING'?'B calls lock.notify(), but t is in <b>sleep()</b>, not in wait(). notify() does not wake a sleeping thread. Nothing changes.'
+   :s.st==='WAITING'?'B calls lock.notify(), but t is waiting in <b>join()</b>, not in lock.wait(). Nothing changes.'
+   :s.st==='BLOCKED'&&s.why==='wait-enter'?'B calls lock.notify(), but t has not reached wait() yet (it is still blocked at the door). No thread is waiting, so this notify is <b>lost</b>. Later, t will wait for a notify that already happened.'
+   :'B calls lock.notify(), but no thread is waiting on lock. notify() does nothing, and it is not remembered.'}
+  break;
+ case 'take':
+  if(s.lock)msg='B already holds the lock.';
+  else{s.lock=true;msg='B enters <b>synchronized (lock)</b> and stays inside. Now any other thread that needs this lock must wait. ' +
+   (s.st==='WAITING'&&s.why==='wait'?'(t gave the lock back when it called wait(), so B can take it.) ':'')+`t is still <b>${s.st}</b>.`}
+  break;
+ case 'release':
+  if(!s.lock){msg='B does not hold the lock, so there is nothing to release.';break}
+  s.lock=false;
+  if(s.st==='BLOCKED'){
+   if(s.why==='enter')mv('RUNNABLE','','B leaves synchronized and <b>releases the lock</b>. t gets it, does count++, comes out, and is <b>RUNNABLE</b> again.');
+   else if(s.why==='wait-enter')mv('WAITING','wait','B releases the lock. t gets in, calls <b>lock.wait()</b>, gives the lock back and is now <b>WAITING</b> for a notify().');
+   else mv('RUNNABLE','','B releases the lock. t gets it back, returns from wait(), and is <b>RUNNABLE</b> again.')}
+  else msg=`B leaves synchronized and releases the lock. t was not waiting for it, so t stays <b>${s.st}</b>.`;
+  break;
+ case 'hend':
+  if(!s.helper){msg='helper has already finished.';break}
+  s.helper=false;
+  if(s.st==='WAITING'&&s.why==='join')mv('RUNNABLE','','helper\'s run() ends, so <b>helper.join()</b> returns. t is <b>RUNNABLE</b> again.');
+  else msg=`helper's run() ends. t was not joining it, so t stays <b>${s.st}</b>.`;
+  break;
+ default:throw Error('event '+ev)}
+ return{s,kind,ex,msg}}
+function run(evs){let s=init();const out=[];for(const e of evs){const r=step(s,e);out.push(r);s=r.s}return{s,out}}
+const stateAfter=evs=>run(evs).s.st;
+
+/* short programs shown as proof for each kind of transition: output lines are computed from this model,
+   and check_lab.py runs each program for real and compares */
+const PROOFS=[
+ {id:'start',file:'StartState.java',code:
+`public class StartState {
+    static volatile boolean done = false;
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            while (!done) { }           // t keeps running
+        });
+        System.out.println("before start(): " + t.getState());
+        t.start();
+        Thread.sleep(100);
+        System.out.println("after start():  " + t.getState());
+        done = true;                    // let run() end
+        t.join();
+        System.out.println("run() ended:    " + t.getState());
+    }
+}`,out:[['before start(): ',[],7],['after start():  ',['start'],10],['run() ended:    ',['start','end'],13]]},
+ {id:'twice',file:'StartAgain.java',code:
+`public class StartAgain {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> System.out.println("Hi"));
+        t.start();
+        t.join();
+        System.out.println(t.getState());
+        try {
+            t.start();                  // second time
+        } catch (IllegalThreadStateException e) {
+            System.out.println("second start(): " + e);
+        }
+    }
+}`,out:[['Hi',null,3],['',['start','end'],6],['second start(): ',['start','end','start'],10,'ex']]},
+ {id:'sleep',file:'SleepState.java',code:
+`public class SleepState {
+    static volatile boolean done = false;
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            try { Thread.sleep(500); } catch (InterruptedException e) { }
+            while (!done) { }           // awake and running
+        });
+        t.start();
+        Thread.sleep(100);
+        System.out.println("during sleep(500): " + t.getState());
+        Thread.sleep(600);
+        System.out.println("500 ms later:      " + t.getState());
+        done = true;
+        t.join();
+        System.out.println("run() ended:       " + t.getState());
+    }
+}`,out:[['during sleep(500): ',['start','sleep'],10],['500 ms later:      ',['start','sleep','time'],12],['run() ended:       ',['start','sleep','time','end'],15]]},
+ {id:'wait',file:'WaitState.java',code:
+`public class WaitState {
+    static final Object lock = new Object();
+    static volatile boolean done = false;
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            synchronized (lock) {
+                try { lock.wait(); } catch (InterruptedException e) { }
+            }
+            while (!done) { }
+        });
+        t.start();
+        Thread.sleep(100);
+        System.out.println("in lock.wait():           " + t.getState());
+        synchronized (lock) {           // main plays B
+            lock.notify();
+            Thread.sleep(100);
+            System.out.println("notified, lock still held: " + t.getState());
+        }
+        Thread.sleep(100);
+        System.out.println("lock released:            " + t.getState());
+        done = true;
+        t.join();
+    }
+}`,out:[['in lock.wait():           ',['start','wait'],13],['notified, lock still held: ',['start','wait','take','notify'],17],['lock released:            ',['start','wait','take','notify','release'],20]]},
+ {id:'lock',file:'LockState.java',code:
+`public class LockState {
+    static final Object lock = new Object();
+    static volatile boolean done = false;
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            synchronized (lock) { System.out.println("t got the lock"); }
+            while (!done) { }
+        });
+        synchronized (lock) {           // main plays B: takes the lock first
+            t.start();
+            Thread.sleep(100);
+            System.out.println("lock held by main: " + t.getState());
+        }
+        Thread.sleep(100);
+        System.out.println("lock released:     " + t.getState());
+        done = true;
+        t.join();
+    }
+}`,out:[['lock held by main: ',['start','take','sync'],12],['t got the lock',null,6],['lock released:     ',['start','take','sync','release'],15]]},
+ {id:'join',file:'JoinState.java',code:
+`public class JoinState {
+    static volatile boolean done = false;
+    public static void main(String[] args) throws InterruptedException {
+        Thread helper = new Thread(() -> {
+            try { Thread.sleep(300); } catch (InterruptedException e) { }
+        });
+        Thread t = new Thread(() -> {
+            try { helper.join(); } catch (InterruptedException e) { }
+            while (!done) { }
+        });
+        helper.start();
+        t.start();
+        Thread.sleep(100);
+        System.out.println("in helper.join(): " + t.getState());
+        helper.join();
+        Thread.sleep(100);
+        System.out.println("helper ended:     " + t.getState());
+        done = true;
+        t.join();
+    }
+}`,out:[['in helper.join(): ',['start','join'],14],['helper ended:     ',['start','join','hend'],17]]}];
+/* output lines of a proof program, computed from the model */
+function proofOut(p){return p.out.map(([lab,seq,line,kind])=>{
+ if(seq===null)return{text:lab,line};
+ if(kind==='ex'){const r=run(seq).out.pop();return{text:lab+r.ex,line}}
+ return{text:lab+stateAfter(seq),line}})}
+/* which proof (and which output line) belongs to an event result */
+function proofFor(ev,r,prev){
+ if(ev==='start')return r.kind==='error'?['twice',2]:['start',1];
+ if(ev==='end')return r.kind==='move'?['start',2]:['start',-1];
+ if(ev==='sleep'||ev==='time')return r.kind==='move'?['sleep',ev==='sleep'?0:1]:[prev.why==='join'?'join':prev.why==='sleep'?'sleep':'wait',-1];
+ if(ev==='wait')return r.kind==='move'&&r.s.st==='WAITING'?['wait',0]:['lock',-1];
+ if(ev==='notify')return r.kind==='move'?(r.s.st==='BLOCKED'?['wait',1]:['wait',2]):['wait',-1];
+ if(ev==='sync')return r.kind==='move'?['lock',0]:['lock',-1];
+ if(ev==='release')return r.kind==='move'?(prev.why==='reacquire'?['wait',2]:prev.why==='enter'?['lock',2]:['wait',0]):['lock',-1];
+ if(ev==='take')return ['lock',-1];
+ if(ev==='join'||ev==='hend')return r.kind==='move'?['join',ev==='join'?0:1]:['join',-1];
+ return ['start',-1]}
+
+/* ===== scheduler timeline: two threads on 1 or 2 cores ===== */
+/* programs: list of steps per thread. kinds: print, read, write, lock, unlock */
+const TPROGS={
+ print:{A:[['print','A1'],['print','A2'],['print','A3']],B:[['print','B1'],['print','B2'],['print','B3']]},
+ race:{A:[['read'],['write']],B:[['read'],['write']]},
+ sync:{A:[['lock'],['read'],['write'],['unlock']],B:[['lock'],['read'],['write'],['unlock']]}};
+const START=10;
+function rng(seed){let x=seed>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+/* simulate one possible run. Returns ticks: [{cores:[thread|null..], st:{A,B}, ev:[...]}], out, count */
+function schedule(prog,cores,seed){const P=TPROGS[prog],R=rng(seed*2654435761+cores*97+prog.length);
+ const pc={A:0,B:0},reg={A:null,B:null},bl={A:false,B:false};let count=START,owner=null;const out=[],ticks=[];
+ const done=k=>pc[k]>=P[k].length;
+ let slice={k:null,left:0};const order=R()<.5?['A','B']:['B','A'];const sB=R()<.5?0:1;
+ const started={A:false,B:false};
+ for(let t=0;t<40&&!(done('A')&&done('B'));t++){
+  // main starts A, then B; B may be ready at once or one tick later
+  started.A=true;if(t>=sB)started.B=true;
+  const can=k=>started[k]&&!done(k)&&!bl[k];
+  let run=[];
+  if(cores===1){
+   if(!(slice.k&&slice.left>0&&can(slice.k))){const c=order.filter(can);
+    if(c.length){const k=c.length===1?c[0]:(R()<.5?c[0]:c[1]);slice={k,left:1+Math.floor(R()*3)}}else slice={k:null,left:0}}
+   if(slice.k){run=[slice.k];slice.left--}
+  }else{run=['A','B'].filter(can).filter(()=>R()<.8);if(!run.length){const c=['A','B'].filter(can);if(c.length)run=[c[Math.floor(R()*c.length)]]}
+   if(run.length===2&&R()<.5)run.reverse()}
+  const ev=[],st={},ran=[];
+  // on 2 cores the two steps happen in the same tick: a read sees the value from before this tick
+  const snapshot=count;
+  for(const k of run){const [op,arg]=P[k][pc[k]];
+   if(op==='lock'&&owner&&owner!==k){bl[k]=true;ran.push(k);ev.push([k,'needs the lock: BLOCKED']);continue}
+   if(op==='print'){out.push(arg);ev.push([k,'println("'+arg+'")'])}
+   else if(op==='read'){reg[k]=run.length===2?snapshot:count;ev.push([k,'reads count: '+reg[k]])}
+   else if(op==='write'){count=reg[k]+1;ev.push([k,'writes count = '+count])}
+   else if(op==='lock'){owner=k;ev.push([k,'gets the lock'])}
+   else if(op==='unlock'){owner=null;ev.push([k,'releases the lock']);for(const o of ['A','B'])bl[o]=false}
+   ran.push(k);pc[k]++}
+  for(const k of ['A','B'])st[k]=!started[k]?'NEW':bl[k]?'BLOCKED':ran.includes(k)?'running':done(k)?'TERMINATED':'ready';
+  ticks.push({run:cores===1?[ran[0]||null]:[ran.includes('A')?'A':null,ran.includes('B')?'B':null],st,ev,count})}
+ return{ticks,out,count}}
+/* every possible order of the steps (interleavings), with what each order gives */
+function interleavings(prog){const P=TPROGS[prog],res=[];
+ const rec=(i,j,seq)=>{if(i===P.A.length&&j===P.B.length){res.push(seq.slice());return}
+  if(i<P.A.length){seq.push('A');rec(i+1,j,seq);seq.pop()}if(j<P.B.length){seq.push('B');rec(i,j+1,seq);seq.pop()}};
+ rec(0,0,[]);
+ // evaluate each order on one core, one step at a time; orders that break the lock rule are impossible
+ const ok=[];for(const seq of res){const pc={A:0,B:0},reg={};let count=START,owner=null,out=[],bad=false;
+  for(const k of seq){const[op,arg]=P[k][pc[k]];
+   if(op==='lock'){if(owner&&owner!==k){bad=true;break}owner=k}else if(op==='unlock')owner=null;
+   else if(op==='print')out.push(arg);else if(op==='read')reg[k]=count;else if(op==='write')count=reg[k]+1;pc[k]++}
+  if(!bad)ok.push({seq:seq.join(''),out:out.join(' '),count})}
+ return{all:res.length,possible:ok}}
+
+/* ===== memory picture: Shared.java with one Counter shared by two threads ===== */
+const SHARED=`class Counter {
+    int count = 0;
+}
+public class Shared {
+    public static void main(String[] args) throws InterruptedException {
+        Counter c = new Counter();
+        Thread a = new Thread(() -> {
+            int mine = 1;
+            synchronized (c) { c.count += mine; }
+        });
+        Thread b = new Thread(() -> {
+            int mine = 2;
+            synchronized (c) { c.count += mine; }
+        });
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println(c.count);
+    }
+}`;
+/* snapshots for one possible order: order = 'ab' (a first), 'ba' (b first) or 'mix' */
+function memSteps(order){const S=[];const st={a:'',b:''};
+ const m={main:[],a:null,b:null,heap:[],count:0,out:'',ts:{a:'',b:''}};
+ const snap=(line,who,note)=>S.push({line,who,note,main:m.main.map(x=>x.slice()),a:m.a&&m.a.map(x=>x.slice()),b:m.b&&m.b.map(x=>x.slice()),heap:m.heap.map(o=>Object.assign({},o)),count:m.count,out:m.out,ts:Object.assign({},m.ts)});
+ snap(5,'main','The JVM starts <b>one process</b> with <b>one thread, main</b>. main gets its own stack. The heap is empty.');
+ m.heap.push({id:1,cls:'Counter',f:'count'});m.main.push(['c','@1']);
+ snap(6,'main','<b>new Counter()</b> puts one object on the <b>heap</b>, with count = 0. The variable c on main\'s stack holds a reference to it.');
+ m.heap.push({id:2,cls:'Thread a'});m.main.push(['a','@2']);m.ts.a='NEW';
+ snap(7,'main','<b>new Thread(...)</b> makes thread object a on the heap. It is <b>NEW</b>: no stack yet, nothing runs.');
+ m.heap.push({id:3,cls:'Thread b'});m.main.push(['b','@3']);m.ts.b='NEW';
+ snap(11,'main','Thread object b is made too. Still only one thread is running: main.');
+ m.a=[['c','@1']];m.ts.a='RUNNABLE';
+ snap(15,'main','<b>a.start()</b>: thread a gets <b>its own stack</b> and starts run(). The lambda captured c, so a\'s stack has a copy of the <b>reference</b>, pointing to the same Counter.');
+ m.b=[['c','@1']];m.ts.b='RUNNABLE';
+ snap(16,'main','<b>b.start()</b>: thread b gets its own stack too. Now three threads share <b>one heap</b>. From here the scheduler decides who runs; the order below is <b>one possible order</b>.');
+ const doMine=k=>{m[k].unshift(['mine',k==='a'?'1':'2']);snap(k==='a'?8:12,k,`Thread ${k}: <b>int mine = ${k==='a'?1:2}</b>. This local variable lives on <b>${k}'s own stack</b>. The other thread cannot see or change it.`)};
+ const doAdd=k=>{const v=k==='a'?1:2;const was=m.count;m.count+=v;snap(k==='a'?9:13,k,`Thread ${k} takes the lock on c, adds ${v}: count goes from ${was} to <b>${m.count}</b> in the <b>shared</b> object on the heap. Both threads see this change.`)};
+ const doEnd=k=>{m[k]=null;m.ts[k]='TERMINATED';snap(k==='a'?10:14,k,`Thread ${k}'s run() ends. Its stack is gone and the thread is <b>TERMINATED</b>. The Counter object stays, because main still refers to it.`)};
+ if(order==='ab'){doMine('a');doAdd('a');doEnd('a');doMine('b');doAdd('b');doEnd('b')}
+ else if(order==='ba'){doMine('b');doAdd('b');doEnd('b');doMine('a');doAdd('a');doEnd('a')}
+ else{doMine('a');doMine('b');doAdd('b');doAdd('a');doEnd('a');doEnd('b')}
+ snap(17,'main','<b>a.join()</b>: main waits until a has ended (it already has, so join() returns at once).');
+ snap(18,'main','<b>b.join()</b>: main waits for b too. Now both additions are surely done.');
+ m.out=String(m.count)+'\n';
+ snap(19,'main',`main prints c.count: <b>${m.count}</b>. Whatever the order, the answer is ${m.count}, because both threads changed the <b>same</b> object and synchronized let only one in at a time.`);
+ return S}
+
+return{STATES,EVENTS,EX,init,step,run,stateAfter,PROOFS,proofOut,proofFor,TPROGS,START,schedule,interleavings,SHARED,memSteps}})();
+
+
+const {$,$$,esc,sleep}=Lab;
+/* ---------- Java syntax colouring for the code panels ---------- */
+function hiJava(src){const KW=/^(class|public|private|static|final|volatile|void|new|return|if|else|for|while|true|false|null|import|try|catch|throws|throw|finally|int|long|boolean|synchronized)$/;
+ const TY=/^(String|System|Thread|Object|Integer|InterruptedException|IllegalThreadStateException|Counter|Exception)$/;
+ return src.map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src.split('\n')).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function markLine(el,line,cls){$$('.jl',el).forEach(d=>{d.classList.toggle(cls,+d.dataset.l===line)})}
+const segSet=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+
+/* =================== TOOL 1: state machine =================== */
+const NODES={NEW:[100,70,170,'not started'],RUNNABLE:[450,70,230,'running or ready'],TERMINATED:[795,70,200,'run() ended'],
+ BLOCKED:[130,400,230,'waiting for a lock'],WAITING:[450,400,210,'no time limit'],TIMED_WAITING:[765,400,250,'with a time limit']};
+const ARROWS=[ // id, path, label lines, label x, y, anchor
+ ['NEW>RUNNABLE','M185,70 L333,70',['start()'],259,58,'middle'],
+ ['RUNNABLE>TERMINATED','M567,70 L693,70',['run() ends'],630,58,'middle'],
+ ['RUNNABLE>BLOCKED','M372,106 V186 H112 V362',['lock busy'],102,300,'end'],
+ ['BLOCKED>RUNNABLE','M148,364 V222 H402 V108',['gets the','lock'],158,292,'start'],
+ ['RUNNABLE>WAITING','M434,106 V362',['wait()','join()'],424,292,'end'],
+ ['WAITING>RUNNABLE','M466,364 V108',['notify()','helper ends'],476,292,'start'],
+ ['RUNNABLE>TIMED_WAITING','M528,106 V186 H752 V362',['sleep(ms)'],742,300,'end'],
+ ['TIMED_WAITING>RUNNABLE','M788,364 V222 H498 V108',['time over'],798,300,'start'],
+ ['WAITING>BLOCKED','M344,400 L248,400',['notify(), lock busy'],295,462,'middle']];
+function diagSVG(){let h=`<svg viewBox="0 0 900 480" role="img" aria-label="Thread state diagram with six states"><defs>
+ <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8aa8"/></marker>
+ <marker id="mkh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker></defs>`;
+ for(const[id,d,lab,x,y,a]of ARROWS)h+=`<g class="ar" data-a="${id}"><path d="${d}" marker-end="url(#mk)"/>${lab.map((t,i)=>`<text x="${x}" y="${y+i*19}" text-anchor="${a}">${esc(t)}</text>`).join('')}</g>`;
+ for(const[k,[x,y,w,sub]]of Object.entries(NODES))h+=`<g class="nb" data-s="${k}"><rect x="${x-w/2}" y="${y-36}" width="${w}" height="72" rx="14"/><text x="${x}" y="${y+1}">${k}</text><text class="sub" x="${x}" y="${y+22}">${esc(sub)}</text></g>`;
+ return h+'</svg>'}
+$('#sdiag').innerHTML=diagSVG();
+const WHO={main:'evmain',t:'evt',clock:'evo',B:'evo',helper:'evo'};
+for(const e of TH.EVENTS){const b=document.createElement('button');b.type='button';b.className='btn who-'+(e.who==='main'?'main':e.who==='t'?'t':'o');b.dataset.ev=e.id;
+ b.textContent=(e.who==='B'&&e.id==='notify'?'B: ':'')+e.label;$('#'+WHO[e.who]).appendChild(b);b.onclick=()=>sfire(e.id)}
+let SH=[];/* history of event ids */
+function sstate(){return TH.run(SH)}
+function srender(){const R=sstate(),s=R.s,last=R.out[R.out.length-1];
+ const prev=SH.length?TH.run(SH.slice(0,-1)).s:null;
+ $$('#sdiag .nb').forEach(g=>{g.classList.toggle('on',g.dataset.s===s.st);g.classList.toggle('was',!!last&&last.kind==='move'&&prev&&g.dataset.s===prev.st&&prev.st!==s.st)});
+ let hot=[];if(last&&last.kind==='move'&&prev){const id=prev.st+'>'+s.st;hot=ARROWS.some(a=>a[0]===id)?[id]:prev.st==='BLOCKED'&&s.st==='WAITING'?['BLOCKED>RUNNABLE','RUNNABLE>WAITING']:[]}
+ $$('#sdiag .ar').forEach(g=>{const on=hot.includes(g.dataset.a);g.classList.toggle('hot',on);g.querySelector('path').setAttribute('marker-end',on?'url(#mkh)':'url(#mk)')});
+ $('#schips').innerHTML=`<span>t.getState(): <b>${s.st}</b></span><span class="${s.lock?'held':''}">lock: <b>${s.lock?'held by B':'free'}</b></span><span>helper: <b>${s.helper?'running':'finished'}</b></span>`;
+ $$('.evb .btn').forEach(b=>{const r=TH.step(s,b.dataset.ev);b.classList.toggle('off',r.kind==='cannot'||r.kind==='error');b.setAttribute('aria-label',b.textContent+(r.kind==='cannot'||r.kind==='error'?' (t cannot do this now)':''))});
+ $('#snote').innerHTML=last?last.msg:'<b class="st">t = new Thread(...)</b> has made the thread object, but nothing runs yet: t is <b>NEW</b>. Only main is running. Press <b>t.start()</b>.';
+ $('#scount').textContent=SH.length?`${SH.length} event${SH.length>1?'s':''}`:'';
+ $('#sundo').disabled=!SH.length;
+ /* log */
+ let lg=`<div class="row1"><span class="n">0</span><span class="ev">t = new Thread(...)</span><span class="stx">NEW</span></div>`;
+ R.out.forEach((r,i)=>{const e=TH.EVENTS.find(x=>x.id===SH[i]);const lab=(e.who==='B'&&e.id==='notify'?'B: ':'')+e.label;
+  lg+=`<div class="row1 ${i===R.out.length-1?'last':''}"><span class="n">${i+1}</span><span class="ev">${esc(lab)}</span>${r.kind==='error'?`<span class="ex">${esc(r.ex.replace('java.lang.',''))}</span>`:r.kind==='cannot'?`<span class="cx">✗ not possible now</span>`:`<span class="stx">${r.s.st}</span>`}</div>`});
+ const L=$('#slog');L.innerHTML=lg;L.scrollTop=L.scrollHeight;
+ /* proof */
+ const [pid,pl]=last?TH.proofFor(SH[SH.length-1],last,prev):['start',0];pshow(pid,pl)}
+let PSHOWN='';
+function pshow(id,k){const p=TH.PROOFS.find(x=>x.id===id),o=TH.proofOut(p);
+ if(PSHOWN!==id){$('#pcode').innerHTML=codeHTML(p.code);$('#pfile').textContent=p.file;$('#pterm').textContent='Output of java '+p.file.replace('.java','');PSHOWN=id}
+ markLine($('#pcode'),k>=0?o[k].line:-1,'pr');
+ $('#pout').innerHTML=o.map((x,i)=>`<div><span class="${i===k?'hl':''}">${esc(x.text)}</span></div>`).join('')}
+function sfire(ev){SH.push(ev);srender();Lab.done('sm')}
+$('#sundo').onclick=()=>{SH.pop();srender()};$('#sreset').onclick=()=>{SH=[];srender()};
+srender();
+
+/* =================== TOOL 2: memory =================== */
+const OCOL=['#2f63e0','#6a4bd6','#b07000'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+const MCODE=TH.SHARED;$('#mcode').innerHTML=codeHTML(MCODE);
+let MO='ab',MS=TH.memSteps(MO),mst=null;
+const refHTML=v=>`<span class="ref" style="--oc:${ocol(+v.slice(1))}" data-ref="${v.slice(1)}">${v}</span>`;
+function stackHTML(name,vars,state,act,frame){
+ if(!vars)return `<div class="stk none"><div class="sh"><span>${name}</span><i>${state||'no thread yet'}</i></div><div class="empty">${state==='TERMINATED'?'stack gone: run() ended':state==='NEW'?'NEW: no stack until start()':'no stack'}</div></div>`;
+ return `<div class="stk ${act?'act':''}"><div class="sh"><span>${name}</span><i>${state}</i></div><div class="fr"><div class="fh">${frame}</div>${vars.length?vars.map(([n,v])=>`<div class="vrow"><span>${n}</span><span class="vv">${v[0]==='@'?refHTML(v):esc(v)}</span></div>`).join(''):'<div class="empty">no variables yet</div>'}</div></div>`}
+function mrender(i){const s=MS[i],p=i?MS[i-1]:null;
+ markLine($('#mcode'),s.line,'on');
+ const ts={main:'RUNNABLE',a:s.ts.a,b:s.ts.b};
+ let h=`<h4><span>Process: java Shared (one JVM)</span><small>one heap, a stack for each thread</small></h4><svg class="marrows" id="marrows" aria-hidden="true"></svg><div class="stacks">`+
+  stackHTML('thread a',s.a,s.ts.a,s.who==='a','run()<span class="lam"> of the lambda</span>')+stackHTML('main',s.main,'RUNNABLE',s.who==='main','main()')+stackHTML('thread b',s.b,s.ts.b,s.who==='b','run()<span class="lam"> of the lambda</span>')+
+  `</div><div class="heapw"><div class="heap">`+
+  (s.heap.length?[2,1,3].map(id=>s.heap.find(o=>o.id===id)).filter(Boolean).map(o=>{const chg=o.id===1&&p&&p.count!==s.count;
+   return `<div class="jobj ${chg?'chg':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}"><div class="oh"><b>@${o.id}</b>${esc(o.cls.startsWith('Thread')?'Thread object':o.cls+' object')}</div>`+
+   (o.id===1?`<div class="fr2">count = <b>${s.count}</b></div>`:`<div class="fr2">${o.cls.slice(7)}: ${ts[o.cls.slice(7)]}</div>`)+'</div>'}).join(''):'<div class="empty">empty: no objects yet</div>')+'</div><div class="k hk">Heap: shared by all threads of this process</div></div>';
+ $('#mproc').innerHTML=h;
+ $('#mout').textContent=s.out||'(no output yet)';
+ $('#mnote').innerHTML=s.note;$('#mcount').textContent=`Step ${i+1} of ${MS.length}`;
+ requestAnimationFrame(()=>marrows());
+ if(i===MS.length-1)Lab.done('mem')}
+function marrows(){drawArr($('#mproc'));$$('#mtwoproc .proc').forEach(drawArr)}
+function drawArr(mem){const svg=mem&&mem.querySelector('.marrows');if(!svg)return;const M=mem.getBoundingClientRect();if(!M.width)return;
+ let h='<defs>'+OCOL.map((c,i)=>`<marker id="ma${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ const refs=[...mem.querySelectorAll('.stacks .ref')];
+ refs.forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const same=refs.filter(x=>x.dataset.ref===r.dataset.ref).sort((p,q)=>p.getBoundingClientRect().left-q.getBoundingClientRect().left),j=same.indexOf(r);
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();const x1=a.left+a.width/2-M.left,y1=a.bottom-M.top,x2=b.left+b.width*(same.length===1?.5:.18+.64*j/(same.length-1))-M.left,y2=b.top-M.top-1;
+  const dy=Math.max(24,(y2-y1)*.5);const k=(id-1)%OCOL.length;
+  h+=`<path d="M${x1},${y1} C${x1},${y1+dy} ${x2},${y2-dy} ${x2},${y2}" fill="none" stroke="${OCOL[k]}" stroke-width="2.4" marker-end="url(#ma${k})" opacity=".85"/>`});
+ svg.innerHTML=h}
+mst=Lab.stepper({n:()=>MS.length,render:mrender,back:$('#mback'),next:$('#mnext'),play:$('#mplay'),reset:$('#mreset'),delay:1600});
+Lab.seg('#morder',['a first','b first','mixed'],i=>{MO=['ab','ba','mix'][i];MS=TH.memSteps(MO);mst.go(mst.i)});
+function mtwo(){const one=n=>`<div class="proc"><h4><span>Process ${n}: java Shared</span><small>its own JVM</small></h4><svg class="marrows" aria-hidden="true"></svg><div class="stacks">${stackHTML('main',[['c','@1']],'RUNNABLE',false,'main()')}</div>
+ <div class="heapw"><div class="heap"><div class="jobj" data-obj="1" style="--oc:${ocol(1)}"><div class="oh"><b>@1</b>Counter object</div><div class="fr2">count = <b>${TH.memSteps('ab').pop().count}</b></div></div></div><div class="k hk">Heap of process ${n} only</div></div></div>`;
+ $('#mtwoproc').innerHTML=one(1)+one(2);requestAnimationFrame(()=>marrows());
+ $('#mtwonote').innerHTML='Run <b>java Shared</b> twice and you get <b>two processes</b>. Each has its own JVM, its own heap and its own main thread, so each has its <b>own</b> Counter: changing one cannot change the other. They share nothing; to exchange data they must go through the operating system (a file, a pipe, the network). That is why switching and talking between processes is <b>heavyweight</b>, and between threads <b>lightweight</b>.'}
+Lab.seg('#mmode',['One process, two threads','Two processes'],i=>{$('#mone').hidden=i===1;$('#morderw').style.visibility=i===1?'hidden':'';$('#mtwo').hidden=i===0;if(i===1){mtwo();Lab.done('mem')}else requestAnimationFrame(()=>marrows())});
+window.addEventListener('resize',()=>marrows());
+if(document.fonts)document.fonts.ready.then(()=>marrows());
+
+/* =================== TOOL 3: timeline =================== */
+const TC={prog:'print',cores:1,seed:1};let TR=null,trun=0;
+const PLAB={print:'Print A1 A2 A3 / B1 B2 B3',race:'count++ without a lock',sync:'count++ with synchronized'};
+const PCODE={print:'Thread A: for (i = 1..3) println("A" + i);     Thread B: for (i = 1..3) println("B" + i);',
+ race:'Thread A and Thread B each do: count++;     (count starts at 10; count++ means read count, then write count + 1)',
+ sync:'Thread A and Thread B each do: synchronized (lock) { count++; }     (count starts at 10)'};
+function cellTxt(t,k){const e=t.ev.find(x=>x[0]===k);if(!e)return'';const s=e[1];
+ return s.startsWith('println')?s.match(/"(.*)"/)[1]:s.replace('reads count: ','read ').replace('writes count = ','write ').replace('gets the lock','lock').replace('releases the lock','unlock').replace('needs the lock: BLOCKED','lock busy')}
+function tdraw(reveal){const R=TR,n=R.ticks.length,cores=TC.cores;
+ const g=$('#tgrid');g.style.gridTemplateColumns=`8.5em repeat(${n},minmax(44px,1fr))`;
+ let h='<div></div>'+R.ticks.map((_,i)=>`<div class="tick">t${i+1}</div>`).join('');
+ for(let c=0;c<cores;c++){h+=`<div class="lab">Core ${c+1}<small>${cores===1?'the only CPU':'CPU core'}</small></div>`;
+  h+=R.ticks.map((t,i)=>{const k=cores===1?t.run[0]:t.run[c];const txt=k?(TC.prog==='print'?'':k+' ')+cellTxt(t,k):'idle';return `<div class="tc ${k||'idle'} ${i>=reveal?'hide':''}" data-t="${i}">${esc(txt)}</div>`}).join('')}
+ for(const k of ['A','B']){h+=`<div class="lab">Thread ${k}<small>its state</small></div>`;
+  h+=R.ticks.map((t,i)=>`<div class="ts ${t.st[k]} ${i>=reveal?'hide':''}">${t.st[k]==='running'?'running':t.st[k]==='ready'?'ready':t.st[k]==='BLOCKED'?'BLOCKED':t.st[k]==='NEW'?'NEW':'TERM.'}</div>`).join('')}
+ g.innerHTML=h;tres(reveal)}
+function tres(reveal){const R=TR,P=TC.prog,done=reveal>=R.ticks.length;
+ const shown=R.ticks.slice(0,reveal);
+ if(P==='print'){const lines=[];shown.forEach(t=>t.ev.forEach(e=>{if(e[1].startsWith('println'))lines.push(e[1].match(/"(.*)"/)[1])}));$('#tout').textContent=lines.join('\n')||' '}
+ else{const cnt=reveal?shown[shown.length-1].count:TH.START;$('#tout').textContent=`count = ${cnt}`}
+ $('#toutt').textContent=`One possible run (run #${TC.seed}) on ${TC.cores===1?'1 core':'2 cores'}`;
+ const I=TH.interleavings(P);
+ if(!done){$('#tverd').innerHTML='';return}
+ if(P==='print')$('#tverd').innerHTML=`<span class="good">${esc(R.out.join(' '))}</span>: one of ${I.possible.length} possible orders`;
+ else if(P==='race')$('#tverd').innerHTML=R.count===TH.START+2?`<span class="good">count = ${R.count}: correct this time (luck, not design)</span>`:`<span class="bad">count = ${R.count}: one update is lost!</span>`;
+ else $('#tverd').innerHTML=`<span class="good">count = ${R.count}: correct, every time</span>`;
+ const lost=I.possible.filter(x=>x.count!==TH.START+2).length;
+ const coreTxt=TC.cores===1?'On <b>one core</b> only one thread runs at any moment; the other is <b>ready</b> (still RUNNABLE) and waits for its turn.':'On <b>two cores</b> A and B can run <b>at the same moment</b>, so their steps overlap.';
+ $('#tnote').innerHTML=coreTxt+' '+(P==='print'?`The six println lines can be mixed in <b>${I.possible.length}</b> different orders (A’s lines stay in order, B’s lines stay in order). Every one is a correct output; which one you get is the scheduler’s choice.`
+  :P==='race'?`count++ is not one step: the thread reads count, then writes count + 1. The four steps can come in <b>${I.possible.length}</b> orders: <b>${I.possible.length-lost}</b> give ${TH.START+2} and <b>${lost}</b> give ${TH.START+1}, because both threads read ${TH.START} before either writes. This is a <b>race condition</b>. We forced real Java threads into each order and got the same results.`
+  :`synchronized keeps the read and the write together: while one thread holds the lock, the other is <b>BLOCKED</b>. Only <b>${I.possible.length}</b> orders are possible (A’s block first or B’s first), and both give ${TH.START+2}.`)}
+async function tplay(anim=true){const id=++trun;TR=TH.schedule(TC.prog,TC.cores,TC.seed);$('#tcode').textContent=PCODE[TC.prog];
+ if(!anim||Lab.reduce){tdraw(TR.ticks.length);return}
+ tdraw(0);for(let i=1;i<=TR.ticks.length;i++){await sleep(330);if(id!==trun)return;
+  $$(`#tgrid [data-t="${i-1}"]`).forEach(c=>c.classList.remove('hide'));
+  const cols=$$('#tgrid .ts');const n=TR.ticks.length;cols.forEach((c,j)=>{if(j%n===i-1)c.classList.remove('hide')});tres(i)}}
+Lab.seg('#tprog',Object.values(PLAB),i=>{TC.prog=Object.keys(PLAB)[i];TC.seed=1;tplay();Lab.done('time')});
+Lab.seg('#tcores',['1 core','2 cores'],i=>{TC.cores=i+1;TC.seed=1;tplay();Lab.done('time')});
+$('#tagain').onclick=()=>{TC.seed++;tplay();Lab.done('time')};
+tplay(false);
+
+/* =================== at a glance =================== */
+const GL=[['t.start()',[],'start'],['Thread.sleep(500)',['start'],'sleep'],['500 ms pass',['start','sleep'],'time'],['lock.wait()',['start'],'wait'],
+ ['B: lock.notify() (lock free)',['start','wait'],'notify'],['B: lock.notify() while B keeps the lock',['start','wait','take'],'notify'],['B releases the lock',['start','wait','take','notify'],'release'],
+ ['synchronized (lock), lock held by B',['start','take'],'sync'],['B releases the lock',['start','take','sync'],'release'],['helper.join()',['start'],'join'],['helper finishes',['start','join'],'hend'],
+ ['run() ends',['start'],'end'],['t.start() a second time',['start','end'],'start'],['B: lock.notify() while t sleeps',['start','sleep'],'notify']];
+$('#gtab').innerHTML='<thead><tr><th>Event</th><th>t before</th><th>t after (getState())</th></tr></thead><tbody>'+GL.map(([lab,seq,ev])=>{const r=TH.run(seq.concat(ev)),a=TH.run(seq).s.st,last=r.out.pop();
+ return `<tr><td><code>${esc(lab)}</code></td><td><code>${a}</code></td><td>${last.kind==='error'?'<b class="no">IllegalThreadStateException</b> (stays '+last.s.st+')':`<code>${last.s.st}</code>${last.s.st===a?' (no change)':''}`}</td></tr>`}).join('')+'</tbody>';
+
+/* =================== quiz =================== */
+Lab.quiz($('#quiz'),[
+ ['A thread is best described as…',['a program stored on disk','a single path of execution inside a process','a separate copy of the JVM','a kind of class library'],1,'A process is a program in execution; a thread is one path of execution inside it, with its own stack and program counter, sharing the process heap.'],
+ ['What does each thread have of its own?',['its own heap','its own stack (local variables)','its own copy of every object','its own JVM'],1,'Threads share the heap (objects) but each has its own stack. In Shared.java, mine is on each thread’s own stack while both change the same Counter.'],
+ ['What does t.getState() return just after Thread t = new Thread(...); and before start()?',['RUNNABLE','NEW','WAITING','READY'],1,'The thread object exists but no path of execution has started: NEW. There is no READY value in Thread.State.'],
+ ['A thread is inside Thread.sleep(500). getState() returns…',['WAITING','BLOCKED','TIMED_WAITING','RUNNABLE'],2,'sleep(ms) waits with a time limit: TIMED_WAITING (checked with a real run).'],
+ ['A thread is inside lock.wait() with no time given. getState() returns…',['WAITING','TIMED_WAITING','BLOCKED','TERMINATED'],0,'wait() and join() without a time wait with no limit: WAITING.'],
+ ['A thread reaches synchronized (lock) but another thread holds the lock. Its state is…',['WAITING','BLOCKED','NEW','TIMED_WAITING'],1,'BLOCKED means waiting to get a monitor lock.'],
+ ['Java’s Thread.State has no RUNNING value. Why?',['Threads never run','Ready and running are merged into RUNNABLE','RUNNING is called ACTIVE','It was removed for security'],1,'RUNNABLE means running or ready to run; only the scheduler knows which at a given moment.'],
+ ['What happens if you call start() twice on the same Thread object?',['run() executes twice','Nothing','IllegalThreadStateException is thrown','The thread restarts from the beginning'],2,'A thread can be started only once. Create a new Thread object to run the task again.'],
+ ['Another thread calls lock.notify() while t is in Thread.sleep(500). What happens to t?',['It wakes up','Nothing: notify() does not wake a sleeping thread','It becomes BLOCKED','It terminates'],1,'notify() wakes a thread waiting in lock.wait(), not one in sleep(). t stays TIMED_WAITING (checked with real threads).'],
+ ['Two threads each do count++ on a shared count of 10 with no lock. Which results are possible?',['only 12','only 11','11 or 12','10, 11 or 12'],2,'If both read 10 before either writes, both write 11 and one update is lost. Forcing real threads into all 6 orders gave 12 twice and 11 four times.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-threads');
+
+/* =================== video mode + demo API (used to record the lecture) =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>marrows())}
+if(VIDEO)vshow('sm');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* state machine */
+ sset(evs){SH=evs.slice();srender()},
+ async sfire(ev,gap=500){for(const e of [].concat(ev)){await tap(`.evb .btn[data-ev="${e}"]`);await sleep(gap)}},
+ /* memory */
+ mset(order,step=0,mode=0){segSet('#mmode',mode);$('#mone').hidden=mode===1;$('#mtwo').hidden=mode===0;$('#morderw').style.visibility=mode===1?'hidden':'';if(mode===1)mtwo();
+  MO=order;segSet('#morder',['ab','ba','mix'].indexOf(order));MS=TH.memSteps(MO);mst.go(step<0?MS.length+step:step)},
+ async mnext(n=1,gap=650){for(let k=0;k<n;k++){await tap('#mnext');if(k<n-1)await sleep(gap)}await sleep(250)},
+ async mmode(i){await tap($$('#mmode button')[i]);await sleep(400)},
+ async morder(i){await tap($$('#morder button')[i]);await sleep(300)},
+ get mstep(){return mst.i},
+ /* timeline */
+ tset(c){Object.assign(TC,c);segSet('#tprog',Object.keys(PLAB).indexOf(TC.prog));segSet('#tcores',TC.cores-1);tplay(false)},
+ async tagain(){await tap('#tagain');await sleep(TR.ticks.length*330+300)},
+ async tprog(p,seed){await tap($$('#tprog button')[Object.keys(PLAB).indexOf(p)]);if(seed){TC.seed=seed;tplay()}await sleep(TR.ticks.length*330+300)},
+ async tcores(n,seed){await tap($$('#tcores button')[n-1]);if(seed){TC.seed=seed;tplay()}await sleep(TR.ticks.length*330+300)},
+ /* used by the checks */
+ shown(){return{sm:{chips:$('#schips').innerText,log:$$('#slog .row1').map(r=>[...r.children].map(c=>c.innerText.trim())),pout:$('#pout').innerText,pfile:$('#pfile').innerText},
+  mem:{proc:$('#mproc').innerText,out:$('#mout').innerText},time:{out:$('#tout').innerText,verd:$('#tverd').innerText,note:$('#tnote').innerText},glance:$$('#gtab tbody tr').map(t=>[...t.children].map(c=>c.innerText))}},
+ tdata(){return TR}
+};
+</script>
+</body>
+</html>

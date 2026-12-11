@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Managing Input/Output Files Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code panel (from the JStep stepper of the Java labs) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ skipped";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.22);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ exception";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jnote{margin-top:10px;font-size:16px;min-height:76px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.jctl .hint{min-width:110px}
+.actl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+.actl .off{opacity:.45}
+.verdict{margin:8px 0;font:800 19px "Red Hat Display",sans-serif;min-height:28px}
+.verdict .warn{color:var(--c4)}.verdict .good{color:var(--good)}.verdict .bad{color:var(--bad)}
+/* ===== stream pipeline ===== */
+.pgrid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.pipe{display:flex;flex-direction:column}
+.sb{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 12px 10px}
+.sb h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:800 16px "Red Hat Display",sans-serif;margin:0 0 6px}
+.sb h4 small{font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.sb.prog{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.sb.bufb{border-color:color-mix(in srgb,var(--c2) 55%,var(--line))}
+.sb.bufb.none{border-style:dashed;opacity:.75}
+.sb.fos{border-color:color-mix(in srgb,var(--c4) 55%,var(--line))}
+.sb.disk{border-color:color-mix(in srgb,var(--c3) 55%,var(--line))}
+.flow{display:flex;align-items:center;justify-content:center;gap:10px;height:38px}
+.flow .ar{font:900 22px/1 "Red Hat Display",sans-serif;color:var(--muted)}
+.flow .ev{font:700 13.5px "Red Hat Mono",monospace;padding:2px 10px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted);background:var(--panel)}
+.flow .ev.hot{background:var(--accent);border-color:var(--accent);color:#fff;animation:pop 350ms var(--ease-out) both}
+.flow .ev.end{background:var(--c4);border-color:var(--c4);color:#fff}
+.now{font:700 15px "Red Hat Mono",monospace}
+.now em{font-style:normal;color:var(--accent)}
+.bcells{display:flex;flex-wrap:wrap;gap:3px;min-height:38px;align-items:center}
+.bc{width:31px;height:35px;border:2px solid var(--line);border-radius:7px;display:grid;place-items:center;font:700 15px "Red Hat Mono",monospace;color:var(--muted);background:var(--soft);flex:none}
+.bc.f{border-color:var(--c2);color:var(--ink);background:color-mix(in srgb,var(--c2) 13%,var(--panel))}
+.bc.d{border-color:var(--c3);color:var(--ink);background:color-mix(in srgb,var(--c3) 13%,var(--panel))}
+.bc.new{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);animation:pop 300ms var(--ease-out) both}
+.bc.used{opacity:.38}
+.bc.nx{border-color:var(--accent);border-style:dashed}
+.bc.sp{font-size:12px}
+.more{font:700 13px "Red Hat Text",sans-serif;color:var(--muted);margin-left:6px}
+.bar{height:14px;border-radius:7px;background:var(--soft);border:1px solid var(--line);overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;background:var(--c2);transition:width 200ms ease}
+.osrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.osn{font:900 34px/1 "Red Hat Display",sans-serif;color:var(--c4);min-width:2ch}
+.osn small{display:block;font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted)}
+.oslog{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.oslog span{font:700 12.5px "Red Hat Mono",monospace;padding:1px 7px;border-radius:7px;border:1.5px solid color-mix(in srgb,var(--c4) 55%,var(--line));background:color-mix(in srgb,var(--c4) 9%,var(--panel))}
+.oslog span.hot{background:var(--accent);border-color:var(--accent);color:#fff}
+.oslog i{font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted);font-style:normal}
+.lost{margin-top:6px;font:800 15px "Red Hat Text",sans-serif;color:var(--bad)}
+.pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.pstats div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.pstats b{display:block;font:900 24px "Red Hat Display",sans-serif;color:var(--ink)}
+.cmp{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+.cmp b.u{color:var(--bad)}.cmp b.b{color:var(--good)}
+.pterm .term-b{min-height:44px;max-height:96px;font-size:14px}
+/* ===== bytes and characters ===== */
+.chg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cg{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 8px;text-align:center;min-width:64px}
+.cg .gl{font:500 30px/1.25 "Red Hat Text","Noto Sans Malayalam",sans-serif;min-height:38px}
+.cg .cp{font:700 12px "Red Hat Mono",monospace;color:var(--muted)}
+.cg .bs{display:flex;gap:3px;justify-content:center;margin-top:5px}
+.cg .bs span{font:700 13px "Red Hat Mono",monospace;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--c2) 13%,var(--panel));border:1.5px solid var(--c2)}
+.cg.multi{border-color:var(--c4)}
+.bstats{display:flex;flex-wrap:wrap;gap:10px 26px;margin:6px 0 10px;font-size:16px}
+.bstats b{font:900 24px "Red Hat Display",sans-serif;color:var(--accent);margin-right:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.two .term-b{min-height:62px;max-height:140px;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term-b .cc{display:inline-block;font:700 10px/1 "Red Hat Mono",monospace;border:1px solid #ff8a95;color:#ff8a95;border-radius:4px;padding:2px 2px;margin:0 1px;vertical-align:middle}
+.bform input{font-family:"Red Hat Text",sans-serif;width:230px}
+/* ===== standard streams ===== */
+.sgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+#scmd button{font-family:"Red Hat Mono",monospace}
+.sterm .term-b{min-height:96px;max-height:200px;font-size:16px}
+.term-b .o{color:#e8ecf7}.term-b .e2{color:#ff8a95}
+.files{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.fcard{flex:1;min-width:180px;border:2px solid var(--c3);border-radius:12px;background:var(--panel);overflow:hidden}
+.fcard h5{margin:0;font:700 14px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c3) 14%,var(--panel))}
+.fcard pre{margin:0;padding:8px 10px;font:500 15px/1.5 "Red Hat Mono",monospace;min-height:52px;white-space:pre-wrap}
+.fcard pre .e2{color:var(--bad)}
+.fcard .emp{color:var(--muted);font-style:italic;font-family:"Red Hat Text",sans-serif}
+/* ===== safe closing ===== */
+.state{display:grid;gap:8px}
+.state .sb h4{margin-bottom:4px}
+.pill{font:800 13px "Red Hat Text",sans-serif;padding:1px 10px;border-radius:999px;border:1.5px solid}
+.pill.open{color:var(--c4);border-color:var(--c4)}.pill.closed{color:var(--good);border-color:var(--good)}.pill.na{color:var(--muted);border-color:var(--line)}
+.exl{font:700 14px "Red Hat Mono",monospace;color:var(--bad);overflow-wrap:anywhere}
+.sterm2 .term-b{min-height:48px;max-height:100px}
+.pcheck{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.pcheck input{font-family:"Red Hat Mono",monospace;width:250px}
+#pnames button{font-family:"Red Hat Mono",monospace}
+.pres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}
+.pres .sb p{margin:2px 0;font-size:15px}
+.pres code{font-size:14.5px;overflow-wrap:anywhere}
+.ok2{color:var(--good);font-weight:800}.no2{color:var(--bad);font-weight:800}
+/* pointer + caption for recording */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jcode{font-size:20px;line-height:1.5}
+body.video .jcode .jl.on::after,body.video .jcode .jl.err::after,body.video .jcode .jl.skip::after{font-size:15px}
+body.video .jnote{font-size:21px;min-height:96px;padding:12px 18px}
+body.video .term-h{font-size:16px}
+body.video .actl{gap:8px 20px;margin-bottom:10px}
+body.video .sb h4{font-size:20px}
+body.video .sb h4 small{font-size:16px}
+body.video .now{font-size:19px}
+body.video .bc{width:40px;height:44px;font-size:20px}
+body.video .bc.sp{font-size:15px}
+body.video .flow{height:46px}
+body.video .flow .ev{font-size:17px}
+body.video .osn{font-size:42px}
+body.video .osn small{font-size:15px}
+body.video .oslog span{font-size:16px}
+body.video .more{font-size:16px}
+body.video .lost{font-size:19px}
+body.video .pstats b{font-size:30px}
+body.video .pstats div{font-size:16px}
+body.video .cmp{font-size:19px}
+body.video .pterm .term-b{font-size:18px;min-height:52px}
+body.video .verdict{font-size:25px}
+body.video .cg .gl{font-size:56px;min-height:72px}
+body.video .cg .cp{font-size:15px}
+body.video .cg .bs span{font-size:20px}
+body.video .cg{min-width:120px;padding:10px 12px}
+body.video .chg{gap:12px;margin:12px 0 18px}
+body.video .jnote{margin-top:14px}
+body.video .bstats{font-size:21px}
+body.video .bstats b{font-size:32px}
+body.video .two .term-b{font-size:34px;min-height:100px}
+body.video .term-b .cc{font-size:13px}
+body.video .bform input{font-size:20px;min-height:48px}
+body.video .sterm .term-b{font-size:21px}
+body.video .fcard h5{font-size:18px}
+body.video .fcard pre{font-size:20px}
+body.video .pill{font-size:16px}
+body.video .exl{font-size:18px}
+body.video .sterm2 .term-b{font-size:19px}
+body.video .pres .sb p{font-size:19px}
+body.video .pres code{font-size:18px}
+body.video .pcheck input{font-size:19px;min-height:48px}
+body.video #safe .jcode{font-size:18.5px;line-height:1.38}
+body.video .pcheck{margin-top:12px;padding:10px 14px}
+body.video #safe .bc{width:36px;height:40px;font-size:18px}
+@media(max-width:900px){.pgrid,.sgrid,.pres,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:12px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.err::after,.jcode .jl.skip::after{display:none}
+ .pstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bc{width:26px;height:30px;font-size:13px}
+ .cg{min-width:54px}.cg .gl{font-size:24px}
+ .pcheck input,.bform input{width:100%}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 13</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Streams, buffers and files</h1>
+  <p class="lead" style="margin-top:14px">A <b>stream</b> carries bytes between your program and a file, one after another. Every call that reaches the file is a request to the operating system, and those requests are slow. A <b>BufferedOutputStream</b> collects bytes in memory and sends them in blocks; a <b>BufferedInputStream</b> fetches a block and hands you bytes from memory. Push bytes through the pipeline and count the real calls, see what a byte stream does to a Malayalam word, send System.out and System.err to different files, and find out what happens to your data when a program forgets <code>flush()</code> or <code>close()</code>. This is Module II, Chapter 13: Managing Input/Output Files in Java.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module II · Chapter 13</span><span>Every count, byte and output here was checked with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: stream pipeline -->
+<section class="band tool" id="pipe" data-nav="Stream pipeline">
+ <div class="wrap">
+  <div class="vhead"><h2 id="pvh">Stream pipeline: how many calls reach the file?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Stream pipeline: count the calls that reach the file</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Choose a program and press <b>Next</b> to run it one call at a time, or <b>Run to end</b>. Watch each byte go from your program into the <b>buffer</b> (blue) and from the buffer to the <b>file</b> (green). The orange number counts the calls on <code>FileOutputStream</code> / <code>FileInputStream</code>: each one is a request to the operating system. The counts follow the JDK 21 source code and were checked with a real run, using subclasses of FileOutputStream and FileInputStream that count every call.</p>
+  <div class="actl">
+   <div><div class="k">Direction</div><div class="seg" id="pdir" aria-label="Direction"></div></div>
+   <div><div class="k">Stream</div><div class="seg" id="pbuf" aria-label="Stream"></div></div>
+   <div id="psizew"><div class="k">Buffer size (bytes)</div><div class="seg" id="psize" aria-label="Buffer size"></div></div>
+   <div><div class="k" id="pdatak">Data</div><div class="seg" id="pdata" aria-label="Data"></div></div>
+   <div id="pstylew"><div class="k">The program writes</div><div class="seg" id="pstyle" aria-label="Write style"></div></div>
+   <div id="pendw"><div class="k">At the end it calls</div><div class="seg" id="pend" aria-label="Ending"></div></div>
+  </div>
+  <div class="pgrid">
+   <div>
+    <div class="jctl">
+     <button class="btn" id="pback">← Back</button>
+     <button class="btn primary" id="pnext">Next →</button>
+     <button class="btn" id="prun">Run to end ⏭</button>
+     <button class="btn" id="preset">Reset</button>
+     <span class="hint" id="pcount" aria-live="polite"></span>
+    </div>
+    <div class="k" id="pfile">Save.java</div><div class="jcode" id="pcode" role="region" aria-label="Java program"></div>
+    <div class="explain jnote" id="pnote" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="pipe" id="pipeview">
+     <div class="sb prog"><h4><span>Your program</span><small id="pcalls"></small></h4><div class="now" id="pnow"></div>
+      <div class="term pterm" id="ptermw" style="margin-top:6px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output</span></div><div class="term-b" id="pout"></div></div></div>
+     <div class="flow" id="f1"><span class="ar" id="a1">↓</span><span class="ev" id="e1"></span></div>
+     <div class="sb bufb" id="pbufbox"><h4><span id="pbufh">BufferedOutputStream</span><small id="pbufs"></small></h4><div id="pbar"></div><div class="bcells" id="pbufc"></div></div>
+     <div class="flow" id="f2"><span class="ar" id="a2">↓</span><span class="ev" id="e2"></span></div>
+     <div class="sb fos"><h4><span id="pfosh">FileOutputStream → operating system</span><small>calls on the file</small></h4>
+      <div class="osrow"><div class="osn" id="posn">0</div><div class="oslog" id="poslog"></div></div></div>
+     <div class="flow" id="f3"><span class="ar" id="a3">↓</span></div>
+     <div class="sb disk"><h4><span>Disk: log.txt</span><small id="pdisks"></small></h4><div class="bcells" id="pdiskc"></div><div class="lost" id="plost"></div></div>
+    </div>
+    <div class="pstats" id="pstats"></div>
+    <div class="cmp" id="pcmp"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: bytes and characters -->
+<section class="band alt tool" id="bytes" data-nav="Bytes and characters">
+ <div class="wrap">
+  <div class="vhead"><h2>Bytes or characters? The same text, two ways</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Bytes and characters: what is really in the file?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A Java <code>char</code> is a 16-bit Unicode character, but a file holds <b>bytes</b>. When text is saved with UTF-8 (the default in JDK 18 and later), an English letter takes one byte and a Malayalam letter takes three. Pick a word or type your own. The lower boxes show what a <b>byte stream</b> program prints when it casts each byte to <code>char</code> (like ReadFile on slide 9), and what a <b>character stream</b> (<code>FileReader</code>) gives back. All values were checked with Java.</p>
+  <div class="actl">
+   <div><div class="k">Text saved in the file</div><div class="seg" id="bpre" aria-label="Sample text"></div></div>
+   <div class="bform"><label class="k" for="bin">or type your own</label><div class="row"><input id="bin" maxlength="24" autocomplete="off" spellcheck="false"><button class="btn primary" id="bgo">Show bytes</button></div></div>
+  </div>
+  <div class="bstats" id="bstats" aria-live="polite"></div>
+  <div class="k">Each character (code point) and its UTF-8 bytes in hex</div>
+  <div class="chg" id="bchars"></div>
+  <div class="two">
+   <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Byte stream: print((char) b) for each byte</span></div><div class="term-b" id="bbyte"></div></div>
+   <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Character stream: FileReader, read() for each char</span></div><div class="term-b" id="bchar"></div></div>
+  </div>
+  <div class="explain jnote" id="bnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: standard streams -->
+<section class="band tool" id="std" data-nav="System.out and System.err">
+ <div class="wrap">
+  <div class="vhead"><h2>Standard streams: System.out and System.err</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Standard streams: send out and err to different places</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The JVM creates three streams for every program: <code>System.in</code> (keyboard), <code>System.out</code> and <code>System.err</code> (both the screen). In the terminal, <code>&gt;</code> sends System.out to a file, <code>2&gt;</code> sends System.err to a file, and <code>2&gt;&amp;1</code> sends err to the same place as out. Pick a command: white lines came from System.out, red lines from System.err. Each command was run for real in bash.</p>
+  <div class="sgrid">
+   <div><div class="k">Report.java</div><div class="jcode" id="scode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="k">Command</div><div class="seg" id="scmd" aria-label="Command"></div>
+    <div class="term sterm" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Screen</span></div><div class="term-b" id="sscreen" aria-live="polite"></div></div>
+    <div class="files" id="sfiles"></div>
+    <div class="explain jnote" id="snote"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: safe closing + path check -->
+<section class="band alt tool" id="safe" data-nav="Safe closing">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: close the file even when something fails</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Safe closing: what if an exception comes before close()?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The program saves a login line in log.txt, then reads a mark typed by the office staff. With the typo <code>8o</code> (letter o), <code>parseInt</code> throws NumberFormatException. Compare three ways of closing the stream. Step through and watch the <b>buffer</b>, the <b>file on disk</b> and whether the file is still <b>open</b> when main ends. Checked with real runs: the open files were listed from <code>/proc/self/fd</code> just after main returned, and log.txt was measured after the JVM exited.</p>
+  <div class="actl">
+   <div><div class="k">Version</div><div class="seg" id="sver" aria-label="Version"></div></div>
+   <div><div class="k">Mark typed</div><div class="seg" id="stext" aria-label="Mark typed"></div></div>
+  </div>
+  <div class="pgrid">
+   <div>
+    <div class="jctl">
+     <button class="btn" id="cback">← Back</button>
+     <button class="btn primary" id="cnext">Next →</button>
+     <button class="btn" id="cplay">▶ Play</button>
+     <button class="btn" id="creset">Reset</button>
+     <span class="hint" id="ccount" aria-live="polite"></span>
+    </div>
+    <div class="k">SaveLog.java</div><div class="jcode" id="ccode" role="region" aria-label="Java program"></div>
+   </div>
+   <div class="state">
+    <div class="sb bufb"><h4><span>Stream out</span><span id="copen"></span></h4><div class="k" style="margin:2px 0">Buffer (in memory)</div><div class="bcells" id="cbuf"></div></div>
+    <div class="sb disk"><h4><span>Disk: log.txt</span><small id="cdisks"></small></h4><div class="bcells" id="cdisk"></div></div>
+    <div class="term sterm2"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Output</span></div><div class="term-b" id="cout"></div></div>
+    <div class="verdict" id="cverd" aria-live="polite"></div>
+    <div class="explain jnote" id="cnote" aria-live="polite" style="margin-top:0"></div>
+   </div>
+  </div>
+  <div class="pcheck" id="pcheck">
+   <h3 style="margin-bottom:6px">Validate paths: a file name typed by a user</h3>
+   <p class="hint" style="margin-bottom:8px">A report server keeps its files in <code>/srv/vcas/reports</code> and opens the file name the user types. The careless version joins the strings; the checked version uses <code>Path</code>: <code>base.resolve(name).normalize()</code> and refuses anything that does not <code>startsWith(base)</code>. Results checked with java.nio.file.Path on Linux.</p>
+   <div class="actl" style="margin-bottom:0">
+    <div><div class="k">Name typed</div><div class="seg" id="pnames" aria-label="File names"></div></div>
+    <div class="bform"><label class="k" for="pin">or type one</label><div class="row"><input id="pin" maxlength="40" autocomplete="off" spellcheck="false"><button class="btn primary" id="pgo">Check</button></div></div>
+   </div>
+   <div class="pres" id="pres" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Calls that reach the file, at a glance</h2>
+  <p class="hint">Worked out by this page’s model for each data set (one byte per <code>write()</code> or <code>read()</code> call, ending with <code>close()</code>), and checked against a real Java 21 run that counted every call on FileOutputStream and FileInputStream.</p>
+  <div class="scroll"><table class="t" id="gtab"></table></div>
+  <div class="grid2">
+   <div class="card"><h3>Why the buffer helps</h3><p>Each call on FileOutputStream or FileInputStream asks the operating system to do the work. A <b>BufferedOutputStream</b> collects bytes in memory and makes one call per full buffer (8192 bytes by default). A <b>BufferedInputStream</b> fetches 8192 bytes with one call and answers the next 8191 <code>read()</code> calls from memory.</p></div>
+   <div class="card"><h3>flush() and close()</h3><p><code>flush()</code> sends whatever is in the buffer to the file now. <code>close()</code> flushes and then closes the file. If a program ends without either, the bytes still in the buffer are <b>lost</b>: the JVM does not flush your buffered streams for you. Use <code>try</code>-with-resources so <code>close()</code> runs even when an exception happens.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for “why are buffered streams faster?”, draw program → buffer → file, and say: without a buffer, one request to the device per byte; with a buffer, one request per block.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The pipeline and the buffers are teaching pictures of what the java.io classes do. Every program on this page compiles; every count of calls, every file content, byte value and output was checked with javac and java (JDK 21 on Linux). The buffer behaviour follows the JDK 21 source; other Java versions can differ in small details. No timings are shown because none were measured.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+/* =====================================================================================
+   Stream model for this lab (Chapter 13: Managing Input/Output Files in Java).
+   Everything the page shows is computed here. check_lab.py compiles and runs the real programs
+   (JDK 21, Linux) and compares every count, byte and line with this model.
+   - Buffered streams follow the JDK 21 source: BufferedOutputStream.write(int) flushes only when the
+     buffer is already full and another byte arrives; write(byte[]) of len >= buffer size goes straight
+     to the file; BufferedInputStream.read() fills the buffer with one read call on the file.
+   - "OS call" = one call on FileOutputStream.write / FileInputStream.read, which is one request to the
+     operating system. The real counts were measured with subclasses of FileOutputStream and
+     FileInputStream that count every call.
+   ===================================================================================== */
+const IO=(()=>{
+const PRESETS=[
+ {id:'login',label:'"Login OK"',text:'Login OK'},
+ {id:'marks',label:'"Anu 86\\nRahul 78\\n"',text:'Anu 86\nRahul 78\n'},
+ {id:'place',label:'"Malappuram"',text:'Malappuram'},
+ {id:'big',label:'80,000 bytes',len:80000}
+];
+const SIZES=[4,8,16,8192];
+/* String.getBytes(StandardCharsets.UTF_8), as Java does it (a lone surrogate becomes '?') */
+function jbytes(s){const o=[];for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);
+ if(c>=0xD800&&c<=0xDBFF&&i+1<s.length){const d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF){const cp=((c-0xD800)<<10)+(d-0xDC00)+0x10000;i++;o.push(0xF0|cp>>18,0x80|(cp>>12&63),0x80|(cp>>6&63),0x80|(cp&63));continue}}
+ if(c>=0xD800&&c<=0xDFFF){o.push(0x3F);continue}
+ if(c<0x80)o.push(c);else if(c<0x800)o.push(0xC0|c>>6,0x80|(c&63));else o.push(0xE0|c>>12,0x80|(c>>6&63),0x80|(c&63))}return o}
+function data(id){const p=PRESETS.find(x=>x.id===id);if(p.len){const a=new Uint8Array(p.len);a.fill(0x78);return a}return Uint8Array.from(jbytes(p.text))}
+const jlit=s=>'"'+s.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n')+'"';
+const DEF=8192;   /* default buffer size of both classes on JDK 21 (measured: chunks of 8192) */
+
+/* ---------- the program shown in the code panel (it really compiles and runs) ---------- */
+function prog(c){const L=[],at={};const add=(k,s)=>{if(k)at[k]=L.length+1;L.push(s)};
+ const p=PRESETS.find(x=>x.id===c.data);const dataExpr=p.len?'"x".repeat(80000).getBytes()':jlit(p.text)+'.getBytes()';
+ const sz=c.size===DEF?'':', '+c.size;
+ add(0,'import java.io.*;');
+ if(c.dir==='w'){
+  add(0,'class Save {');add(0,'    public static void main(String[] a) throws IOException {');
+  if(c.buf){add('open','        OutputStream out = new BufferedOutputStream(');add(0,'            new FileOutputStream("log.txt")'+sz+');')}
+  else add('open','        OutputStream out = new FileOutputStream("log.txt");');
+  add('data','        byte[] data = '+dataExpr+';');
+  if(c.style==='loop'){add('loop','        for (byte x : data)');add('write','            out.write(x);')}
+  else add('write','        out.write(data);');
+  add('end',c.end==='close'?'        out.close();':c.end==='flush'?'        out.flush();   // no close()':'        // no flush(), no close()');
+  add('exit','    }');add(0,'}');
+ }else{
+  add(0,'class Load {');add(0,'    public static void main(String[] a) throws IOException {');
+  if(c.buf){add('open','        InputStream in = new BufferedInputStream(');add(0,'            new FileInputStream("log.txt")'+sz+');')}
+  else add('open','        InputStream in = new FileInputStream("log.txt");');
+  add(0,'        int b;');add('read','        while ((b = in.read()) != -1)');add('print','            System.out.print((char) b);');
+  add('end','        in.close();');add('exit','    }');add(0,'}');
+ }
+ return{src:L,at}}
+
+/* ---------- writing: one step per program action ---------- */
+function wsim(c){const d=data(c.data),N=d.length,cap=c.size,P=prog(c);const st=[],os=[];
+ let disk=0,buf=0,calls=0;   /* the buffer always holds d[disk .. disk+buf) because bytes go out in order */
+ const push=(k,act,ev,extra)=>st.push(Object.assign({line:P.at[k],act,ev,disk,buf,calls,osN:os.length},extra||{}));
+ const osw=(n,ev)=>{os.push(n);disk+=n;ev.push(n)};
+ push('open','open',[]);
+ if(c.style==='loop'){for(let i=0;i<N;i++){const ev=[];calls++;
+   if(!c.buf)osw(1,ev);else{if(buf>=cap){const n=buf;buf=0;osw(n,ev)}buf++}
+   push('write','w1',ev,{i})}}
+ else{const ev=[];calls++;
+  if(!c.buf){if(N)osw(N,ev);else{os.push(0);ev.push(0)}}
+  else if(N>=cap){if(buf){const n=buf;buf=0;osw(n,ev)}osw(N,ev)}
+  else{if(N>cap-buf&&buf){const n=buf;buf=0;osw(n,ev)}buf+=N}
+  push('write','wa',ev)}
+ {const ev=[];if(c.end!=='none'&&c.buf&&buf){const n=buf;buf=0;osw(n,ev)}push('end',c.end,ev)}
+ push('exit','exit',[],{lost:buf});
+ return{steps:st,os,N,P,bytes:d}}
+
+/* ---------- reading: one step per read() call ---------- */
+function rsim(c){const d=data(c.data),N=d.length,cap=c.size,P=prog(c);const st=[],os=[];
+ let fpos=0,bstart=0,blen=0,pos=0,calls=0,printed=0;
+ const push=(k,act,ev,extra)=>st.push(Object.assign({line:P.at[k],act,ev,fpos,bstart,blen,pos,calls,printed,osN:os.length},extra||{}));
+ push('open','open',[]);
+ for(;;){const ev=[];calls++;let got;
+  if(!c.buf){if(fpos<N){os.push(1);ev.push(1);got=d[fpos++]}else{os.push(-1);ev.push(-1);got=-1}}
+  else{if(pos>=blen){const n=Math.min(cap,N-fpos);if(n>0){os.push(n);ev.push(n);bstart=fpos;blen=n;pos=0;fpos+=n}else{os.push(-1);ev.push(-1)}}
+   got=pos<blen?d[bstart+pos++]:-1}
+  if(got>=0)printed++;
+  push('read','r',ev,{got});
+  if(got<0)break}
+ push('end','close',[]);push('exit','exit',[]);
+ return{steps:st,os,N,P,bytes:d}}
+function sim(c){return c.dir==='w'?wsim(c):rsim(c)}
+
+/* ---------- bytes and characters ---------- */
+const MAL='മലപ്പുറം';     /* മലപ്പുറം */
+const TEXTS=[['Malappuram','Malappuram'],[MAL,'മലപ്പുറം'],['₹500','₹500'],['Anu 86','Anu 86']];
+function chars(s){const g=[];for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);let u=s[i];
+  if(c>=0xD800&&c<=0xDBFF&&i+1<s.length){const d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF){u=s.slice(i,i+2);i++}}
+  g.push({s:u,units:u.length,cp:u.codePointAt(0),b:jbytes(u)})}return g}
+function analyse(s){const g=chars(s),b=jbytes(s);
+ return{length:s.length,codePoints:g.length,bytes:b,groups:g,
+  asBytes:b.map(x=>x),               /* (char) b for each byte read by a byte stream: U+0000..U+00FF */
+  asChars:s.replace(/[\uD800-\uDFFF]/g,(m,i)=>{const c=s.charCodeAt(i);if(c<=0xDBFF){const d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF)return m}else{const p=s.charCodeAt(i-1);if(p>=0xD800&&p<=0xDBFF)return m}return '?'})}}
+
+/* ---------- System.out / System.err and redirection ---------- */
+const REPORT=['class Report {','    public static void main(String[] a) {','        System.out.println("Result: 85");','        System.err.println("File not found");','        System.out.println("Done");','    }','}'];
+const RLINES=[['out','Result: 85',3],['err','File not found',4],['out','Done',5]];
+const CMDS=['java Report','java Report > out.txt','java Report 2> err.txt','java Report > out.txt 2> err.txt','java Report > all.txt 2>&1'];
+function redirect(cmd){const t=cmd.split(' ').slice(2);let o='screen',e='screen';
+ for(let i=0;i<t.length;i++){if(t[i]==='>'){o=t[++i]}else if(t[i]==='2>'){e=t[++i]}else if(t[i]==='2>&1'){e=o}}
+ const files={};const scr=[];
+ RLINES.forEach(([s,txt])=>{const to=s==='out'?o:e;if(to==='screen')scr.push([s,txt]);else(files[to]=files[to]||[]).push([s,txt])});
+ [o,e].forEach(f=>{if(f!=='screen'&&!files[f])files[f]=[]});
+ return{screen:scr,files,out:o,err:e}}
+
+/* ---------- closing safely ---------- */
+const SAFE={
+ A:{name:'close() at the end of try',src:['import java.io.*;','class SaveLog {','    public static void main(String[] a) {','        String text = "%T%";','        try {','            BufferedOutputStream out = new BufferedOutputStream(','                new FileOutputStream("log.txt"));','            out.write("Login OK\\n".getBytes());','            int mark = Integer.parseInt(text);','            out.write(("Mark " + mark + "\\n").getBytes());','            out.close();','        } catch (Exception e) {','            System.out.println("Error: " + e.getMessage());','        }','    }','}'],
+  plan:{text:4,open:6,w1:8,parse:9,w2:10,close:11,catchL:12,print:13,exit:15}},
+ B:{name:'close() in finally',src:['import java.io.*;','class SaveLog {','    public static void main(String[] a) throws IOException {','        String text = "%T%";','        BufferedOutputStream out = null;','        try {','            out = new BufferedOutputStream(','                new FileOutputStream("log.txt"));','            out.write("Login OK\\n".getBytes());','            int mark = Integer.parseInt(text);','            out.write(("Mark " + mark + "\\n").getBytes());','        } catch (Exception e) {','            System.out.println("Error: " + e.getMessage());','        } finally {','            if (out != null) out.close();','        }','    }','}'],
+  plan:{text:4,decl:5,open:7,w1:9,parse:10,w2:11,catchL:12,print:13,fin:15,exit:17}},
+ C:{name:'try-with-resources',src:['import java.io.*;','class SaveLog {','    public static void main(String[] a) {','        String text = "%T%";','        try (BufferedOutputStream out = new BufferedOutputStream(','                 new FileOutputStream("log.txt"))) {','            out.write("Login OK\\n".getBytes());','            int mark = Integer.parseInt(text);','            out.write(("Mark " + mark + "\\n").getBytes());','        } catch (Exception e) {','            System.out.println("Error: " + e.getMessage());','        }','    }','}'],
+  plan:{text:4,open:5,w1:7,parse:8,w2:9,auto:10,catchL:10,print:11,exit:13}}
+};
+const INPUTS=['8o','80'];
+function safeRun(v,text){const V=SAFE[v],P=V.plan,src=V.src.map(l=>l.replace('%T%',text));
+ const s={open:false,buf:'',disk:null,out:'',mark:null,exc:null};const st=[];
+ const snap=(line,note,o={})=>st.push(Object.assign({line,note,open:s.open,buf:s.buf,disk:s.disk,out:s.out,exc:s.exc},o));
+ snap(P.text,'text holds "'+text+'", the mark typed by the office staff.');
+ if(P.decl)snap(P.decl,'out starts as null: no file is open yet.');
+ s.open=true;s.disk='';snap(P.open,'The file log.txt is created (empty) and opened. The BufferedOutputStream has an empty buffer.');
+ s.buf+='Login OK\n';snap(P.w1,'"Login OK\\n" (9 bytes) goes into the buffer, not to the file yet.');
+ const ok=/^[+-]?\d+$/.test(text);
+ if(!ok){s.exc='NumberFormatException: For input string: "'+text+'"';snap(P.parse,'parseInt("'+text+'") throws NumberFormatException (the letter o is not a digit).',{err:true});
+  if(v==='A')snap(P.catchL,'Jump to catch. The lines '+P.w2+' and '+P.close+' are skipped, so close() never runs.',{skip:[P.w2,P.close]});
+  if(v==='C'){s.disk+=s.buf;s.buf='';s.open=false;snap(P.auto,'Before the catch block runs, try-with-resources closes out automatically: the buffer is flushed to log.txt and the file is closed.',{skip:[P.w2]})}
+  if(v==='B')snap(P.catchL,'Jump to catch. Line '+P.w2+' is skipped.',{skip:[P.w2]});
+  s.out+='Error: For input string: "'+text+'"\n';snap(P.print,'The catch block prints the message.');
+  if(v==='B'){s.disk+=s.buf;s.buf='';s.open=false;snap(P.fin,'finally always runs: out is not null, so close() flushes the buffer to log.txt and closes the file.')}
+ }else{s.mark=+text;snap(P.parse,'parseInt("'+text+'") gives '+(+text)+'.');
+  s.buf+='Mark '+(+text)+'\n';snap(P.w2,'"Mark '+(+text)+'\\n" joins the buffer.');
+  if(v==='A'){s.disk+=s.buf;s.buf='';s.open=false;snap(P.close,'close() flushes the buffer to log.txt and closes the file.')}
+  if(v==='C'){s.disk+=s.buf;s.buf='';s.open=false;snap(P.auto,'End of the try block: try-with-resources closes out automatically (flush + close).')}
+  if(v==='B'){s.disk+=s.buf;s.buf='';s.open=false;snap(P.fin,'finally always runs: close() flushes the buffer to log.txt and closes the file.')}
+ }
+ const left=s.open;snap(P.exit,left?'main ends with log.txt still open and "Login OK\\n" still in the buffer. When the JVM exits, the buffer is thrown away: log.txt stays empty.':'main ends. log.txt is closed and holds everything that was written.',{end:true,leftOpen:left});
+ return{src,steps:st,leftOpen:left,disk:s.disk,out:s.out}}
+
+/* ---------- path check (java.nio.file.Path on Linux) ---------- */
+const BASE='/srv/vcas/reports';
+const NAMES=['marks.txt','s4/marks.txt','../../../etc/passwd','/etc/passwd','s4/../../secret.txt'];
+function norm(p){const abs=p.startsWith('/');const out=[];
+ p.split('/').forEach(x=>{if(x===''||x==='.')return;if(x==='..'){if(out.length&&out[out.length-1]!=='..')out.pop();else if(!abs)out.push('..')}else out.push(x)});
+ const r=(abs?'/':'')+out.join('/');return r||(abs?'/':'')}
+function clean(p){const abs=p.startsWith('/');const parts=p.split('/').filter(x=>x!=='');return (abs?'/':'')+parts.join('/')}   /* Path.of() drops extra slashes */
+function pathCheck(name){const base=BASE;const nm=clean(name);
+ const resolved=nm===''?base:nm.startsWith('/')?nm:base+'/'+nm;
+ const n=norm(resolved);const bp=base.split('/').filter(Boolean),np=n.split('/').filter(Boolean);
+ const ok=n.startsWith('/')&&bp.every((x,i)=>np[i]===x);
+ const careless=norm(base+'/'+name);
+ return{resolved,normalized:n,ok,careless}}
+
+return{PRESETS,SIZES,DEF,jbytes,data,prog,wsim,rsim,sim,MAL,TEXTS,analyse,REPORT,RLINES,CMDS,redirect,SAFE,INPUTS,safeRun,BASE,NAMES,pathCheck,norm}})();
+
+
+const {$,$$,esc,sleep}=Lab;
+/* ---------- Java syntax colouring for the code panels ---------- */
+function hiJava(src){const KW=/^(class|public|private|static|void|new|return|if|else|for|while|true|false|null|import|try|catch|throws|throw|finally|int|byte|char|boolean)$/;
+ const TY=/^(String|System|Integer|Exception|IOException|Path|[A-Z]\w*(Stream|Reader|Writer|Exception))$/;
+ return src.map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function mark(el,line,cls='on',skip=[]){$$('.jl',el).forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===line&&cls==='on');d.classList.toggle('err',l===line&&cls==='err');d.classList.toggle('skip',skip.includes(l))})}
+const segSet=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+const nf=n=>n.toLocaleString('en-IN');
+const plural=(n,w)=>nf(n)+' '+w+(n===1?'':'s');
+
+/* ---------- byte cells ---------- */
+function blab(b){if(b===10)return['↵','sp','newline (10)'];if(b===32)return['␣','sp','space (32)'];if(b>32&&b<127){const c=String.fromCharCode(b);return[c,'',`'${c}' (${b})`]}const h=b.toString(16).toUpperCase().padStart(2,'0');return[h,'sp','byte '+b+' (hex '+h+')']}
+function cell(b,cls){if(b==null)return '<span class="bc" aria-hidden="true"></span>';const[t,c,ti]=blab(b);return `<span class="bc ${c} ${cls}" title="${esc(ti)}">${esc(t)}</span>`}
+
+/* =================== TOOL 1: stream pipeline =================== */
+const PC={dir:'w',buf:true,size:8,data:'marks',style:'loop',end:'close'};
+const PD={dir:['w','r'],buf:[false,true],size:IO.SIZES,data:IO.PRESETS.map(p=>p.id),style:['loop','array'],end:['close','flush','none']};
+let PR=null,pst=null;
+const MAXC=24;
+function bufCells(bytes,from,len,cap,fn){/* cells for a buffer holding bytes[from..from+len) */
+ let h='';if(cap<=16){for(let k=0;k<cap;k++)h+=k<len?cell(bytes[from+k],fn(k)):cell(null);return h}
+ const n=Math.min(len,MAXC);for(let k=0;k<n;k++)h+=cell(bytes[from+k],fn(k));if(len>n)h+=`<span class="more">+ ${nf(len-n)} more</span>`;if(!len)h='<span class="more">empty</span>';return h}
+function pnote(s,i){const c=PC,W=c.dir==='w',n=s.ev,cap=c.size,N=PR.N;
+ const ch=b=>{const[t,,ti]=blab(b);return ti.startsWith("'")?ti.split(' ')[0]:ti.split(' (')[0]};
+ if(s.act==='open')return W?`<b class="st">Open:</b> FileOutputStream creates log.txt (empty; an old file would be overwritten).${c.buf?` The BufferedOutputStream wraps it with an empty ${nf(cap)}-byte buffer.`:' No buffer: every write goes straight to the file.'} Press Next.`
+  :`<b class="st">Open:</b> log.txt already holds ${plural(N,'byte')}. FileInputStream opens it${c.buf?`; the BufferedInputStream wraps it with an empty ${nf(cap)}-byte buffer.`:'; no buffer: every read() goes straight to the file.'} Press Next.`;
+ if(W){
+  if(s.act==='w1'){const b=PR.bytes[s.i];
+   if(!c.buf)return `<b class="st">write(${ch(b)})</b>: no buffer, so this one byte goes straight to FileOutputStream: <b>1 call</b> to the operating system for 1 byte.`;
+   if(n.length)return `<b class="st">write(${ch(b)})</b>: the buffer was already <b>full</b> (${cap} of ${cap}), so BufferedOutputStream first sends all ${cap} bytes to the file in <b>one call</b>, then puts ${ch(b)} into the empty buffer.`;
+   return `<b class="st">write(${ch(b)})</b>: the byte goes into the buffer (${s.buf} of ${nf(cap)} used). <b>No call</b> reaches the file.`}
+  if(s.act==='wa'){if(!c.buf)return `<b class="st">write(data)</b>: the whole array of ${plural(N,'byte')} goes to FileOutputStream in <b>one call</b>.`;
+   if(n.length)return `<b class="st">write(data)</b>: ${plural(N,'byte')} is not less than the buffer size (${nf(cap)}), so BufferedOutputStream skips the buffer and sends the array to the file in <b>one call</b>.`;
+   return `<b class="st">write(data)</b>: all ${plural(N,'byte')} fit in the buffer, so they are copied into memory. <b>No call</b> reaches the file yet.`}
+  if(s.act==='close')return n.length?`<b class="st">close()</b> first flushes: the ${plural(n[0],'byte')} in the buffer go to the file in <b>one call</b>. Then the file is closed.`:`<b class="st">close()</b>: ${c.buf?'the buffer is empty, so nothing more is written. ':''}The file is closed.`;
+  if(s.act==='flush')return n.length?`<b class="st">flush()</b>: the ${plural(n[0],'byte')} in the buffer go to the file in <b>one call</b>. The file is still open (no close()).`:`<b class="st">flush()</b>: ${c.buf?'the buffer is empty, nothing to send.':'FileOutputStream has no buffer, so flush() does nothing.'} The file is still open (no close()).`;
+  if(s.act==='none')return s.buf?`<b class="st">No flush(), no close().</b> ${plural(s.buf,'byte')} ${s.buf===1?'is':'are'} still only in the buffer, in memory.`:`<b class="st">No flush(), no close().</b> ${c.buf?'The buffer happens to be empty.':'There is no buffer, so every byte already reached the file.'}`;
+  if(s.act==='exit')return s.lost?`<b class="st">The program ends.</b> The JVM does not flush your buffer: the ${plural(s.lost,'byte')} still in it are <b>lost</b>. log.txt has only ${plural(s.disk,'byte')} (checked by running).`:`<b class="st">The program ends.</b> log.txt holds all ${plural(s.disk,'byte')} (checked by running).`;
+ }else{
+  if(s.act==='r'){const g=s.got;
+   if(!c.buf)return g<0?`<b class="st">read()</b> asks the file once more and gets <b>-1</b>: end of file. The loop stops.`:`<b class="st">read()</b>: no buffer, so FileInputStream asks the operating system for <b>one byte</b> (1 call). It returns ${g}, printed as ${ch(g)}.`;
+   if(g<0)return `<b class="st">read()</b>: the buffer is used up, so it asks the file again and gets <b>-1</b> (one more call): end of file. The loop stops.`;
+   if(n.length)return `<b class="st">read()</b>: the buffer was empty, so BufferedInputStream <b>fills</b> it with one call: ${plural(n[0],'byte')} arrive. It returns the first, ${g}, printed as ${ch(g)}.`;
+   return `<b class="st">read()</b> returns ${g} (${ch(g)}) straight from the buffer in memory. <b>No call</b> reaches the file.`}
+  if(s.act==='close')return `<b class="st">close()</b> closes the BufferedInputStream and the FileInputStream inside it.`;
+  if(s.act==='exit')return `<b class="st">The program ends.</b> It made ${plural(s.calls,'read() call')} but only <b>${plural(s.osN,'call')}</b> reached the file.`;
+ }return ''}
+function prender(i){const c=PC,W=c.dir==='w',s=PR.steps[i],B=PR.bytes,N=PR.N,cap=c.size;
+ mark($('#pcode'),s.line);
+ $('#pcount').textContent=`Step ${nf(i+1)} of ${nf(PR.steps.length)}`;
+ $('#pcalls').textContent=W?plural(s.calls,'write() call'):plural(s.calls,'read() call');
+ const ch=b=>blab(b)[2].split(' (')[0];
+ let now='';
+ if(s.act==='open')now=W?'opening log.txt for writing':'opening log.txt for reading';
+ else if(s.act==='w1')now=`out.write(<em>${esc(ch(B[s.i]))}</em>)  <span class="hint">byte ${nf(s.i+1)} of ${nf(N)}</span>`;
+ else if(s.act==='wa')now=`out.write(<em>data</em>)  <span class="hint">${plural(N,'byte')} at once</span>`;
+ else if(s.act==='r')now=s.got<0?'in.read() returned <em>-1</em>: end of file':`in.read() returned <em>${s.got}</em>, printed as <em>${esc(ch(s.got))}</em>`;
+ else if(s.act==='close')now=W?'out.close()':'in.close()';else if(s.act==='flush')now='out.flush()';else if(s.act==='none')now='(no flush, no close)';else now='main has ended';
+ $('#pnow').innerHTML=now;
+ $('#ptermw').style.display=W?'none':'';
+ if(!W){const t=String.fromCharCode(...B.subarray(Math.max(0,s.printed-160),s.printed));$('#pout').textContent=(s.printed>160?'…':'')+t}
+ ['a1','a2','a3'].forEach(a=>$('#'+a).textContent=W?'↓':'↑');
+ const e1=$('#e1'),e2=$('#e2');
+ e1.className='ev';e2.className='ev';
+ if(s.act==='w1'){e1.textContent=`write(${ch(B[s.i])})`;e1.classList.add('hot')}
+ else if(s.act==='wa'){e1.textContent=`write(${plural(N,'byte')})`;e1.classList.add('hot')}
+ else if(s.act==='r'){e1.textContent=s.got<0?'read() → -1':`read() → ${s.got}`;e1.classList.add('hot')}
+ else{e1.textContent=s.act==='open'?'open':s.act==='exit'?'program ended':s.act==='none'?'—':s.act+'()';if(s.act==='close'||s.act==='flush')e1.classList.add('end')}
+ if(s.ev.length){e2.textContent=s.ev.map(x=>W?`write(${plural(x,'byte')})`:x<0?'read() → -1':`read() → ${plural(x,'byte')}`).join(' + ')+(s.ev.length>1?'  (2 calls)':'');e2.classList.add('hot')}
+ else e2.textContent=c.buf?'no call':'—';
+ /* buffer */
+ const bb=$('#pbufbox');bb.classList.toggle('none',!c.buf);
+ $('#pbufh').textContent=c.buf?(W?'BufferedOutputStream':'BufferedInputStream'):'No buffer';
+ if(!c.buf){$('#pbufs').textContent='';$('#pbar').innerHTML='';$('#pbufc').innerHTML=`<span class="more">${W?'every write() goes straight to the file':'every read() goes straight to the file'}</span>`}
+ else if(W){$('#pbufs').textContent=`${nf(s.buf)} of ${nf(cap)} bytes used`;
+  $('#pbar').innerHTML=cap>16?`<div class="bar"><i style="width:${s.buf/cap*100}%"></i></div>`:'';
+  const fresh=s.act==='w1'?s.buf-1:-1,fa=s.act==='wa'&&!s.ev.length;
+  $('#pbufc').innerHTML=bufCells(B,s.disk,s.buf,cap,k=>'f'+(k===fresh||(fa&&k>=s.buf-N)?' new':''))}
+ else{const left=s.blen-s.pos;$('#pbufs').textContent=`${nf(s.blen)} of ${nf(cap)} filled · ${nf(left)} not read yet`;
+  $('#pbar').innerHTML=cap>16?`<div class="bar"><i style="width:${left/cap*100}%"></i></div>`:'';
+  if(cap<=16)$('#pbufc').innerHTML=bufCells(B,s.bstart,s.blen,cap,k=>'f'+(k<s.pos-1||(k===s.pos-1&&!(s.act==='r'&&s.got>=0))?' used':k===s.pos-1?' new':k===s.pos?' nx':''));
+  else{const st=Math.max(0,s.pos-1);$('#pbufc').innerHTML=(st?`<span class="more">${nf(st)} read ·</span>`:'')+bufCells(B,s.bstart+st,s.blen-st,cap,k=>'f'+(k===0&&s.pos>0&&s.act==='r'&&s.got>=0?' new':k===0&&s.pos>0?' used':''))}}
+ /* file stream */
+ $('#pfosh').textContent=W?'FileOutputStream → operating system':'FileInputStream ← operating system';
+ $('#posn').innerHTML=`${nf(s.osN)}<small>${s.osN===1?'call':'calls'}</small>`;
+ const L=PR.os.slice(0,s.osN),K=10,sh=L.slice(-K),hotFrom=s.osN-s.ev.length;
+ $('#poslog').innerHTML=(L.length>K?`<i>${nf(L.length-K)} earlier …</i>`:'')+sh.map((x,j)=>`<span class="${L.length-sh.length+j>=hotFrom?'hot':''}">${x<0?'-1':nf(x)+' B'}</span>`).join('')||'<i>no calls yet</i>';
+ /* disk */
+ if(W){$('#pdisks').textContent=plural(s.disk,'byte');const nw=s.ev.reduce((a,x)=>a+x,0);
+  const n=Math.min(s.disk,32);let h='';for(let k=0;k<n;k++)h+=cell(B[k],'d'+(k>=s.disk-nw?' new':''));if(s.disk>n)h+=`<span class="more">+ ${nf(s.disk-n)} more</span>`;
+  $('#pdiskc').innerHTML=s.disk?h:'<span class="more">empty</span>';
+  $('#plost').innerHTML=s.act==='exit'?(s.lost?`✗ ${plural(s.lost,'byte')} lost: they never left the buffer.`:`<span class="ok2">✓ All ${plural(s.disk,'byte')} are safely in log.txt.</span>`):s.act==='none'&&s.buf?`⚠ ${plural(s.buf,'byte')} still only in memory.`:''}
+ else{$('#pdisks').textContent=`${plural(N,'byte')} · ${nf(s.fpos)} fetched`;const nw=s.ev.filter(x=>x>0).reduce((a,x)=>a+x,0);
+  const n=Math.min(N,32);let h='';for(let k=0;k<n;k++)h+=cell(B[k],'d'+(k>=s.fpos-nw&&k<s.fpos&&nw?' new':k<s.fpos?' used':''));if(N>n)h+=`<span class="more">+ ${nf(N-n)} more</span>`;
+  $('#pdiskc').innerHTML=h;$('#plost').innerHTML=''}
+ /* stats */
+ $('#pstats').innerHTML=W?`<div><b>${nf(s.calls)}</b>write() calls by the program</div><div><b>${nf(s.osN)}</b>calls on the file</div><div><b>${nf(s.disk)}</b>bytes on disk</div><div><b>${nf(s.buf)}</b>bytes in the buffer</div>`
+  :`<div><b>${nf(s.calls)}</b>read() calls by the program</div><div><b>${nf(s.osN)}</b>calls on the file</div><div><b>${nf(s.printed)}</b>bytes printed</div><div><b>${nf(c.buf?s.blen-s.pos:0)}</b>bytes waiting in the buffer</div>`;
+ $('#pnote').innerHTML=pnote(s,i)}
+function pcompare(){const c=PC,u=IO.sim(Object.assign({},c,{buf:false})).os.length,b=IO.sim(Object.assign({},c,{buf:true})).os.length;
+ const r=b?u/b:0,rt=Number.isInteger(r)?nf(r)+' times':'about '+(r>=10?nf(Math.round(r)):r.toFixed(1))+' times';
+ const tail=c.dir==='w'&&c.style==='array'?' One big write(data) is already a single call, so the buffer cannot save much here; it helps when a program makes many small calls.':u>b&&b?` That is ${rt} fewer calls with the buffer.`:'';
+ $('#pcmp').innerHTML=`Whole run with this data: <b class="u">${plural(u,'call')}</b> on the file without a buffer · <b class="b">${plural(b,'call')}</b> with ${c.size===8?'an':'a'} ${nf(c.size)}-byte buffer.${tail}`}
+function pbuild(){PR=IO.sim(PC);const W=PC.dir==='w';
+ $('#pfile').textContent=W?'Save.java':'Load.java';$('#pcode').innerHTML=codeHTML(PR.P.src);
+ $('#pstylew').style.display=W?'':'none';$('#pendw').style.display=W?'':'none';
+ $('#psizew').classList.toggle('off',!PC.buf);$('#pdatak').textContent=W?'Data the program writes':'Data already in log.txt';
+ pcompare();if(pst)pst.go(0)}
+function psync(){Object.keys(PD).forEach(k=>segSet('#p'+k,PD[k].indexOf(PC[k])))}
+Object.keys(PD).forEach(k=>{const lab={dir:['Write a file','Read a file'],buf:['Unbuffered','Buffered'],size:['4','8','16','8192 (default)'],data:IO.PRESETS.map(p=>p.label),style:['one byte at a time','whole array'],end:['close()','flush() only','nothing']}[k];
+ Lab.seg('#p'+k,lab,i=>{PC[k]=PD[k][i];pbuild()},PD[k].indexOf(PC[k]))});
+pbuild();
+pst=Lab.stepper({n:()=>PR.steps.length,render:prender,back:$('#pback'),next:$('#pnext'),reset:$('#preset'),onEnd:()=>Lab.done('pipe')});
+$('#prun').onclick=()=>pst.go(PR.steps.length-1);
+
+/* =================== TOOL 2: bytes and characters =================== */
+let BS=IO.TEXTS[0][0];
+function hex(b){return b.toString(16).toUpperCase().padStart(2,'0')}
+function brender(){const a=IO.analyse(BS);
+ $('#bstats').innerHTML=`<span><b>${a.length}</b>chars: s.length()</span><span><b>${a.codePoints}</b>code points</span><span><b>${a.bytes.length}</b>bytes: s.getBytes(UTF_8).length</span>`;
+ $('#bchars').innerHTML=a.groups.map(g=>`<div class="cg ${g.b.length>1?'multi':''}"><div class="gl">${g.s===' '?'␣':esc(g.s)}</div><div class="cp">U+${g.cp.toString(16).toUpperCase().padStart(4,'0')}</div><div class="bs">${g.b.map(x=>`<span>${hex(x)}</span>`).join('')}</div></div>`).join('')||'<span class="hint">(empty text: 0 bytes)</span>';
+ $('#bbyte').innerHTML=a.asBytes.map(b=>b<32||(b>=0x7F&&b<=0xA0)?`<span class="cc" title="char ${b}: not printable">${hex(b)}</span>`:esc(String.fromCharCode(b))).join('');
+ $('#bchar').textContent=a.asChars;
+ const same=a.bytes.length===a.length;
+ $('#bnote').innerHTML=!a.length?'Type some text.':same?`Every character here is <b>one byte</b> in UTF-8, so the byte stream and the character stream print the same text.`
+  :`${plural(a.codePoints,'character')} became <b>${plural(a.bytes.length,'byte')}</b>. The byte stream turns each byte into a char, so it prints <b>${a.bytes.length} wrong characters</b> (boxes are bytes that are not printable). The character stream decodes UTF-8 and gives back the text. Use Reader and Writer for text; use byte streams for images, audio and other binary files.`;
+ $$('#bpre button').forEach(b=>b.setAttribute('aria-pressed',IO.TEXTS[+b.dataset.i][0]===BS))}
+$('#bpre').innerHTML=IO.TEXTS.map((t,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(t[1])}</button>`).join('');
+$$('#bpre button').forEach(b=>b.onclick=()=>{BS=IO.TEXTS[+b.dataset.i][0];brender();Lab.done('bytes')});
+const blook=()=>{BS=$('#bin').value.replace(/[\r\n]/g,'');brender();Lab.done('bytes')};
+$('#bgo').onclick=blook;$('#bin').addEventListener('keydown',e=>{if(e.key==='Enter')blook()});
+brender();
+
+/* =================== TOOL 3: standard streams =================== */
+let SI=0;
+$('#scode').innerHTML=codeHTML(IO.REPORT);
+const SNOTE=['Both streams go to the screen, in the order the program prints them. You cannot tell them apart by looking.',
+ '<code>&gt;</code> sends System.out to out.txt. System.err still reaches the screen, so the user still sees the error while the normal output is saved.',
+ '<code>2&gt;</code> sends System.err to err.txt. The normal output stays on the screen.',
+ 'Both redirected: results in out.txt, errors in err.txt, nothing on the screen. This is how servers keep normal logs and error logs apart.',
+ '<code>2&gt;&amp;1</code> sends err to the same place as out: all three lines, in the order printed, end up in all.txt.'];
+function srender(){const cmd=IO.CMDS[SI],r=IO.redirect(cmd);
+ $('#sscreen').innerHTML=`<span class="p">$ ${esc(cmd)}</span>\n`+r.screen.map(([s,t])=>`<span class="${s==='out'?'o':'e2'}">${esc(t)}</span>`).join('\n');
+ const fs=Object.keys(r.files);
+ $('#sfiles').innerHTML=fs.length?fs.map(f=>`<div class="fcard"><h5>${esc(f)}</h5><pre>${r.files[f].map(([s,t])=>`<span class="${s==='err'?'e2':''}">${esc(t)}</span>`).join('\n')||'<span class="emp">(empty)</span>'}</pre></div>`).join(''):'<span class="hint">No files created: everything went to the screen.</span>';
+ $('#snote').innerHTML=SNOTE[SI];
+ const RL=IO.RLINES;$$('#scode .jl').forEach(d=>{const l=+d.dataset.l,x=RL.find(q=>q[2]===l);d.classList.toggle('on',false);d.style.boxShadow=x?`inset 4px 0 0 ${x[0]==='out'?'#e8ecf7':'#ff5d6c'}`:''})}
+Lab.seg('#scmd',IO.CMDS,i=>{SI=i;srender();Lab.done('std')});srender();
+
+/* =================== TOOL 4: safe closing + path check =================== */
+const CS={v:'A',t:'8o'};let CR=null,cst=null;
+function crender(i){const s=CR.steps[i],last=i===CR.steps.length-1;
+ const skip=[...new Set(CR.steps.slice(0,i+1).flatMap(x=>x.skip||[]))];
+ mark($('#ccode'),s.line,s.err?'err':'on',skip);
+ $('#ccount').textContent=`Step ${i+1} of ${CR.steps.length}`;
+ $('#copen').innerHTML=s.open?'<span class="pill open">open</span>':s.disk==null?'<span class="pill na">no file opened yet</span>':'<span class="pill closed">closed</span>';
+ const bb=[...s.buf].map(c=>c.charCodeAt(0));$('#cbuf').innerHTML=bb.length?bb.map(b=>cell(b,'f')).join(''):'<span class="more">empty</span>';
+ const dd=s.disk==null?null:[...s.disk].map(c=>c.charCodeAt(0));
+ $('#cdisks').textContent=dd==null?'not created yet':plural(dd.length,'byte');
+ $('#cdisk').innerHTML=dd==null?'<span class="more">—</span>':dd.length?dd.map(b=>cell(b,'d')).join(''):'<span class="more">empty (0 bytes)</span>';
+ $('#cout').textContent=s.out;
+ $('#cverd').innerHTML=last?(s.leftOpen?'<span class="bad">✗ Data lost: log.txt is empty, and the file was left open.</span>':`<span class="good">✓ Saved: log.txt has ${plural(dd.length,'byte')} and the file is closed.</span>`):s.exc&&!s.out?`<span class="exl">${esc(s.exc)}</span>`:'';
+ $('#cnote').innerHTML=s.note}
+function cbuild(){CR=IO.safeRun(CS.v,CS.t);$('#ccode').innerHTML=codeHTML(CR.src);if(cst)cst.go(0)}
+Lab.seg('#sver',['A: close() in try','B: close() in finally','C: try-with-resources'],i=>{CS.v='ABC'[i];cbuild()});
+Lab.seg('#stext',['"8o" (typo: letter o)','"80"'],i=>{CS.t=IO.INPUTS[i];cbuild()});
+cbuild();
+cst=Lab.stepper({n:()=>CR.steps.length,render:crender,back:$('#cback'),next:$('#cnext'),play:$('#cplay'),reset:$('#creset'),delay:1600,onEnd:()=>Lab.done('safe')});
+/* path check */
+let PN=IO.NAMES[2];
+function inside(p){const b=IO.BASE.split('/').filter(Boolean),q=p.split('/').filter(Boolean);return p.startsWith('/')&&b.every((x,i)=>q[i]===x)}
+function prenderPath(){const r=IO.pathCheck(PN),ci=inside(r.careless);
+ $('#pres').innerHTML=`<div class="sb fos"><h4><span>Careless</span><small>string joining</small></h4><p><code>new FileInputStream("${IO.BASE}/" + name)</code></p><p>Opens: <code>${esc(r.careless)}</code></p><p class="${ci?'ok2':'no2'}">${ci?'Inside the reports folder':'✗ Outside the reports folder: a path traversal'}</p></div>
+ <div class="sb disk"><h4><span>Checked</span><small>Path + startsWith</small></h4><p>resolve: <code>${esc(r.resolved)}</code></p><p>normalize: <code>${esc(r.normalized)}</code></p><p class="${r.ok?'ok2':'no2'}">${r.ok?'✓ Allowed: inside '+IO.BASE:'✗ Blocked: not inside '+IO.BASE+', so the program throws SecurityException'}</p></div>`;
+ $$('#pnames button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PN))}
+$('#pnames').innerHTML=IO.NAMES.map(n=>`<button type="button" data-v="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join('');
+$$('#pnames button').forEach(b=>b.onclick=()=>{PN=b.dataset.v;prenderPath()});
+$('#pin').addEventListener('input',e=>{const v=e.target.value.replace(/[^\x20-\x7e]/g,'');if(v!==e.target.value)e.target.value=v});
+const plook=()=>{PN=$('#pin').value;prenderPath()};$('#pgo').onclick=plook;$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')plook()});
+prenderPath();
+
+/* =================== at a glance =================== */
+$('#gtab').innerHTML='<thead><tr><th>Data</th><th class="n">Bytes</th><th class="n">Write, no buffer</th><th class="n">Write, BufferedOutputStream (8192)</th><th class="n">Read, no buffer</th><th class="n">Read, BufferedInputStream (8192)</th></tr></thead><tbody>'+IO.PRESETS.map(p=>{
+ const g=(dir,buf)=>IO.sim({dir,buf,size:8192,data:p.id,style:'loop',end:'close'}).os.length;
+ return `<tr><td><code>${esc(p.label)}</code></td><td class="n">${nf(IO.data(p.id).length)}</td><td class="n">${nf(g('w',false))}</td><td class="n">${nf(g('w',true))}</td><td class="n">${nf(g('r',false))}</td><td class="n">${nf(g('r',true))}</td></tr>`}).join('')+'</tbody>';
+
+/* =================== quiz =================== */
+Lab.quiz($('#quiz'),[
+ ['A stream in Java is…',['a file on the disk','an ordered sequence of data flowing from a source to a destination','a kind of loop','a thread that reads files'],1,'Input streams carry data from a source into the program; output streams carry data from the program to a destination. The java.io classes give the same methods for every device.'],
+ ['Which of these is a character stream class?',['FileInputStream','BufferedOutputStream','FileReader','DataInputStream'],2,'Character streams come from Reader and Writer (FileReader, BufferedReader). Byte streams come from InputStream and OutputStream.'],
+ ['System.err is an object of which class?',['InputStream','PrintStream','Scanner','FileWriter'],1,'System.out and System.err are PrintStream objects; System.in is an InputStream. The JVM creates all three.'],
+ ['A program writes 16 bytes one at a time with out.write(x) through new BufferedOutputStream(new FileOutputStream("log.txt"), 8), then calls close(). How many write calls reach the file?',['16','8','2','1'],2,'The buffer sends 8 bytes when the 9th byte arrives, and close() sends the last 8: two calls (checked with a counting FileOutputStream).'],
+ ['The same 16 bytes written one at a time with a plain FileOutputStream (no buffer). How many calls reach the file?',['16','8','2','1'],0,'Without a buffer every write(int) goes straight to the operating system: one call per byte.'],
+ ['A program writes "Login OK".getBytes() into a BufferedOutputStream (default size) and ends without flush() or close(). What is in log.txt?',['Login OK','Login','nothing: 0 bytes','an exception message'],2,'The 8 bytes are still in the 8192-byte buffer when the program ends, and the JVM does not flush it for you (checked by running).'],
+ ['What does read() of BufferedInputStream return at the end of the file?',['0','null','-1','it throws EOFException'],2,'read() returns a byte as an int from 0 to 255, or -1 when there is no more data. That is why the loop tests != -1.'],
+ ['"മലപ്പുറം" has 8 Java chars. How many bytes is it in UTF-8?',['8','16','24','32'],2,'Each of these Malayalam characters takes 3 bytes in UTF-8: 8 × 3 = 24 bytes (getBytes(UTF_8).length, checked in Java).'],
+ ['Why should close() go in finally, or why use try-with-resources?',['It makes the program faster','So the stream is closed (and flushed) even when an exception happens','Because javac needs it','To delete the file afterwards'],1,'If close() is the last line of try, an exception skips it: buffered data is lost and the file stays open. finally and try-with-resources always close it.'],
+ ['A user types ../../../etc/passwd as a file name. What should the server do?',['Open it; the user asked for it','Resolve and normalize the path, and refuse it because it is outside the allowed folder','Remove the dots and open etc/passwd','Print the file contents to System.err'],1,'This is path traversal. Path.resolve(name).normalize() gives /etc/passwd, which does not start with the reports folder, so the program refuses it.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-io-streams');
+
+/* =================== video mode + demo API (used to record the lecture) =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('pipe');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* pipeline */
+ pset(cfg,step=0){Object.assign(PC,cfg);psync();pbuild();pst.go(step<0?PR.steps.length+step:step)},
+ async ptap(k,v){await tap($$('#p'+k+' button')[PD[k].indexOf(v)]);await sleep(250)},
+ async pnext(n=1,gap=550){for(let k=0;k<n;k++){await tap('#pnext');if(k<n-1)await sleep(gap)}await sleep(250)},
+ async prun(){await tap('#prun');await sleep(300)},
+ get pstep(){return pst.i},
+ /* bytes */
+ bset(s){BS=s;brender()},
+ async bpick(i){await tap($$('#bpre button')[i]);await sleep(300)},
+ /* standard streams */
+ sset(i){SI=i;segSet('#scmd',i);srender()},
+ async scmd(i){await tap($$('#scmd button')[i]);await sleep(300)},
+ /* safe closing */
+ cset(v,t,step=0){CS.v=v;CS.t=t;segSet('#sver','ABC'.indexOf(v));segSet('#stext',IO.INPUTS.indexOf(t));cbuild();cst.go(step<0?CR.steps.length+step:step)},
+ async cver(v){await tap($$('#sver button')['ABC'.indexOf(v)]);await sleep(250)},
+ async cnext(n=1,gap=650){for(let k=0;k<n;k++){await tap('#cnext');if(k<n-1)await sleep(gap)}await sleep(250)},
+ async cend(){cst.go(CR.steps.length-1);await sleep(300)},
+ async pname(v){await tap(`#pnames button[data-v="${v}"]`);await sleep(300)},
+ /* used by check_page.py */
+ shown(){return{pipe:{note:$('#pnote').innerText,stats:$('#pstats').innerText,cmp:$('#pcmp').innerText,disk:$('#pdisks').innerText,osn:$('#posn').innerText,lost:$('#plost').innerText,out:$('#pout').innerText},
+  bytes:{stats:$('#bstats').innerText,byte:$('#bbyte').innerText,chr:$('#bchar').innerText},std:{screen:$('#sscreen').innerText,files:$('#sfiles').innerText},
+  safe:{verd:$('#cverd').innerText,disk:$('#cdisks').innerText,out:$('#cout').innerText},path:$('#pres').innerText,glance:$$('#gtab tbody tr').map(t=>[...t.children].map(c=>c.innerText))}}
+};
+</script>
+</body>
+</html>
