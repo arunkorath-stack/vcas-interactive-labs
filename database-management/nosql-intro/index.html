@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction to NoSQL Databases Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.tag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;letter-spacing:.02em;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.k-r{color:var(--c2)}.k-kv{color:var(--c1)}.k-d{color:var(--c3)}.k-cf{color:var(--c4)}.k-g{color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-size:15px}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.info{border-color:var(--c2);color:var(--c2)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:10px;padding:8px 12px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479;font-weight:700}
+.sqlbox .cm{color:#8a9bcc;font-style:italic}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c4) 18%,transparent)}
+.tbl td.chg{background:color-mix(in srgb,var(--c3) 22%,transparent);font-weight:700}
+.nul{color:var(--c4);font-style:italic;font-weight:700}
+.cmsg{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:8px}
+.cmsg.err{border-color:var(--bad)}.cmsg.err .h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok .h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn .h{color:var(--c4)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+.cmsg .em{display:block;font:500 13px "Red Hat Mono",monospace;color:var(--muted);margin-top:3px}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;margin-bottom:6px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.p-r{border-top:6px solid var(--c2)}.p-kv{border-top:6px solid var(--c1)}.p-d{border-top:6px solid var(--c3)}.p-cf{border-top:6px solid var(--c4)}.p-g{border-top:6px solid var(--accent)}
+.qpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.qpre button{min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14.5px;font-weight:700;text-align:left}
+.qpre button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+/* tool 1: five models */
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.store{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:500 12.5px/1.45 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.store .sh{font:800 11.5px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 1px}
+.store .sh:first-child{margin-top:0}
+.store .it{padding:1px 4px;border-radius:5px;border:1.5px solid transparent}
+.store .it.rd{background:color-mix(in srgb,var(--c4) 16%,transparent);border-color:color-mix(in srgb,var(--c4) 45%,transparent)}
+.store .it.hit{background:color-mix(in srgb,var(--good) 18%,transparent);border-color:var(--good)}
+.store .it.hit::before{content:"✓ ";color:var(--good);font-weight:800}
+.store .k{color:var(--c1);font-weight:700;font-size:inherit;margin:0}
+.store .v{color:var(--ink)}
+.mq{font:500 12.5px/1.45 "Red Hat Mono",monospace;background:var(--term);color:#d6def5;border-radius:8px;padding:6px 8px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ans{margin-top:8px;font-size:14.5px;font-weight:700;min-height:22px}
+.work{margin-top:6px;font-size:13.5px;color:var(--muted)}
+.work b{font:900 20px "Red Hat Display",sans-serif;color:var(--ink);margin-right:3px}
+.agree{margin-top:12px}
+.gsvg{width:100%;height:auto;display:block;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+.gsvg text{font:700 12px "Red Hat Text",sans-serif;fill:var(--ink)}
+.gsvg .el{font:700 10.5px "Red Hat Mono",monospace;fill:var(--muted)}
+.gsvg .ed{stroke:var(--line);stroke-width:2;fill:none}
+.gsvg .ed.m{stroke:var(--c1);stroke-dasharray:5 4;opacity:.6}
+.gsvg .ed.on{stroke:var(--accent);stroke-width:4;opacity:1;stroke-dasharray:none}
+.gsvg .nd{fill:var(--panel);stroke:var(--c2);stroke-width:2}
+.gsvg .nd.c{stroke:var(--c3)}
+.gsvg .nd.on{stroke:var(--accent);stroke-width:4}
+.gleg{font-size:12.5px;color:var(--muted);margin-top:4px}
+/* tool 2: trade-offs */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.docs{display:flex;flex-direction:column;gap:6px}
+.doc{background:var(--term);color:#d6def5;border-radius:10px;padding:6px 10px;font:500 13.5px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc .jk{color:#9fd0ff}.doc .js{color:#7ee0c3}.doc .jn{color:#ffb86b}
+.doc .newk{background:rgba(255,212,121,.28);outline:1px solid #ffd479;border-radius:3px}
+.doc .old{background:rgba(255,93,108,.30);outline:1px solid #ff5d6c;border-radius:3px}
+.doc.chd{box-shadow:0 0 0 3px var(--c3)}
+.note{margin-top:12px;font-size:15.5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+/* tool 3: CAP */
+.capctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.capctl .lab{font-weight:800;font-size:14px;color:var(--muted)}
+.reps{display:grid;grid-template-columns:minmax(0,1fr) 170px minmax(0,1fr);gap:0;align-items:stretch}
+.rep{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.rep h3{font-size:20px;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.rep h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.val{font:900 26px "Red Hat Display",sans-serif;min-height:40px;margin:4px 0}
+.val small{display:block;font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.val.conf{color:var(--bad);font-size:20px}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.resp{min-height:46px}
+.link{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.wire{position:relative;width:100%;height:8px;border-radius:4px;background:var(--good)}
+.wire.cut{background:repeating-linear-gradient(90deg,var(--bad) 0 10px,transparent 10px 18px)}
+.wlab{font:800 13px "Red Hat Text",sans-serif;text-align:center}
+.wlab.cut{color:var(--bad)}.wlab.up{color:var(--good)}
+.dot{position:absolute;top:-7px;width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 2px var(--accent);opacity:0;left:0}
+.qd{font:600 12.5px "Red Hat Text",sans-serif;color:var(--muted);text-align:center;min-height:18px}
+.capstat{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+.clog{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14.5px;min-height:60px}
+.clog div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.clog div:last-child{border-bottom:0}
+.clog .n{font:700 12px "Red Hat Mono",monospace;color:var(--muted);margin-right:6px}
+.clog .r{color:var(--bad);font-weight:700}.clog .s{color:var(--good);font-weight:700}.clog .c{color:var(--c4);font-weight:700}
+/* tool 4: injection */
+.ijgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.jin{width:100%;min-height:74px;font:500 15px/1.45 "Red Hat Mono",monospace;resize:vertical}
+.code{background:var(--term);color:#d6def5;border-radius:10px;padding:8px 12px;font:500 13.5px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.code .hl{background:rgba(126,224,195,.22);outline:1px solid #7ee0c3;border-radius:3px}
+.code .cm{color:#8a9bcc;font-style:italic}
+.tv{font-weight:800;white-space:nowrap}.tv.t{color:var(--good)}.tv.f{color:var(--bad)}
+tr.win td{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+tr.ok td{background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--ink)}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:32px;margin:0}
+.vhead span{font-size:17px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 48px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:18px;min-height:48px}
+body.video .seg button{font-size:18px;min-height:44px;padding:0 16px}
+body.video .tag{font-size:14px}
+body.video .badge{font-size:19px;padding:5px 14px}
+body.video .qpre button{font-size:18px;min-height:46px}
+body.video .pane h3{font-size:22px}
+body.video .pane h3 small{font-size:15px}
+body.video .store{font-size:15.5px}
+body.video .store .sh{font-size:13px}
+body.video .mq{font-size:15px}
+body.video .ans{font-size:18px}
+body.video .work{font-size:16.5px}
+body.video .work b{font-size:24px}
+body.video .gsvg text{font-size:14px}
+body.video .gsvg .el{font-size:12px}
+body.video .gleg{font-size:15px}
+body.video .cmsg{font-size:18px}
+body.video .cmsg .em{font-size:15px}
+body.video .sqlbox{font-size:17px}
+body.video .tbl table{font-size:17px}
+body.video .tbl th{font-size:15px}
+body.video .doc{font-size:17px}
+body.video .note{font-size:19px}
+body.video .capctl .lab{font-size:17px}
+body.video .rep h3{font-size:26px}
+body.video .rep h3 small{font-size:16px}
+body.video .val{font-size:44px;min-height:60px}
+body.video .rep{padding:18px 22px}
+body.video .val small{font-size:16px}
+body.video .val.conf{font-size:25px}
+body.video .wlab{font-size:16px}
+body.video .qd{font-size:15px}
+body.video .clog{font-size:18px}
+body.video .clog .n{font-size:14px}
+body.video .reps{grid-template-columns:minmax(0,1fr) 260px minmax(0,1fr)}
+body.video .jin{font-size:19px;min-height:84px}
+body.video .code{font-size:17px}
+@media(max-width:1300px){.five{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){
+ .five,.two,.ijgrid{grid-template-columns:minmax(0,1fr)}
+ .reps{grid-template-columns:minmax(0,1fr)}
+ .link{padding:10px 0}
+ .wire{width:8px;height:60px}
+ .dot{left:-7px!important;top:0}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 16</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>NoSQL: one college, five data models, and the trade-offs</h1>
+  <p class="lead" style="margin-top:14px">The same college data (students, courses, enrolments, mentors) is kept as relational tables in a real SQL engine and, by code in this page, as key-value pairs, JSON documents, a column-family layout and a graph. Ask one question of all five and count the work each does. Then run experiments instead of reading claims: add a field to one record, rename a course that documents have copied, cut the network between two replicas and choose consistency or availability, and try a NoSQL injection on a login check. This is Module III, Chapter 16: Introduction to NoSQL Databases.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module III · Chapter 16</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: five models -->
+<section class="band tool" id="models" data-nav="Five models">
+ <div class="wrap">
+  <div class="vhead"><h2>One college, five data models</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">One college, five data models</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The tables live in a real SQLite database (the Chapter 14 and 15 sample). The other four stores are built from those tables by code in this page. Pick a question: every store answers it with its own kind of access, the items it reads light up in amber, the items that match get a green tick, and the counter shows how much it had to read. Chapter 17 covers key-value and document stores in detail; here we compare the ideas.</p>
+  <div class="qpre" id="mq" aria-label="Question"></div>
+  <div class="five">
+   <div class="pane p-r"><h3><span class="tag k-r">Relational</span> Tables <small>SQL, joins</small></h3><div class="store" id="mr-s"></div><div class="mq" id="mr-q"></div><div class="ans" id="mr-a" aria-live="polite"></div><div class="work" id="mr-w"></div></div>
+   <div class="pane p-kv"><h3><span class="tag k-kv">Key-value</span> Pairs <small>GET by key</small></h3><div class="store" id="mk-s"></div><div class="mq" id="mk-q"></div><div class="ans" id="mk-a" aria-live="polite"></div><div class="work" id="mk-w"></div></div>
+   <div class="pane p-d"><h3><span class="tag k-d">Document</span> JSON <small>one per student</small></h3><div class="store" id="md-s"></div><div class="mq" id="md-q"></div><div class="ans" id="md-a" aria-live="polite"></div><div class="work" id="md-w"></div></div>
+   <div class="pane p-cf"><h3><span class="tag k-cf">Column-family</span> Wide rows <small>one table per question</small></h3><div class="store" id="mc-s"></div><div class="mq" id="mc-q"></div><div class="ans" id="mc-a" aria-live="polite"></div><div class="work" id="mc-w"></div></div>
+   <div class="pane p-g"><h3><span class="tag k-g">Graph</span> Nodes, edges <small>follow links</small></h3><div id="mg-s"></div><div class="mq" id="mg-q"></div><div class="ans" id="mg-a" aria-live="polite"></div><div class="work" id="mg-w"></div></div>
+  </div>
+  <div class="agree" id="magree" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: trade-offs -->
+<section class="band alt tool" id="trade" data-nav="Trade-offs">
+ <div class="wrap">
+  <div class="vhead"><h2>Trade-offs by experiment: schema change and duplication</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Trade-offs by experiment: schema change and duplication</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Left: the tables, changed with real SQL in SQLite. Right: the same data as student documents, where each document <b>embeds</b> the titles of its courses so that one read gives the whole grade card. Run the four steps and watch what each store does. Steps 3 and 4 rename course C201 from DBMS to Database Systems.</p>
+  <div class="acts">
+   <button class="btn primary" id="t1">1 · Add blood group O+ for Anjali only</button>
+   <button class="btn" id="t2">2 · Relational: ALTER TABLE first</button>
+   <button class="btn" id="t3">3 · Rename DBMS: update one copy</button>
+   <button class="btn" id="t4">4 · Rename DBMS: update every copy</button>
+   <button class="btn" id="treset">Reset</button>
+  </div>
+  <div class="two">
+   <div class="pane p-r"><h3><span class="tag k-r">Relational</span> STUDENT, COURSE, ENROLS <small>SQLite</small></h3><div id="trel"></div></div>
+   <div class="pane p-d"><h3><span class="tag k-d">Document</span> students collection <small>courses embedded</small></h3><div id="tdocmsg"></div><div class="docs" id="tdocs" style="margin-top:8px"></div></div>
+  </div>
+  <div class="note" id="tnote"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: CAP simulator -->
+<section class="band tool" id="cap" data-nav="CAP simulator">
+ <div class="wrap">
+  <div class="vhead"><h2>CAP simulator: two replicas and a broken link</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">CAP simulator: two replicas and a broken link</h2>
+  <p class="hint not-video" style="margin-bottom:14px">One data item is kept on two replicas, in Kochi and in Chennai. Updates travel over the link between them (the pink dot). Cut the link to make a network partition, then send requests to both sides. In <b>CP</b> mode a write that cannot be confirmed on both replicas is refused. In <b>AP</b> mode every request is answered, and the replicas catch up when the link returns. Try it with a KSRTC bus seat (one value) and with likes on a photo (a count).</p>
+  <div class="capctl">
+   <span class="lab">Choice during a partition</span><span class="seg" id="cmode" aria-label="Mode"></span>
+   <span class="lab">Data</span><span class="seg" id="cdata" aria-label="Data"></span>
+   <button class="btn" id="clink">✂ Cut the link</button>
+   <button class="btn" id="cresolve" disabled>Resolve: last writer wins</button>
+   <button class="btn" id="creset">Reset</button>
+  </div>
+  <div class="reps">
+   <div class="rep" id="repK"></div>
+   <div class="link"><div class="wlab" id="wlab"></div><div class="wire" id="wire"><div class="dot" id="dot"></div></div><div class="qd" id="qd"></div></div>
+   <div class="rep" id="repC"></div>
+  </div>
+  <div class="capstat" id="cstat" aria-live="polite"></div>
+  <div class="clog" id="clog" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 4: NoSQL injection -->
+<section class="band alt tool" id="inject" data-nav="NoSQL injection">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: NoSQL injection in a login check</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Security: NoSQL injection in a login check</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A web app sends the login form as JSON and the server builds a document-store query from it. If the server copies whatever arrives, an attacker can send an <b>operator object</b> such as <code>{"$ne": null}</code> (not equal to null) instead of a password. The query engine in this page understands <code>$ne $eq $gt $gte $lt $lte $in $regex</code>, like a document database. Everything is simulated inside this page; the passwords are fake, and a real system stores only salted hashes, never plain passwords.</p>
+  <div class="qpre" id="jpre" aria-label="Request"></div>
+  <div class="ijgrid">
+   <div>
+    <div class="k">Request body sent to /login (you can edit it)</div>
+    <textarea class="jin" id="jbody" spellcheck="false" aria-label="Request body JSON"></textarea>
+    <div class="row" style="margin:8px 0"><span class="seg" id="jmode" aria-label="Server code"></span><button class="btn primary" id="jsend">▶ Send</button></div>
+    <div class="code" id="jcode"></div>
+   </div>
+   <div>
+    <div class="k">Query built by the server</div>
+    <div class="code" id="jfilter"></div>
+    <div id="jusers" style="margin-top:10px"></div>
+    <div id="jres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser; nothing is sent anywhere. The key-value, document, column-family and graph stores, the replicas and the login server are small simulations written in this page to show the ideas; they are not Redis, MongoDB, Cassandra or Neo4j. All names, register numbers, grades, passwords and phone numbers are made-up teaching data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQLlib=null,READY=false;
+function mark(id){if(READY)Lab.done(id)}
+/* the sample data of Chapters 14 and 15 */
+const COLLEGE=`CREATE TABLE DEPARTMENT (
+  DeptNo INT PRIMARY KEY,
+  DName  VARCHAR(20) NOT NULL
+);
+CREATE TABLE STUDENT (
+  RegNo    CHAR(8) PRIMARY KEY,
+  Name     VARCHAR(30) NOT NULL,
+  DeptNo   INT REFERENCES DEPARTMENT (DeptNo),
+  Semester INT,
+  CGPA     DECIMAL(3,1),
+  Mentor   CHAR(8) REFERENCES STUDENT (RegNo)
+);
+CREATE TABLE COURSE (
+  Code    CHAR(4) PRIMARY KEY,
+  Title   VARCHAR(30) NOT NULL,
+  Credits INT
+);
+CREATE TABLE ENROLS (
+  RegNo CHAR(8) REFERENCES STUDENT (RegNo),
+  Code  CHAR(4) REFERENCES COURSE (Code),
+  Grade CHAR(2),
+  PRIMARY KEY (RegNo, Code)
+);
+INSERT INTO DEPARTMENT VALUES (1, 'CompSci'), (2, 'Commerce'), (3, 'Maths');
+INSERT INTO STUDENT VALUES
+ ('VC24CS01', 'Anjali', 1, 4, 8.2, NULL),
+ ('VC24CS02', 'Fahad',  1, 4, 7.9, 'VC24CS01'),
+ ('VC24CS03', 'Meera',  1, 4, 9.1, 'VC24CS01'),
+ ('VC24BB01', 'Nihal',  2, 4, 6.8, NULL),
+ ('VC25CS07', 'Sneha',  1, 2, NULL, 'VC24CS03');
+INSERT INTO COURSE VALUES ('C201', 'DBMS', 4), ('C202', 'Networks', 3), ('C301', 'Accounts', 4);
+INSERT INTO ENROLS VALUES
+ ('VC24CS01', 'C201', 'A'), ('VC24CS01', 'C202', 'B'), ('VC24CS02', 'C201', 'B'),
+ ('VC24CS03', 'C201', 'A+'), ('VC24BB01', 'C301', 'A');`;
+function newDB(){const db=new SQLlib.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COLLEGE);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+const cell=v=>v===null||v===undefined?'<span class="nul">NULL</span>':esc(v);
+function tableHTML(res,opt={}){if(!res.columns.length)return '';
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th class="${(opt.newc||[]).includes(c)?'newc':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${(opt.newc||[]).includes(res.columns[j])?'newc':''} ${opt.chg&&opt.chg(r,j)?'chg':''}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const SQLKW=/\b(SELECT|FROM|WHERE|UPDATE|SET|ALTER TABLE|ADD COLUMN|JOIN|LEFT JOIN|ON|AS|AND|ORDER BY|IS NULL)\b/g;
+function sqlHTML(s){return esc(s).replace(SQLKW,'<span class="kw">$1</span>').replace(/(--[^\n]*)/g,'<span class="cm">$1</span>')}
+const plural=(n,w,p)=>`${n} ${n===1?w:(p||w+'s')}`;
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function okMsg(a,b){return `<div class="cmsg ok"><span class="h">✓ ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+function errMsg(a,b,em){return `<div class="cmsg err"><span class="h">✗ ${a}</span>${em?`<span class="em">${esc(em)}</span>`:''}${b?`<span class="sub">${b}</span>`:''}</div>`}
+function warnMsg(a,b){return `<div class="cmsg warn"><span class="h">! ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+
+/* ---------- the four NoSQL stores, built from the tables ---------- */
+let BASE=null;
+function loadBase(db){
+ return{S:q(db,'SELECT RegNo, Name, Mentor FROM STUDENT ORDER BY rowid').rows,
+  C:q(db,'SELECT Code, Title FROM COURSE ORDER BY Code').rows,
+  E:q(db,'SELECT RegNo, Code, Grade FROM ENROLS ORDER BY rowid').rows}}
+const nameOf=r=>BASE.S.find(s=>s[0]===r)[1];
+const titleOf=c=>BASE.C.find(x=>x[0]===c)[1];
+/* key-value: the store sees only keys and opaque strings */
+function buildKV(B){const kv=[];
+ for(const [r,n,m] of B.S)kv.push(['student:'+r,JSON.stringify(m?{name:n,mentor:m}:{name:n})]);
+ for(const [c,t] of B.C)kv.push(['course:'+c,t]);
+ for(const [r] of B.S){const cs=B.E.filter(e=>e[0]===r).map(e=>e[1]+'='+e[2]);if(cs.length)kv.push(['enrols:'+r,cs.join(',')])}
+ return kv}
+/* documents: one per student, courses embedded (title copied in) */
+function buildDocs(B){return B.S.map(([r,n,m])=>{const d={_id:r,name:n};if(m)d.mentor=m;
+ const cs=B.E.filter(e=>e[0]===r).map(e=>({code:e[1],title:titleOf(e[1]),grade:e[2]}));if(cs.length)d.courses=cs;return d})}
+/* column-family: two tables, each designed for one kind of question */
+function buildCF(B){
+ const byId=B.S.map(([r,n,m])=>({key:r,info:m?{name:n,mentor:m}:{name:n},grades:Object.fromEntries(B.E.filter(e=>e[0]===r).map(e=>[e[1]+' '+titleOf(e[1]),e[2]]))}));
+ const byCourse=B.C.map(([c,t])=>({key:c,info:{title:t},students:Object.fromEntries(B.E.filter(e=>e[1]===c).map(e=>[e[0],nameOf(e[0])]))}));
+ return{byId,byCourse}}
+/* graph: student and course nodes; TAKES and MENTORS edges */
+function buildGraph(B){
+ const nodes=B.S.map(([r,n])=>({id:r,label:n,t:'S'})).concat(B.C.map(([c,t])=>({id:c,label:t,t:'C'})));
+ const edges=B.E.map(([r,c,g])=>({from:r,to:c,type:'TAKES',grade:g})).concat(B.S.filter(s=>s[2]).map(([r,n,m])=>({from:m,to:r,type:'MENTORS'})));
+ return{nodes,edges}}
+
+/* ================= TOOL 1: five models ================= */
+const MQ=[
+ {label:'1 · Anjali\'s grade card (look up by key)',key:'VC24CS01'},
+ {label:'2 · Who takes DBMS, C201? (search by value)',code:'C201'},
+ {label:'3 · Anjali\'s mentees, and their mentees (two hops)',key:'VC24CS01'}];
+let mdb=null,mi=0,KV=[],DOCS=[],CF=null,G=null;
+const canon=a=>JSON.stringify(a);
+function mRun(i){const Q=MQ[i],out={};
+ /* ---- relational (real SQLite) ---- */
+ const SQL=[
+  `SELECT C.Title, E.Grade\nFROM STUDENT S\nJOIN ENROLS E ON S.RegNo = E.RegNo\nJOIN COURSE C ON E.Code = C.Code\nWHERE S.RegNo = '${Q.key}';`,
+  `SELECT S.Name\nFROM STUDENT S\nJOIN ENROLS E ON S.RegNo = E.RegNo\nWHERE E.Code = '${Q.code}';`,
+  `SELECT M1.Name, M2.Name\nFROM STUDENT M1\nLEFT JOIN STUDENT M2 ON M2.Mentor = M1.RegNo\nWHERE M1.Mentor = '${Q.key}';`][i];
+ const rr=q(mdb,SQL);let ra;
+ if(i===0)ra=rr.rows.map(r=>r[0]+' '+r[1]).sort();
+ else if(i===1)ra=rr.rows.map(r=>r[0]).sort();
+ else ra={h1:[...new Set(rr.rows.map(r=>r[0]))].sort(),h2:rr.rows.map(r=>r[1]).filter(x=>x!==null).sort()};
+ out.r={q:SQL,a:ra,res:rr,w:[`<b>1</b> query, ${i===2?'a self-join of STUDENT':i===0?'joins 3 tables':'joins 2 tables'}`]};
+ /* ---- key-value ---- */
+ {const rd=new Set(),hit=new Set();let reads=0;const get=k=>{reads++;rd.add(k);const e=KV.find(x=>x[0]===k);return e?e[1]:null};let a,qs;
+  if(i===0){const en=get('enrols:'+Q.key);hit.add('enrols:'+Q.key);a=[];
+   for(const part of (en||'').split(',').filter(Boolean)){const [c,g]=part.split('=');const t=get('course:'+c);hit.add('course:'+c);a.push(t+' '+g)}
+   a.sort();qs=`GET enrols:${Q.key}\n${(KV.find(x=>x[0]==='enrols:'+Q.key)||['',''])[1].split(',').map(p=>'GET course:'+p.split('=')[0]).join('\n')}`}
+  else if(i===1){a=[];/* values are opaque: no way to search them except reading every pair */
+   const all=KV.map(x=>x[0]);for(const k of all)get(k);
+   for(const [k,v] of KV)if(k.startsWith('enrols:')&&v.split(',').some(p=>p.split('=')[0]===Q.code)){hit.add(k);const sk='student:'+k.slice(7);hit.add(sk);a.push(JSON.parse(KV.find(x=>x[0]===sk)[1]).name)}
+   a.sort();qs=`SCAN all ${KV.length} keys\n(read every value, keep enrols:*\n containing ${Q.code})`}
+  else{const studs=KV.filter(x=>x[0].startsWith('student:'));const pass=set=>{const f=[];for(const [k] of studs){const o=JSON.parse(get(k));if(set.includes(o.mentor)){f.push(k.slice(8));hit.add(k)}}return f};
+   const h1=pass([Q.key]),h2=pass(h1);a={h1:h1.map(nameOf).sort(),h2:h2.map(nameOf).sort()};
+   qs=`SCAN student:* (mentor = ${Q.key})\nSCAN student:* again (mentor in hop 1)`}
+  out.k={q:qs,a,rd,hit,w:[`<b>${reads}</b> ${i===0?'GETs':i===1?'keys read (SCAN)':'values read (2 scans)'}`]}}
+ /* ---- documents ---- */
+ {const rd=new Set(),hit=new Set();let ex=0,a,qs;
+  if(i===0){const d=DOCS.find(x=>x._id===Q.key);ex=1;rd.add(d._id);hit.add(d._id);a=(d.courses||[]).map(c=>c.title+' '+c.grade).sort();
+   qs=`db.students.findOne(\n  { _id: "${Q.key}" })`;}
+  else if(i===1){a=[];for(const d of DOCS){ex++;rd.add(d._id);if((d.courses||[]).some(c=>c.code===Q.code)){hit.add(d._id);a.push(d.name)}}a.sort();
+   qs=`db.students.find(\n  { "courses.code": "${Q.code}" })`}
+  else{const pass=set=>{const f=[];for(const d of DOCS){ex++;rd.add(d._id);if(set.includes(d.mentor)){f.push(d._id);hit.add(d._id)}}return f};
+   const h1=pass([Q.key]),h2=pass(h1);a={h1:h1.map(nameOf).sort(),h2:h2.map(nameOf).sort()};
+   qs=`db.students.find({ mentor: "${Q.key}" })\ndb.students.find({ mentor:\n  { $in: [ ...hop 1... ] } })`}
+  out.d={q:qs,a,rd,hit,w:[`<b>${ex}</b> ${ex===1?'document read (by _id)':'documents examined'+(i===2?' (2 passes)':'')}`]}}
+ /* ---- column-family ---- */
+ {const rd=new Set(),hit=new Set();let rows=0,a,qs;
+  if(i===0){const r=CF.byId.find(x=>x.key===Q.key);rows=1;rd.add('id:'+r.key);hit.add('id:'+r.key);a=Object.entries(r.grades).map(([c,g])=>c.split(' ').slice(1).join(' ')+' '+g).sort();
+   qs=`GET row '${Q.key}'\nFROM student_by_id`}
+  else if(i===1){const r=CF.byCourse.find(x=>x.key===Q.code);rows=1;rd.add('c:'+r.key);hit.add('c:'+r.key);a=Object.values(r.students).sort();
+   qs=`GET row '${Q.code}'\nFROM students_by_course`}
+  else{const pass=set=>{const f=[];for(const r of CF.byId){rows++;rd.add('id:'+r.key);if(set.includes(r.info.mentor)){f.push(r.key);hit.add('id:'+r.key)}}return f};
+   const h1=pass([Q.key]),h2=pass(h1);a={h1:h1.map(nameOf).sort(),h2:h2.map(nameOf).sort()};
+   qs=`no table is keyed by mentor:\nSCAN student_by_id, twice`}
+  out.c={q:qs,a,rd,hit,w:[`<b>${rows}</b> ${rows===1?'row read':'rows read (2 scans)'}`]}}
+ /* ---- graph ---- */
+ {const on=new Set(),non=new Set();let edges=0,a,qs;const E=G.edges;
+  const follow=(id,type,dir)=>E.filter(e=>e.type===type&&(dir==='out'?e.from===id:e.to===id)).map(e=>{edges++;on.add(E.indexOf(e));return e});
+  if(i===0){non.add(Q.key);const es=follow(Q.key,'TAKES','out');es.forEach(e=>non.add(e.to));a=es.map(e=>titleOf(e.to)+' '+e.grade).sort();
+   qs=`MATCH (s {id:'${Q.key}'})-[t:TAKES]->(c)\nRETURN c.title, t.grade`}
+  else if(i===1){non.add(Q.code);const es=follow(Q.code,'TAKES','in');es.forEach(e=>non.add(e.from));a=es.map(e=>nameOf(e.from)).sort();
+   qs=`MATCH (s)-[:TAKES]->(c {id:'${Q.code}'})\nRETURN s.name`}
+  else{non.add(Q.key);const e1=follow(Q.key,'MENTORS','out');const h1=e1.map(e=>e.to);h1.forEach(x=>non.add(x));
+   const h2=[];for(const x of h1)follow(x,'MENTORS','out').forEach(e=>{h2.push(e.to);non.add(e.to)});
+   a={h1:h1.map(nameOf).sort(),h2:h2.map(nameOf).sort()};
+   qs=`MATCH (a {id:'${Q.key}'})-[:MENTORS]->(m)\nOPTIONAL MATCH (m)-[:MENTORS]->(m2)\nRETURN m.name, m2.name`}
+  out.g={q:qs,a,on,non,w:[`<b>1</b> start node, <b>${edges}</b> edge${edges===1?'':'s'} followed`]}}
+ return out}
+function ansText(a){return Array.isArray(a)?(a.length?a.join(', '):'(none)'):`hop 1: ${a.h1.join(', ')||'(none)'} · hop 2: ${a.h2.join(', ')||'(none)'}`}
+function jsonInline(o){return esc(JSON.stringify(o)).replace(/,&quot;/g,', &quot;').replace(/&quot;/g,'"')}
+function graphSVG(on,non){const S=G.nodes.filter(n=>n.t==='S'),C=G.nodes.filter(n=>n.t==='C');const W=340,H=310,pos={};
+ S.forEach((n,i)=>pos[n.id]=[95,30+i*62]);C.forEach((n,i)=>pos[n.id]=[275,62+i*92]);
+ let e='';G.edges.forEach((ed,k)=>{const [x1,y1]=pos[ed.from],[x2,y2]=pos[ed.to];
+  if(ed.type==='TAKES'){e+=`<line class="ed${on.has(k)?' on':''}" x1="${x1+42}" y1="${y1}" x2="${x2-40}" y2="${y2}"/>`;
+   const mx=x1+42+(x2-40-(x1+42))*0.3,my=y1+(y2-y1)*0.3;e+=`<text class="el" x="${mx}" y="${my-5}" text-anchor="middle">${esc(ed.grade)}</text>`}
+  else{const cx=Math.min(x1,x2)-78,mid=(y1+y2)/2;e+=`<path class="ed m${on.has(k)?' on':''}" d="M${x1-42},${y1} Q${cx},${mid} ${x2-42},${y2}"/>`}});
+ let n='';for(const nd of G.nodes){const [x,y]=pos[nd.id],c=nd.t==='C';
+  n+=`<rect class="nd${c?' c':''}${non.has(nd.id)?' on':''}" x="${x-42}" y="${y-15}" width="${c?80:84}" height="30" rx="${c?6:15}"/><text x="${x}" y="${y+4.5}" text-anchor="middle">${esc(nd.label)}</text>`}
+ return `<svg class="gsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of students, courses, TAKES and MENTORS edges">${e}${n}</svg><div class="gleg">Rounded: students · square: courses · solid line: TAKES (grade) · dashed curve: MENTORS · pink: followed</div>`}
+function mRender(){if(!mdb)return;const o=mRun(mi);
+ /* relational store: the three tables */
+ $('#mr-s').innerHTML='<div class="sh">STUDENT (RegNo, Name, Mentor)</div>'+BASE.S.map(r=>`<div class="it">${esc(r[0])} ${esc(r[1])} ${r[2]?esc(r[2]):'<span class="nul">NULL</span>'}</div>`).join('')+
+  '<div class="sh">COURSE (Code, Title)</div>'+BASE.C.map(r=>`<div class="it">${esc(r[0])} ${esc(r[1])}</div>`).join('')+
+  '<div class="sh">ENROLS (RegNo, Code, Grade)</div>'+BASE.E.map(r=>`<div class="it">${esc(r.join(' '))}</div>`).join('');
+ $('#mr-q').innerHTML=sqlHTML(o.r.q);
+ $('#mk-s').innerHTML=KV.map(([k,v])=>`<div class="it${o.k.hit.has(k)?' hit':o.k.rd.has(k)?' rd':''}"><span class="k">${esc(k)}</span> → <span class="v">${esc(v)}</span></div>`).join('');
+ $('#mk-q').textContent=o.k.q;
+ $('#md-s').innerHTML=DOCS.map(d=>`<div class="it${o.d.hit.has(d._id)?' hit':o.d.rd.has(d._id)?' rd':''}">${jsonInline(d)}</div>`).join('');
+ $('#md-q').textContent=o.d.q;
+ $('#mc-s').innerHTML='<div class="sh">student_by_id: info | grades</div>'+CF.byId.map(r=>`<div class="it${o.c.hit.has('id:'+r.key)?' hit':o.c.rd.has('id:'+r.key)?' rd':''}"><span class="k">${esc(r.key)}</span> info: ${esc(Object.entries(r.info).map(([a,b])=>a+'='+b).join(', '))} | grades: ${Object.keys(r.grades).length?esc(Object.entries(r.grades).map(([a,b])=>a+'='+b).join(', ')):'<i>(no columns)</i>'}</div>`).join('')+
+  '<div class="sh">students_by_course: students</div>'+CF.byCourse.map(r=>`<div class="it${o.c.hit.has('c:'+r.key)?' hit':o.c.rd.has('c:'+r.key)?' rd':''}"><span class="k">${esc(r.key)}</span> ${esc(Object.entries(r.students).map(([a,b])=>a+'='+b).join(', '))}</div>`).join('');
+ $('#mc-q').textContent=o.c.q;
+ $('#mg-s').innerHTML=graphSVG(o.g.on,o.g.non);
+ $('#mg-q').textContent=o.g.q;
+ for(const [p,x] of [['r',o.r],['k',o.k],['d',o.d],['c',o.c],['g',o.g]]){$(`#m${p}-a`).textContent=ansText(x.a);$(`#m${p}-w`).innerHTML=x.w.join(' ')}
+ const all=[o.r.a,o.k.a,o.d.a,o.c.a,o.g.a].map(canon),same=all.every(x=>x===all[0]);
+ const tips=[
+  'Look-up by key suits every store. The key-value store needed one GET per piece because it cannot look inside a value; the document and the wide row hold the whole grade card in one place.',
+  'Searching by a value: the key-value store had to read every pair and the document store examined every document (with no index). The column-family store answered from one row because a table was built for exactly this question, and the graph simply followed the edges into DBMS.',
+  'Two hops of relationships: the graph followed only the MENTORS edges it needed. The others had to read every student again for the second hop; SQL needed a self-join.'][mi];
+ $('#magree').innerHTML=(same?okMsg(`All five stores give the same answer: ${esc(ansText(o.r.a))}.`,tips):errMsg('The stores disagree.',tips));
+ mark('models')}
+function mSet(i){mi=i;$$('#mq button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));mRender()}
+$('#mq').innerHTML=MQ.map((Q,i)=>`<button type="button" aria-pressed="${i===0}" data-i="${i}">${esc(Q.label)}</button>`).join('');
+$$('#mq button').forEach(b=>b.onclick=()=>mSet(+b.dataset.i));
+function mInit(){if(mdb)mdb.close();mdb=newDB();BASE=loadBase(mdb);KV=buildKV(BASE);DOCS=buildDocs(BASE);CF=buildCF(BASE);G=buildGraph(BASE);mSet(0)}
+
+/* ================= TOOL 2: trade-offs ================= */
+let tdb=null,tdocs=[],tst=null;
+const NEWT='Database Systems';
+function tFresh(){if(tdb)tdb.close();tdb=newDB();tdocs=buildDocs(loadBase(tdb));tst={last:'',altered:false,rel:'',sql:'',view:'card',doc:'',hot:{},chd:new Set()}}
+function jv(v){if(Array.isArray(v))return '['+v.map(jv).join(', ')+']';
+ if(v&&typeof v==='object')return '{ '+Object.entries(v).map(([k,x])=>`<span class="jk">"${esc(k)}"</span>: ${jv(x)}`).join(', ')+' }';
+ if(typeof v==='number')return `<span class="jn">${v}</span>`;return `<span class="js">"${esc(v)}"</span>`}
+function docHTML(d){const hot=tst.hot[d._id]||{};
+ return `<div class="doc${tst.chd.has(d._id)?' chd':''}">{ `+Object.entries(d).map(([k,v])=>{
+  if(k==='courses')return `<span class="jk">"courses"</span>: [`+v.map(c=>{const isOld=c.code==='C201'&&c.title!==NEWT&&tst.last==='one';const isNew=c.code==='C201'&&c.title===NEWT&&(hot.title);
+   return `{ <span class="jk">"code"</span>: ${jv(c.code)}, <span class="jk">"title"</span>: <span class="${isNew?'newk':isOld?'old':''}">${jv(c.title)}</span>, <span class="jk">"grade"</span>: ${jv(c.grade)} }`}).join(', ')+']';
+  return `<span class="${hot[k]?'newk':''}"><span class="jk">"${esc(k)}"</span>: ${jv(v)}</span>`}).join(', ')+' }</div>'}
+function copiesOfC201(){let n=0;const titles=[];for(const d of tdocs)for(const c of d.courses||[])if(c.code==='C201'){n++;titles.push(c.title)}return{n,titles,distinct:[...new Set(titles)]}}
+function gradeCard(){return q(tdb,'SELECT S.Name, C.Title, E.Grade FROM ENROLS E JOIN STUDENT S ON S.RegNo = E.RegNo JOIN COURSE C ON C.Code = E.Code ORDER BY S.Name, C.Code')}
+function tRender(){if(!tdb)return;
+ let rel=tst.sql?`<div class="sqlbox">${sqlHTML(tst.sql)}</div>`:'';rel+=tst.rel;
+ if(tst.view==='student'){const cols=q(tdb,"SELECT name FROM pragma_table_info('STUDENT')").rows.map(r=>r[0]);const has=cols.includes('BloodGroup');
+  const r=q(tdb,`SELECT RegNo, Name${has?', BloodGroup':''} FROM STUDENT`);
+  rel+=`<div class="tcap" style="margin:10px 0 4px;font-weight:800">STUDENT now has ${cols.length} columns${has?' (BloodGroup is new)':''}</div>`+tableHTML(r,{newc:has?['BloodGroup']:[]})}
+ else{const r=gradeCard();rel+=`<div style="margin:10px 0 4px;font-weight:800">Grade card: a join of ENROLS, STUDENT and COURSE</div>`+tableHTML(r,{chg:(row,j)=>j===1&&row[1]===NEWT})}
+ $('#trel').innerHTML=rel;
+ $('#tdocmsg').innerHTML=tst.doc;
+ $('#tdocs').innerHTML=tdocs.map(docHTML).join('');
+ const cp=copiesOfC201();
+ const L=tst.last;let note='';
+ if(!L)note=`<b>Before you start.</b> In the tables the title DBMS is stored once, in COURSE. In the documents it is copied into ${plural(cp.n,'student document')}, so a grade card is one read with no join.`;
+ if(L==='blood')note=`<b>Schema on write.</b> The table rejected a column it does not have. The document store just added the key to one document; the other ${tdocs.filter(d=>!('bloodGroup' in d)).length} documents were not touched. Press step 2 to change the table structure.`;
+ if(L==='alter')note=`<b>Schema change.</b> ALTER TABLE added BloodGroup to every row of STUDENT; ${q(tdb,'SELECT COUNT(*) FROM STUDENT WHERE BloodGroup IS NULL').rows[0][0]} rows hold NULL. In the documents only ${tdocs.filter(d=>'bloodGroup' in d).map(d=>d.name).join(', ')||'no one'} has the key.`;
+ if(L==='one')note=`<b>Duplication bites.</b> The table changed 1 row and every grade card shows the new title through the join. The document store now holds ${plural(cp.distinct.length,'title')} for the same course C201: ${cp.distinct.map(t=>'"'+esc(t)+'"').join(' and ')}. This is the update anomaly of Chapter 10.`;
+ if(L==='all')note=`<b>Consistent again, at a cost.</b> The program had to find and change every copy (${plural(cp.n,'copy','copies')} in ${plural(cp.n,'document')}). Embedding makes reads fast; joins keep one copy. Choose by which happens more often: reading the grade card, or changing course titles.`;
+ $('#tnote').innerHTML=note}
+function tDo(a){if(!tdb)return;
+ if(a==='blood'){tst.last='blood';tst.view='student';
+  tst.sql="UPDATE STUDENT SET BloodGroup = 'O+'\nWHERE RegNo = 'VC24CS01';";
+  try{tdb.run(tst.sql);tst.rel=okMsg('Stored. Rows changed: '+tdb.getRowsModified()+'.')}
+  catch(e){tst.rel=errMsg('Rejected by the DBMS','The column is not in the schema. The structure must be changed first.','SQLite: '+e.message)}
+  const d=tdocs.find(x=>x._id==='VC24CS01');d.bloodGroup='O+';tst.hot={VC24CS01:{bloodGroup:1}};tst.chd=new Set(['VC24CS01']);
+  tst.doc=`<div class="sqlbox">db.students.updateOne({ _id: "VC24CS01" },\n  { $set: { bloodGroup: "O+" } })</div>`+okMsg('Accepted: matched 1, modified 1.',`${tdocs.filter(x=>'bloodGroup' in x).length} of ${tdocs.length} documents have bloodGroup.`)}
+ if(a==='alter'){tst.last='alter';tst.view='student';
+  if(!tst.altered){tdb.run('ALTER TABLE STUDENT ADD COLUMN BloodGroup CHAR(3);');tst.altered=true}
+  tdb.run("UPDATE STUDENT SET BloodGroup = 'O+' WHERE RegNo = 'VC24CS01';");
+  tst.sql="ALTER TABLE STUDENT ADD COLUMN BloodGroup CHAR(3);\nUPDATE STUDENT SET BloodGroup = 'O+'\nWHERE RegNo = 'VC24CS01';";
+  const nulls=q(tdb,'SELECT COUNT(*) FROM STUDENT WHERE BloodGroup IS NULL').rows[0][0];
+  tst.rel=okMsg('Schema changed, then the value was stored.',`Every row now has BloodGroup; ${nulls} rows hold NULL.`)}
+ if(a==='one'||a==='all'){tst.last=a;tst.view='card';
+  tst.sql=`UPDATE COURSE SET Title = '${NEWT}'\nWHERE Code = 'C201';`;tdb.run(tst.sql);const n=tdb.getRowsModified();
+  const cards=q(tdb,`SELECT COUNT(*) FROM ENROLS E JOIN COURSE C ON C.Code = E.Code WHERE C.Title = '${NEWT}'`).rows[0][0];
+  tst.rel=okMsg(`COURSE: ${plural(n,'row')} changed.`,`The title is stored once, so all ${cards} grade-card rows for C201 show it through the join.`);
+  let matched=0,modified=0;tst.hot={};tst.chd=new Set();
+  for(const d of tdocs){if(a==='one'&&d._id!=='VC24CS01')continue;const c=(d.courses||[]).find(x=>x.code==='C201');if(!c)continue;matched++;
+   if(c.title!==NEWT){c.title=NEWT;modified++;tst.hot[d._id]={title:1};tst.chd.add(d._id)}}
+  const cp=copiesOfC201();
+  const code=a==='one'?`db.students.updateOne(\n  { _id: "VC24CS01", "courses.code": "C201" },\n  { $set: { "courses.$.title": "${NEWT}" } })`:`db.students.updateMany(\n  { "courses.code": "C201" },\n  { $set: { "courses.$.title": "${NEWT}" } })`;
+  tst.doc=`<div class="sqlbox">${esc(code)}</div>`+(cp.distinct.length>1?warnMsg(`Matched ${matched}, modified ${modified}. The copies now disagree.`,`Titles stored for C201: ${cp.titles.map(t=>'"'+esc(t)+'"').join(', ')}.`):okMsg(`Matched ${matched}, modified ${modified}. All ${cp.n} copies agree.`,`Titles stored for C201: ${cp.titles.map(t=>'"'+esc(t)+'"').join(', ')}.`))}
+ tRender();if(a==='all')mark('trade')}
+$('#t1').onclick=()=>tDo('blood');$('#t2').onclick=()=>tDo('alter');$('#t3').onclick=()=>tDo('one');$('#t4').onclick=()=>tDo('all');
+$('#treset').onclick=()=>{tFresh();tRender()};
+
+/* ================= TOOL 3: CAP simulator ================= */
+const SITES={K:'Kochi',C:'Chennai'},OTHER={K:'C',C:'K'},WHO={K:'Anjali',C:'Fahad'};
+const DELAY=2000;
+let cs=null,cpump=false;
+function cFresh(mode,data){cs={mode:mode||(cs?cs.mode:'AP'),data:data||(cs?cs.data:'seat'),link:true,clock:0,served:0,refused:0,log:[],queue:[],last:{K:'',C:''},
+ rep:{K:{v:null,conf:null,parts:{K:0,C:0}},C:{v:null,conf:null,parts:{K:0,C:0}}}}}
+function clog(cls,t){cs.log.push({n:cs.log.length+1,cls,t});if(cs.log.length>60)cs.log.shift()}
+function likes(R){return R.parts.K+R.parts.C}
+function seatText(R){if(R.conf)return null;return R.v?R.v.holder:'free'}
+function agree(){const A=cs.rep.K,B=cs.rep.C;
+ if(cs.data==='likes')return A.parts.K===B.parts.K&&A.parts.C===B.parts.C;
+ const key=R=>R.conf?'conf:'+R.conf.map(v=>v.id).join(','):R.v?R.v.id:'free';return key(A)===key(B)}
+function cWrite(s){cWrite0(s);cRender();cPump()}
+function cWrite0(s){const R=cs.rep[s],o=OTHER[s];
+ if(cs.data==='seat'){
+  if(R.conf){cs.served++;cs.last[s]=`<div class="cmsg warn"><span class="h">Seat 12 is in conflict here</span><span class="sub">Resolve it before booking again.</span></div>`;clog('c',`${SITES[s]}: booking answered: seat 12 is in conflict`);return}
+  if(R.v){cs.served++;cs.last[s]=`<div class="cmsg warn"><span class="h">Answered: seat 12 is already booked</span><span class="sub">${SITES[s]} sees it booked by ${esc(R.v.holder)}.</span></div>`;clog('c',`${SITES[s]}: ${WHO[s]} asks for seat 12: already booked by ${R.v.holder} here`);return}
+  if(cs.mode==='CP'&&!cs.link){cs.refused++;cs.last[s]=errMsg('Refused: cannot confirm with '+SITES[o],'Consistency kept, availability lost.');clog('r',`${SITES[s]}: booking for ${WHO[s]} REFUSED (cannot reach ${SITES[o]})`);return}
+  const v={id:'v'+(++cs.clock),holder:WHO[s],site:SITES[s],t:cs.clock};cs.served++;
+  if(cs.mode==='CP'){R.v=v;cs.rep[o].v=v;cs.last[s]=okMsg(`Booked for ${WHO[s]}, confirmed on both replicas.`);clog('s',`${SITES[s]}: seat 12 booked for ${WHO[s]}, written to both replicas`)}
+  else{R.v=v;cs.queue.push({to:o,v});cs.last[s]=okMsg(`Booked for ${WHO[s]} at ${SITES[s]}.`,cs.link?`Sending the update to ${SITES[o]}…`:`${SITES[o]} cannot be told yet: the link is cut.`);clog('s',`${SITES[s]}: seat 12 booked for ${WHO[s]} (local write, t=${v.t})`)}}
+ else{
+  if(cs.mode==='CP'&&!cs.link){cs.refused++;cs.last[s]=errMsg('Refused: cannot confirm with '+SITES[o],'The like is not counted anywhere.');clog('r',`${SITES[s]}: like REFUSED (cannot reach ${SITES[o]})`);return}
+  cs.served++;R.parts[s]++;
+  if(cs.mode==='CP'){cs.rep[o].parts[s]=R.parts[s];cs.last[s]=okMsg('Like counted on both replicas.');clog('s',`${SITES[s]}: like counted on both replicas`)}
+  else{cs.queue.push({to:o,parts:{...R.parts}});cs.last[s]=okMsg(`Like counted at ${SITES[s]}: ${likes(R)}.`,cs.link?`Sending to ${SITES[o]}…`:`Held until the link returns.`);clog('s',`${SITES[s]}: like counted locally, ${SITES[s]} shows ${likes(R)}`)}}}
+function cRead(s){const R=cs.rep[s],o=cs.rep[OTHER[s]];cs.served++;
+ if(cs.data==='seat'){const mine=R.conf?'CONFLICT':seatText(R),theirs=o.conf?'CONFLICT':seatText(o);
+  const stale=mine!==theirs;
+  cs.last[s]=(stale?warnMsg(`Read: seat 12 is ${mine==='free'?'free':mine==='CONFLICT'?'in conflict':'booked by '+esc(mine)}`,`Not the latest everywhere: ${SITES[OTHER[s]]} says ${theirs==='free'?'free':theirs==='CONFLICT'?'conflict':'booked by '+esc(theirs)}.`):okMsg(`Read: seat 12 is ${mine==='free'?'free':mine==='CONFLICT'?'in conflict':'booked by '+esc(mine)}`,cs.mode==='CP'&&!cs.link?'No write can be accepted anywhere during the partition, so this is still the latest value.':'Both replicas say the same.'));
+  clog(stale?'c':'s',`${SITES[s]}: read seat 12 → ${mine}${stale?' (stale: '+SITES[OTHER[s]]+' says '+theirs+')':''}`)}
+ else{const a=likes(R),b=likes(o);const stale=a!==b;
+  cs.last[s]=stale?warnMsg(`Read: ${a} likes`,`Stale: ${SITES[OTHER[s]]} shows ${b}. Soft state: the replicas have not caught up yet.`):okMsg(`Read: ${a} likes`,'Both replicas say the same.');
+  clog(stale?'c':'s',`${SITES[s]}: read likes → ${a}${stale?' (stale: '+SITES[OTHER[s]]+' shows '+b+')':''}`)}
+ cRender()}
+function deliver(m){const R=cs.rep[m.to],from=OTHER[m.to];if(cs.last[from]&&cs.last[from].includes('Sending'))cs.last[from]=cs.last[from].replace(/Sending[^<]*/,'Delivered to '+SITES[m.to]+'.');
+ if(m.parts){R.parts.K=Math.max(R.parts.K,m.parts.K);R.parts.C=Math.max(R.parts.C,m.parts.C);clog('s',`${SITES[m.to]} received the update: now ${plural(likes(R),'like')}`);cs.last[m.to]=okMsg(`Update arrived from ${SITES[OTHER[m.to]]}: now ${plural(likes(R),'like')}.`,'The replicas have converged: eventual consistency.');return}
+ const v=m.v;
+ if(R.conf){if(!R.conf.some(x=>x.id===v.id)){R.conf.push(v);R.conf.sort((a,b)=>a.t-b.t)}return}
+ if(!R.v){R.v=v;clog('s',`${SITES[m.to]} received: seat 12 booked for ${v.holder}`);cs.last[m.to]=okMsg(`Update arrived from ${v.site}: seat 12 booked for ${esc(v.holder)}.`);return}
+ if(R.v.id===v.id)return;
+ R.conf=[R.v,v].sort((a,b)=>a.t-b.t);R.v=null;cs.last[m.to]=warnMsg('Conflict: two bookings for one seat','Both replicas accepted a booking during the partition.');clog('c',`${SITES[m.to]}: CONFLICT: seat 12 sold to ${R.conf.map(x=>x.holder+' ('+x.site+')').join(' and to ')}`)}
+async function cPump(){if(cpump)return;cpump=true;const dot=$('#dot'),wire=$('#wire');
+ while(cs.link&&cs.queue.length){const m=cs.queue[0];const fromK=m.to==='C';
+  const vert=innerWidth<=820&&!VIDEO;const len=(vert?wire.clientHeight:wire.clientWidth)-22;
+  dot.style.transition='none';dot.style.opacity=1;dot.style.transform=vert?`translateY(${fromK?0:len}px)`:`translateX(${fromK?0:len}px)`;void dot.offsetWidth;
+  dot.style.transition=`transform ${DELAY}ms linear`;dot.style.transform=vert?`translateY(${fromK?len:0}px)`:`translateX(${fromK?len:0}px)`;
+  $('#qd').textContent=`update travelling to ${SITES[m.to]}…`;
+  await sleep(DELAY);dot.style.opacity=0;
+  if(!cs.link)break;
+  if(cs.queue[0]===m){cs.queue.shift();deliver(m)}
+  cRender()}
+ cpump=false;cRender()}
+function cLink(){cs.link=!cs.link;clog(cs.link?'s':'r',cs.link?'Link restored: replicas exchange the updates they missed':'Link cut: network partition between Kochi and Chennai');cRender();if(cs.link)cPump()}
+function cResolve(){const R=cs.rep.K.conf||cs.rep.C.conf;if(!R)return;const win=R[R.length-1],lost=R.slice(0,-1);
+ for(const s of ['K','C']){cs.rep[s].conf=null;cs.rep[s].v=win}
+ clog('c',`Last writer wins: kept ${win.holder} (t=${win.t}); ${lost.map(x=>x.holder+"'s booking (t="+x.t+')').join(', ')} silently LOST`);
+ cs.last={K:'',C:''};cRender();mark('cap')}
+function repHTML(s){const R=cs.rep[s];let val;
+ if(cs.data==='seat'){val=R.conf?`<div class="val conf">CONFLICT<small>sold twice: ${R.conf.map(x=>esc(x.holder)+' at '+esc(x.site)+' (t='+x.t+')').join(' and ')}</small></div>`:
+  `<div class="val">${R.v?'Booked: '+esc(R.v.holder):'Free'}<small>KSRTC bus, seat 12${R.v?' · written at '+esc(R.v.site)+', t='+R.v.t:''}</small></div>`}
+ else val=`<div class="val">♥ ${likes(R)}<small>likes on the photo · from Kochi ${R.parts.K}, from Chennai ${R.parts.C}</small></div>`;
+ const wl=cs.data==='seat'?`Book seat 12 for ${WHO[s]}`:'♥ Like';
+ return `<h3>${SITES[s]} replica <small>${s==='K'?'users in Kerala':'users in Tamil Nadu'}</small></h3>${val}<div class="rbtns"><button class="btn primary" data-w="${s}">${wl}</button><button class="btn" data-r="${s}">Read here</button></div><div class="resp">${cs.last[s]}</div>`}
+function cRender(){if(!cs)return;
+ $('#repK').innerHTML=repHTML('K');$('#repC').innerHTML=repHTML('C');
+ $$('[data-w]').forEach(b=>b.onclick=()=>cWrite(b.dataset.w));$$('[data-r]').forEach(b=>b.onclick=()=>cRead(b.dataset.r));
+ $('#wire').classList.toggle('cut',!cs.link);
+ $('#wlab').className='wlab '+(cs.link?'up':'cut');$('#wlab').textContent=cs.link?'Link up':'✂ Link cut: partition';
+ if(!cpump)$('#qd').textContent=cs.queue.length?`${plural(cs.queue.length,'update')} waiting for the link`:'';
+ $('#clink').textContent=cs.link?'✂ Cut the link':'Restore the link';
+ $('#cresolve').disabled=!(cs.rep.K.conf||cs.rep.C.conf)||!cs.link||cs.queue.length>0;
+ const ag=agree();
+ $('#cstat').innerHTML=`<span class="badge ${ag?'good':'bad'}">${ag?'✓ Replicas agree':'✗ Replicas disagree'}</span><span class="badge info">Answered ${cs.served} · Refused ${cs.refused}</span>`+
+  (cs.mode==='CP'?'<span class="badge">CP: refuse rather than be wrong · ACID-style</span>':'<span class="badge">AP: BASE · Basically Available, Soft state, Eventual consistency</span>');
+ $('#clog').innerHTML=cs.log.length?cs.log.slice(-6).map(l=>`<div><span class="n">${l.n}</span><span class="${l.cls}">${esc(l.t)}</span></div>`).join(''):'<span class="hint">Events appear here. Note: the C in CAP (every read sees the latest write) is not the C in ACID (the data obeys its rules).</span>'}
+Lab.seg('#cmode',['CP: keep consistency','AP: stay available'],i=>{cFresh(i?'AP':'CP');cRender()},1);
+Lab.seg('#cdata',['KSRTC seat 12','Likes on a photo'],i=>{cFresh(null,i?'likes':'seat');cRender()},0);
+$('#clink').onclick=cLink;$('#cresolve').onclick=cResolve;$('#creset').onclick=()=>{cFresh();cRender()};
+function capIdle(){return new Promise(async r=>{while(cpump)await sleep(100);r()})}
+
+/* ================= TOOL 4: NoSQL injection ================= */
+const USERS=[{user:'admin',password:'Adm1n!Vcas',role:'admin'},{user:'anjali',password:'Malabar#24',role:'student'},{user:'fahad',password:'Nila@2024',role:'student'}];
+const JP=[
+ ['Correct login','{"user": "anjali", "password": "Malabar#24"}'],
+ ['Wrong password','{"user": "anjali", "password": "guess123"}'],
+ ['Injection: password not equal to null','{"user": "admin", "password": {"$ne": null}}'],
+ ['Injection: any user, any password','{"user": {"$gt": ""}, "password": {"$ne": null}}']];
+let jmode=0,jlast=null;
+const isOp=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length>0&&Object.keys(o).every(k=>k.startsWith('$'));
+function cmp(a,b){if(typeof a!==typeof b||(typeof a!=='string'&&typeof a!=='number'))return null;return a<b?-1:a>b?1:0}
+function opEval(f,op,x){
+ switch(op){
+  case '$eq':return eqv(f,x);
+  case '$ne':return !eqv(f,x);
+  case '$gt':{const c=cmp(f,x);return c!==null&&c>0}
+  case '$gte':{const c=cmp(f,x);return c!==null&&c>=0}
+  case '$lt':{const c=cmp(f,x);return c!==null&&c<0}
+  case '$lte':{const c=cmp(f,x);return c!==null&&c<=0}
+  case '$in':if(!Array.isArray(x))throw new Error('$in needs an array');return x.some(y=>eqv(f,y));
+  case '$regex':return typeof f==='string'&&new RegExp(String(x)).test(f);
+  default:throw new Error('unknown operator: '+op)}}
+function eqv(f,x){if(x===null||x===undefined)return f===null||f===undefined;return JSON.stringify(f)===JSON.stringify(x)}
+function matchField(f,cond){return isOp(cond)?Object.entries(cond).every(([op,x])=>opEval(f,op,x)):eqv(f,cond)}
+function jRenderCode(){
+ const unsafe=`// server code (unsafe)\nconst body = JSON.parse(request.body);\n<span class="hl">const filter = { user: body.user,\n                 password: body.password };</span>\nconst u = db.users.findOne(filter);\nif (u) login(u); else fail();`;
+ const safe=`// server code (safe)\nconst body = JSON.parse(request.body);\n<span class="hl">if (typeof body.user !== "string" ||\n    typeof body.password !== "string")\n  return reject(400);  // only plain text allowed</span>\nconst filter = { user: body.user,\n                 password: body.password };\nconst u = db.users.findOne(filter);\nif (u) login(u); else fail();`;
+ $('#jcode').innerHTML=(jmode?safe:unsafe).split('\n').map(l=>l.startsWith('//')?`<span class="cm">${l}</span>`:l.replace(/(\/\/ only plain text allowed)/,'<span class="cm">$1</span>')).join('\n')}
+function jSend(){const txt=$('#jbody').value;let body;
+ $('#jusers').innerHTML='';
+ try{body=JSON.parse(txt)}catch(e){$('#jfilter').textContent='(nothing: the request is not valid JSON)';$('#jres').innerHTML=errMsg('400 Bad request: not valid JSON','',e.message);return}
+ if(!body||typeof body!=='object'){$('#jfilter').textContent='(nothing)';$('#jres').innerHTML=errMsg('400 Bad request: expected a JSON object');return}
+ if(jmode&&(typeof body.user!=='string'||typeof body.password!=='string')){
+  const bad=['user','password'].filter(k=>typeof body[k]!=='string');
+  $('#jfilter').textContent='(no query was built)';
+  $('#jres').innerHTML=errMsg('Rejected: 400 Bad request',`${andList(bad)} ${bad.length>1?'are':'is'} not plain text (${bad.map(k=>k+' is '+(body[k]===null?'null':Array.isArray(body[k])?'an array':typeof body[k])).join(', ')}). The operator never reaches the database.`);
+  jlast={rejected:true};mark('inject');return}
+ const filter={user:body.user,password:body.password};
+ $('#jfilter').innerHTML=esc('db.users.findOne('+JSON.stringify(filter)+')');
+ let rows=[],first=null;
+ try{rows=USERS.map(u=>{const a=matchField(u.user,filter.user),b=matchField(u.password,filter.password);return{u,a,b,m:a&&b}});first=rows.find(r=>r.m)||null}
+ catch(e){$('#jres').innerHTML=errMsg('Query error',"",e.message);return}
+ const tv=v=>v?'<span class="tv t">✓ match</span>':'<span class="tv f">✗ no</span>';
+ $('#jusers').innerHTML=`<div class="tbl"><table><thead><tr><th>users collection</th><th>user test</th><th>password test</th><th>document</th></tr></thead><tbody>${rows.map(r=>`<tr class="${first&&r===first?(isOp(filter.password)||isOp(filter.user)?'win':'ok'):''}"><td>${esc(r.u.user)} · •••••• · ${esc(r.u.role)}</td><td>${tv(r.a)}</td><td>${tv(r.b)}</td><td>${r.m?(r===first?'<b>returned by findOne</b>':'matches'):''}</td></tr>`).join('')}</tbody></table></div>`;
+ const inj=isOp(filter.user)||isOp(filter.password);
+ if(first&&inj)$('#jres').innerHTML=errMsg(`Logged in as ${esc(first.u.user)} (role: ${esc(first.u.role)}) without the password!`,`The password test was an operator, not a value, so it is true for ${rows.filter(r=>r.b).length} of ${rows.length} users. findOne returned the first match. Turn on the safe code and send again.`);
+ else if(first)$('#jres').innerHTML=okMsg(`Logged in as ${esc(first.u.user)} (role: ${esc(first.u.role)})`,'User name and password both matched one document.');
+ else $('#jres').innerHTML=`<div class="cmsg"><span class="h">Login failed: no document matched.</span></div>`;
+ jlast={rejected:false,user:first?first.u.user:null,inj};if(jmode)mark('inject')}
+function jPreset(i){$('#jbody').value=JP[i][1];$$('#jpre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));jSend()}
+$('#jpre').innerHTML=JP.map((p,i)=>`<button type="button" aria-pressed="${i===0}" data-i="${i}">${esc(p[0])}</button>`).join('');
+$$('#jpre button').forEach(b=>b.onclick=()=>jPreset(+b.dataset.i));
+Lab.seg('#jmode',['Unsafe code','Safe code: type check'],i=>{jmode=i;jRenderCode();jSend()},0);
+$('#jsend').onclick=jSend;
+function jInit(){jmode=0;$$('#jmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===0));jRenderCode();jPreset(0)}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['NoSQL is usually expanded as…',['No SQL ever','Not only SQL','New SQL','Network SQL'],1,'"Not only SQL": many NoSQL systems are used alongside relational ones.'],
+ ['Adding more ordinary servers to share the load is called…',['Scaling up','Scaling out (horizontal scaling)','Normalisation','Indexing'],1,'Scale out = add servers; scale up = buy a bigger server.'],
+ ['Splitting a large data set into parts kept on different servers is…',['Replication','Sharding','Hashing','Backup'],1,'Sharding splits the data; replication copies the same data.'],
+ ['The CAP theorem says that during a network partition a distributed store must give up…',['Partition tolerance','Either consistency or availability','Durability','Indexes'],1,'When the network splits, a system must choose: refuse some requests (keep C) or answer them all (keep A).'],
+ ['In the lab, CP mode refused the seat booking while the link was cut. Which property did it give up?',['Consistency','Availability','Partition tolerance','Atomicity'],1,'It refused a request, so it was not available, but the two replicas never disagreed.'],
+ ['In AP mode, two people booked seat 12 during the partition. When the link returned…',['Both bookings were simply merged','The replicas showed a conflict that had to be resolved','The link refused to come back','The seat became free'],1,'Both sides accepted a write; on reconnection the replicas found two different values: a conflict. Last-writer-wins silently lost one booking.'],
+ ['BASE stands for…',['Basic Atomic Safe Engine','Basically Available, Soft state, Eventual consistency','Backup, Archive, Store, Encrypt','Binary Access Search Engine'],1,'BASE is the relaxed model of many NoSQL systems, in contrast with ACID.'],
+ ['Which data suits eventual consistency best?',['A bank balance','Likes on a photo','Exam marks','Fee receipts'],1,'A like count that is briefly out of date does no harm; money and marks need strict consistency.'],
+ ['Which NoSQL type is the best fit for "friends of friends" or mentor chains?',['Key-value','Graph','Column-family','None'],1,'A graph database follows edges directly; in the lab it followed only 3 edges for the two-hop question.'],
+ ['In the lab, renaming a course in only one student document left…',['One consistent title','Two different titles for the same course: an update anomaly','A SQL error','An empty collection'],1,'Embedding copies data. Every copy must be updated, or the copies disagree.'],
+ ['Redis, MongoDB, Cassandra and Neo4j are examples of, in order…',['Document, key-value, graph, column-family','Key-value, document, column-family, graph','Graph, document, key-value, column-family','All relational'],1,'Redis: key-value; MongoDB: document; Cassandra: column-family; Neo4j: graph.'],
+ ['A login sends {"user": "admin", "password": {"$ne": null}} and gets in. The best fix is…',['Hide the login page','Check that user and password are plain strings before building the query','Use a longer password','Use HTTP instead of HTTPS'],1,'Validate the type of input: an operator object must never be accepted where a plain value is expected. This is NoSQL injection.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-nosql-intro');
+
+const ALLREADY=SQLready.then(SQL=>{if(!SQL){$('#magree').innerHTML=errMsg('Could not load the SQL engine. Reload the page.');return}SQLlib=SQL;
+ mInit();tFresh();tRender();cFresh('AP','seat');cRender();jInit();READY=true});
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+const elOf=el=>typeof el==='string'?document.querySelector(el):el;
+async function tap(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('models');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){el=elOf(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async mInit(){await ALLREADY;mInit()},
+ async ask(i){await tap(`#mq button[data-i="${i}"]`)},
+ /* tool 2 */
+ async tInit(){await ALLREADY;tFresh();tRender()},
+ async tStep(n){await tap('#t'+n)},
+ /* tool 3 */
+ async capInit(mode='AP',data='seat'){await ALLREADY;cFresh(mode,data);$$('#cmode button').forEach((b,k)=>b.setAttribute('aria-pressed',k===(mode==='AP'?1:0)));$$('#cdata button').forEach((b,k)=>b.setAttribute('aria-pressed',k===(data==='likes'?1:0)));cRender()},
+ async capMode(m){await tap($$('#cmode button')[m==='AP'?1:0])},
+ async capData(d){await tap($$('#cdata button')[d==='likes'?1:0])},
+ async capLink(){await tap('#clink')},
+ async capWrite(s){await tap(`[data-w="${s}"]`)},
+ async capRead(s){await tap(`[data-r="${s}"]`)},
+ async capResolve(){await capIdle();await tap('#cresolve')},
+ capIdle,
+ /* tool 4 */
+ async jInit(){await ALLREADY;jInit()},
+ async jPreset(i){await tap(`#jpre button[data-i="${i}"]`)},
+ async jMode(i){await tap($$('#jmode button')[i])},
+ async jSend(){await tap('#jsend')},
+ /* test hooks (read-only) */
+ _state:()=>({cs,jlast,mi,tdocs,KV,DOCS,CF,G})
+};
+</script>
+</body>
+</html>

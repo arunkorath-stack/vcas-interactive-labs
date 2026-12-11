@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Querying Database Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* code panel (same as the other Java labs) */
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:10px 0;font:500 14px/1.55 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.er{background:rgba(255,90,100,.25);box-shadow:inset 4px 0 0 #ff5a64}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jnote{margin-top:10px;font-size:16px;min-height:60px}
+.jnote b.st{color:var(--accent)}
+.actl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+[hidden]{display:none!important}
+#glance td:first-child code{white-space:nowrap}
+.quiz .opts button,.quiz .qt,.quiz .fb{overflow-wrap:anywhere;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);align-items:start}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.tag{display:inline-block;font:800 13px "Red Hat Text",sans-serif;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line)}
+.tag.sure{color:var(--good);border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.tag.maybe{color:#9a5b00;border-color:#c98a1a;background:color-mix(in srgb,#f2a91f 12%,var(--panel))}
+.tag.err{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.term-b .er{color:#ff8a95}.term-b .ok{color:#7ee0c3}.term-b .dim{color:#8a9bcc}.term-b .cmd{color:#ffd479}
+.term-h code{color:#d6def5;font:600 13px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.box{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px;margin-bottom:10px}
+.box .k{margin-bottom:2px}
+.sqlsent{font:600 15px/1.45 "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.sqlsent .q{color:#e0115f;font-weight:800}
+.sqlsent .v{display:inline-block;margin:2px 6px 0 0;padding:0 7px;border-radius:7px;background:color-mix(in srgb,#2f63e0 12%,var(--panel));border:1.5px solid #2f63e0;font-size:14px}
+.sqlsent .inj{background:#ffe3a3;color:#5a3800;border-radius:4px;padding:0 1px;outline:1.5px solid #c98a1a}
+.ret{font:800 20px "Red Hat Display",sans-serif;margin:2px 0 8px}
+.ret .good{color:var(--good)}.ret .bad{color:var(--bad)}
+.ret small{font:700 14px "Red Hat Text",sans-serif;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl td.cur{width:2.4em;color:#e0115f;font-weight:800}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.tbl tr.done td{color:var(--muted)}
+.tbl tr.chg td{background:color-mix(in srgb,#f2a91f 20%,transparent)}
+.tbl tr.new td{background:color-mix(in srgb,var(--good) 16%,transparent)}
+.tbl tr.hit td{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.tbl .empty{padding:8px 10px;color:var(--muted);font:600 14px "Red Hat Text",sans-serif}
+.tbl th.hl{background:color-mix(in srgb,var(--accent) 18%,var(--soft));color:var(--ink)}
+.curs{font:700 14px "Red Hat Text",sans-serif;margin:6px 0;min-height:22px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.mdp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font:600 14px "Red Hat Mono",monospace}
+.mdp span{border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.mdp span.hl{border-color:#e0115f;background:color-mix(in srgb,#e0115f 9%,var(--panel))}
+.mdp b{font:800 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.big{font:800 22px "Red Hat Display",sans-serif;margin:4px 0 8px}
+.big .good{color:var(--good)}.big .bad{color:var(--bad)}
+.inp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inp input{font:600 16px "Red Hat Mono",monospace;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:0;width:15em}
+.inp input:focus{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+#bterm{max-height:250px;min-height:120px}
+#wout,#rout{min-height:70px}
+.legend{font-size:13.5px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+/* pointer + caption for recording */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:16px 48px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:48px}
+body.video .seg button{font-size:17.5px;min-height:44px;padding:0 14px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .jcode{font-size:17px;line-height:1.38}
+body.video .jnote{font-size:20px;min-height:0;padding:10px 18px}
+body.video .term-h,body.video .term-h code{font-size:16px}
+body.video .term-b{font-size:18px}
+body.video .two{gap:32px}
+body.video .tag{font-size:17px;padding:4px 14px}
+body.video .sqlsent{font-size:18px}
+body.video .sqlsent .v{font-size:17px}
+body.video .ret{font-size:25px}
+body.video .ret small{font-size:17px}
+body.video .tbl table{font-size:18px}
+body.video .tbl th{font-size:16px}
+body.video .curs{font-size:18px}
+body.video .mdp{font-size:17px}
+body.video .big{font-size:27px}
+body.video .inp input{font-size:19px}
+body.video .legend{font-size:16px}
+body.video #bterm{max-height:220px;min-height:100px}
+body.video #bench .jcode{font-size:16.5px;line-height:1.34}
+body.video #inject .jcode{font-size:16.5px;line-height:1.34}
+body.video #rs .jcode{font-size:16.5px;line-height:1.34}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jcode{font-size:11.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .tbl table{font-size:12.5px}
+ .sqlsent{font-size:13px}
+ .inp input{width:100%}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 18</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Querying Database</h1>
+  <p class="lead" style="margin-top:14px">Once a Java program is connected, it sends SQL with a <b>Statement</b> or a <b>PreparedStatement</b> and reads the answer from a <b>ResultSet</b>. Try the three ways to run SQL and see what each returns, build the student table program by program and watch the row counts, step the ResultSet cursor row by row with its metadata, and break into a login built by joining strings, then lock it with a PreparedStatement. This is Module III, Chapter 18: Querying Database.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module III · Chapter 18</span><span>Every program here was compiled and run with real JDBC drivers (JDK 21, SQLite and MySQL 8.0)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: workbench -->
+<section class="band tool" id="bench" data-nav="Workbench">
+ <div class="wrap">
+  <div class="vhead"><h2>Statement and PreparedStatement on the student table</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Workbench: create, insert, update, query</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The database file <code>college.db</code> starts empty. Pick a program, choose its option and press <b>Run</b>: the lab runs the program’s SQL on SQLite inside this page (the same engine the sqlite-jdbc driver uses) and prints what the Java program prints. Run them in any order and see the return value of every call. The student table shown beside the output is looked up by the lab after each run; it is not part of the program. We ran many orders of these programs in Java, on SQLite and on MySQL 8.0, and compared.</p>
+  <div class="actl">
+   <div><div class="k">Program</div><div class="seg" id="bprog" aria-label="Program"></div></div>
+  </div>
+  <div class="actl">
+   <div id="boptw"><div class="k">Option</div><div class="seg" id="bopt" aria-label="Option"></div></div>
+   <button class="btn primary" id="brun">▶ Run</button>
+   <button class="btn" id="breset">Delete college.db (start again)</button>
+  </div>
+  <div class="two">
+   <div><div class="ph"><div class="k" id="bfile">CreateTable.java</div><span class="hint">pink: the line that sends the SQL</span></div><div class="jcode" id="bcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="box"><div class="k">SQL sent to the database</div><div class="sqlsent" id="bsql">Nothing run yet.</div></div>
+    <div class="ret" id="bret" aria-live="polite"></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code>Terminal (java -cp .:sqlite-jdbc.jar ...)</code></div><div class="term-b" id="bterm" aria-live="polite"></div></div>
+    <div class="k" style="margin-top:10px" id="bthead">Table student now</div>
+    <div class="tbl" id="btab"></div>
+    <div class="legend"><i style="background:color-mix(in srgb,var(--good) 30%,#fff)"></i>inserted by the last run<i style="background:color-mix(in srgb,#f2a91f 40%,#fff)"></i>changed by the last run</div>
+   </div>
+  </div>
+  <div class="explain jnote" id="bnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 2: three ways -->
+<section class="band alt tool" id="ways" data-nav="Three ways to run SQL">
+ <div class="wrap">
+  <div class="vhead"><h2>executeUpdate, executeQuery or execute?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Three ways to run SQL, and what each returns</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Each run starts from the same three-row student table. Pick a kind of SQL and a method, including the <b>wrong</b> one, and see the real output of ThreeWays.java on SQLite (sqlite-jdbc 3.44.1) and on a MySQL 8.0 server (MariaDB Connector/J 2.7.6). Drivers do not all react the same way to the wrong method.</p>
+  <div class="actl">
+   <div><div class="k">SQL</div><div class="seg" id="wsql" aria-label="SQL"></div></div>
+   <div><div class="k">Method</div><div class="seg" id="wm" aria-label="Method"></div></div>
+   <div><div class="k">Database</div><div class="seg" id="wdb" aria-label="Database"></div></div>
+  </div>
+  <div class="two">
+   <div><div class="ph"><div class="k">ThreeWays.java</div></div><div class="jcode" id="wcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="ph"><span id="wtag" class="tag"></span></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code id="wcmd"></code></div><div class="term-b" id="wout" aria-live="polite"></div></div>
+    <div class="box" style="margin-top:10px"><div class="k">Checked after the run (with the sqlite3 / mysql client)</div><div id="wafter"></div></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="wnote" aria-live="polite"></div>
+ </div>
+</section>
+
+<!-- TOOL 3: ResultSet + metadata -->
+<section class="band tool" id="rs" data-nav="ResultSet and metadata">
+ <div class="wrap">
+  <div class="vhead"><h2>Reading a ResultSet row by row, with its metadata</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">ResultSet cursor and ResultSetMetaData</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The student table here is the one from the slides: 101 Anu CYS 8.8, 102 Rahul CYS 8.1, 103 Sana BCA 9.1. Step through a program and watch the <b>cursor</b>: it starts before the first row, and each <code>rs.next()</code> moves it one row down. The metadata panel shows what <code>getMetaData()</code> reported in our real runs; type names depend on the driver.</p>
+  <div class="actl">
+   <div><div class="k">Program</div><div class="seg" id="rprog" aria-label="Program"></div></div>
+   <div><div class="k">Database</div><div class="seg" id="rdb" aria-label="Database"></div></div>
+  </div>
+  <div class="two">
+   <div>
+    <div class="ph"><div class="k" id="rfile"></div><span class="hint" id="rstepn"></span></div>
+    <div class="jcode" id="rcode" role="region" aria-label="Java program"></div>
+    <div class="ctl"><button class="btn" id="rback">← Back</button><button class="btn primary" id="rplay">▶ Play</button><button class="btn" id="rnext">Next →</button><button class="btn" id="rreset">Reset</button></div>
+   </div>
+   <div>
+    <div class="k">ResultSetMetaData (real run)</div>
+    <div class="mdp" id="rmeta"></div>
+    <div class="k">ResultSet rs</div>
+    <div class="curs" id="rcurs"></div>
+    <div class="tbl" id="rtab"></div>
+    <div class="k" style="margin-top:10px">Output</div>
+    <div class="term"><div class="term-b" id="rout" aria-live="polite"></div></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="rnote" aria-live="polite"></div>
+  <details class="not-video" style="margin-top:12px"><summary><b>Experiment:</b> what if you call <code>rs.getString("name")</code> before the first <code>rs.next()</code>?</summary><div class="two" style="margin-top:8px"><div class="jcode" id="ecode"></div><div><div class="k">Real runs</div><div class="term"><div class="term-b" id="eout" style="min-height:0"></div></div><p class="hint" id="enote"></p></div></div></details>
+ </div>
+</section>
+
+<!-- TOOL 4: SQL injection -->
+<section class="band alt tool" id="inject" data-nav="SQL injection">
+ <div class="wrap">
+  <div class="vhead"><h2>SQL injection: a login built by joining strings</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">SQL injection: Statement with joined strings vs PreparedStatement</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A practice <code>users</code> table (fictional, in this page only) holds three users. The login program takes the user name and password the user typed. With a <b>Statement</b> it joins them into the SQL text; with a <b>PreparedStatement</b> it sends them as values for the <code>?</code> placeholders. The preset inputs were run for real in Java, on SQLite and on MySQL 8.0. Your own input is run on the in-page SQLite engine. (Real systems store only password <b>hashes</b>, never plain passwords; this table keeps it simple.)</p>
+  <div class="actl">
+   <div><div class="k">Program</div><div class="seg" id="ikind" aria-label="Program"></div></div>
+   <div><div class="k">Password typed (user name: anu)</div><div class="seg" id="ipw" aria-label="Password"></div></div>
+  </div>
+  <div class="actl not-video">
+   <div class="inp"><label class="k" for="iu">User name</label><input id="iu" value="anu" autocomplete="off" spellcheck="false"><label class="k" for="ip">Password</label><input id="ip" value="" autocomplete="off" spellcheck="false"><button class="btn" id="igo">Log in with my input</button></div>
+  </div>
+  <div class="two">
+   <div><div class="ph"><div class="k" id="ifile">Login.java</div><span class="hint">run as: java Login anu "&lt;password&gt;"</span></div><div class="jcode" id="icode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="box"><div class="k" id="isqlh">SQL the database receives</div><div class="sqlsent" id="isql"></div></div>
+    <div class="big" id="ibig" aria-live="polite"></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><code id="icmd"></code></div><div class="term-b" id="iout" style="min-height:0"></div></div>
+    <div class="k" style="margin-top:10px">Table users: rows the WHERE clause matched</div>
+    <div class="tbl" id="itab"></div>
+    <div class="hint" id="imy" style="margin-top:6px"></div>
+   </div>
+  </div>
+  <div class="explain jnote" id="inote" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>At a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Which method, what it returns</h3><div class="scroll"><table class="t"><thead><tr><th>Method</th><th>Use for</th><th>Returns</th></tr></thead><tbody>
+    <tr><td><code>executeUpdate(sql)</code></td><td>CREATE, INSERT, UPDATE, DELETE</td><td><code>int</code>: rows affected (0 for CREATE)</td></tr>
+    <tr><td><code>executeQuery(sql)</code></td><td>SELECT</td><td><code>ResultSet</code></td></tr>
+    <tr><td><code>execute(sql)</code></td><td>any SQL, when unsure</td><td><code>boolean</code>: true if the result is a ResultSet; then <code>getResultSet()</code>, else <code>getUpdateCount()</code></td></tr>
+    <tr><td><code>executeBatch()</code></td><td>many rows after <code>addBatch()</code></td><td><code>int[]</code>: one count per row</td></tr>
+   </tbody></table></div></div>
+   <div class="card"><h3>Statement vs PreparedStatement</h3><div class="scroll"><table class="t"><thead><tr><th>Basis</th><th>Statement</th><th>PreparedStatement</th></tr></thead><tbody>
+    <tr><td>Created by</td><td><code>con.createStatement()</code></td><td><code>con.prepareStatement(sql)</code></td></tr>
+    <tr><td>SQL</td><td>complete string each time</td><td>with <code>?</code> placeholders, values by <code>setInt</code>, <code>setString</code> ... (index from 1)</td></tr>
+    <tr><td>Compiled</td><td>every execution</td><td>once, reused</td></tr>
+    <tr><td>SQL injection</td><td>possible with user input</td><td>prevented: values are sent as data</td></tr>
+    <tr><td>Use for</td><td>fixed SQL, no input</td><td>any SQL with input values</td></tr>
+   </tbody></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>The same mistakes on the two drivers (from our real runs)</h3><div class="scroll"><table class="t" id="gerr"></table></div></div>
+  <div class="tip"><b>Exam tip:</b> write <code>while (rs.next())</code> to visit every row, read columns with <code>getInt</code> / <code>getString</code> / <code>getDouble</code> (by name, or by index starting at 1), and use <code>rs.getMetaData()</code> for <code>getColumnCount()</code> and <code>getColumnName(i)</code>. If any value comes from the user, use a PreparedStatement.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). Every Java program on this page was compiled and run with JDK 21 on Linux against real drivers: sqlite-jdbc 3.44.1 (SQLite) and MariaDB Connector/J 2.7.6 with a MySQL 8.0 server (that driver accepts <code>jdbc:mysql:</code> URLs; MySQL Connector/J may word some messages differently, and MySQL messages are shown without the driver’s “(conn=N)” prefix). The sqlite-jdbc jar also printed SLF4J logging warnings, left out here. The in-page database is SQLite (sql.js, MIT licence) running in your browser. All names, roll numbers, marks and passwords are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const MEAS={"meta":{"java":"openjdk version \"21.0.13.1\" 2026-11-17","mysql":"8.0.46-0ubuntu0.24.04.6","drivers":"sqlite-jdbc 3.44.1.0, MariaDB Connector/J 2.7.6","date":"2026-12-11"},"seq":{"A":{"steps":["create|0","create|0","create|1","insS|0","insS|0","updS|0","insPS|0","updPS|0","updPS|1","rank|0","updS|1","rank|0","delPS|0","delPS|1","rank|0"],"sqlite":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (table student already exists)"},{"out":"executeUpdate returned 0\nTable ready"},{"out":"1 row inserted"},{"out":"SQLException: [SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed (UNIQUE constraint failed: student.roll)"},{"out":"1 row(s) updated"},{"out":"102: 1 row inserted\n103: 1 row inserted"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"executeUpdate returned 0\nNo such roll"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"3 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\n103 Sana 8.8\nEnd of list"},{"out":"1 row deleted"},{"out":"0 row deleted"},{"out":"101 Anu 8.8\n102 Rahul 8.8\nEnd of list"}],"mysql":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"SQLException: (conn=214) Table 'student' already exists"},{"out":"executeUpdate returned 0\nTable ready"},{"out":"1 row inserted"},{"out":"SQLException: (conn=220) Duplicate entry '101' for key 'student.PRIMARY'"},{"out":"1 row(s) updated"},{"out":"102: 1 row inserted\n103: 1 row inserted"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"executeUpdate returned 0\nNo such roll"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"3 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\n103 Sana 8.8\nEnd of list"},{"out":"1 row deleted"},{"out":"0 row deleted"},{"out":"101 Anu 8.8\n102 Rahul 8.8\nEnd of list"}]},"B":{"steps":["insS|0","updPS|0","rank|0","create|1","insPS|1","insPS|1","insPS|0","insS|0","updS|0","rank|0","delPS|0","updS|1","rank|0"],"sqlite":[{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (no such table: student)"},{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (no such table: student)"},{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (no such table: student)"},{"out":"executeUpdate returned 0\nTable ready"},{"out":"executeBatch returned [1, 1]"},{"out":"SQLException: [SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed (UNIQUE constraint failed: student.roll)"},{"out":"SQLException: [SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed (UNIQUE constraint failed: student.roll)"},{"out":"1 row inserted"},{"out":"1 row(s) updated"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 7.9\nEnd of list"},{"out":"1 row deleted"},{"out":"2 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\nEnd of list"}],"mysql":[{"out":"SQLException: (conn=243) Table 'college.student' doesn't exist"},{"out":"SQLException: (conn=245) Table 'college.student' doesn't exist"},{"out":"SQLException: (conn=247) Table 'college.student' doesn't exist"},{"out":"executeUpdate returned 0\nTable ready"},{"out":"executeBatch returned [1, 1]"},{"out":"SQLException: (conn=253) Duplicate entry '102' for key 'student.PRIMARY'"},{"out":"SQLException: (conn=255) Duplicate entry '102' for key 'student.PRIMARY'"},{"out":"1 row inserted"},{"out":"1 row(s) updated"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 7.9\nEnd of list"},{"out":"1 row deleted"},{"out":"2 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\nEnd of list"}]},"C":{"steps":["create|0","insPS|1","insS|0","updS|1","updPS|0","rank|0","create|0","delPS|1","delPS|0","insPS|0","rank|0"],"sqlite":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"executeBatch returned [1, 1]"},{"out":"1 row inserted"},{"out":"3 row(s) updated"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"101 Anu 8.8\n103 Sana 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (table student already exists)"},{"out":"0 row deleted"},{"out":"1 row deleted"},{"out":"SQLException: [SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed (UNIQUE constraint failed: student.roll)"},{"out":"101 Anu 8.8\n102 Rahul 8.1\nEnd of list"}],"mysql":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"executeBatch returned [1, 1]"},{"out":"1 row inserted"},{"out":"3 row(s) updated"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"101 Anu 8.8\n103 Sana 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"SQLException: (conn=282) Table 'student' already exists"},{"out":"0 row deleted"},{"out":"1 row deleted"},{"out":"SQLException: (conn=288) Duplicate entry '102' for key 'student.PRIMARY'"},{"out":"101 Anu 8.8\n102 Rahul 8.1\nEnd of list"}]},"DEMO":{"steps":["create|0","create|0","insS|0","updS|0","insPS|1","updPS|0","updPS|1","rank|0","updS|1","rank|0"],"sqlite":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"SQLException: [SQLITE_ERROR] SQL error or missing database (table student already exists)"},{"out":"1 row inserted"},{"out":"1 row(s) updated"},{"out":"executeBatch returned [1, 1]"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"executeUpdate returned 0\nNo such roll"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"3 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\n103 Sana 8.8\nEnd of list"}],"mysql":[{"out":"executeUpdate returned 0\nTable ready"},{"out":"SQLException: (conn=295) Table 'student' already exists"},{"out":"1 row inserted"},{"out":"1 row(s) updated"},{"out":"executeBatch returned [1, 1]"},{"out":"executeUpdate returned 1\nCGPA updated"},{"out":"executeUpdate returned 0\nNo such roll"},{"out":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1\nEnd of list"},{"out":"3 row(s) updated"},{"out":"101 Anu 8.8\n102 Rahul 8.8\n103 Sana 8.8\nEnd of list"}]}},"ways":{"create|update|sqlite":{"out":"executeUpdate returned 0","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":true}},"create|update|mysql":{"out":"executeUpdate returned 0","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":true}},"create|query|sqlite":{"out":"SQLException: query does not return ResultSet","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":true}},"create|query|mysql":{"out":"executeQuery gave a ResultSet\nrows: 0","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":true}},"create|exec|sqlite":{"out":"execute returned false\ngetUpdateCount() = 0","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":true}},"create|exec|mysql":{"out":"execute returned false\ngetUpdateCount() = 0","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":true}},"insert|update|sqlite":{"out":"executeUpdate returned 1","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1],[104,"Nihal","CYS",8.2]],"course":false}},"insert|update|mysql":{"out":"executeUpdate returned 1","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"],["104","Nihal","CYS","8.2"]],"course":false}},"insert|query|sqlite":{"out":"SQLException: query does not return ResultSet","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1],[104,"Nihal","CYS",8.2]],"course":false}},"insert|query|mysql":{"out":"executeQuery gave a ResultSet\nrows: 0","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"],["104","Nihal","CYS","8.2"]],"course":false}},"insert|exec|sqlite":{"out":"execute returned false\ngetUpdateCount() = 1","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1],[104,"Nihal","CYS",8.2]],"course":false}},"insert|exec|mysql":{"out":"execute returned false\ngetUpdateCount() = 1","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"],["104","Nihal","CYS","8.2"]],"course":false}},"update|update|sqlite":{"out":"executeUpdate returned 2","after":{"student":[[101,"Anu","CYS",8.1],[102,"Rahul","CYS",8.1],[103,"Sana","BCA",9.1]],"course":false}},"update|update|mysql":{"out":"executeUpdate returned 2","after":{"student":[["101","Anu","CYS","8.1"],["102","Rahul","CYS","8.1"],["103","Sana","BCA","9.1"]],"course":false}},"update|query|sqlite":{"out":"SQLException: query does not return ResultSet","after":{"student":[[101,"Anu","CYS",8.1],[102,"Rahul","CYS",8.1],[103,"Sana","BCA",9.1]],"course":false}},"update|query|mysql":{"out":"executeQuery gave a ResultSet\nrows: 0","after":{"student":[["101","Anu","CYS","8.1"],["102","Rahul","CYS","8.1"],["103","Sana","BCA","9.1"]],"course":false}},"update|exec|sqlite":{"out":"execute returned false\ngetUpdateCount() = 2","after":{"student":[[101,"Anu","CYS",8.1],[102,"Rahul","CYS",8.1],[103,"Sana","BCA",9.1]],"course":false}},"update|exec|mysql":{"out":"execute returned false\ngetUpdateCount() = 2","after":{"student":[["101","Anu","CYS","8.1"],["102","Rahul","CYS","8.1"],["103","Sana","BCA","9.1"]],"course":false}},"select|update|sqlite":{"out":"executeUpdate returned 0","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":false}},"select|update|mysql":{"out":"executeUpdate returned 0","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":false}},"select|query|sqlite":{"out":"executeQuery gave a ResultSet\nrows: 2","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":false}},"select|query|mysql":{"out":"executeQuery gave a ResultSet\nrows: 2","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":false}},"select|exec|sqlite":{"out":"execute returned true\ngetResultSet() rows: 2","after":{"student":[[101,"Anu","CYS",8.8],[102,"Rahul","CYS",7.9],[103,"Sana","BCA",9.1]],"course":false}},"select|exec|mysql":{"out":"execute returned true\ngetResultSet() rows: 2","after":{"student":[["101","Anu","CYS","8.8"],["102","Rahul","CYS","7.9"],["103","Sana","BCA","9.1"]],"course":false}}},"rs":{"rank|CYS|sqlite":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1","search|CYS|sqlite":"Anu 8.8\nRahul 8.1","search|BCA|sqlite":"Sana 9.1","print|CYS|sqlite":"roll\tname\tcourse\tcgpa\t\n101\tAnu\tCYS\t8.8\t\n102\tRahul\tCYS\t8.1\t\n103\tSana\tBCA\t9.1\t","meta|sqlite":"getColumnCount() = 4\n1 roll INT\n2 name VARCHAR\n3 course VARCHAR\n4 cgpa DOUBLE PRECISION","early|sqlite":"Anu","rank|CYS|mysql":"103 Sana 9.1\n101 Anu 8.8\n102 Rahul 8.1","search|CYS|mysql":"Anu 8.8\nRahul 8.1","search|BCA|mysql":"Sana 9.1","print|CYS|mysql":"roll\tname\tcourse\tcgpa\t\n101\tAnu\tCYS\t8.8\t\n102\tRahul\tCYS\t8.1\t\n103\tSana\tBCA\t9.1\t","meta|mysql":"getColumnCount() = 4\n1 roll INTEGER\n2 name VARCHAR\n3 course VARCHAR\n4 cgpa DOUBLE","early|mysql":"SQLException: Current position is before the first row"},"login":{"0|0|sqlite":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'anu@2026'\nWelcome, anu","0|1|sqlite":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'anu123'\nInvalid user name or password","0|2|sqlite":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = '' OR '1'='1'\nWelcome, admin","0|3|sqlite":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'x' OR '1'='1'\nWelcome, admin","0|4|sqlite":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'it's me'\nSQLException: [SQLITE_ERROR] SQL error or missing database (near \"s\": syntax error)","1|0|sqlite":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nWelcome, anu","1|1|sqlite":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|2|sqlite":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|3|sqlite":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|4|sqlite":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","0|0|mysql":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'anu@2026'\nWelcome, anu","0|1|mysql":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'anu123'\nInvalid user name or password","0|2|mysql":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = '' OR '1'='1'\nWelcome, admin","0|3|mysql":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'x' OR '1'='1'\nWelcome, admin","0|4|mysql":"SQL: SELECT name FROM users WHERE name = 'anu' AND pwd = 'it's me'\nSQLException: (conn=387) You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 's me'' at line 1","1|0|mysql":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nWelcome, anu","1|1|mysql":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|2|mysql":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|3|mysql":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password","1|4|mysql":"SQL: SELECT name FROM users WHERE name = ? AND pwd = ?\nInvalid user name or password"}};
+/* Q: the Java programs of the Querying Database lab (CYS4CJ203 Chapter 18).
+   The page shows exactly these program texts; check/measure.py writes the same text (taken from this file with node)
+   to .java files, compiles and runs them on real drivers, and the checks compare the page with those runs.
+   Q.exec(...) is the page model: it runs the program's SQL on the in-page SQLite engine and prints what Java prints. */
+const Q={};
+Q.DB={sqlite:{url:'jdbc:sqlite:college.db',cp:'.:sqlite-jdbc.jar:slf4j-api.jar',name:'SQLite file college.db'},
+      mysql:{url:'jdbc:mysql://localhost:3306/college',cp:'.:mariadb-java-client.jar',name:'MySQL 8.0 server'}};
+const I4='    ',I8=I4+I4,I12=I8+I4,I16=I12+I4;
+function conLines(db,res){/* res: extra try-with-resources lines (already without the leading spaces) */
+ const L=[];
+ if(db==='mysql'){L.push(I8+'try (Connection con = DriverManager.getConnection(',I16+'url, "student", System.getenv("DB_PASS"))'+(res.length?';':') {'))}
+ else L.push(I8+'try (Connection con = DriverManager.getConnection(url)'+(res.length?';':') {'));
+ res.forEach((r,i)=>{const ls=r.split('\n');ls.forEach((x,j)=>L.push(I12+' '+x+(j<ls.length-1?'':i===res.length-1?') {':';')))});
+ return L}
+function wrap(cls,db,{imports=[],pre=[],res=[],body=[],args=false}){
+ const L=['import java.sql.*;',...imports.map(x=>'import '+x+';'),'','class '+cls+' {',I4+'public static void main(String[] args) {'];
+ L.push(I8+'String url = "'+Q.DB[db].url+'";',...pre.map(x=>I8+x));
+ L.push(...conLines(db,res),...body.map(x=>x?I12+x:''));
+ L.push(I8+'} catch (SQLException e) {',I12+'System.out.println("SQLException: " + e.getMessage());',I8+'}',I4+'}','}');
+ return L.join('\n')}
+
+/* ================= tool 2: the workbench (student table) ================= */
+Q.CREATE_SQL='CREATE TABLE student (roll INT PRIMARY KEY, name VARCHAR(30), course VARCHAR(10), cgpa DOUBLE PRECISION)';
+Q.W={
+ create:{cls:'CreateTable',opts:[['ine',['CREATE TABLE','CREATE TABLE IF NOT EXISTS']]]},
+ insS:{cls:'InsertAnu',opts:[]},
+ updS:{cls:'UpdateAnu',opts:[['where',['WHERE roll = 101','no WHERE (mistake)']]]},
+ insPS:{cls:'InsertMany',opts:[['mode',['executeUpdate() per row','addBatch() + executeBatch()']]]},
+ updPS:{cls:'UpdateCgpa',opts:[['roll',['roll 102','roll 999']]]},
+ delPS:{cls:'DeleteRow',opts:[['roll',['roll 103','roll 999']]]},
+ rank:{cls:'RankList',opts:[]}
+};
+Q.wcode=(k,o={},db='sqlite')=>{const W=Q.W[k];
+ if(k==='create')return wrap(W.cls,db,{res:['Statement st = con.createStatement()'],body:[
+  'String sql = "CREATE TABLE '+(o.ine?'IF NOT EXISTS ':'')+'student ("','        + "roll INT PRIMARY KEY, name VARCHAR(30), "','        + "course VARCHAR(10), cgpa DOUBLE PRECISION)";',
+  'int n = st.executeUpdate(sql);','System.out.println("executeUpdate returned " + n);','System.out.println("Table ready");']});
+ if(k==='insS')return wrap(W.cls,db,{res:['Statement st = con.createStatement()'],body:[
+  'int n = st.executeUpdate("INSERT INTO student VALUES "','        + "(101, \'Anu\', \'CYS\', 8.6)");','System.out.println(n + " row inserted");']});
+ if(k==='updS')return wrap(W.cls,db,{res:['Statement st = con.createStatement()'],body:[
+  o.where?'String sql = "UPDATE student SET cgpa = 8.8";      // no WHERE!':'String sql = "UPDATE student SET cgpa = 8.8 WHERE roll = 101";',
+  'int n = st.executeUpdate(sql);','System.out.println(n + " row(s) updated");']});
+ if(k==='insPS'){const b=o.mode?['    ps.addBatch();','}','int[] r = ps.executeBatch();','System.out.println("executeBatch returned "','        + Arrays.toString(r));']
+   :['    int n = ps.executeUpdate();','    System.out.println(roll[i] + ": " + n + " row inserted");','}'];
+  return wrap(W.cls,db,{imports:o.mode?['java.util.Arrays']:[],pre:['String sql = "INSERT INTO student VALUES (?, ?, ?, ?)";'],res:['PreparedStatement ps = con.prepareStatement(sql)'],body:[
+  'int[] roll = {102, 103};','String[] nm = {"Rahul", "Sana"};','String[] cr = {"CYS", "BCA"};','double[] g = {7.9, 9.1};',
+  'for (int i = 0; i < roll.length; i++) {','    ps.setInt(1, roll[i]);','    ps.setString(2, nm[i]);','    ps.setString(3, cr[i]);','    ps.setDouble(4, g[i]);',...b]})}
+ if(k==='updPS')return wrap(W.cls,db,{pre:['String sql = "UPDATE student SET cgpa = ? WHERE roll = ?";'],res:['PreparedStatement up = con.prepareStatement(sql)'],body:[
+  'up.setDouble(1, 8.1);','up.setInt(2, '+(o.roll?999:102)+');','int n = up.executeUpdate();','System.out.println("executeUpdate returned " + n);',
+  'if (n == 0)','    System.out.println("No such roll");','else','    System.out.println("CGPA updated");']});
+ if(k==='delPS')return wrap(W.cls,db,{pre:['String sql = "DELETE FROM student WHERE roll = ?";'],res:['PreparedStatement del = con.prepareStatement(sql)'],body:[
+  'del.setInt(1, '+(o.roll?999:103)+');','System.out.println(del.executeUpdate() + " row deleted");']});
+ if(k==='rank')return wrap(W.cls,db,{res:['Statement st = con.createStatement()'],body:[
+  'ResultSet rs = st.executeQuery("SELECT roll, name, cgpa "','        + "FROM student ORDER BY cgpa DESC, roll");','while (rs.next())','    System.out.println(rs.getInt("roll") + " "','            + rs.getString("name") + " " + rs.getDouble("cgpa"));','System.out.println("End of list");']});
+};
+/* the SQL each workbench program sends, in order: [sql, params] */
+Q.wsql=(k,o={})=>{
+ if(k==='create')return[[o.ine?Q.CREATE_SQL.replace('TABLE','TABLE IF NOT EXISTS'):Q.CREATE_SQL,null]];
+ if(k==='insS')return[["INSERT INTO student VALUES (101, 'Anu', 'CYS', 8.6)",null]];
+ if(k==='updS')return[[o.where?'UPDATE student SET cgpa = 8.8':'UPDATE student SET cgpa = 8.8 WHERE roll = 101',null]];
+ if(k==='insPS')return[['INSERT INTO student VALUES (?, ?, ?, ?)',[102,'Rahul','CYS',7.9]],['INSERT INTO student VALUES (?, ?, ?, ?)',[103,'Sana','BCA',9.1]]];
+ if(k==='updPS')return[['UPDATE student SET cgpa = ? WHERE roll = ?',[8.1,o.roll?999:102]]];
+ if(k==='delPS')return[['DELETE FROM student WHERE roll = ?',[o.roll?999:103]]];
+ if(k==='rank')return[['SELECT roll, name, cgpa FROM student ORDER BY cgpa DESC, roll',null]];
+};
+/* Java's Double.toString for the simple values used here */
+Q.dbl=v=>{v=Number(v);return Number.isInteger(v)?v.toFixed(1):String(v)};
+/* sqlite-jdbc wraps SQLite's own message: [CODE] description (message) */
+Q.sqliteMsg=m=>/UNIQUE constraint failed/.test(m)?'[SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed ('+m+')':'[SQLITE_ERROR] SQL error or missing database ('+m+')';
+/* eng(sql, params) -> {changes, columns, rows}; throws Error with SQLite's message. Returns {out:[lines], sent:[{sql,params,result}]} */
+Q.wexec=(k,o,eng)=>{const out=[],sent=[];const S=Q.wsql(k,o);
+ try{
+  if(k==='insPS'){const counts=[];
+   for(let i=0;i<S.length;i++){const r=eng(S[i][0],S[i][1]);sent.push({sql:S[i][0],params:S[i][1],n:r.changes});
+    if(o.mode)counts.push(r.changes);else out.push(S[i][1][0]+': '+r.changes+' row inserted')}
+   if(o.mode)out.push('executeBatch returned ['+counts.join(', ')+']');
+   return{out,sent}}
+  const r=eng(S[0][0],S[0][1]);sent.push({sql:S[0][0],params:S[0][1],n:r.changes,rows:r.rows});
+  if(k==='create')out.push('executeUpdate returned 0','Table ready');
+  else if(k==='insS')out.push(r.changes+' row inserted');
+  else if(k==='updS')out.push(r.changes+' row(s) updated');
+  else if(k==='updPS')out.push('executeUpdate returned '+r.changes,r.changes===0?'No such roll':'CGPA updated');
+  else if(k==='delPS')out.push(r.changes+' row deleted');
+  else if(k==='rank'){r.rows.forEach(x=>out.push(x[0]+' '+x[1]+' '+Q.dbl(x[2])));out.push('End of list')}
+ }catch(e){out.push('SQLException: '+Q.sqliteMsg(e.message));sent.push({sql:(S[sent.length]||S[0])[0],params:(S[sent.length]||S[0])[1],err:e.message})}
+ return{out,sent}};
+
+/* ================= tool 3: ResultSet and metadata stepper (fixed table from the slides) ================= */
+Q.SEED=[Q.CREATE_SQL,"INSERT INTO student VALUES (101, 'Anu', 'CYS', 8.8)","INSERT INTO student VALUES (102, 'Rahul', 'CYS', 8.1)","INSERT INTO student VALUES (103, 'Sana', 'BCA', 9.1)"];
+Q.R={rank:{cls:'RankList'},search:{cls:'SearchCourse'},print:{cls:'PrintTable'}};
+Q.rcode=(k,db,course='CYS')=>{
+ if(k==='rank')return wrap('RankList',db,{res:['Statement st = con.createStatement()'],body:[
+  'ResultSet rs = st.executeQuery("SELECT roll, name, cgpa "','        + "FROM student ORDER BY cgpa DESC");','while (rs.next()) {','    int r = rs.getInt("roll");','    String n = rs.getString("name");','    double c = rs.getDouble("cgpa");','    System.out.println(r + " " + n + " " + c);','}','rs.close();']});
+ if(k==='search')return wrap('SearchCourse',db,{pre:['String sql = "SELECT name, cgpa FROM student WHERE course = ?";'],res:['PreparedStatement q = con.prepareStatement(sql)'],body:[
+  'q.setString(1, "'+course+'");','ResultSet rs = q.executeQuery();','while (rs.next())','    System.out.println(rs.getString(1) + " " + rs.getDouble(2));','rs.close();']});
+ if(k==='print')return wrap('PrintTable',db,{res:['Statement st = con.createStatement()'],body:[
+  'ResultSet rs = st.executeQuery("SELECT * FROM student");','ResultSetMetaData md = rs.getMetaData();','int cols = md.getColumnCount();',
+  'for (int i = 1; i <= cols; i++)','    System.out.print(md.getColumnName(i) + "\\t");','System.out.println();',
+  'while (rs.next()) {','    for (int i = 1; i <= cols; i++)','        System.out.print(rs.getString(i) + "\\t");','    System.out.println();','}','rs.close();']});
+};
+Q.rsql=(k,course='CYS')=>k==='rank'?['SELECT roll, name, cgpa FROM student ORDER BY cgpa DESC',null]:k==='search'?['SELECT name, cgpa FROM student WHERE course = ?',[course]]:['SELECT * FROM student',null];
+/* what Java prints for one row (getString of a DOUBLE column prints like Double.toString here) */
+Q.rline=(k,cols,row)=>{const v=c=>row[cols.indexOf(c)];
+ if(k==='rank')return v('roll')+' '+v('name')+' '+Q.dbl(v('cgpa'));
+ if(k==='search')return row[0]+' '+Q.dbl(row[1]);
+ return row.map((x,i)=>cols[i]==='cgpa'?Q.dbl(x):String(x)).join('\t')+'\t'};
+Q.MetaCode=db=>wrap('Meta',db,{res:['Statement st = con.createStatement()','ResultSet rs = st.executeQuery("SELECT * FROM student")'],body:[
+ 'ResultSetMetaData md = rs.getMetaData();','System.out.println("getColumnCount() = " + md.getColumnCount());','for (int i = 1; i <= md.getColumnCount(); i++)',
+ '    System.out.println(i + " " + md.getColumnName(i) + " " + md.getColumnTypeName(i));']});
+Q.EarlyCode=db=>wrap('Early',db,{res:['Statement st = con.createStatement()','ResultSet rs = st.executeQuery("SELECT * FROM student")'],body:[
+ 'System.out.println(rs.getString("name"));   // before next()!']});
+
+/* ================= tool 1: three ways to run SQL ================= */
+Q.T={create:{sql:'CREATE TABLE course (code CHAR(9), title VARCHAR(40))',l:'CREATE TABLE'},
+ insert:{sql:"INSERT INTO student VALUES (104, 'Nihal', 'CYS', 8.2)",l:'INSERT'},
+ update:{sql:"UPDATE student SET cgpa = 8.1 WHERE course = 'CYS'",l:'UPDATE'},
+ select:{sql:"SELECT * FROM student WHERE course = 'CYS'",l:'SELECT'}};
+Q.TSEED=[Q.CREATE_SQL,"INSERT INTO student VALUES (101, 'Anu', 'CYS', 8.8)","INSERT INTO student VALUES (102, 'Rahul', 'CYS', 7.9)","INSERT INTO student VALUES (103, 'Sana', 'BCA', 9.1)"];
+Q.tcode=(s,m,db='sqlite')=>{const body=m==='update'?['int n = st.executeUpdate(sql);','System.out.println("executeUpdate returned " + n);']
+ :m==='query'?['ResultSet rs = st.executeQuery(sql);','int rows = 0;','while (rs.next()) rows++;','System.out.println("executeQuery gave a ResultSet");','System.out.println("rows: " + rows);']
+ :['boolean b = st.execute(sql);','System.out.println("execute returned " + b);','if (b) {','    ResultSet rs = st.getResultSet();','    int rows = 0;','    while (rs.next()) rows++;','    System.out.println("getResultSet() rows: " + rows);','} else {','    System.out.println("getUpdateCount() = " + st.getUpdateCount());','}'];
+ return wrap('ThreeWays',db,{pre:['String sql = "'+Q.T[s].sql.replace(/"/g,'\\"')+'";'],res:['Statement st = con.createStatement()'],body})};
+
+/* ================= tool 4: SQL injection ================= */
+Q.USERS=['CREATE TABLE users (name VARCHAR(20) PRIMARY KEY, pwd VARCHAR(20))',"INSERT INTO users VALUES ('admin', 'kalam@123')","INSERT INTO users VALUES ('anu', 'anu@2026')","INSERT INTO users VALUES ('rahul', 'rahul#77')"];
+Q.PW=[["anu@2026",'right password'],["anu123",'wrong password'],["' OR '1'='1","' OR '1'='1"],["x' OR '1'='1","x' OR '1'='1"],["it's me","it's me"]];
+Q.lcode=(safe,db='sqlite')=>safe?wrap('LoginSafe',db,{pre:['String u = args[0], p = args[1];          // typed by the user','String sql = "SELECT name FROM users WHERE name = ? AND pwd = ?";'],
+  res:['PreparedStatement ps = con.prepareStatement(sql)'],body:['ps.setString(1, u);','ps.setString(2, p);','System.out.println("SQL: " + sql);','ResultSet rs = ps.executeQuery();',
+  'if (rs.next())','    System.out.println("Welcome, " + rs.getString("name"));','else','    System.out.println("Invalid user name or password");']})
+ :wrap('Login',db,{pre:['String u = args[0], p = args[1];          // typed by the user','String sql = "SELECT name FROM users WHERE name = \'" + u','           + "\' AND pwd = \'" + p + "\'";'],
+  res:['Statement st = con.createStatement()'],body:['System.out.println("SQL: " + sql);','ResultSet rs = st.executeQuery(sql);',
+  'if (rs.next())','    System.out.println("Welcome, " + rs.getString("name"));','else','    System.out.println("Invalid user name or password");']});
+Q.lsql=(safe,u,p)=>safe?['SELECT name FROM users WHERE name = ? AND pwd = ?',[u,p]]:["SELECT name FROM users WHERE name = '"+u+"' AND pwd = '"+p+"'",null];
+Q.lexec=(safe,u,p,eng)=>{const [sql,params]=Q.lsql(safe,u,p);const out=['SQL: '+sql];let rows=[];
+ try{const r=eng(sql,params);rows=r.rows.map(x=>x[0]);out.push(rows.length?'Welcome, '+rows[0]:'Invalid user name or password')}
+ catch(e){out.push('SQLException: '+Q.sqliteMsg(e.message));rows=null}
+ return{out,rows,sql}};
+
+
+const {$,$$,esc,sleep}=Lab;
+let BOOT=true;const mdone=id=>{if(!BOOT)Lab.done(id)};
+const M=MEAS;
+/* ---------- Java syntax colouring ---------- */
+function hiJava(src){const KW=/^(class|public|private|static|final|void|new|return|if|else|for|while|true|false|null|try|catch|throws|throw|import|int|long|double|boolean)$/;
+ const TY=/^(String|System|Connection|Statement|PreparedStatement|ResultSet|ResultSetMetaData|DriverManager|SQLException|Arrays)$/;
+ return src.map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d[\d_.]*\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)?`<span class="kw">${t}</span>`:TY.test(t)?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src.split('\n')).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function mark(el,lines,cls){$$('.jl',el).forEach(d=>d.classList.toggle(cls,lines.includes(+d.dataset.l)))}
+function scrollLine(el){const d=$('.jl.on',el)||$('.jl.er',el);if(d&&el.scrollHeight>el.clientHeight)el.scrollTop=Math.max(0,d.offsetTop-el.clientHeight/2)}
+const linesOf=(code,re)=>code.split('\n').map((l,i)=>re.test(l)?i+1:0).filter(Boolean);
+const segSet=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+const noConn=s=>s.replace(/\(conn=\d+\) /g,'');
+
+/* ---------- the SQLite engine in the page ---------- */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+let SQL=null;
+function mkEng(db){return(sql,params)=>{const st=db.prepare(sql);try{if(params)st.bind(params);const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());
+ return{changes:cols.length?0:db.getRowsModified(),columns:cols,rows}}finally{st.free()}}}
+function allRows(db,t){try{const r=db.exec('SELECT * FROM '+t+' ORDER BY 1');return r.length?{columns:r[0].columns,rows:r[0].values}:{columns:[],rows:[]}}catch(e){return null}}
+
+/* MySQL message for the same mistake, taken from the real runs of the same program in the same order */
+const MYERR={};
+for(const s of Object.values(M.seq))s.steps.forEach((st,i)=>{const a=s.sqlite[i].out,b=s.mysql[i].out;if(/^SQLException/.test(a)&&/^SQLException/.test(b))MYERR[st.split('|')[0]+'|'+a]=noConn(b).replace('SQLException: ','')});
+
+/* =================== TOOL 1: workbench =================== */
+const WK=Object.keys(Q.W);
+const WLAB=['CreateTable','InsertAnu','UpdateAnu','InsertMany','UpdateCgpa','DeleteRow','RankList'];
+const BO={k:'create',opt:{}};let BDB=null,BENG=null,BBUSY=0;const BLOG=[];let BLAST=null;
+const optName=k=>(Q.W[k].opts[0]||[])[0];
+function bcode(){return Q.wcode(BO.k,BO.opt,'sqlite')}
+function bshowcode(){const code=bcode();$('#bfile').textContent=Q.W[BO.k].cls+'.java';$('#bcode').innerHTML=codeHTML(code);
+ mark($('#bcode'),linesOf(code,/execute(Update|Query|Batch)\(/),'on')}
+function bopts(){const o=Q.W[BO.k].opts[0];$('#boptw').hidden=!o;
+ if(o){Lab.seg('#bopt',o[1],i=>{BO.opt={[o[0]]:i};bshowcode()},BO.opt[o[0]]||0)}}
+function btable(prev){const t=BDB?allRows(BDB,'student'):null;
+ if(!t){$('#btab').innerHTML='<div class="empty">No table student yet (run CreateTable).</div>';return}
+ const before=new Map((prev||[]).map(r=>[r[0],JSON.stringify(r)]));
+ $('#btab').innerHTML=`<table><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.length?t.rows.map(r=>{const k=r[0],cl=prev?(!before.has(k)?'new':before.get(k)!==JSON.stringify(r)?'chg':''):'';
+  return`<tr class="${cl}">${r.map((v,j)=>`<td>${j===3?Q.dbl(v):esc(v)}</td>`).join('')}</tr>`}).join(''):`<tr><td colspan="4" class="empty">The table is empty.</td></tr>`}</tbody></table>`}
+function bterm(){const el=$('#bterm');el.innerHTML=BLOG.map(x=>x.cmd?`<span class="cmd">$ ${esc(x.cmd)}</span>`:`<span class="${/^SQLException/.test(x.t)?'er':'ok'}">${esc(x.t)}</span>`).join('\n')||'<span class="dim">Run a program to see its output here.</span>';el.scrollTop=el.scrollHeight}
+function brender(){bshowcode();btable(null);bterm();
+ if(!BLAST){$('#bsql').textContent='Nothing run yet.';$('#bret').innerHTML='';$('#bnote').innerHTML='<b class="st">Start here:</b> the file college.db is empty. Run CreateTable first, or run something else first and see the exception.';}}
+async function brun(){if(!BDB||BBUSY)return;BBUSY=1;
+ const k=BO.k,o=Object.assign({},BO.opt),prev=(allRows(BDB,'student')||{rows:null}).rows;
+ const r=Q.wexec(k,o,BENG);BLAST={k,o,r};
+ BLOG.push({cmd:'java '+Q.W[k].cls});r.out.forEach(t=>BLOG.push({t}));bterm();
+ const err=r.out.find(l=>/^SQLException/.test(l));
+ /* SQL sent */
+ const ps=/^(insPS|updPS|delPS)$/.test(k);
+ if(ps){const sql=r.sent[0].sql;$('#bsql').innerHTML=esc(sql).replace(/\?/g,'<span class="q">?</span>')+'<br>'+r.sent.map(s=>'<span class="hint">values: </span>'+s.params.map((v,i)=>`<span class="v">${i+1}: ${esc(String(v))}</span>`).join('')).join('<br>')}
+ else $('#bsql').textContent=r.sent[0].sql;
+ /* return value */
+ const n=r.sent.map(s=>s.n);let ret;
+ if(err)ret=`<span class="bad">SQLException thrown</span> <small>the call did not return a value</small>`;
+ else if(k==='create')ret=`<span class="good">executeUpdate returned 0</span> <small>CREATE changes no rows</small>`;
+ else if(k==='insPS')ret=o.mode?`<span class="good">executeBatch returned [${n.join(', ')}]</span> <small>an int[]: one count per row, one trip for both rows</small>`:`<span class="good">executeUpdate returned ${n.join(', then ')}</span> <small>one call per row</small>`;
+ else if(k==='rank')ret=`<span class="good">executeQuery returned a ResultSet</span> <small>${r.sent[0].rows.length} rows</small>`;
+ else ret=`<span class="${k==='updS'&&o.where?'bad':'good'}">executeUpdate returned ${n[0]}</span> <small>${k==='updS'&&o.where?'every row was changed!':n[0]===0?'no row matched':'row'+(n[0]===1?'':'s')+' changed'}</small>`;
+ $('#bret').innerHTML=ret;
+ btable(prev);
+ /* note */
+ const my=err?MYERR[k+'|'+err]:null;
+ let note={create:o.ine?'<code>CREATE TABLE IF NOT EXISTS</code> does nothing when the table is already there, so this set-up program is safe to run again. (MySQL and SQLite accept it; it is not in standard SQL.)':'A plain Statement is fine for fixed SQL such as CREATE TABLE. <code>executeUpdate</code> returns 0 because CREATE changes no rows.',
+  insS:'A Statement sends the complete SQL string. Strings in SQL use single quotes: <code>\'Anu\'</code>.',
+  updS:o.where?'No WHERE clause, so <b>every row</b> got cgpa 8.8. The return value tells you how many rows were hit: always check it, and keep backups before bulk updates.':'The WHERE clause picks one row by its primary key, so the count is 1.',
+  insPS:o.mode?'<code>addBatch()</code> collects each set of values; <code>executeBatch()</code> sends them together and returns one count per row.':'One PreparedStatement, compiled once, run twice with new values from <code>setInt</code>, <code>setString</code>, <code>setDouble</code>. Index 1 is the first <code>?</code>.',
+  updPS:n[0]===0?'No student has roll 999, so no row matched: <code>executeUpdate</code> returned 0 and the program printed No such roll. Checking the count catches a wrong key.':'The first <code>?</code> got 8.1, the second got 102. One row matched.',
+  delPS:'DELETE works the same way: prepare, set the value, <code>executeUpdate</code>. The count says how many rows were deleted.',
+  rank:'<code>executeQuery</code> returns a ResultSet; <code>while (rs.next())</code> visits each row. ORDER BY cgpa DESC gives a rank list (roll breaks a tie).'}[k];
+ if(err)note=(/no such table/.test(err)?'The table does not exist yet: run CreateTable first.':/already exists/.test(err)?'The table is already there, so a second CREATE TABLE fails. Use CREATE TABLE IF NOT EXISTS to make the program safe to run again.':/UNIQUE|PRIMARY/.test(err)?'The primary key protects the data: roll '+(k==='insS'?'101':'102')+' is already in the table, so the INSERT is refused and nothing is added.'+(k==='insPS'?' The loop stopped at the first error.':''):'')
+   +(my?` <br>Same mistake on MySQL 8.0 (real run): <b>${esc(my)}</b>`:'');
+ $('#bnote').innerHTML=note;
+ mdone('bench');await sleep(50);BBUSY=0}
+function breset(){if(!SQL)return;BDB=new SQL.Database();BENG=mkEng(BDB);BLOG.length=0;BLAST=null;brender()}
+Lab.seg('#bprog',WLAB,i=>{BO.k=WK[i];BO.opt={};const o=Q.W[BO.k].opts[0];if(o)BO.opt[o[0]]=0;bopts();bshowcode()});
+$('#brun').onclick=brun;$('#breset').onclick=breset;
+BO.opt={ine:0};bopts();brender();
+
+/* =================== TOOL 2: three ways =================== */
+const WS=Object.keys(Q.T),WMs=['update','query','exec'];const WO={s:'select',m:'query',db:'sqlite'};
+function wrender(){const {s,m,db}=WO,code=Q.tcode(s,m,db),r=M.ways[s+'|'+m+'|'+db],out=noConn(r.out);
+ $('#wcode').innerHTML=codeHTML(code);mark($('#wcode'),linesOf(code,/st\.execute(Update|Query)?\(sql\)/),'on');
+ $('#wcmd').textContent='java -cp '+Q.DB[db].cp+' ThreeWays';
+ $('#wout').innerHTML=out.split('\n').map(l=>`<span class="${/SQLException/.test(l)?'er':'ok'}">${esc(l)}</span>`).join('\n');
+ const right=s==='select'?m!=='update':m!=='query',ex=/SQLException/.test(out);
+ const tag=$('#wtag');tag.className='tag '+(right?'sure':'err');tag.textContent=right?'Right method for '+Q.T[s].l:'Wrong method for '+Q.T[s].l+(ex?': an exception':': no exception!');
+ const st=r.after.student,rows=st.length,dm=db==='mysql';
+ $('#wafter').innerHTML=`Table student has <b>${rows} rows</b> (it had 3)${s==='update'?': '+st.map(x=>`${x[1]} ${Q.dbl(x[3])}`).join(', '):''}. Table course ${r.after.course?'<b>exists</b>':'does not exist'}.`;
+ const done=(s==='insert'&&rows===4)||(s==='create'&&r.after.course)||(s==='update'&&st.filter(x=>Number(x[3])===8.1).length===2);
+ let n;
+ if(right)n=m==='query'?'<code>executeQuery</code> returns a <b>ResultSet</b>; we counted its rows with <code>while (rs.next())</code>.'
+  :m==='exec'?(s==='select'?'<code>execute</code> returned <b>true</b>: the result is a ResultSet, so <code>getResultSet()</code> gives it.':'<code>execute</code> returned <b>false</b>: there is no ResultSet, so <code>getUpdateCount()</code> gives the number of rows changed'+(s==='create'?' (0 for CREATE).':'.')+' Use execute when you do not know the kind of SQL in advance.')
+  :'<code>executeUpdate</code> returns an <b>int</b>: the number of rows changed'+(s==='create'?'. CREATE changes no rows, so it returned 0.':'.');
+ else if(m==='update')n='<b>Wrong method</b>, yet both drivers we tried just returned 0 and threw nothing. The JDBC documentation says executeUpdate should throw an SQLException when the SQL produces a ResultSet, so never rely on this: use executeQuery for SELECT.';
+ else n=(ex?'SQLite’s driver threw <b>SQLException: query does not return ResultSet</b>':dm?'MySQL’s driver returned an <b>empty ResultSet</b> (0 rows) and threw nothing':'')+(done?', but the '+Q.T[s].l+' <b>was still carried out</b>: see the check after the run. ':'. ')+'Use executeUpdate for SQL that changes data.';
+ $('#wnote').innerHTML=n;mdone('ways')}
+Lab.seg('#wsql',WS.map(s=>Q.T[s].l),i=>{WO.s=WS[i];wrender()},3);
+Lab.seg('#wm',['executeUpdate','executeQuery','execute'],i=>{WO.m=WMs[i];wrender()},1);
+Lab.seg('#wdb',['SQLite','MySQL 8.0'],i=>{WO.db=['sqlite','mysql'][i];wrender()});
+function wsync(){segSet('#wsql',WS.indexOf(WO.s));segSet('#wm',WMs.indexOf(WO.m));segSet('#wdb',WO.db==='mysql'?1:0)}
+
+/* =================== TOOL 3: ResultSet + metadata =================== */
+const RP=[['rank','CYS','RankList'],['search','CYS','SearchCourse (CYS)'],['search','BCA','SearchCourse (BCA)'],['print','CYS','PrintTable (metadata)']];
+const RO={p:0,db:'sqlite',i:0};let RDB=null,RSTEPS=[],RRES=null,RPLAY=0,RLINES=[];
+function rbuild(){const [k,course]=RP[RO.p],code=Q.rcode(k,RO.db,course).split('\n'),L=re=>code.findIndex(l=>re.test(l))+1;
+ const [sql,params]=Q.rsql(k,course);const r=mkEng(RDB)(sql,params);RRES={columns:r.columns,rows:r.rows};
+ const S=[];let cur={con:0,rs:0,cur:null,out:0,md:0};const add=o=>{cur=Object.assign({},cur,o);S.push(cur)};
+ const my=RO.db==='mysql';
+ add({l:[L(/getConnection/)].concat(my?[L(/getConnection/)+1]:[]).concat([L(/createStatement|prepareStatement/)]),con:1,note:(my?'Connect to the MySQL server':'Connect to the SQLite file college.db')+' and create the '+(k==='search'?'<b>PreparedStatement</b>, with one <code>?</code> placeholder.':'<b>Statement</b>.')});
+ if(k==='search')add({l:L(/setString/),note:`<code>q.setString(1, "${course}")</code>: the first <code>?</code> gets the value ${course}. It is sent as data, never as SQL text.`});
+ add({l:k==='rank'?[L(/executeQuery/),L(/executeQuery/)+1]:L(/executeQuery/),rs:1,cur:-1,note:`<code>executeQuery</code> returns a <b>ResultSet</b> with ${r.rows.length} row${r.rows.length===1?'':'s'}. The cursor starts <b>before the first row</b>.`});
+ const lines=[];
+ if(k==='print'){add({l:L(/getMetaData/),md:1,note:'<code>rs.getMetaData()</code> gives a <b>ResultSetMetaData</b> object that describes the columns.'});
+  add({l:L(/getColumnCount/),md:2,note:`<code>md.getColumnCount()</code> returns <b>${r.columns.length}</b>.`});
+  lines.push(r.columns.join('\t')+'\t');
+  add({l:[L(/i <= cols; i\+\+\)$/),L(/getColumnName/),L(/System\.out\.println\(\);/)],md:3,out:1,note:'The first loop prints <code>md.getColumnName(i)</code> for i = 1 to 4, then a new line: the header row.'})}
+ const body=k==='rank'?[L(/getInt/),L(/getString/),L(/getDouble/),L(/println\(r/)]:k==='search'?[L(/println\(rs/)]:[L(/for \(int i = 1; i <= cols; i\+\+\)$/,)].concat(code.map((l,i)=>/rs\.getString\(i\)/.test(l)?i+1:0).filter(Boolean));
+ const nextL=L(/while \(rs\.next\(\)\)/);
+ r.rows.forEach((row,i)=>{lines.push(Q.rline(k,r.columns,row));
+  add({l:nextL,cur:i,note:`<code>rs.next()</code> moves the cursor to row ${i+1} and returns <b>true</b>.`});
+  add({l:body,out:lines.length,note:k==='rank'?'<code>getInt("roll")</code>, <code>getString("name")</code>, <code>getDouble("cgpa")</code> read the columns of this row <b>by name</b>.':k==='search'?'<code>getString(1)</code> and <code>getDouble(2)</code> read the columns <b>by index</b>, counting from 1 in the SELECT list.':'<code>rs.getString(i)</code> reads each column by index as text, whatever its type: that is why one program can print any table.'})});
+ add({l:nextL,cur:r.rows.length,note:'<code>rs.next()</code> returns <b>false</b>: no more rows, the cursor is after the last row, and the loop ends.'});
+ add({l:L(/rs\.close/),rs:2,con:2,note:'Close the ResultSet. try-with-resources then closes the statement and the connection. We ran this program in Java on SQLite and on MySQL 8.0: both printed exactly this output.'});
+ RSTEPS=S;RLINES=lines}
+function rmeta(s){const [k]=RP[RO.p];
+ if(k!=='print'){$('#rmeta').innerHTML='<b>Columns of this ResultSet:</b> '+RRES.columns.map((c,i)=>`<span>${i+1} ${esc(c)}</span>`).join('')+'<b>(index from 1)</b>';return}
+ if(!s.md){$('#rmeta').innerHTML='<b>getMetaData() not called yet</b>';return}
+ const ml=M.rs['meta|'+RO.db].split('\n');const cnt=ml[0].split('= ')[1];
+ $('#rmeta').innerHTML=`<span class="${s.md===2?'hl':''}">getColumnCount() = ${s.md>=2?cnt:'?'}</span>`+ml.slice(1).map(l=>{const [i,n,...t]=l.split(' ');return`<span class="${s.md===3?'hl':''}">${i}: ${n} · ${t.join(' ')}</span>`}).join('')+`<b>column name · getColumnTypeName (${RO.db==='mysql'?'MySQL 8.0, MariaDB driver':'SQLite, sqlite-jdbc'})</b>`}
+function rrender(){const [k,course]=RP[RO.p],code=Q.rcode(k,RO.db,course);$('#rfile').textContent=Q.R[k].cls+'.java';
+ if(!RDB){$('#rcode').innerHTML=codeHTML(code);$('#rnote').textContent='Loading the SQLite engine ...';return}
+ const s=RSTEPS[RO.i];$('#rcode').innerHTML=codeHTML(code);mark($('#rcode'),[].concat(s.l),'on');
+ $('#rstepn').textContent=`step ${RO.i+1} of ${RSTEPS.length}`;
+ const n=RRES.rows.length;
+ $('#rcurs').textContent=s.cur===null?'No ResultSet yet.':s.rs===2?'ResultSet closed.':s.cur<0?'Cursor: before the first row':s.cur>=n?'Cursor: after the last row':`Cursor: on row ${s.cur+1} of ${n}`;
+ const hl=k==='print'&&s.md===3;
+ $('#rtab').innerHTML=s.cur===null?'<div class="empty">executeQuery has not run yet.</div>':`<table><thead><tr><th></th>${RRES.columns.map(c=>`<th class="${hl?'hl':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${RRES.rows.map((r,i)=>`<tr class="${i===s.cur?'on':i<s.cur?'done':''}"><td class="cur">${i===s.cur?'▶':''}</td>${r.map((v,j)=>`<td>${RRES.columns[j]==='cgpa'?Q.dbl(v):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ rmeta(s);
+ $('#rout').textContent=RLINES.slice(0,s.out).join('\n');
+ $('#rnote').innerHTML=s.note;
+ $('#rback').disabled=RO.i===0;$('#rnext').disabled=RO.i===RSTEPS.length-1;
+ if(RO.i===RSTEPS.length-1)mdone('rs')}
+function rgo(k){RO.i=Math.max(0,Math.min(RSTEPS.length-1,k));rrender()}
+function rstop(){RPLAY++;$('#rplay').textContent='▶ Play'}
+$('#rnext').onclick=()=>{rstop();rgo(RO.i+1)};$('#rback').onclick=()=>{rstop();rgo(RO.i-1)};$('#rreset').onclick=()=>{rstop();rgo(0)};
+$('#rplay').onclick=async()=>{if($('#rplay').textContent.includes('Pause')){rstop();return}const id=++RPLAY;$('#rplay').textContent='❚❚ Pause';if(RO.i===RSTEPS.length-1)rgo(0);
+ while(id===RPLAY&&RO.i<RSTEPS.length-1){await sleep(1300);if(id!==RPLAY)break;rgo(RO.i+1)}if(id===RPLAY)rstop()};
+Lab.seg('#rprog',RP.map(p=>p[2]),i=>{rstop();RO.p=i;if(RDB){rbuild();rgo(0)}else rrender()});
+Lab.seg('#rdb',['SQLite','MySQL 8.0'],i=>{RO.db=['sqlite','mysql'][i];if(RDB){const k=RO.i;rbuild();rgo(Math.min(k,RSTEPS.length-1))}else rrender()});
+$('#ecode').innerHTML=codeHTML(Q.EarlyCode('sqlite'));
+$('#eout').innerHTML=`<span class="dim">SQLite (sqlite-jdbc):</span>\n<span class="ok">${esc(M.rs['early|sqlite'])}</span>\n<span class="dim">MySQL 8.0 (MariaDB driver, same code with the MySQL URL):</span>\n<span class="er">${esc(noConn(M.rs['early|mysql']))}</span>`;
+$('#enote').innerHTML='The MySQL driver threw an SQLException; the SQLite driver quietly returned the first row’s value. Drivers differ, so <b>always call rs.next() before reading a column</b>.';
+
+/* =================== TOOL 4: SQL injection =================== */
+const IO={safe:0,pw:2,u:'anu',p:null};let IDB=null;
+function irender(){const safe=IO.safe,code=Q.lcode(safe,'sqlite'),u=IO.p===null?'anu':IO.u,p=IO.p===null?Q.PW[IO.pw][0]:IO.p,preset=IO.p===null;
+ $('#ifile').textContent=(safe?'LoginSafe':'Login')+'.java';$('#icode').innerHTML=codeHTML(code);
+ mark($('#icode'),safe?linesOf(code,/setString/):linesOf(code,/String sql =|\+ "' AND pwd/),'on');
+ $('#icmd').textContent=`java ${safe?'LoginSafe':'Login'} ${u} "${p}"`;
+ if(!IDB){$('#inote').textContent='Loading the SQLite engine ...';return}
+ const r=Q.lexec(safe,u,p,mkEng(IDB));
+ $('#isqlh').textContent=safe?'SQL the database receives, and the values sent separately':'SQL the database receives (the typed text is highlighted)';
+ $('#isql').innerHTML=safe?esc(r.sql).replace(/\?/g,'<span class="q">?</span>')+'<br><span class="v">1: '+esc(u)+'</span><span class="v">2: '+esc(p)+'</span>'
+  :esc("SELECT name FROM users WHERE name = '")+`<span class="inj">${esc(u)}</span>`+esc("' AND pwd = '")+`<span class="inj">${esc(p)}</span>`+esc("'");
+ $('#iout').innerHTML=r.out.map(l=>`<span class="${/^SQLException/.test(l)?'er':/^SQL:/.test(l)?'dim':/^Welcome/.test(l)&&r.rows&&r.rows.length>1?'er':'ok'}">${esc(l)}</span>`).join('\n');
+ const all=allRows(IDB,'users');const hit=new Set(r.rows||[]);
+ $('#itab').innerHTML=`<table><thead><tr><th>name</th><th>pwd</th><th>WHERE true?</th></tr></thead><tbody>${IDB.exec('SELECT name, pwd FROM users')[0].values.map(x=>`<tr class="${hit.has(x[0])?'hit':''}"><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${r.rows===null?'query failed':hit.has(x[0])?'yes'+(x[0]===r.rows[0]?' (first row: logged in)':''):'no'}</td></tr>`).join('')}</tbody></table>`;
+ const right=u==='anu'&&p==='anu@2026',bypass=r.rows&&r.rows.length&&!right;
+ $('#ibig').innerHTML=r.rows===null?'<span class="bad">SQLException: the quote broke the SQL</span>':bypass?`<span class="bad">Logged in as ${esc(r.rows[0])} without the password!</span>`:r.rows.length?`<span class="good">Logged in as ${esc(r.rows[0])} (right password)</span>`:'<span class="good">Login refused</span>';
+ const my=preset?noConn(M.login[safe+'|'+IO.pw+'|mysql']).split('\n').pop():null;
+ $('#imy').innerHTML=preset?'Same program on MySQL 8.0 (real run): <b>'+esc(my)+'</b>':'Your own input: run on the in-page SQLite engine only.';
+ let n;
+ if(safe)n=right?'The values filled the two <code>?</code> placeholders and matched anu’s row.':'The whole input went in as <b>one value</b> for the second <code>?</code>. No user has that password, so the login is refused. The SQL text itself never changes, whatever the user types.';
+ else if(r.rows===null)n='The apostrophe in the input ended the string early, so the database saw broken SQL and threw an exception. An attacker uses exactly this trick, on purpose. With PreparedStatement this input is just a wrong password.';
+ else if(bypass)n='The typed quote closed the password string and the rest became SQL. AND is applied before OR, so the WHERE is (name = \'anu\' AND pwd = \''+esc(p.split("'")[0])+'\') OR \'1\'=\'1\': true for <b>every row</b>. The program takes the first row, admin. Switch to PreparedStatement.';
+ else n=right?'The right password: the WHERE matched anu’s row only. So far the joined string looks harmless ...':'A wrong password: no row matched. Now try the input <code>\' OR \'1\'=\'1</code>.';
+ $('#inote').innerHTML=n;mdone('inject')}
+Lab.seg('#ikind',['Statement (joined strings)','PreparedStatement'],i=>{IO.safe=i;irender()});
+Lab.seg('#ipw',Q.PW.map(x=>esc(x[1])),i=>{IO.pw=i;IO.p=null;irender()},2);
+$('#igo').onclick=()=>{IO.u=$('#iu').value;IO.p=$('#ip').value;$$('#ipw button').forEach(b=>b.setAttribute('aria-pressed','false'));irender()};
+function isync(){segSet('#ikind',IO.safe);if(IO.p===null)segSet('#ipw',IO.pw)}
+
+/* =================== at a glance: errors on both drivers =================== */
+(function(){const A=M.seq.A,B=M.seq.B,rw=[['CREATE TABLE twice',A,1],['INSERT a roll that is already there',A,4],['INSERT before CREATE TABLE',B,0]];
+ const rows=rw.map(([t,s,i])=>[t,s.sqlite[i].out,noConn(s.mysql[i].out)]);
+ rows.push(['rs.getString("name") before rs.next()',M.rs['early|sqlite']+'  (no exception)',noConn(M.rs['early|mysql'])]);
+ rows.push(['executeQuery with an INSERT',M.ways['insert|query|sqlite'].out+'  (the row was still inserted)',M.ways['insert|query|mysql'].out.replace('\n',', ')+'  (the row was inserted)']);
+ rows.push(['executeUpdate with a SELECT',M.ways['select|update|sqlite'].out,M.ways['select|update|mysql'].out]);
+ rows.push(['getColumnTypeName for roll INT and cgpa DOUBLE PRECISION',M.rs['meta|sqlite'].split('\n')[1].split(' ')[2]+', '+M.rs['meta|sqlite'].split('\n')[4].split(' ').slice(2).join(' '),M.rs['meta|mysql'].split('\n')[1].split(' ')[2]+', '+M.rs['meta|mysql'].split('\n')[4].split(' ').slice(2).join(' ')]);
+ $('#gerr').innerHTML='<thead><tr><th>What the program did</th><th>SQLite (sqlite-jdbc 3.44.1)</th><th>MySQL 8.0 (MariaDB Connector/J 2.7.6)</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td><code>${esc(r[2])}</code></td></tr>`).join('')+'</tbody>'})();
+
+/* =================== quiz =================== */
+Lab.quiz($('#quiz'),[
+ ['Which method do you use to run a SELECT?',['executeUpdate()','executeQuery()','executeBatch()','getResultSet()'],1,'executeQuery returns a ResultSet with the selected rows.'],
+ ['What does executeUpdate return for CREATE TABLE?',['1','0','true','a ResultSet'],1,'It returns the number of rows changed; CREATE changes none. Checked on both drivers: 0.'],
+ ['UPDATE student SET cgpa = 8.8 (no WHERE) on a table of 3 rows. executeUpdate returned',['0','1','3','an exception'],2,'Without WHERE every row is updated. Our real runs printed 3 row(s) updated.'],
+ ['execute(sql) returned true. What does that mean?',['the SQL failed','the result is a ResultSet','one row was changed','the table was created'],1,'true means a ResultSet; then call getResultSet(). false means an update count: call getUpdateCount().'],
+ ['In ps.setString(2, "Rahul"), what is 2?',['the row number','the second ? placeholder','the column width','the number of values'],1,'Placeholders are numbered from 1 in the order of the ? marks.'],
+ ['Where is the ResultSet cursor right after executeQuery?',['on the first row','before the first row','after the last row','on a random row'],1,'The first rs.next() moves it to row 1.'],
+ ['What does rs.next() return when there are no more rows?',['null','0','false','it throws an exception'],2,'That is why while (rs.next()) stops after the last row.'],
+ ['Which method gives the number of columns of a ResultSet?',['rs.getColumnCount()','md.getColumnCount() on rs.getMetaData()','rs.size()','md.getRowCount()'],1,'ResultSetMetaData md = rs.getMetaData(); md.getColumnCount().'],
+ ['A login joins the typed password into the SQL. The password \' OR \'1\'=\'1 gave',['Invalid user name or password','Welcome, admin','a compile error','Welcome, anu'],1,'Real run on SQLite and on MySQL 8.0: the WHERE became true for every row and the first row was admin.'],
+ ['Which stops SQL injection?',['a longer password','PreparedStatement with ? and setString','executeUpdate instead of executeQuery','closing the connection'],1,'With PreparedStatement the typed text is sent only as a value, so it can never change the SQL.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+
+wsync();wrender();isync();irender();rrender();
+Lab.init('jv-querying-database');
+SQLready.then(S=>{if(!S){['#bnote','#rnote','#inote'].forEach(x=>$(x).textContent='The SQLite engine could not load in this browser.');return}
+ SQL=S;breset();
+ RDB=new SQL.Database();Q.SEED.forEach(s=>RDB.run(s));rbuild();rgo(0);
+ IDB=new SQL.Database();Q.USERS.forEach(s=>IDB.run(s));irender();BOOT=false});
+
+/* =================== video mode + demo API (used to record the lecture) =================== */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('bench');
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ tap,
+ async seg(id,i,gap=500){await tap($$(id+' button')[i]);await sleep(gap)},
+ async ready(){await SQLready;while(!BDB||!RSTEPS.length||!IDB)await sleep(50)},
+ /* workbench: pick program i (and option j), then Run */
+ async brun(i,j=null,gap=900){await tap($$('#bprog button')[i]);await sleep(350);if(j!==null&&Q.W[WK[i]].opts.length){await tap($$('#bopt button')[j]);await sleep(300)}await tap('#brun');while(BBUSY)await sleep(50);await sleep(gap)},
+ bpick(i,j=0){BO.k=WK[i];BO.opt={};const o=Q.W[BO.k].opts[0];if(o)BO.opt[o[0]]=j;segSet('#bprog',i);bopts();bshowcode()},
+ async brunNow(){await brun()},
+ breset,
+ /* three ways */
+ wset(o){Object.assign(WO,o);wsync();wrender()},
+ /* ResultSet */
+ rset(o){rstop();Object.assign(RO,o);segSet('#rprog',RO.p);segSet('#rdb',RO.db==='mysql'?1:0);if(RDB){rbuild();rgo(o.i||0)}},
+ async rnext(n=1,gap=600){for(let k=0;k<n;k++){await tap('#rnext');await sleep(gap)}},
+ /* injection */
+ iset(o){Object.assign(IO,o);isync();irender()},
+ /* used by the checks */
+ shown(){return{bench:{code:$('#bcode').innerText,term:$('#bterm').innerText,last:BLAST?BLAST.r.out:null,table:BDB?allRows(BDB,'student'):null,ret:$('#bret').innerText,note:$('#bnote').innerText},
+  ways:{code:$('#wcode').innerText,out:$('#wout').innerText,tag:$('#wtag').innerText,after:$('#wafter').innerText},
+  rs:{code:$('#rcode').innerText,out:$('#rout').textContent,lines:RLINES,n:RSTEPS.length,meta:$('#rmeta').innerText},
+  inject:{code:$('#icode').innerText,out:$('#iout').innerText,big:$('#ibig').innerText,my:$('#imy').innerText}}},
+ state(){return{BO:JSON.parse(JSON.stringify(BO)),WO:{...WO},RO:{...RO},IO:{...IO}}}
+};
+</script>
+</body>
+</html>
