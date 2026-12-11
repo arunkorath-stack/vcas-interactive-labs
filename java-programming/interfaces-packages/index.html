@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interfaces, Abstract Classes and Packages Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ shared bits ============ */
+.jobj .og{display:flex;justify-content:space-between;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;padding:5px 10px 2px;border-top:1px dashed var(--line)}
+.jobj .og:first-of-type{border-top:0}
+.jobj .og.chg{background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.jobj .ifs{font:700 12px "Red Hat Text",sans-serif;color:var(--muted);padding:3px 10px 4px;border-bottom:1px dashed var(--line)}
+.jobj .ifs span{display:inline-block;font:700 12px "Red Hat Mono",monospace;color:var(--ink);padding:0 7px;border-radius:999px;border:1.5px dashed var(--c3);margin-left:3px}
+.frame.ctor .fh em{font:800 10.5px "Red Hat Text",sans-serif;font-style:normal;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--c3);color:#fff;vertical-align:1px}
+.pst{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);white-space:nowrap}
+.pst.ok{color:var(--good)}
+.tag{display:inline-block;font:800 11px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;margin-left:auto}
+.tag.bld{background:color-mix(in srgb,var(--c4) 22%,var(--panel));border:1px solid var(--c4);color:var(--ink)}
+.jobj.building{border-style:dashed}
+.nul{color:var(--muted)}
+.term-b .e{color:#ff8a95;white-space:pre-wrap;overflow-wrap:anywhere}
+.term-b .last{white-space:pre}
+.term-b .p{color:#9fb8ff;white-space:pre-wrap;word-break:break-all}
+.jcode .jl.err{background:rgba(255,93,108,.22);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.chg{background:rgba(255,212,121,.13);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.chg::after{content:"◀ changed";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.chg.err::after{content:"✗ error"}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.gres{border:3px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-top:10px}
+.gres .gh{font:800 20px "Red Hat Display",sans-serif;margin-bottom:4px}
+.gres .gw{font-size:15px}
+.gres.good{border-color:var(--good)}.gres.good .gh{color:var(--good)}
+.gres.bad{border-color:var(--bad)}.gres.bad .gh{color:var(--bad)}
+.gres.neutral{border-color:var(--c4)}.gres.neutral .gh{color:var(--c4)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.off{opacity:.55}
+/* ============ contract checker ============ */
+#cmist{flex-wrap:wrap;margin:8px 0}
+#cmist button{font-family:"Red Hat Mono",monospace;font-weight:700}
+#ccode{font-size:13px;line-height:1.45}
+#cdia{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:10px}
+#cdia svg{width:100%;height:auto;display:block}
+#cdia .cext{stroke:var(--ink);stroke-width:2.2}
+#cdia .cimp{stroke:var(--ink);stroke-width:2.2;stroke-dasharray:7 5}
+#cdia .cbox rect{fill:var(--panel);stroke:var(--c2);stroke-width:2.4}
+#cdia .cbox.interface rect{stroke:var(--c3);stroke-dasharray:6 4}
+#cdia .cbox.abstract rect{stroke:var(--c1)}
+#cdia .cbox.bad rect{stroke:var(--bad);stroke-width:4;fill:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+#cdia .cst{font:700 13px "Red Hat Text",sans-serif;fill:var(--muted);text-anchor:middle}
+#cdia .cn{font:800 19px "Red Hat Display",sans-serif;fill:var(--ink);text-anchor:middle}
+#cdia .cn.it{font-style:italic}
+#cdia .cleg text{font:600 13px "Red Hat Text",sans-serif;fill:var(--muted)}
+.chold{width:100%;font-size:14px}
+.chold td.ok{color:var(--good);font-weight:700}.chold td.no{color:var(--bad);font-weight:700}
+/* ============ package explorer ============ */
+.prow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0}
+.prow>.k{min-width:9.5em;margin:0}
+.prow .seg button{font-family:"Red Hat Mono",monospace;font-weight:700}
+.pgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1.2fr);gap:clamp(12px,2vw,24px);align-items:start;margin-top:10px}
+#ptree{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:600 14px/1.65 "Red Hat Mono",monospace}
+#ptree small{font:600 12px "Red Hat Text",sans-serif;color:var(--muted)}
+#ptree .tcls{color:var(--c3)}
+#ptree .tme{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:6px}
+#pfee,#pcall{font-size:12.5px;line-height:1.45}
+#pout{font-size:13px;min-height:90px}
+#pacc{width:100%;font-size:13px;margin-top:10px}
+#pacc th.cur{background:color-mix(in srgb,var(--accent) 18%,var(--soft))}
+#pacc tr.cur td:first-child{background:color-mix(in srgb,var(--accent) 18%,var(--panel))}
+#pacc td.ok{color:var(--good);font-weight:800;text-align:center;font-size:1.3em}#pacc td.no{color:var(--bad);font-weight:800;text-align:center;font-size:1.3em}
+#pacc td.here{outline:3px solid var(--accent);outline-offset:-3px}
+/* ============ hasher ============ */
+#himpl button{font-family:"Red Hat Mono",monospace;font-weight:700}
+#hcode{font-size:12.5px;line-height:1.45}
+.jcode .jl.swap{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.swap::after{content:"◀ the only change";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.keep{box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.pick{background:rgba(126,224,195,.12)}
+.hpw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0;max-width:420px}
+.hpw label{font:700 15px "Red Hat Mono",monospace}
+.hpw input{font:600 16px "Red Hat Mono",monospace;padding:5px 8px}
+#hdb{width:100%;font-size:13px}
+#hdb .hv{font-size:12px;word-break:break-all}
+#hdb tr.dup td{background:color-mix(in srgb,var(--c4) 16%,var(--panel))}
+#hout{font-size:12.5px}
+#hout .last{white-space:pre-wrap;word-break:break-all}
+#pacc td:first-child{white-space:nowrap}
+
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after,body.video .jcode .jl.atk::after{font-size:16px}
+body.video .jmem{min-height:430px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .frame.ctor .fh em{font-size:13px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .og{font-size:15px}
+body.video .pst,body.video .tag{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:19px;min-height:84px;max-height:150px}
+body.video .jnote{font-size:21px;min-height:118px;padding:14px 20px}
+body.video .empty{font-size:18px}
+body.video .term-h{font-size:16px}
+body.video .frame.ctor .fh em{font-size:13px}
+body.video .pst,body.video .tag{font-size:14px}
+body.video .jobj .og{font-size:15px}
+body.video .jobj .ifs,body.video .jobj .ifs span{font-size:15px}
+body.video .gres .gh{font-size:27px}
+body.video .gres .gw{font-size:19px}
+body.video .jcode .jl.chg::after,body.video .jcode .jl.swap::after{font-size:16px}
+body.video #contract .jstep{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px}
+body.video #ccode{font-size:17px;line-height:1.38}
+body.video #cmist button{font-size:17px;padding:0 12px}
+body.video #cdia svg{max-height:250px}
+body.video #cout{font-size:17px;min-height:90px}
+body.video .chold{font-size:15px}
+body.video .prow .seg button{font-size:16px;padding:0 12px;min-height:42px}
+body.video .prow>.k{font-size:17px}
+body.video #package .pgrid{grid-template-columns:minmax(0,.62fr) minmax(0,1.12fr) minmax(0,1.26fr);gap:22px}
+body.video #ptree{font-size:17px}
+body.video #pfee,body.video #pcall{font-size:14px;line-height:1.42}
+body.video #pout{font-size:14.5px;max-height:none}
+body.video #pacc{font-size:14px}
+body.video #package .gres .gw{font-size:17px}
+body.video #package .k{font-size:16px}
+body.video #himpl button{font-size:18px}
+body.video #hash .jstep{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+body.video #hcode{font-size:15.5px;line-height:1.4}
+body.video .hpw{grid-template-columns:repeat(3,auto minmax(0,1fr));max-width:1200px}
+body.video .hpw label,body.video .hpw input{font-size:19px}
+body.video #hdb{font-size:16px}
+body.video #hdb .hv{font-size:15px}
+body.video #hout{font-size:15px}
+
+@media(max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pgrid>div:last-child{grid-column:1/-1}}
+@media(max-width:900px){.jstep,.pgrid{grid-template-columns:minmax(0,1fr)}.pgrid>div:last-child{grid-column:auto}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12px}
+ #ccode,#pfee,#pcall,#hcode{font-size:11px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after,.jcode .jl.chg::after,.jcode .jl.swap::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .prow>.k{min-width:0;width:100%}
+ #ptree{font-size:12px}
+ #pacc{font-size:11.5px}
+}
+
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 10</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Contracts, unfinished plans and folders of classes</h1>
+  <p class="lead" style="margin-top:14px">Step through real programs and watch an <b style="color:#fff">abstract class</b> build part of an object even though you can never write <code style="color:#fff">new</code> for it, and an <b style="color:#fff">interface</b> variable run whichever class sits behind it. Break the contract on purpose and read javac's exact complaint. Then build a <b style="color:#fff">package</b> tree, compile it with <code style="color:#fff">javac -d .</code>, and find out who can see a field from where. Finally, swap a password hasher without touching the code that uses it. This is Module I, Chapter 10: Interface, Abstract Class and Packages.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 10</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: code stepper -->
+<section class="band tool" id="step" data-nav="Code stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Code stepper: abstract classes and interfaces at work</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Code stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>; a blue line is waiting for a call to return. Constructor frames carry a green <b>constructor</b> tag. On the heap, each object lists the types it <b>is-a</b>: its superclass and the interfaces it implements. Watch which version of a method runs: it is always the one in the real object's class.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: contract checker -->
+<section class="band alt tool" id="contract" data-nav="Contract checker">
+ <div class="wrap">
+  <div class="vhead"><h2>Contract checker: break the rules, read javac</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Contract checker: break the rules, read javac</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Bank.java has an abstract class <code>Account</code>, two interfaces <code>Printable</code> and <code>Payable</code>, a class <code>Savings</code> that extends Account and implements Printable, and a class <code>Locker</code> that implements two interfaces. Pick one classic mistake: the changed line turns yellow, and you see javac's exact message. The diagram marks the type that broke its rule.</p>
+  <div class="seg" id="cmist" aria-label="Mistake"></div>
+  <div class="jstep">
+   <div><div class="k">Bank.java</div><div class="jcode" id="ccode"></div></div>
+   <div>
+    <div id="cdia"></div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="cterm">Output</span></div><div class="term-b" id="cout" aria-live="polite"></div></div>
+    <div class="gres" id="cres" aria-live="polite"></div>
+    <div class="k" style="margin-top:12px">Which variable can hold which object?</div>
+    <div class="scroll" id="chold"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: package explorer -->
+<section class="band tool" id="package" data-nav="Package explorer">
+ <div class="wrap">
+  <div class="vhead"><h2>Package explorer: folders, javac -d, and who can see what</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Package explorer: folders, javac -d, and who can see what</h2>
+  <p class="hint not-video" style="margin-bottom:12px">The class <code>Fee</code> lives in package <code>in.vedavyasa.college.fees</code>, so its file sits in the folder <code>in/vedavyasa/college/fees</code>. Choose how Fee and its field <code>amount</code> are declared, which class uses <code>amount</code>, and how that class names Fee. The commands run from the project folder; you see the folder tree after compiling, javac's exact messages, and java's output.</p>
+  <div class="prow"><span class="k">Fee is declared</span><div class="seg" id="ppub" aria-label="Class access"></div></div>
+  <div class="prow"><span class="k">amount is</span><div class="seg" id="pmod" aria-label="Field access"></div></div>
+  <div class="prow"><span class="k">Used by</span><div class="seg" id="pcaller" aria-label="Class that uses amount"></div></div>
+  <div class="prow" id="pimpw"><span class="k">Fee is named by</span><div class="seg" id="pimp" aria-label="How Fee is named"></div></div>
+  <div class="pgrid">
+   <div><div class="k">Folder tree after compiling</div><div id="ptree"></div><div class="scroll"><table class="t" id="pacc" aria-label="Access table"></table></div></div>
+   <div><div class="k" id="pfeen">Fee.java</div><div class="jcode" id="pfee"></div>
+    <div id="pcallw" style="margin-top:10px"><div class="k" id="pcalln">caller</div><div class="jcode" id="pcall"></div></div></div>
+   <div><div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Terminal, in the project folder</span></div><div class="term-b" id="pout" aria-live="polite"></div></div>
+    <div class="gres" id="pres" aria-live="polite"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: password hasher -->
+<section class="band alt tool" id="hash" data-nav="Password hasher">
+ <div class="wrap">
+  <div class="vhead"><h2>Programming to an interface: swap the password hasher</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Programming to an interface: swap the password hasher</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A sign-up program must never store passwords as they are typed. <code>SignUp</code> talks only to the interface <code>PasswordHasher</code>. Pick an implementation: exactly one line of the caller changes. Type passwords for three sample users and see what the users table would hold, and what an attacker would see if it leaked. Everything happens inside this page; SHA-256 is computed here, byte for byte as Java's MessageDigest does.</p>
+  <div class="seg" id="himpl" aria-label="Implementation"></div>
+  <div class="hpw">
+   <label for="hpw0">anu</label><input id="hpw0" maxlength="20" spellcheck="false" autocomplete="off">
+   <label for="hpw1">rahul</label><input id="hpw1" maxlength="20" spellcheck="false" autocomplete="off">
+   <label for="hpw2">fathima</label><input id="hpw2" maxlength="20" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="jstep">
+   <div><div class="k">SignUp.java</div><div class="jcode" id="hcode"></div></div>
+   <div>
+    <div class="k">The users table, as stored</div>
+    <div class="scroll"><table class="t" id="hdb"></table></div>
+    <div class="term" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac SignUp.java &amp;&amp; java SignUp</span></div><div class="term-b" id="hout" aria-live="polite"></div></div>
+    <div class="gres" id="hres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Interfaces, abstract classes and packages at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Abstract class vs interface</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Basis</th><th>Abstract class</th><th>Interface</th></tr></thead><tbody>
+     <tr><td>Keyword</td><td><code>abstract class</code> / <code>extends</code></td><td><code>interface</code> / <code>implements</code></td></tr>
+     <tr><td>Methods</td><td>abstract and concrete</td><td>abstract; default and static (Java 8+)</td></tr>
+     <tr><td>Fields</td><td>any kind</td><td>only public static final</td></tr>
+     <tr><td>Constructor</td><td>yes (runs through super)</td><td>no</td></tr>
+     <tr><td>Inheritance</td><td>one class only</td><td>many interfaces</td></tr>
+     <tr><td><code>new</code> it?</td><td>no</td><td>no</td></tr>
+    </tbody></table></div>
+    <p class="hint" style="margin-top:8px">ShopDemo (package shop: Billable, Item, Rice) prints, as computed by the stepper's model and checked with java: <b id="gtotal"></b></p></div>
+   <div class="card"><h3>Packages and access</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Member is</th><th>Same class</th><th>Same package</th><th>Subclass, other package</th><th>Other package</th></tr></thead><tbody>
+     <tr><td><code>public</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+     <tr><td><code>protected</code></td><td>✓</td><td>✓</td><td>✓</td><td>✗</td></tr>
+     <tr><td>(default)</td><td>✓</td><td>✓</td><td>✗</td><td>✗</td></tr>
+     <tr><td><code>private</code></td><td>✓</td><td>✗</td><td>✗</td><td>✗</td></tr>
+    </tbody></table></div>
+    <p class="hint" style="margin-top:8px"><code>package</code> first, then <code>import</code>s, then the class. Compile with <code>javac -d . File.java</code>; run with the full name, e.g. <code>java in.vedavyasa.college.office.Office</code>.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for "abstract class vs interface", draw the table above and add a two-line example of each. For a package program, write the <code>package</code> line, the folder it goes in, the <code>import</code>, and the javac and java commands.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are a teaching model; the JVM manages real memory. Fee amounts, user names and passwords are samples. Every program, output and compiler message here was checked with javac and java (JDK 21); other JDK versions may word some messages differently.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts lab), extended for constructors and inheritance.
+   m.obj(cls, parts)   new object: parts = [[className, [[field, value, type, modifier], ...]], ...]
+                       listed from the top superclass down. Every field starts at its default value.
+   m.put(ref, f, v, part) / m.get(ref, f, part)   field access (part picks A's x or B's x when both exist)
+   m.partDone(ref, part)   that class's constructor has finished      m.built(ref)  the whole object is ready
+   m.call(label, vars, {ctor:true})  push a frame (a constructor frame is tagged)    m.ret() pop it
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+function JMachine(){
+ const m={frames:[],heap:[],out:'',snaps:[],nid:1,chg:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[],o={})=>{m.frames.push({label,ctor:!!o.ctor,vars:vars.map(([n,v,d])=>({n,v,d}))});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,parts,ifs=[],arr=false)=>{const id=m.nid++;m.heap.push({id,cls,ifs,arr,building:!arr,parts:parts.map(([from,fs])=>({from,done:false,fs:fs.map(([n,v,d,mod])=>({n,v,d,mod}))}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n,p)=>{const o=m.ob(r);const ps=p?o.parts.filter(g=>g.from===p):o.parts;for(const g of ps){const f=g.fs.find(x=>x.n===n);if(f)return f}throw Error('no field '+n)};
+ m.put=(r,n,v,p)=>{fld(r,n,p).v=v;m.chg.push('f:'+r.v+':'+(p||'')+n)};
+ m.get=(r,n,p)=>fld(r,n,p).v;
+ m.partDone=(r,p)=>{m.ob(r).parts.find(g=>g.from===p).done=true;m.chg.push('p:'+r.v+':'+p)};
+ m.built=r=>{m.ob(r).building=false};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],frames:clone(m.frames),heap:clone(m.heap),out:m.out,newOut:!!m.newOut,chg:m.chg.slice()});m.chg=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|final|abstract|default|package|import|for|throws|void|new|return|if|else|extends|implements|interface|this|super|true|false|null)\b/;
+ const TY=/\b(int|double|boolean|char|byte|long|float|String|StringBuilder|System|Math|Object|MessageDigest)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ return `<div class="frame ${top?'top':''}${f.ctor?' ctor':''}"><div class="fh"><span>${esc(f.label)}${f.ctor?'<em>constructor</em>':''}</span><i>${top?'running':'waiting'}</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables</div>'}</div>`}
+function objHTML(o,chg){const multi=o.parts.length>1;
+ const body=o.parts.map(g=>{const own=g.from===o.cls;
+  const head=!o.arr&&(multi||o.building)?`<div class="og${chg.includes('p:'+o.id+':'+g.from)?' chg':''}"><span>${own?'declared in ':'inherited from '}${esc(g.from)}</span><span class="pst ${g.done?'ok':''}">${g.done?'✓ '+esc(g.from)+' part built':'… not built yet'}</span></div>`:'';
+  return head+(g.fs.length?g.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+g.from+f.n)||chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join(''):'<div class="none">(no fields)</div>')}).join('');
+ return `<div class="jobj${o.building?' building':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${chg.includes('o:'+o.id)?'':';animation:none'}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)}${o.arr?' array':' object'}${o.building?'<span class="tag bld">being built</span>':''}</div>${o.ifs&&o.ifs.length?`<div class="ifs">is-a ${o.ifs.map(x=>'<span>'+esc(x)+'</span>').join(' ')}</div>`:''}${body}</div>`}
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.frames .ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+
+const PROGS=[
+{id:'abs',label:'Abstract Account',file:'AccountDemo.java',code:
+`abstract class Account {
+    double bal;
+    Account(double b) { bal = b; }
+    abstract double interest();
+    void show() {
+        System.out.println(bal + interest());
+    }
+}
+class Savings extends Account {
+    Savings(double b) { super(b); }
+    double interest() { return bal * 0.03; }
+}
+class Fixed extends Account {
+    Fixed(double b) { super(b); }
+    double interest() { return bal * 0.07; }
+}
+public class AccountDemo {
+    public static void main(String[] args) {
+        Account[] list = { new Savings(10000), new Fixed(10000) };
+        for (Account a : list) a.show();
+    }
+}`,run(m){
+ const RATE={Savings:0.03,Fixed:0.07},LINE={Savings:11,Fixed:15},CT={Savings:10,Fixed:14};
+ m.call('main()');m.at(18,`${B}The program starts at main.${E} Account is an <b>abstract class</b>: it has an abstract method interest() with no body, so <b>new Account(...)</b> would not compile. Only Savings and Fixed objects can be made.`);
+ const make=(cls,first)=>{const o=m.obj(cls,[['Account',[['bal',J.D(0),'double']]],[cls,[]]],['Account']);
+  m.from(19);m.call(cls+'(double b)',[['this',o,cls],['b',J.D(10000),'double']],{ctor:true});
+  if(first)m.at(10,`${B}new Savings(10000)${E} makes object @${o.v}: an <b>Account part</b> (the field bal, still 0.0) and a Savings part. The int 10000 is widened to the double 10000.0. Savings' constructor starts; its first statement is <b>super(b)</b>.`);
+  m.from(CT[cls]);m.call('Account(double b)',[['this',o,cls],['b',J.D(10000),'double']],{ctor:true});
+  m.put(o,'bal',J.D(10000),'Account');m.partDone(o,'Account');
+  if(first)m.at(3,`${B}The abstract class's constructor runs!${E} You cannot write new Account(), but Account's constructor still builds the <b>Account part</b> of a subclass object: bal becomes 10000.0.`);
+  else m.at(3,`${B}new Fixed(10000)${E} builds object @${o.v} the same way: Fixed(b) calls super(b), and Account's constructor sets bal to 10000.0.`);
+  m.ret();m.partDone(o,cls);m.ret();m.built(o);return o};
+ const s=make('Savings',true),f=make('Fixed',false);
+ const arr=m.obj('Account[]',[['Account[]',[['[0]',s,'Account'],['[1]',f,'Account']]]],[],true);
+ m.let('list',arr,'Account[]');m.at(19,`${B}The array @${arr.v} holds two references.${E} Its type is Account[], an array of the abstract type, but the objects inside are a real Savings and a real Fixed.`);
+ [[s,'Savings'],[f,'Fixed']].forEach(([o,cls],k)=>{
+  m.let('a',o,'Account');m.at(20,`${B}Loop, turn ${k+1}:${E} a points to @${o.v}, a ${cls} object. The variable's type is Account.`);
+  m.from(20);m.call('Account.show()',[['this',o,cls]]);
+  if(k===0)m.at(6,`${B}a.show()${E}: show() is written only once, in Account, and it calls interest(), a method that has no body in Account.`);
+  const bal=m.get(o,'bal','Account').v,r=bal*RATE[cls];
+  m.from(6);m.call(cls+'.interest()',[['this',o,cls]]);
+  m.at(LINE[cls],`${B}${cls}.interest() runs${E}, because the real object is a ${cls}. It returns bal * ${RATE[cls]} = <b>${J.dbl(r)}</b>. ${J.dbl(r).length>8?' (A tiny rounding error: 0.07 cannot be stored exactly in a double. Java prints the same value.)':''} The abstract class wrote the plan; the subclass wrote the rule.`);m.ret();
+  const line=J.dbl(bal+r);m.print(line);m.at(6,`${B}println(bal + interest())${E} prints ${J.dbl(bal)} + ${J.dbl(r)} = <b>${line}</b>.${J.dbl(bal+r)!==J.dbl(bal)+'' && J.dbl(r).length>8?' When the sum is rounded to a double, the tiny error disappears.':''}`);m.ret()});
+ m.at(21,`${B}main() ends.${E} One show() in the abstract class, two different interest() methods. Real java AccountDemo prints 10300.0 and 10700.0.`)}},
+{id:'iface',label:'Interface reference',file:'PrintDemo.java',code:
+`interface Printable {
+    int MAX = 50; // constant
+    void print(); // abstract
+}
+class Report implements Printable {
+    public void print() {
+        System.out.println("Report, max " + MAX);
+    }
+}
+class Laser implements Printable {
+    public void print() { System.out.println("Laser"); }
+}
+class Inkjet implements Printable {
+    public void print() { System.out.println("Inkjet"); }
+}
+public class PrintDemo {
+    public static void main(String[] args) {
+        Printable p = new Report();
+        p.print();
+        p = new Laser(); p.print(); // Laser
+        p = new Inkjet(); p.print(); // Inkjet
+    }
+}`,run(m){
+ m.call('main()');m.at(17,`${B}The program starts at main.${E} Printable is an <b>interface</b>: a contract with one abstract method, print(), and one constant, MAX. Three classes sign the contract with <b>implements</b>.`);
+ const r=m.obj('Report',[['Report',[]]],['Printable']);m.built(r);m.let('p',r,'Printable');
+ m.at(18,`${B}Printable p = new Report();${E} You cannot write new Printable(), but a Printable <b>variable</b> can point to any object whose class implements Printable. The object has no fields: MAX is a public static final constant that belongs to the interface, not to the object.`);
+ m.from(19);m.call('Report.print()',[['this',r,'Report']]);m.print('Report, max 50');
+ m.at(7,`${B}p.print()${E} runs Report's print(), the method of the real object. It prints <b>Report, max 50</b>: MAX is visible inside every implementing class.`);m.ret();
+ [['Laser',11,20],['Inkjet',14,21]].forEach(([c,l,ml])=>{const o=m.obj(c,[[c,[]]],['Printable']);m.built(o);m.let('p',o,'Printable');
+  m.at(ml,`${B}p = new ${c}();${E} The same variable p now points to a ${c} object @${o.v}. The old object has no reference left; the garbage collector may remove it.`);
+  m.from(ml);m.call(c+'.print()',[['this',o,c]]);m.print(c);
+  m.at(l,`${B}p.print()${E} is the same call, but now ${c}'s print() runs and prints <b>${c}</b>. The choice is made at run time: dynamic dispatch through an interface.`);m.ret()});
+ m.at(22,`${B}main() ends.${E} The caller only knows the contract Printable; it works with any printer. Real java PrintDemo prints Report, max 50, then Laser, then Inkjet.`)}},
+{id:'shop',label:'All three: shop bill',file:'shop/ShopDemo.java',pkg:'shop',code:
+`package shop;
+interface Billable { double amount(); }
+abstract class Item implements Billable {
+    String name;
+    Item(String n) { name = n; }
+}
+class Rice extends Item {
+    double kg;
+    Rice(double k) { super("Rice"); kg = k; }
+    public double amount() { return kg * 52; }
+}
+public class ShopDemo {
+    public static void main(String[] args) {
+        Billable[] cart = { new Rice(5), new Rice(2) };
+        double total = 0;
+        for (Billable b : cart) total += b.amount();
+        System.out.println("Total: Rs " + total); // 364.0
+    }
+}`,run(m){
+ m.call('main()');m.at(13,`${B}The program starts at main.${E} All three ideas: the classes live in <b>package shop</b>; <b>Billable</b> is the interface; <b>Item</b> is an abstract class that implements it; <b>Rice</b> is the concrete class.`);
+ const make=(kg,first)=>{const o=m.obj('Rice',[['Item',[['name',J.N,'String']]],['Rice',[['kg',J.D(0),'double']]]],['Item','Billable']);
+  m.from(14);m.call('Rice(double k)',[['this',o,'Rice'],['k',J.D(kg),'double']],{ctor:true});
+  m.from(9);m.call('Item(String n)',[['this',o,'Rice'],['n',J.S('Rice'),'String']],{ctor:true});m.put(o,'name',J.S('Rice'),'Item');m.partDone(o,'Item');
+  if(first)m.at(5,`${B}new Rice(5)${E} makes object @${o.v}. Rice's constructor calls <b>super("Rice")</b>, so the abstract class Item's constructor sets the shared field name to "Rice". Look at the object: it is-a Item and is-a Billable.`);
+  m.ret();m.put(o,'kg',J.D(kg),'Rice');m.partDone(o,'Rice');
+  m.at(9,first?`${B}Back in Rice: kg = k;${E} kg becomes 5.0 (the int 5 was widened to double). Both parts are built.`:`${B}new Rice(2)${E} builds object @${o.v} the same way: name "Rice", kg 2.0.`);m.ret();m.built(o);return o};
+ const a=make(5,true),b=make(2,false);
+ const arr=m.obj('Billable[]',[['Billable[]',[['[0]',a,'Billable'],['[1]',b,'Billable']]]],[],true);m.let('cart',arr,'Billable[]');
+ m.at(14,`${B}cart is a Billable[] array${E}: an array of the <b>interface</b> type. Any object that signed the Billable contract can go in it.`);
+ let total=0;m.let('total',J.D(0),'double');m.at(15,`${B}double total = 0;${E} total starts at 0.0.`);
+ [a,b].forEach((o,k)=>{m.let('b',o,'Billable');m.from(16);m.call('Rice.amount()',[['this',o,'Rice']]);const kg=m.get(o,'kg','Rice').v,v=kg*52;
+  m.at(10,`${B}b.amount()${E} on @${o.v}: the interface promised amount(); Rice keeps the promise. It returns ${J.dbl(kg)} * 52 = <b>${J.dbl(v)}</b>.`);m.ret();
+  total+=v;m.let('total',J.D(total),'double');m.at(16,`${B}total += b.amount();${E} total is now <b>${J.dbl(total)}</b>.`)});
+ const line='Total: Rs '+J.dbl(total);m.print(line);m.at(17,`${B}println${E} prints <b>${line}</b>.`);
+ m.at(18,`${B}main() ends.${E} A new item class only has to extend Item and write amount(). Real java shop.ShopDemo prints Total: Rs 364.0.`)}},
+{id:'pay',label:'default method',file:'PayDemo.java',code:
+`interface Payable {
+    double RATE = 0.18; // public static final
+    double amount(); // public abstract
+    default double gst() { return amount() * RATE; }
+}
+class Fee implements Payable {
+    public double amount() { return 1000; }
+}
+public class PayDemo {
+    public static void main(String[] args) {
+        Payable f = new Fee();
+        System.out.println(f.amount() + " " + f.gst());
+    }
+}`,run(m){
+ const RATE=0.18;
+ m.call('main()');m.at(10,`${B}The program starts at main.${E} Payable has a constant RATE, an abstract method amount(), and a <b>default method</b> gst() that has a body (Java 8 and later).`);
+ const o=m.obj('Fee',[['Fee',[]]],['Payable']);m.built(o);m.let('f',o,'Payable');
+ m.at(11,`${B}Payable f = new Fee();${E} Fee wrote only amount(). It did not write gst().`);
+ m.from(12);m.call('Fee.amount()',[['this',o,'Fee']]);const amt=1000;
+ m.at(7,`${B}f.amount()${E} runs Fee's amount(), which returns the int 1000, widened to the double <b>${J.dbl(amt)}</b>.`);m.ret();
+ m.from(12);m.call('Payable.gst()  default',[['this',o,'Fee']]);
+ m.at(4,`${B}f.gst()${E}: Fee has no gst() of its own, so the <b>default method</b> from the interface runs, with this = @1. Its first job is to call amount().`);
+ m.from(4);m.call('Fee.amount()',[['this',o,'Fee']]);m.at(7,`${B}The default method calls amount()${E}, and the real object's version runs: Fee's amount() returns 1000.0.`);m.ret();
+ const g=amt*RATE;m.at(4,`${B}gst() returns amount() * RATE${E} = 1000.0 * 0.18 = <b>${J.dbl(g)}</b>.`);m.ret();
+ const line=J.dbl(amt)+' '+J.dbl(g);m.print(line);m.at(12,`${B}println${E} prints <b>${line}</b>.`);
+ m.at(13,`${B}main() ends.${E} A class gets a default method for free, and it can still override it. Real java PayDemo prints 1000.0 180.0.`)}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function outHTML(out,newOut){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${newOut&&k===lines.length-1?'last':''}">${esc(x)||' '}</div>`).join('');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line);d.classList.toggle('skip',s.skip.includes(l)&&l!==s.line);
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=s.heap.length?s.heap.map(o=>objHTML(o,anim?s.chg:[])).join(''):'<div class="empty">empty: no objects yet</div>';
+ $('#jout').innerHTML=outHTML(s.out,s.newOut);
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);const mx=Math.max(...JP.code.split('\n').map(l=>l.length));$('#jcode').style.fontSize=document.body.classList.contains('video')&&mx>56?(mx>70?'15.5px':'18px'):'';$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('abs');
+
+
+/* ================= TOOL 2: contract checker (abstract classes and interfaces) =================
+   One program, Bank.java. Pick one classic mistake: the program text, javac's exact message (JDK 21) and the
+   output when it compiles are computed here; check_lab.py compiles and runs every case with javac and java. */
+const BANK=`interface Printable {
+    void print();
+}
+interface Payable {
+    double RATE = 0.18;
+    double amount();
+    default double gst() { return amount() * RATE; }
+    static String unit() { return "Rs"; }
+}
+abstract class Account {
+    double bal;
+    Account(double b) { bal = b; }
+    abstract double interest();
+    void show() { System.out.println(bal + interest()); }
+}
+class Savings extends Account implements Printable {
+    Savings(double b) { super(b); }
+    double interest() { return bal * 0.03; }
+    public void print() { System.out.println("Savings " + bal); }
+}
+class Locker implements Printable, Payable {
+    public double amount() { return 2000; }
+    public void print() { System.out.println("Locker rent " + amount()); }
+}
+public class Bank {
+    public static void main(String[] args) {
+        Account a = new Savings(10000);
+        a.show();
+        Printable[] docs = { new Savings(5000), new Locker() };
+        for (Printable d : docs) d.print();
+        Payable q = new Locker();
+        System.out.println(Payable.unit() + " " + q.gst());
+    }
+}`;
+/* each mistake: the line it changes (1-based), the new text, where javac points, its message, the box to mark red, the rule */
+const MIST=[
+ {k:'none',label:'No mistake'},
+ {k:'newabs',label:'new Account(...)',line:27,text:'        Account a = new Account(10000);',at:'new',msg:'Account is abstract; cannot be instantiated',box:'Account',
+  why:'An abstract class is an unfinished plan: Java never lets you create an object of it. Create a Savings (a concrete subclass) and keep it in an Account variable.'},
+ {k:'nointerest',label:'Savings forgets interest()',line:18,text:'    // interest() not written',errLine:16,at:0,msg:'Savings is not abstract and does not override abstract method interest() in Account',box:'Savings',
+  why:'A concrete subclass must give a body to every abstract method it inherits, or be declared abstract itself.'},
+ {k:'notabs',label:'Remove abstract from Account',line:10,text:'class Account {',at:0,msg:'Account is not abstract and does not override abstract method interest() in Account',box:'Account',
+  why:'A class that has an abstract method must itself be declared abstract.'},
+ {k:'body',label:'Abstract method with a body',line:13,text:'    abstract double interest() { return 0; }',at:'interest',msg:'abstract methods cannot have a body',box:'Account',
+  why:'abstract means "no body here": the subclass supplies it. Either remove the body or remove the word abstract.'},
+ {k:'weak',label:'print() without public',line:19,text:'    void print() { System.out.println("Savings " + bal); }',at:'print',msg:'print() in Savings cannot implement print() in Printable',extra:'  attempting to assign weaker access privileges; was public',box:'Savings',
+  why:'Interface methods are public. An implementing method cannot give weaker access, so it must be written public.'},
+ {k:'noamount',label:'Locker forgets amount()',line:22,text:'    // amount() not written',errLine:21,at:0,msg:'Locker is not abstract and does not override abstract method amount() in Payable',box:'Locker',
+  why:'Implementing an interface is a promise to write all its abstract methods. Locker signed Payable but did not keep the promise.'},
+ {k:'newif',label:'new Payable()',line:31,text:'        Payable q = new Payable();',at:'new',msg:'Payable is abstract; cannot be instantiated',box:'Payable',
+  why:'An interface is only a contract, so it has no constructor and no objects of its own. Create a Locker and keep it in a Payable variable.'},
+ {k:'rate',label:'Change the constant RATE',line:31,text:'        Payable q = new Locker(); Payable.RATE = 0;',at:'.RATE',msg:'cannot assign a value to static final variable RATE',box:'Payable',
+  why:'Every field of an interface is public static final: a constant. Nobody can change it.'}];
+let CM=0;
+function cLines(k){const L=BANK.split('\n'),M=MIST[k];if(M.line)L[M.line-1]=M.text;return L}
+function cRun(k){const L=cLines(k),M=MIST[k],src=L.join('\n');
+ if(M.msg){const ln=M.errLine||M.line,t=L[ln-1],col=typeof M.at==='number'?M.at:t.indexOf(M.at);
+  return{src,err:true,line:ln,out:`Bank.java:${ln}: error: ${M.msg}\n${t}\n${' '.repeat(col)}^\n${M.extra?M.extra+'\n':''}1 error\n`}}
+ /* the program's own arithmetic, as Java does it in double */
+ const bal=10000,o=[J.dbl(bal+bal*0.03),'Savings '+J.dbl(5000),'Locker rent '+J.dbl(2000),'Rs '+J.dbl(2000*0.18)];
+ return{src,err:false,out:o.join('\n')+'\n'}}
+/* the type diagram: classes, interfaces and the arrows between them */
+const CT={Printable:{k:'interface',x:120,y:40},Payable:{k:'interface',x:380,y:40},Account:{k:'abstract',x:-140,y:40},
+ Savings:{k:'class',x:-10,y:190,ext:'Account',imp:['Printable']},Locker:{k:'class',x:330,y:190,imp:['Printable','Payable']}};
+function cIsA(c,t){if(c===t)return true;const d=CT[c];if(!d)return false;return(d.ext&&cIsA(d.ext,t))||(d.imp||[]).some(i=>cIsA(i,t))}
+function cDia(k){const M=MIST[k],bad=M.box,W=150,H=64,ox=170;let s='<defs><marker id="ctri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/></marker></defs>';
+ const P=n=>({x:CT[n].x+ox,y:CT[n].y});
+ Object.entries(CT).forEach(([n,d])=>{const a=P(n);[[d.ext,false],...(d.imp||[]).map(i=>[i,true])].forEach(([t,dash])=>{if(!t)return;const b=P(t);
+  const dx=Math.max(-40,Math.min(40,(a.x-b.x)*0.18));s+=`<line x1="${a.x+W/2}" y1="${a.y}" x2="${b.x+W/2+dx}" y2="${b.y+H+2}" class="${dash?'cimp':'cext'}" marker-end="url(#ctri)"/>`})});
+ Object.entries(CT).forEach(([n,d])=>{const a=P(n);s+=`<g class="cbox ${d.k}${n===bad?' bad':''}"><rect x="${a.x}" y="${a.y}" width="${W}" height="${H}" rx="10"/>`+
+  `<text x="${a.x+W/2}" y="${a.y+24}" class="cst">${d.k==='class'?'class':d.k==='abstract'?'abstract class':'interface'}</text><text x="${a.x+W/2}" y="${a.y+50}" class="cn${d.k==='abstract'?' it':''}">${n}</text></g>`});
+ s+=`<g class="cleg"><line x1="20" y1="290" x2="60" y2="290" class="cext"/><text x="68" y="295">extends</text><line x1="160" y1="290" x2="200" y2="290" class="cimp"/><text x="208" y="295">implements</text></g>`;
+ return `<svg viewBox="0 0 700 305" role="img" aria-label="Type diagram: Savings extends Account and implements Printable; Locker implements Printable and Payable">${s}</svg>`}
+function cHold(){const V=['Account','Printable','Payable'],O=['Savings','Locker'];
+ return `<table class="t chold"><thead><tr><th>Variable type</th>${O.map(o=>`<th>= new ${o}(…)</th>`).join('')}<th>new it itself?</th></tr></thead><tbody>${V.map(v=>`<tr><td><code>${v}</code></td>${O.map(o=>cIsA(o,v)?'<td class="ok">✓ yes</td>':'<td class="no">✗ no</td>').join('')}<td class="no">✗ ${CT[v].k==='interface'?'interface':'abstract'}</td></tr>`).join('')}</tbody></table>`}
+function cDraw(){const k=CM,R=cRun(k),M=MIST[k];
+ $('#ccode').innerHTML=codeHTML(R.src);
+ if(M.line){const d=$(`#ccode .jl[data-l="${M.line}"]`);if(d)d.classList.add('chg')}
+ if(R.err){const d=$(`#ccode .jl[data-l="${R.line}"]`);if(d)d.classList.add('err')}
+ $('#cterm').textContent=R.err?'javac Bank.java':'javac Bank.java && java Bank';
+ $('#cout').innerHTML=R.out.split('\n').filter(x=>x!=='').map(x=>`<div class="${R.err?'e':'last'}">${esc(x)}</div>`).join('');
+ $('#cdia').innerHTML=cDia(k);
+ const g=$('#cres');g.className='gres '+(R.err?'bad':'good');
+ g.innerHTML=R.err?`<div class="gh">✗ javac refuses: ${esc(M.label)}</div><div class="gw">${esc(M.why)}</div>`:
+  `<div class="gh">✓ The contract is kept: it compiles and runs</div><div class="gw">Account is abstract, Savings fills in interest(), Savings and Locker both sign Printable, and Locker also signs Payable and gets gst() free from the default method. Pick a mistake above to see what javac says.</div>`;
+ if(k)Lab.done('contract')}
+Lab.seg('#cmist',MIST.map(m=>m.label),i=>{CM=i;cDraw()});
+$('#chold').innerHTML=cHold();
+cDraw();
+
+/* ================= TOOL 3: package explorer (packages, import, access protection) =================
+   Fee.java lives in package in.vedavyasa.college.fees. Choose how Fee and its field amount are declared, who uses amount,
+   and how the user names Fee. The files, folder tree, commands, javac's exact messages (JDK 21) and java's output are
+   computed here; check_lab.py builds every case in real folders and runs the same javac and java commands. */
+const PK='in.vedavyasa.college',PDIR='in/vedavyasa/college';
+const PCALL=[
+ {k:'same',label:'Fee itself',pkg:'fees',cls:'Fee',where:'the same class'},
+ {k:'pkg',label:'Clerk (same package)',pkg:'fees',cls:'Clerk',where:'another class in the same package'},
+ {k:'sub',label:'ExamFee (subclass, other package)',pkg:'exam',cls:'ExamFee',where:'a subclass in another package'},
+ {k:'other',label:'Office (other package)',pkg:'office',cls:'Office',where:'a class in another package that is not a subclass'}];
+const PMOD=['public','protected','default','private'];
+const PIMP=[{k:'one',label:'import …fees.Fee;'},{k:'all',label:'import …fees.*;'},{k:'full',label:'full name'},{k:'none',label:'no import'}];
+let PS={pub:true,mod:'protected',caller:'other',imp:'one'};
+function pFiles(S){const C=PCALL.find(c=>c.k===S.caller),files=[];
+ const fee=[`package ${PK}.fees;`,'',(S.pub?'public ':'')+'class Fee {','    '+(S.mod==='default'?'':S.mod+' ')+'int amount = 1000;'];
+ if(C.k==='same')fee.push('    public static void main(String[] args) {','        Fee f = new Fee();','        System.out.println("amount = " + f.amount);','    }');
+ fee.push('}');files.push({path:`${PDIR}/fees/Fee.java`,lines:fee});
+ if(C.k!=='same'){const far=C.k==='sub'||C.k==='other',imp=far?S.imp:'none';let T='Fee';const L=[`package ${PK}.${C.pkg};`,''];
+  if(far&&imp==='one')L.push(`import ${PK}.fees.Fee;`,'');
+  if(far&&imp==='all')L.push(`import ${PK}.fees.*;`,'');
+  if(far&&imp==='full')T=PK+'.fees.Fee';
+  L.push(`public class ${C.cls}${C.k==='sub'?' extends '+T:''} {`,'    public static void main(String[] args) {');
+  L.push(C.k==='sub'?'        ExamFee e = new ExamFee();':`        ${T} f = new ${T}();`);
+  L.push(`        System.out.println("amount = " + ${C.k==='sub'?'e':'f'}.amount);`,'    }','}');
+  files.push({path:`${PDIR}/${C.pkg}/${C.cls}.java`,lines:L})}
+ return{C,files,main:`${PK}.${C.pkg}.${C.cls}`}}
+/* what javac says, following the rules of JLS 6.6 (access control) and javac's own wording */
+function pRun(S){const F=pFiles(S),C=F.C,f=F.files[F.files.length-1],L=f.lines,errs=[];
+ const err=(i,col,msg,extra)=>errs.push(`${f.path}:${i+1}: error: ${msg}\n${L[i]}\n${' '.repeat(col)}^`+(extra?'\n'+extra:''));
+ const far=C.k==='sub'||C.k==='other',imp=far?S.imp:'none';
+ const NP=`Fee is not public in ${PK}.fees; cannot be accessed from outside package`;
+ const useLines=L.map((t,i)=>i).filter(i=>/extends .*Fee \{|Fee f = new/.test(L[i]));
+ let typeOk=true;
+ if(far&&(!S.pub||imp==='none')){typeOk=false;
+  if(imp==='one'&&!S.pub){const i=L.findIndex(t=>t.startsWith('import'));err(i,L[i].lastIndexOf('.'),NP)}
+  useLines.forEach(i=>{const t=L[i];
+   if(C.k==='sub'){const c=imp==='full'?t.lastIndexOf('.'):t.indexOf('Fee {');
+    if(imp==='full'||imp==='one')err(i,c,NP);else err(i,c,'cannot find symbol','  symbol: class Fee')}
+   else{const p1=imp==='full'?t.indexOf('.fees.Fee')+5:t.indexOf('Fee'),p2=imp==='full'?t.lastIndexOf('.fees.Fee')+5:t.lastIndexOf('Fee');
+    [p1,p2].forEach(c=>{if(imp==='full'||imp==='one')err(i,c,NP);else err(i,c,'cannot find symbol',`  symbol:   class Fee\n  location: class ${C.cls}`)})}});
+  if(C.k==='sub'){const i=L.findIndex(t=>t.includes('e.amount'));err(i,L[i].indexOf('.amount'),'cannot find symbol','  symbol:   variable amount\n  location: variable e of type ExamFee')}}
+ const ok=pCan(S.mod,C.k);
+ if(typeOk&&!ok){const i=L.findIndex(t=>t.includes('.amount'));const c=L[i].indexOf('.amount');
+  err(i,c,S.mod==='private'?'amount has private access in Fee':S.mod==='protected'?'amount has protected access in Fee':'amount is not public in Fee; cannot be accessed from outside package')}
+ const cmds=[`javac -d . ${PDIR}/fees/Fee.java`];if(C.k!=='same')cmds.push(`javac -d . ${f.path}`);
+ const res={F,cmds,err:errs.length>0,errs};
+ res.out=errs.length?errs.join('\n')+`\n${errs.length} error${errs.length>1?'s':''}\n`:'amount = 1000\n';
+ if(!res.err)cmds.push('java '+F.main);
+ res.classes=[`${PDIR}/fees/Fee.class`];if(!res.err&&C.k!=='same')res.classes.push(f.path.replace('.java','.class'));
+ return res}
+/* the access table: can code in this place see a member with this modifier? */
+function pCan(mod,where){return mod==='public'||where==='same'||(mod!=='private'&&where==='pkg')||(mod==='protected'&&where==='sub')}
+function pTree(R){const files=[...R.F.files.map(f=>f.path),...R.classes];
+ const tree={};files.forEach(p=>{let n=tree;p.split('/').forEach((x,i,a)=>{n[x]=n[x]||(i===a.length-1?null:{});n=n[x]||n})});
+ const caller=R.F.files[R.F.files.length-1].path.split('/').pop().replace('.java','');
+ const rows=[];const walk=(n,d)=>Object.keys(n).sort((a,b)=>(n[a]===null)-(n[b]===null)||a.localeCompare(b)).forEach(k=>{const leaf=n[k]===null;
+  const cls=leaf?(k.endsWith('.class')?'tcls':'tjava')+(k.startsWith(caller+'.')?' tme':''):'tdir';
+  rows.push(`<div class="${cls}" style="padding-left:${d*1.25}em">${leaf?(k.endsWith('.class')?'⚙ ':'📄 '):'📁 '}${esc(k)}${leaf?'':'/'}</div>`);if(!leaf)walk(n[k],d+1)});
+ walk(tree,1);return `<div class="tdir">📁 project/ <small>(you are here)</small></div>`+rows.join('')}
+function pDraw(){const S=PS,R=pRun(S),C=R.F.C;
+ $('#ptree').innerHTML=pTree(R);
+ const fee=R.F.files[0],cf=R.F.files[R.F.files.length-1];
+ $('#pfee').innerHTML=codeHTML(fee.lines.join('\n'));$('#pfeen').textContent=fee.path;
+ $('#pcallw').style.display=C.k==='same'?'none':'';
+ if(C.k!=='same'){$('#pcall').innerHTML=codeHTML(cf.lines.join('\n'));$('#pcalln').textContent=cf.path}
+ R.errs.forEach(e=>{const m=e.match(/:(\d+): error/);const box=C.k==='same'?'#pfee':'#pcall';const d=$(`${box} .jl[data-l="${m[1]}"]`);if(d)d.classList.add('err')});
+ let h='';R.cmds.forEach((c,i)=>{h+=`<div class="p">$ ${esc(c)}</div>`;  if(R.err&&i===R.cmds.length-1)h+=R.out.split('\n').filter(x=>x!=='').map(x=>`<div class="e">${esc(x)}</div>`).join('');
+  if(!R.err&&i===R.cmds.length-1)h+=`<div class="last">${esc(R.out.trim())}</div>`});
+ $('#pout').innerHTML=h;
+ $$('#pimp button').forEach(b=>b.disabled=!(C.k==='sub'||C.k==='other'));
+ $('#pimpw').classList.toggle('off',!(C.k==='sub'||C.k==='other'));
+ /* access table */
+ const W=['same','pkg','sub','other'],WL=['Same class','Same package','Subclass, other pkg','Other package'];
+ $('#pacc').innerHTML=`<thead><tr><th>amount is…</th>${WL.map((w,i)=>`<th class="${W[i]===C.k?'cur':''}">${w}</th>`).join('')}</tr></thead><tbody>${PMOD.map(m=>`<tr class="${m===S.mod?'cur':''}"><td><code>${m==='default'?'(default)':m}</code></td>${W.map(w=>`<td class="${pCan(m,w)?'ok':'no'}${m===S.mod&&w===C.k?' here':''}">${pCan(m,w)?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ const far=C.k==='sub'||C.k==='other';let why;
+ if(!R.err)why=`<b>It works.</b> ${C.cls} is ${C.where}${far?`, Fee is public, and it is named ${S.imp==='full'?'by its full name':S.imp==='one'?'by a single-type import':'by an on-demand import'}`:''}; a ${S.mod==='default'?'default (no modifier)':S.mod} member can be seen there. javac made the .class files inside the package folders, and java runs the class by its full name.`;
+ else if(far&&S.imp==='none')why=`<b>No import, no full name:</b> inside package ${C.pkg}, the simple name Fee means nothing, so javac says <b>cannot find symbol</b>. Add an import or write ${PK}.fees.Fee.`;
+ else if(far&&!S.pub)why=`<b>Fee has no public,</b> so the class is visible only inside package fees. ${S.imp==='all'?'An on-demand import (.*) quietly skips classes it cannot access, so javac reports <b>cannot find symbol</b>.':'javac reports <b>Fee is not public</b> at every place the name is used.'} Fix: write <b>public class Fee</b>.`;
+ else why=`<b>The class is visible, but the field is not.</b> A ${S.mod==='default'?'default (no modifier)':S.mod} member cannot be used from ${C.where}: see the red ✗ in the table. ${S.mod==='protected'?'A <code>protected</code> member also reaches subclasses in other packages, but not every class.':S.mod==='default'?'Default access stops at the package boundary.':'private stops at the class boundary.'}`;
+ const g=$('#pres');g.className='gres '+(R.err?'bad':'good');g.innerHTML=`<div class="gw">${why}</div>`;
+ Lab.done('pkg')}
+function pSeg(sel,items,key,vals){Lab.seg(sel,items,i=>{PS[key]=vals[i];pDraw()},vals.indexOf(PS[key]))}
+pSeg('#ppub',['public class Fee','class Fee (no public)'],'pub',[true,false]);
+pSeg('#pmod',['public','protected','(default)','private'],'mod',PMOD);
+pSeg('#pcaller',PCALL.map(c=>c.label),'caller',PCALL.map(c=>c.k));
+pSeg('#pimp',PIMP.map(c=>c.label),'imp',PIMP.map(c=>c.k));
+pDraw();
+
+/* ================= TOOL 4: programming to an interface (password hashing) =================
+   SignUp.java stores passwords through the PasswordHasher interface. Swap the one line that picks the implementation;
+   the rest of the caller never changes. SHA-256 is computed here in JavaScript (FIPS 180-4) on the UTF-8 bytes,
+   exactly like MessageDigest; check_lab.py compiles and runs SignUp.java for every implementation and compares. */
+function sha256hex(str){const b=new TextEncoder().encode(str);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ const l=b.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(b);m[l]=0x80;const bits=l*8;
+ for(let i=0;i<8;i++)m[n-1-i]=Math.floor(bits/Math.pow(2,8*i))&255;
+ const w=new Uint32Array(64),r=(x,k)=>(x>>>k)|(x<<(32-k));
+ for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=(m[o+4*i]<<24)|(m[o+4*i+1]<<16)|(m[o+4*i+2]<<8)|m[o+4*i+3];
+  for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}
+  let [a,bb,c,d,e,f,g,h]=H;
+  for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])>>>0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)>>>0;
+   h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0}
+  [a,bb,c,d,e,f,g,h].forEach((v,i)=>H[i]=(H[i]+v)>>>0)}
+ return H.map(v=>v.toString(16).padStart(8,'0')).join('')}
+const HIMPL=[
+ {k:'PlainText',label:'PlainText (no hashing)',f:(u,p)=>p},
+ {k:'Sha256Hasher',label:'Sha256Hasher',f:(u,p)=>sha256hex(p)},
+ {k:'SaltedSha256',label:'SaltedSha256',f:(u,p)=>sha256hex(u+':'+p)}];
+const HUSERS=['anu','rahul','fathima'];
+let HS={impl:1,pw:['kerala123','kerala123','Vy@2026!']};
+const jstr=s=>'"'+s.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+function hLines(S){return['import java.security.MessageDigest;','',
+ 'interface PasswordHasher {','    String hash(String user, String pw) throws Exception;','}',
+ 'class PlainText implements PasswordHasher {','    public String hash(String user, String pw) { return pw; }','}',
+ 'class Sha256Hasher implements PasswordHasher {','    public String hash(String user, String pw) throws Exception {',
+ '        byte[] d = MessageDigest.getInstance("SHA-256").digest(pw.getBytes("UTF-8"));',
+ '        StringBuilder sb = new StringBuilder();','        for (byte b : d) sb.append(String.format("%02x", b));','        return sb.toString();','    }','}',
+ 'class SaltedSha256 implements PasswordHasher {','    public String hash(String user, String pw) throws Exception {',
+ '        return new Sha256Hasher().hash(user, user + ":" + pw);','    }','}',
+ 'public class SignUp {','    public static void main(String[] args) throws Exception {',
+ `        PasswordHasher h = new ${HIMPL[S.impl].k}();`,
+ '        String[][] users = {',...HUSERS.map((u,i)=>`            {"${u}", ${jstr(S.pw[i])}}`+(i<2?',':' };')),
+ '        for (String[] u : users)','            System.out.println(u[0] + " -> " + h.hash(u[0], u[1]));','    }','}']}
+const HSWAP=24,HCALL=[29,30];
+function hRun(S){const I=HIMPL[S.impl],rows=HUSERS.map((u,i)=>({u,v:I.f(u,S.pw[i])}));
+ return{src:hLines(S).join('\n'),rows,out:rows.map(r=>r.u+' -> '+r.v).join('\n')+'\n'}}
+function hDraw(){const S=HS,R=hRun(S);
+ $('#hcode').innerHTML=codeHTML(R.src);
+ const sw=$(`#hcode .jl[data-l="${HSWAP}"]`);if(sw)sw.classList.add('swap');
+ HCALL.forEach(l=>{const d=$(`#hcode .jl[data-l="${l}"]`);if(d)d.classList.add('keep')});
+ [6,9,17].forEach((l,i)=>{const d=$(`#hcode .jl[data-l="${l}"]`);if(d&&i===S.impl)d.classList.add('pick')});
+ $('#hout').innerHTML=R.out.trim().split('\n').map(x=>`<div class="last">${esc(x)}</div>`).join('');
+ const same=[];for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(R.rows[i].v===R.rows[j].v)same.push([i,j]);
+ $('#hdb').innerHTML=`<thead><tr><th>user</th><th>stored in the users table</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${same.some(p=>p.includes(i))?'dup':''}"><td><code>${r.u}</code></td><td><code class="hv">${esc(r.v)}</code></td></tr>`).join('')}</tbody>`;
+ const g=$('#hres');let cls,h,w;
+ if(S.impl===0){cls='bad';h='⚠ A leaked table shows every password';w='PlainText stores the password itself. Anyone who copies the users table can log in as everyone.'}
+ else if(same.length){cls='neutral';h='Hidden, but linked';w=`SHA-256 is one-way, so the table does not show the passwords. But ${same.map(([i,j])=>HUSERS[i]+' and '+HUSERS[j]).join(', ')} chose the same password and got the <b>same hash</b>: crack one, and you have both.`}
+ else{cls='good';h=S.impl===2?'✓ Every stored value is different':'✓ Hidden, and no two match';w=S.impl===2?'SaltedSha256 mixes the user name into the hash, so equal passwords give different values. Real systems use a random salt for each user and a slow password-hashing function such as PBKDF2 or bcrypt.':'SHA-256 is one-way and these passwords are all different. Make two of them equal to see the weakness.'}
+ g.className='gres '+cls;g.innerHTML=`<div class="gh">${h}</div><div class="gw">${w} In every case, the loop that calls h.hash (lines 29 and 30) stayed exactly the same: only line ${HSWAP} changed. That is <b>programming to an interface</b>.</div>`;
+ Lab.done('hash')}
+Lab.seg('#himpl',HIMPL.map(x=>x.label),i=>{HS.impl=i;hDraw()},HS.impl);
+HUSERS.forEach((u,i)=>{const el=$('#hpw'+i);el.value=HS.pw[i];el.addEventListener('input',()=>{HS.pw[i]=el.value;hDraw()})});
+hDraw();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['abstract class Shape { abstract double area(); }  Then Shape s = new Shape(); gives…',['a Shape with area 0','a compile error','a run-time exception','null'],1,'javac says: Shape is abstract; cannot be instantiated. Use a concrete subclass: Shape s = new Circle();'],
+ ['A class extends an abstract class but does not write its abstract method. Then…',['it compiles; the method returns 0','javac says the class is not abstract and does not override the abstract method','it runs but throws an exception','the method is inherited with an empty body'],1,'A concrete subclass must give a body to every abstract method, or be declared abstract itself.'],
+ ['Can an abstract class have a constructor?',['No, never','Yes; it runs when a subclass object is built, through super(...)','Only if it has no abstract methods','Only a private one'],1,'In the stepper, Account(double b) runs inside new Savings(10000) and sets bal.'],
+ ['Inside an interface, int MAX = 50; is…',['an instance variable','public static final (a constant)','private','a local variable'],1,'Interface fields are always public static final. Changing one gives: cannot assign a value to static final variable.'],
+ ['interface Printable { void print(); }  class Report implements Printable { void print() { } }  gives…',['no error','a weaker access privileges error','a missing return error','a run-time error'],1,'Interface methods are public, so the implementing method must be public too.'],
+ ['class C extends A implements X, Y { } is…',['not allowed in Java','allowed: one superclass, many interfaces','allowed only if X and Y are empty','allowed only for abstract classes'],1,'A class can extend one class and implement any number of interfaces.'],
+ ['A default method in an interface…',['has no body','has a body and is inherited by implementing classes (Java 8 and later)','must be overridden','is private'],1,'Fee wrote only amount(); it got gst() from Payable\'s default method.'],
+ ['The package statement must be…',['the last line','the first statement in the file','inside the class','after the imports'],1,'package comes first; imports come after it.'],
+ ['class Fee in package fees has no public. Office in package office writes import fees.Fee;  javac says…',['nothing; it compiles','Fee is not public in fees; cannot be accessed from outside package','Fee is abstract','package fees does not exist'],1,'A class without public is visible only inside its own package.'],
+ ['protected int amount; in Fee (package fees). Which can use amount?',['Only Fee','Fee and classes in package fees only','Package fees, plus subclasses of Fee in other packages','Every class'],2,'protected = default access plus subclasses in other packages. Office (not a subclass) gets: amount has protected access in Fee.'],
+ ['SignUp uses PasswordHasher h = new Sha256Hasher();  To switch to SaltedSha256 you change…',['every line that calls hash()','only the line that creates the object','the interface','nothing; Java picks it'],1,'The caller is written against the interface, so only the creation line changes.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-interfaces-packages');
+$('#gtotal').textContent=PROGS.find(p=>p.id==='shop').output.trim();
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=110){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO){vshow('step');jpick(JP.id)}
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* contract checker */
+ cSet(i){pressSeg('#cmist',i);CM=i;cDraw()},
+ async mistake(i){await tap($$('#cmist button')[i]);await sleep(300)},
+ /* package explorer */
+ pSet(o){Object.assign(PS,o);pressSeg('#ppub',PS.pub?0:1);pressSeg('#pmod',PMOD.indexOf(PS.mod));pressSeg('#pcaller',PCALL.findIndex(c=>c.k===PS.caller));pressSeg('#pimp',PIMP.findIndex(c=>c.k===PS.imp));pDraw()},
+ async pPub(b){await tap($$('#ppub button')[b?0:1]);await sleep(300)},
+ async pMod(m){await tap($$('#pmod button')[PMOD.indexOf(m)]);await sleep(300)},
+ async pCaller(k){await tap($$('#pcaller button')[PCALL.findIndex(c=>c.k===k)]);await sleep(300)},
+ async pImp(k){await tap($$('#pimp button')[PIMP.findIndex(c=>c.k===k)]);await sleep(300)},
+ /* hasher */
+ hSet(o){Object.assign(HS,o);pressSeg('#himpl',HS.impl);HUSERS.forEach((u,i)=>$('#hpw'+i).value=HS.pw[i]);hDraw()},
+ async impl(i){await tap($$('#himpl button')[i]);await sleep(300)},
+ async pw(i,v){await typeIn('#hpw'+i,v);await sleep(200)},
+ /* self tests used by check_lab.py */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,pkg:p.pkg||'',code:p.code,output:p.output,steps:p.snaps.length}))},
+ cTest(){return MIST.map((m,i)=>{const R=cRun(i);return{k:m.k,src:R.src,out:R.out,err:R.err}})},
+ pTest(list){return list.map(S=>{const R=pRun(S);return{files:R.F.files.map(f=>({path:f.path,src:f.lines.join('\n')})),cmds:R.cmds,out:R.out,err:R.err,classes:R.classes,can:pCan(S.mod,S.caller)}})},
+ hTest(list){return list.map(S=>{const R=hRun(S);return{src:R.src,out:R.out}})},
+ shownTest(){return{jout:$('#jout').innerText,cout:$('#cout').innerText,pout:$('#pout').innerText,hout:$('#hout').innerText}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normal Forms Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc;font-style:italic}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.pk{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.tbl td.rep{background:color-mix(in srgb,var(--c4) 18%,transparent);color:color-mix(in srgb,var(--c4) 75%,var(--ink));font-weight:700}
+.tbl td.chg{background:color-mix(in srgb,var(--c2) 18%,transparent);font-weight:800;white-space:normal}
+.tbl td.set{white-space:normal;min-width:16ch}
+.tbl tr.new td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.tbl tr.gone td{background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);text-decoration:line-through}
+.tbl tr.spur td{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.tbl td.tag{color:var(--muted);font:800 12px "Red Hat Text",sans-serif;text-decoration:none!important}
+.tbl tr.spur td.tag{color:var(--bad)}
+.tbl td.nul{color:var(--muted);font-style:italic}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 2px 4px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);margin-bottom:8px}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good);color:var(--good)}.cmsg.warn{border-color:var(--c4);color:var(--c4)}
+.cmsg span{color:var(--ink);font-weight:500}.cmsg code{font:600 .95em "Red Hat Mono",monospace;color:var(--ink)}
+.stdw{border-left:4px solid var(--c2);padding:6px 12px;background:color-mix(in srgb,var(--c2) 6%,transparent);border-radius:0 10px 10px 0;font-size:15px;margin-bottom:8px}
+.stdw b{color:var(--c2)}
+.ftag{display:inline-block;font:800 12px "Red Hat Text",sans-serif;padding:2px 9px;border-radius:999px;border:2px solid var(--line);white-space:nowrap}
+.ftag.ok{border-color:var(--good);color:var(--good)}.ftag.partial{border-color:var(--c4);color:var(--c4)}
+.ftag.transitive{border-color:var(--c1);color:var(--c1)}.ftag.prime{border-color:var(--c2);color:var(--c2)}.ftag.na{color:var(--muted)}
+/* tool 1 */
+.sgrid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;align-items:start;margin-top:12px}
+.fdl{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.fdr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--panel)}
+.fdr code{font:600 14px "Red Hat Mono",monospace;color:var(--ink)}
+.fdr .where{font-size:12px;color:var(--muted)}
+.rel{border:2px solid var(--line);border-radius:12px;padding:7px 12px;margin-bottom:7px;background:var(--panel)}
+.rel.ok{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}.rel.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.rel .rh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:baseline}
+.rel .rh b{font:800 15px "Red Hat Mono",monospace}
+.rel .nf{font:900 14px "Red Hat Display",sans-serif}
+.rel .nf.good{color:var(--good)}.rel .nf.bad{color:var(--bad)}
+.rel ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.rel li{margin:2px 0}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tabs .wide{grid-column:1/-1}
+.facts{margin-top:10px}
+.anom{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.anom .btn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+#aout .cmsg{margin-bottom:6px}
+/* tool 2 */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:12px}
+.ltest{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel);margin:8px 0;font-size:15px}
+.ltest div{margin:3px 0}
+.ok-t{color:var(--good);font-weight:800}.no-t{color:var(--bad);font-weight:800}
+.ptabs{display:flex;flex-direction:column;gap:8px}
+.prow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prow .wide{grid-column:1/-1}
+/* tool 3 */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:12px}
+.pcol{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel)}
+.pcol h3{margin:0 0 6px;font:900 18px "Red Hat Display",sans-serif}
+/* tool 4 */
+.fgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start;margin-top:12px}
+.fin label{display:block;font-weight:800;font-size:14px;margin:8px 0 4px}
+.fin input,.fin textarea{width:100%;font:500 15px/1.5 "Red Hat Mono",monospace;padding:7px 10px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.fin textarea{min-height:110px;resize:vertical}
+.fin input:focus-visible,.fin textarea:focus-visible{outline:3px solid var(--accent);border-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.presets .btn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.ferr{color:var(--bad);font-weight:700;margin-top:6px}
+.ctrace{margin-top:8px;font-size:15px}
+.ctrace ol{margin:4px 0 0;padding-left:22px}
+.ctrace code,.fres code{font:600 .95em "Red Hat Mono",monospace}
+.fres .line{margin:4px 0;font-size:16px}
+.kchip{display:inline-block;border:2px solid var(--good);color:var(--good);border-radius:10px;padding:2px 10px;font:800 15px "Red Hat Mono",monospace;margin:2px 4px 2px 0}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.rung{border:2px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center;font:900 16px "Red Hat Display",sans-serif}
+.rung small{display:block;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.rung.pass{border-color:var(--good);color:var(--good)}.rung.fail{border-color:var(--bad);color:var(--bad)}
+.rung.top{box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent);background:color-mix(in srgb,var(--good) 8%,var(--panel))}
+.fdtab td{white-space:normal}
+.fdtab .ftag{white-space:normal}
+.dsteps{margin:4px 0 0;padding-left:22px;font-size:15px}
+.dsteps li{margin:3px 0}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .btn.sm{font-size:18px;min-height:46px;padding:0 14px}
+body.video .seg button{font-size:20px;min-height:50px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .sqlbox{font-size:19px}
+body.video .tbl table{font-size:20px}
+body.video .tbl th{font-size:18px}
+body.video .tbl th,body.video .tbl td{padding:5px 13px}
+body.video .tbl td.tag{font-size:16px}
+body.video .tname{font-size:20px}
+body.video .tname small{font-size:16px}
+body.video .cmsg{font-size:21px}
+body.video .stdw{font-size:20px}
+body.video .ftag{font-size:16px;padding:3px 11px}
+body.video .fdr code{font-size:20px}
+body.video .fdr .where{font-size:16px}
+body.video .fdr{padding:6px 12px}
+body.video .rel .rh b{font-size:20px}
+body.video .rel .nf{font-size:20px}
+body.video .rel ul{font-size:18px}
+body.video .ltest{font-size:20px}
+body.video .pcol h3{font-size:24px}
+body.video .fin label{font-size:19px}
+body.video .fin input,body.video .fin textarea{font-size:21px}
+body.video .fin textarea{min-height:130px}
+body.video .ctrace{font-size:19px}
+body.video .fres .line{font-size:21px}
+body.video .kchip{font-size:20px}
+body.video .rung{font-size:22px}
+body.video .rung small{font-size:15px}
+body.video .dsteps{font-size:19px}
+body.video .ferr{font-size:19px}
+@media(max-width:900px){
+ .sgrid,.lgrid,.pgrid,.fgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .tabs{grid-template-columns:minmax(0,1fr)}
+ .prow{grid-template-columns:minmax(0,1fr)}
+ .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tbl table{font-size:12.5px}.tbl th,.tbl td{padding:4px 7px}
+ .fdr code{font-size:13px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 11</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Normal forms, step by step: 1NF, 2NF, 3NF and BCNF</h1>
+  <p class="lead" style="margin-top:14px">Take one unnormalised college table and normalise it on a real SQLite engine in your browser. At every step you see the functional dependencies, the candidate keys, the dependency that breaks the next normal form, and the new tables, created and filled by SQL. Try the update anomalies on each design and watch them disappear. Join the tables back to prove the decomposition is lossless, see what BCNF can cost, and use the FD calculator to find closures, candidate keys and the highest normal form of any relation. This is Module II, Chapter 11.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 11</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: normalisation stepper -->
+<section class="band tool" id="stepper" data-nav="Normalisation stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Normalisation stepper: one college table, UNF to BCNF</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Normalisation stepper: one college table, UNF to BCNF</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Press a step. The tables on the right are real SQLite tables, built from the previous step with the SQL shown below them. On the left: the four functional dependencies of the college, where each one lives now, the candidate keys of every relation and its highest normal form, all computed by code. Shaded cells are facts stored again and again. Then try the anomaly tests on each design. All names, codes and grades are invented for teaching.</p>
+  <div class="row"><div class="seg" id="nfstep" role="group" aria-label="Normalisation step"></div><span class="hint" id="sst" aria-live="polite">Loading SQLite…</span></div>
+  <div class="sgrid">
+   <div>
+    <div class="k">Functional dependencies of the college</div>
+    <div class="fdl" id="sfds"></div>
+    <div class="k">Relations in this design</div>
+    <div id="srels"></div>
+    <div class="k" style="margin-top:8px">Anomaly tests on this design</div>
+    <div class="anom" id="anom"></div>
+    <div id="aout" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="tabs" id="stabs"></div>
+    <div class="facts" id="sfacts"></div>
+    <details class="not-video" id="ssqlw" style="margin-top:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--c2)">SQL that built this step</summary><div class="sqlbox" id="ssql" style="margin-top:8px"></div></details>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Security note:</b> integrity is one of the three goals of information security. In SC_1NF, the name of department 1 is stored three times. Press <i>Rename one row only</i>: one careless or malicious update leaves the database with two names for the same department, and nothing tells you which is true. In 3NF the fact is stored once, so there are no conflicting copies to exploit.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: lossless join -->
+<section class="band alt tool" id="lossless" data-nav="Lossless-join check">
+ <div class="wrap">
+  <div class="vhead"><h2>Lossless-join check: join the tables back</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Lossless-join check: join the tables back</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A decomposition is lossless if joining the new tables gives back exactly the original rows: no row missing and no extra (spurious) row. Choose a decomposition. The new tables are projections of the original, made with SELECT DISTINCT. Press <b>Join back</b>: SQLite joins them and compares the result with the original using EXCEPT. The theory test on the left says the same thing in advance: a split of R into R1 and R2 is lossless if the common attributes are a key of R1 or of R2.</p>
+  <div class="row"><div class="seg" id="ldec" role="group" aria-label="Decomposition"></div></div>
+  <div class="lgrid">
+   <div>
+    <div class="ltest" id="ltest"></div>
+    <div class="ptabs" id="lparts"></div>
+   </div>
+   <div>
+    <div class="row" style="margin-bottom:8px"><button class="btn primary" id="ljoin">Join back</button><span class="hint" id="lst"></span></div>
+    <div class="sqlbox" id="lsql" style="margin-bottom:8px"></div>
+    <div id="lout" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> to show a decomposition is lossless, write the common attributes and show they are a key of one of the two relations (for SC_1NF into 3NF: RegNo is the key of STUDENT, DeptNo of DEPARTMENT, Code of COURSE). Spurious rows are wrong facts: a report built on a lossy design can show a grade or a tutor that never existed.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: dependency preservation -->
+<section class="band tool" id="preserve" data-nav="BCNF: the lost dependency">
+ <div class="wrap">
+  <div class="vhead"><h2>TEACH: 3NF or BCNF? What each design can check</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">TEACH: 3NF or BCNF? What each design can check</h2>
+  <p class="hint not-video" style="margin-bottom:12px">TEACH(Student, Course, Instructor) has FD1: Student, Course → Instructor and FD2: Instructor → Course. It is in 3NF but not in BCNF. On the left, the 3NF design keeps one table with key (Student, Course). On the right, the BCNF design R1(Instructor, Course) with key Instructor, and R2(Instructor, Student). Send the same wrong data to both and see which rule each design can still enforce with its keys.</p>
+  <div class="row"><button class="btn" id="ptwo">Give Anjali a second Maths tutor, Ms. Leela</button><button class="btn" id="psub">Give Ms. Leela a second subject, Physics</button><button class="btn" id="preset">Reset both</button></div>
+  <div class="pgrid">
+   <div class="pcol"><h3>3NF design: TEACH</h3><div id="pl"></div></div>
+   <div class="pcol"><h3>BCNF design: R1 and R2</h3><div id="pr"></div></div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> BCNF removes the redundancy caused by Instructor → Course, but FD1 (Student, Course → Instructor) can no longer be checked inside one table: the decomposition is lossless but not dependency preserving. 3NF keeps FD1 checkable by the key, at the cost of some redundancy. This is the one-line difference between 3NF and BCNF.</div>
+ </div>
+</section>
+
+<!-- TOOL 4: FD calculator -->
+<section class="band alt tool" id="fdcalc" data-nav="FD calculator">
+ <div class="wrap">
+  <div class="vhead"><h2>FD calculator: closure, keys and the highest normal form</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">FD calculator: closure, keys and the highest normal form</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Type the attributes of a relation and its functional dependencies, one per line, as <code>AB -> C</code> or <code>RegNo, Code -> Grade</code>. The calculator computes the closure of every set of attributes, finds all candidate keys, marks the prime attributes, tests 2NF, 3NF and BCNF, and splits the relation into BCNF. Solve a problem by hand first, then check it here.</p>
+  <div class="fgrid">
+   <div class="fin">
+    <div class="k">Problems from the slides and textbooks</div>
+    <div class="presets" id="fpre"></div>
+    <label for="fattr">Attributes of R</label>
+    <input id="fattr" spellcheck="false" autocomplete="off" value="A, B, C, D">
+    <label for="ffds">Functional dependencies (one per line)</label>
+    <textarea id="ffds" spellcheck="false">AB -> C
+B -> D</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="frun">Analyse</button></div>
+    <div class="ferr" id="ferr" aria-live="polite"></div>
+    <label for="fx">Closure of a set X</label>
+    <div class="row"><input id="fx" spellcheck="false" autocomplete="off" value="AB" style="flex:1;min-width:8ch"><button class="btn" id="fxgo">Compute X+</button></div>
+    <div class="ctrace" id="fxout" aria-live="polite"></div>
+   </div>
+   <div class="fres" id="fout" aria-live="polite"></div>
+  </div>
+  <div class="tip not-video"><b>Method:</b> a set X is a superkey if its closure X+ contains every attribute; a candidate key is a superkey with no smaller superkey inside it. The tests use the general definitions: 2NF fails if a non-prime attribute depends on part of a key; 3NF fails if some non-trivial X → A has X not a superkey and A non-prime; BCNF fails if some non-trivial X → A has X not a superkey. A relation with no FD problem but a multivalued cell would still be in no normal form at all: the calculator assumes atomic values (1NF).</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, course codes, titles, grades and tutors are invented sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Sample data for this lab: the 1NF college table of slide 8 and the TEACH table of slide 37. -->
+<script type="text/plain" id="nf-sql">
+CREATE TABLE sc_1nf (
+  regno    TEXT    NOT NULL,
+  name     TEXT,
+  deptno   INTEGER,
+  deptname TEXT,
+  code     TEXT    NOT NULL,
+  title    TEXT,
+  credits  INTEGER,
+  grade    TEXT,
+  PRIMARY KEY (regno, code)
+) STRICT;
+INSERT INTO sc_1nf VALUES ('VC24CS01', 'Anjali', 1, 'CompSci', 'C201', 'DBMS', 4, 'A');
+INSERT INTO sc_1nf VALUES ('VC24CS01', 'Anjali', 1, 'CompSci', 'C202', 'Networks', 3, 'B');
+INSERT INTO sc_1nf VALUES ('VC24CS02', 'Fahad', 1, 'CompSci', 'C201', 'DBMS', 4, 'B');
+INSERT INTO sc_1nf VALUES ('VC24BB01', 'Nihal', 2, 'Commerce', 'C301', 'Accounts', 4, 'A');
+CREATE TABLE teach (
+  student    TEXT NOT NULL,
+  course     TEXT NOT NULL,
+  instructor TEXT NOT NULL,
+  PRIMARY KEY (student, course)
+) STRICT;
+INSERT INTO teach VALUES ('Anjali', 'Maths', 'Mr. Paul');
+INSERT INTO teach VALUES ('Fahad', 'Maths', 'Mr. Paul');
+INSERT INTO teach VALUES ('Anjali', 'Physics', 'Ms. Rani');
+INSERT INTO teach VALUES ('Meera', 'Maths', 'Ms. Leela');
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/*FD-ENGINE-START*/
+/* Functional-dependency engine. Attribute sets are bitmasks over the relation's attribute list. */
+const FD=(()=>{
+ const bits=m=>{const a=[];for(let i=0;m;i++,m>>>=1)if(m&1)a.push(i);return a};
+ const pop=m=>{let c=0;while(m){m&=m-1;c++}return c};
+ const lex=(a,b)=>{const x=bits(a),y=bits(b);for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length};
+ function closure(x,F){let c=x,ch=true;while(ch){ch=false;for(const f of F)if((f.l&c)===f.l&&(f.r&~c)){c|=f.r;ch=true}}return c}
+ function trace(x,F){let c=x,ch=true;const steps=[];while(ch){ch=false;F.forEach((f,i)=>{if((f.l&c)===f.l&&(f.r&~c)){steps.push({i,added:f.r&~c});c|=f.r;ch=true}})}return{result:c,steps}}
+ /* non-empty subsets of R, smallest first, then in attribute order */
+ function subsets(R){const b=bits(R),n=b.length,out=[];for(let m=1;m<(1<<n);m++){let s=0;for(let i=0;i<n;i++)if(m&(1<<i))s|=1<<b[i];out.push(s)}return out.sort((a,c)=>pop(a)-pop(c)||lex(a,c))}
+ /* candidate keys of R: superkeys (closure covers R) containing no smaller superkey */
+ function keys(R,F){const K=[];for(const s of subsets(R)){if(K.some(k=>(k&s)===k))continue;if((closure(s,F)&R)===R)K.push(s)}return K}
+ /* normal-form analysis of R under F (F may mention attributes outside R: closures are taken in the whole schema) */
+ function analyse(R,F){const K=keys(R,F);let prime=0;K.forEach(k=>prime|=k);const V=[];
+  for(const X of subsets(R)){if(X===R)continue;const c=closure(X,F)&R;if(c===R)continue;  /* X is a superkey: no problem */
+   for(const a of bits(c&~X)){const A=1<<a;
+    /* keep X minimal: no attribute of X can be dropped with A still determined */
+    if(pop(X)>1&&bits(X).some(b=>closure(X&~(1<<b),F)&A))continue;
+    const type=(A&prime)?'prime':K.some(k=>(X&k)===X&&X!==k)?'partial':'transitive';
+    V.push({X,A,type})}}
+  const has=t=>V.some(v=>v.type===t);
+  const nf2=!has('partial'),nf3=nf2&&!has('transitive'),bcnf=V.length===0;
+  return{R,K,prime,V,nf2,nf3,bcnf,highest:bcnf?'BCNF':nf3?'3NF':nf2?'2NF':'1NF'}}
+ /* BCNF decomposition: split Ri on a violating X into (X+ within Ri) and (Ri minus (X+ - X)) */
+ function bcnf(R,F){let parts=[R];const steps=[];for(let g=0;g<60;g++){let found=null;
+   for(let i=0;i<parts.length&&!found;i++){const Ri=parts[i];
+    for(const X of subsets(Ri)){if(X===Ri)continue;const c=closure(X,F)&Ri;if(c!==Ri&&(c&~X)){found={i,X,c};break}}}
+   if(!found)break;const{i,X,c}=found,Ri=parts[i],R1=c,R2=Ri&~(c&~X);steps.push({Ri,X,A:c&~X,R1,R2});parts.splice(i,1,R1,R2)}
+  return{parts,steps}}
+ /* dependency preservation test for one FD (closure restricted to the parts, no join needed) */
+ function preserved(parts,F,f){let res=f.l,ch=true;while(ch){ch=false;for(const Ri of parts){const t=closure(res&Ri,F)&Ri;if(t&~res){res|=t;ch=true}}}return(f.r&~res)===0}
+ /* lossless test for a split of R into R1 and R2 */
+ function lossless(R1,R2,F){const c=closure(R1&R2,F);return{common:R1&R2,left:(c&R1)===R1,right:(c&R2)===R2}}
+ /* parse "A, B, C" and "AB -> C" lines */
+ function parse(attrText,fdText){let t=String(attrText).trim();const m=t.match(/^\s*\w+\s*\(([\s\S]*)\)\s*$/);if(m)t=m[1];
+  const names=t.split(/[\s,;]+/).filter(Boolean);
+  if(!names.length)throw Error('Type the attributes of the relation, for example A, B, C, D.');
+  const idx=new Map();names.forEach((n,i)=>{if(idx.has(n.toLowerCase()))throw Error('Attribute "'+n+'" is listed twice.');idx.set(n.toLowerCase(),i)});
+  if(names.length>10)throw Error('Use at most 10 attributes.');
+  const side=s=>{let mask=0;for(const tok of s.split(/[\s,]+/).filter(Boolean)){const k=tok.toLowerCase();
+    if(idx.has(k)){mask|=1<<idx.get(k);continue}
+    if([...tok].every(ch=>idx.has(ch.toLowerCase()))){for(const ch of tok)mask|=1<<idx.get(ch.toLowerCase());continue}
+    throw Error('"'+tok+'" is not an attribute of R.')}return mask};
+  const F=[];for(const raw of String(fdText).split(/[\n;]+/)){const l=raw.replace(/^\s*FD\s*\d+\s*:/i,'').trim();if(!l)continue;
+   const p=l.split(/->|→|=>/);if(p.length!==2)throw Error('Write each dependency as X -> Y: "'+l+'"');
+   const lm=side(p[0]),rm=side(p[1]);if(!lm||!rm)throw Error('Both sides of "'+l+'" need attributes.');F.push({l:lm,r:rm,text:l})}
+  return{names,R:(1<<names.length)-1,F}}
+ return{bits,pop,closure,trace,subsets,keys,analyse,bcnf,preserved,lossless,parse}})();
+/*FD-ENGINE-END*/
+
+/* formatting helpers */
+function setNames(m,N){return FD.bits(m).map(i=>N[i])}
+function fmtLHS(m,N){const a=setNames(m,N);return a.every(x=>x.length===1)?a.join(''):a.join(', ')}
+function fmtSet(m,N){return '{'+setNames(m,N).join(', ')+'}'}
+function fmtRel(name,m,N){return name+'('+setNames(m,N).join(', ')+')'}
+function plusName(m,N){const a=setNames(m,N);return(a.length>1&&!a.every(x=>x.length===1)?'('+a.join(', ')+')':a.join(''))+'+'}
+function fmtKey(m,N){const a=setNames(m,N);return a.length>1?(a.every(x=>x.length===1)?a.join(''):'('+a.join(', ')+')'):a[0]}
+const TYPEWORD={partial:'partial dependency: breaks 2NF',transitive:'transitive dependency: breaks 3NF',prime:'A is prime: allowed in 3NF, breaks BCNF'};
+const TAGWORD={ok:'determinant is a superkey',partial:'partial',transitive:'transitive',prime:'prime, so 3NF allows it',na:'not testable'};
+/* group the minimal violations of an analysis by determinant and type */
+function groupV(an){const g=[];for(const v of an.V){let e=g.find(x=>x.X===v.X&&x.type===v.type);if(!e){e={X:v.X,type:v.type,A:0};g.push(e)}e.A|=v.A}return g}
+/* tag of one given FD (split by right-hand attribute) inside relation R */
+function fdTags(R,an,f,F){const X=f.l;if((X&R)!==X)return [];const out=[];
+ for(const a of FD.bits(f.r&R&~X)){const A=1<<a;let tag;
+  if((FD.closure(X,F)&R)===R)tag='ok';else if(A&an.prime)tag='prime';else if(an.K.some(k=>(X&k)===X&&X!==k))tag='partial';else tag='transitive';
+  out.push({A,tag})}return out}
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const NF_SQL=document.getElementById('nf-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newDB(SQL){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(NF_SQL);return db}
+function q(db,sql){const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function errMsg(e){return String(e&&e.message||e)}
+function tableHTML(res,{rowClass,cellClass,pkCols=[],tag,tagHead=''}={}){
+ if(!res.columns.length)return '<p class="hint">No columns.</p>';
+ const n=res.columns.length+(tag?1:0);
+ const body=res.rows.length?res.rows.map((r,i)=>`<tr class="${rowClass?rowClass(r,i)||'':''}">${r.map((v,j)=>{const c=cellClass?cellClass(r,i,j)||'':'';
+   if(v===null)return `<td class="${c} nul">NULL</td>`;return `<td class="${c}">${esc(v)}</td>`}).join('')}${tag?`<td class="tag">${tag(r,i)||''}</td>`:''}</tr>`).join(''):`<tr><td colspan="${n}" class="nul">no rows</td></tr>`;
+ return `<div class="tbl"><table><thead><tr>${res.columns.map(c=>`<th class="${pkCols.includes(c)?'pk':''}">${esc(c)}</th>`).join('')}${tag?`<th>${tagHead}</th>`:''}</tr></thead><tbody>${body}</tbody></table></div>`}
+const KW=/\b(SELECT|DISTINCT|FROM|WHERE|UPDATE|SET|CREATE TABLE|DROP TABLE|INSERT INTO|DELETE FROM|VALUES|PRIMARY KEY|REFERENCES|NOT NULL|STRICT|NATURAL JOIN|JOIN|EXCEPT|GROUP BY|HAVING|COUNT|ORDER BY|AND|AS|ON)\b/g;
+function sqlHTML(s){return s.split('\n').map(l=>{const i=l.indexOf('--');const code=i<0?l:l.slice(0,i),cm=i<0?'':l.slice(i);
+ return esc(code).replace(KW,'<span class="kw">$1</span>')+(cm?`<span class="cm">${esc(cm)}</span>`:'')}).join('\n')}
+
+/* ================= TOOL 1: normalisation stepper ================= */
+const U=['regno','name','deptno','deptname','code','title','credits','grade'];
+const UN=['RegNo','Name','DeptNo','DeptName','Code','Title','Credits','Grade'];
+const M=(...a)=>a.reduce((m,x)=>m|1<<U.indexOf(x),0);
+const CF=[{id:'FD1',l:M('regno','code'),r:M('grade')},{id:'FD2',l:M('regno'),r:M('name','deptno')},
+ {id:'FD3',l:M('deptno'),r:M('deptname')},{id:'FD4',l:M('code'),r:M('title','credits')}];
+const fdText=f=>setNames(f.l,UN).join(', ')+' → '+setNames(f.r,UN).join(', ');
+const T_STUDENT2={t:'student',a:['regno','name','deptno','deptname'],pk:['regno']};
+const T_COURSE={t:'course',a:['code','title','credits'],pk:['code']};
+const T_ENROLS={t:'enrols',a:['regno','code','grade'],pk:['regno','code']};
+const T_STUDENT3={t:'student',a:['regno','name','deptno'],pk:['regno']};
+const T_DEPT={t:'department',a:['deptno','deptname'],pk:['deptno']};
+const SQL2=`-- 2NF: one relation per partial dependency, plus ENROLS for the full one
+CREATE TABLE student (regno TEXT NOT NULL PRIMARY KEY,   -- from FD2
+  name TEXT, deptno INTEGER, deptname TEXT) STRICT;
+CREATE TABLE course (code TEXT NOT NULL PRIMARY KEY,     -- from FD4
+  title TEXT, credits INTEGER) STRICT;
+CREATE TABLE enrols (regno TEXT NOT NULL REFERENCES student,   -- from FD1
+  code TEXT NOT NULL REFERENCES course, grade TEXT,
+  PRIMARY KEY (regno, code)) STRICT;
+INSERT INTO student SELECT DISTINCT regno, name, deptno, deptname FROM sc_1nf;
+INSERT INTO course SELECT DISTINCT code, title, credits FROM sc_1nf;
+INSERT INTO enrols SELECT regno, code, grade FROM sc_1nf;
+DROP TABLE sc_1nf;   -- the new tables replace it`;
+const SQL3=`-- 3NF: move the transitive part DeptNo -> DeptName out of STUDENT
+CREATE TABLE department (deptno INTEGER NOT NULL PRIMARY KEY,   -- from FD3
+  deptname TEXT) STRICT;
+CREATE TABLE student (regno TEXT NOT NULL PRIMARY KEY,
+  name TEXT, deptno INTEGER REFERENCES department) STRICT;
+CREATE TABLE course (code TEXT NOT NULL PRIMARY KEY,
+  title TEXT, credits INTEGER) STRICT;
+CREATE TABLE enrols (regno TEXT NOT NULL REFERENCES student,
+  code TEXT NOT NULL REFERENCES course, grade TEXT,
+  PRIMARY KEY (regno, code)) STRICT;
+INSERT INTO department SELECT DISTINCT deptno, deptname FROM sc_1nf;
+INSERT INTO student SELECT DISTINCT regno, name, deptno FROM sc_1nf;
+INSERT INTO course SELECT DISTINCT code, title, credits FROM sc_1nf;
+INSERT INTO enrols SELECT regno, code, grade FROM sc_1nf;
+DROP TABLE sc_1nf;`;
+const SQL0=`-- UNF: the repeating group, rebuilt from SC_1NF as one text cell per student
+CREATE TABLE student_courses AS
+SELECT regno, name, deptno, deptname,
+       '{' || group_concat('(' || code || ', ' || title || ', ' || credits || ', ' || grade || ')', ', ' ORDER BY code) || '}' AS courses
+FROM sc_1nf GROUP BY regno, name, deptno, deptname;`;
+const STEPS=[
+ {k:'UNF',label:'UNF',tables:[{t:'student_courses',a:['regno','name','deptno','deptname','courses'],pk:[]}],sql:SQL0,rels:null},
+ {k:'1NF',label:'1NF',tables:[{t:'sc_1nf',a:U,pk:['regno','code']}],sql:'-- 1NF: one value per cell; key (regno, code)\n'+NF_SQL.split('CREATE TABLE teach')[0].trim(),rels:[['SC_1NF',U]]},
+ {k:'2NF',label:'2NF',tables:[T_STUDENT2,T_COURSE,T_ENROLS],sql:SQL2,rels:[['STUDENT',T_STUDENT2.a],['COURSE',T_COURSE.a],['ENROLS',T_ENROLS.a]]},
+ {k:'3NF',label:'3NF',tables:[T_STUDENT3,T_DEPT,T_COURSE,T_ENROLS],sql:SQL3,rels:[['STUDENT',T_STUDENT3.a],['DEPARTMENT',T_DEPT.a],['COURSE',T_COURSE.a],['ENROLS',T_ENROLS.a]]},
+ {k:'BCNF',label:'BCNF check',tables:[T_STUDENT3,T_DEPT,T_COURSE,T_ENROLS],sql:SQL3,rels:[['STUDENT',T_STUDENT3.a],['DEPARTMENT',T_DEPT.a],['COURSE',T_COURSE.a],['ENROLS',T_ENROLS.a]],bcnf:true}];
+/* which table of each design holds each fact, for the anomaly tests */
+const ANOM=[
+ {id:'rename',t:'Rename CompSci'},{id:'one',t:'Rename one row only'},{id:'insert',t:'Add department 3'},{id:'delete',t:'Delete Nihal'}];
+const NEWNAME='Computer Science and Cyber Security';
+function stepDB(i){const db=newDB(window._SQL);const s=STEPS[i];if(i===0)db.run(SQL0);if(i>=2)db.run(s.sql);return db}
+function deptTable(i){return i<=1?'sc_1nf':i===2?'student':'department'}
+function snap(db,i){const o={};for(const T of STEPS[i].tables)o[T.t]=q(db,`SELECT ${T.a.join(', ')} FROM ${T.t} ORDER BY ${(T.pk.length?T.pk:['regno']).join(', ')}`);return o}
+/* repeated facts: for each FD whose attributes are inside a table and whose determinant value repeats, shade its right side */
+function repCells(db,T){const marks=new Set();const has=a=>T.a.includes(a);
+ for(const f of CF){const L=setNames(f.l,U),R=setNames(f.r,U).filter(has);if(!L.every(has)||!R.length)continue;
+  if(T.pk.length&&T.pk.every(p=>L.includes(p)))continue;   /* determinant is the key: values cannot repeat */
+  const rep=q(db,`SELECT ${L.join(' || \'|\' || ')} FROM ${T.t} GROUP BY ${L.join(', ')} HAVING COUNT(*) > 1`).rows.map(r=>String(r[0]));
+  const ord=q(db,`SELECT ${L.join(' || \'|\' || ')} FROM ${T.t} ORDER BY ${(T.pk.length?T.pk:['regno']).join(', ')}`).rows.map(r=>String(r[0]));
+  ord.forEach((v,ri)=>{if(rep.includes(v))R.forEach(a=>marks.add(ri+':'+T.a.indexOf(a)))})}
+ return marks}
+let sdb=null,sstep=1,sanom=null;
+function sRenderFDs(i){const s=STEPS[i];
+ if(!s.rels){$('#sfds').innerHTML=CF.map(f=>`<div class="fdr"><code>${f.id}: ${esc(fdText(f))}</code><span class="ftag na">needs atomic values</span></div>`).join('');return}
+ $('#sfds').innerHTML=CF.map(f=>{const home=s.rels.find(([n,a])=>{const m=M(...a);return(f.l&m)===f.l&&(f.r&m)===f.r});
+  if(!home)return `<div class="fdr"><code>${f.id}: ${esc(fdText(f))}</code><span class="ftag na">spans two relations</span></div>`;
+  const m=M(...home[1]),an=FD.analyse(m,CF);const tags=fdTags(m,an,f,CF);const worst=['partial','transitive','prime','ok'].find(t=>tags.some(x=>x.tag===t));
+  return `<div class="fdr"><code>${f.id}: ${esc(fdText(f))}</code><span><span class="where">in ${home[0]}</span> <span class="ftag ${worst}">${worst==='ok'?'✓ ':'✗ '}${TAGWORD[worst]}</span></span></div>`}).join('')}
+function sRenderRels(i){const s=STEPS[i];
+ if(!s.rels){$('#srels').innerHTML=`<div class="rel bad"><div class="rh"><b>STUDENT_COURSES</b><span class="nf bad">not even 1NF</span></div><ul><li>The Courses cell holds a set of (Code, Title, Credits, Grade) entries: a repeating group.</li><li>Fix: one row per course. Press <b>1NF</b>.</li></ul></div>`;return}
+ $('#srels').innerHTML=s.rels.map(([name,a])=>{const m=M(...a),an=FD.analyse(m,CF);const ok=an.bcnf;
+  const keys=an.K.map(k=>fmtKey(k,UN)).join(' and ');
+  let items;
+  if(s.bcnf){const dets=CF.filter(f=>(f.l&m)===f.l&&(f.r&m&~f.l)).map(f=>`${esc(setNames(f.l,UN).join(', '))}: ${(FD.closure(f.l,CF)&m)===m?'a key ✓':'not a superkey ✗'}`);
+   items=[`Determinants: ${dets.join('; ')||'none'}`]}
+  else{const g=groupV(an);items=g.map(v=>`<b>${esc(setNames(v.X,UN).join(', '))} → ${esc(setNames(v.A,UN).join(', '))}</b>: ${TYPEWORD[v.type]}`)}
+  return `<div class="rel ${ok?'ok':'bad'}"><div class="rh"><b>${name}</b><span class="nf ${ok?'good':'bad'}">key ${esc(keys)} · highest: ${an.highest}</span></div>${items.length?`<ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}).join('')}
+function sRenderTables(i,db,diff){const s=STEPS[i];const after=snap(db,i);
+ $('#stabs').innerHTML=s.tables.map((T,ti)=>{const res=after[T.t];const marks=repCells(db,T);const d=diff&&diff[T.t];
+  const wide=(T.a.length>=4||i===0)?'wide':'';
+  let rows=res.rows,rowClass=null,cellClass=(r,ri,j)=>marks.has(ri+':'+j)?'rep':(i===0&&j===4?'set':''),tag=null;
+  if(d){/* merge before/after by primary key */
+   const key=r=>T.pk.map(p=>r[T.a.indexOf(p)]).join('|');const A=new Map(res.rows.map(r=>[key(r),r]));const B=new Map(d.rows.map(r=>[key(r),r]));
+   const out=[],cls=[],chg=[];d.rows.forEach(r=>{const a=A.get(key(r));if(!a){out.push(r);cls.push('gone');chg.push([])}else{out.push(a);cls.push('');chg.push(r.map((v,j)=>v!==a[j]?j:-1).filter(j=>j>=0))}});
+   res.rows.forEach(r=>{if(!B.has(key(r))){out.push(r);cls.push('new');chg.push([])}});
+   const am=new Map(after[T.t].rows.map((r,ri)=>[key(r),ri]));
+   rows=out;rowClass=(r,ri)=>cls[ri];cellClass=(r,ri,j)=>chg[ri].includes(j)?'chg':(cls[ri]===''&&marks.has(am.get(key(r))+':'+j)?'rep':'');
+   tag=(r,ri)=>cls[ri]==='gone'?'deleted':cls[ri]==='new'?'new':chg[ri].length?'changed':''}
+  const n=res.rows.length;
+  return `<div class="${wide}"><div class="tname">${T.t.toUpperCase()} <small>(${n} row${n===1?'':'s'})</small></div>${tableHTML({columns:T.a,rows},{pkCols:T.pk,rowClass,cellClass,tag})}</div>`}).join('');
+ sFacts(i,db)}
+const FACTS=[['Name of student VC24CS01','name',"regno = 'VC24CS01'",'regno'],['Name of department 1','deptname','deptno = 1','deptno'],['Title of course C201','title',"code = 'C201'",'code']];
+function sFacts(i,db){const s=STEPS[i];
+ const cnt=([lbl,col,cond,kc])=>s.tables.reduce((n,T)=>{
+  if(T.a.includes(col)&&T.a.includes(kc))return n+q(db,`SELECT COUNT(*) FROM ${T.t} WHERE ${cond} AND ${col} IS NOT NULL`).rows[0][0];
+  if(T.a.includes('courses')&&col==='title')return n+q(db,`SELECT COALESCE(SUM((length(courses) - length(replace(courses, '(C201, ', ''))) / length('(C201, ')), 0) FROM ${T.t}`).rows[0][0];
+  return n},0);
+ $('#sfacts').innerHTML=`<div class="tname">How many times is each fact stored? <small>(counted by SQL in this design)</small></div>`+
+  tableHTML({columns:['Fact','Copies'],rows:FACTS.map(f=>[f[0],String(cnt(f))])},{cellClass:(r,ri,j)=>j===1&&r[1]!=='1'?'rep':''})}
+function sShow(i){if(!window._SQL)return;sstep=i;sanom=null;if(sdb)sdb.close();sdb=stepDB(i);
+ $$('#nfstep button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+ sRenderFDs(i);sRenderRels(i);sRenderTables(i,sdb,null);$('#ssql').innerHTML=sqlHTML(STEPS[i].sql);
+ $('#anom').innerHTML=i===0?'<span class="hint">Anomaly tests need relations in 1NF or higher. Press 1NF.</span>':ANOM.map(a=>`<button type="button" class="btn sm" data-a="${a.id}" aria-pressed="false">${esc(a.t)}</button>`).join('');
+ $$('#anom .btn').forEach(b=>b.onclick=()=>sAnom(b.dataset.a));
+ $('#aout').innerHTML=i===0?'':'<p class="hint">Each test runs on a fresh copy of this design.</p>';Lab.done('stepper')}
+function anomSQL(i,id){const t=deptTable(i);
+ if(id==='rename')return `UPDATE ${t} SET deptname = '${NEWNAME}'\nWHERE deptno = 1;`;
+ if(id==='one')return i<=1?`UPDATE sc_1nf SET deptname = 'CS'\nWHERE regno = 'VC24CS01' AND code = 'C201';`:i===2?`UPDATE student SET deptname = 'CS'\nWHERE regno = 'VC24CS01';`:`UPDATE department SET deptname = 'CS'\nWHERE deptno = 1;`;
+ if(id==='insert')return i<=1?`INSERT INTO sc_1nf (deptno, deptname)\nVALUES (3, 'Cyber Forensics');`:i===2?`INSERT INTO student (deptno, deptname)\nVALUES (3, 'Cyber Forensics');`:`INSERT INTO department\nVALUES (3, 'Cyber Forensics');`;
+ if(id==='delete')return i<=1?`DELETE FROM sc_1nf WHERE regno = 'VC24BB01';`:`DELETE FROM enrols WHERE regno = 'VC24BB01';\nDELETE FROM student WHERE regno = 'VC24BB01';`}
+function sAnom(id){if(!window._SQL||sstep===0)return;sanom=id;const i=sstep;if(sdb)sdb.close();sdb=stepDB(i);
+ $$('#anom .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===id));
+ const before=snap(sdb,i);const sql=anomSQL(i,id);let err=null,changed=0;
+ try{sdb.run(sql);changed=sdb.getRowsModified()}catch(e){err=errMsg(e)}
+ const t=deptTable(i);let msg,std;
+ if(id==='rename'){msg=`<div class="cmsg ${changed>1?'warn':'ok'}">✓ Done. <span>${changed} row${changed===1?'':'s'} had to change.</span></div>`;
+  std=changed>1?`Modification anomaly: the name of department 1 is stored in ${changed} rows, so one rename touches ${changed} rows. Miss one, and the data disagrees.`:'No anomaly: the department name is stored once, so one row changes.'}
+ else if(id==='one'){const names=q(sdb,`SELECT DISTINCT deptname FROM ${t} WHERE deptno = 1 ORDER BY deptname`).rows.map(r=>r[0]);
+  msg=`<div class="cmsg ${names.length>1?'err':'ok'}">${names.length>1?'✗':'✓'} Done. <span>Department 1 is now called: ${names.map(n=>"'"+esc(n)+"'").join(' and ')}.</span></div>`;
+  std=names.length>1?`Inconsistent data: department 1 now has ${names.length} different names in the same database. Which one is true? This is why a fact should be stored once.`:'Consistent: the only copy of the name changed, so the department has one name.'}
+ else if(id==='insert'){if(err){msg=`<div class="cmsg err">✗ Refused. SQLite says: <code>${esc(err)}</code></div>`;
+   std=`Insertion anomaly: the department can only be stored together with a student${i<=1?' and a course':''}. Its key needs a RegNo${i<=1?' and a Code':''}, and no part of a primary key may be NULL.`}
+  else{msg=`<div class="cmsg ok">✓ Accepted. <span>${changed} row inserted into ${t.toUpperCase()}.</span></div>`;std='No anomaly: DEPARTMENT has its own key, so a department with no students can be stored.'}}
+ else{const left=q(sdb,`SELECT COUNT(*) FROM ${t} WHERE deptno = 2`).rows[0][0];const c301=i<=1?q(sdb,`SELECT COUNT(*) FROM sc_1nf WHERE code = 'C301'`).rows[0][0]:q(sdb,`SELECT COUNT(*) FROM course WHERE code = 'C301'`).rows[0][0];
+  msg=`<div class="cmsg ${left?'ok':'err'}">${left?'✓':'✗'} Done. <span>Rows for department 2 (Commerce) left in ${t.toUpperCase()}: ${left}. Course C301 still stored: ${c301?'yes':'no'}.</span></div>`;
+  std=left?'No anomaly: Commerce is a fact in DEPARTMENT and survives when its last student leaves.':`Deletion anomaly: Nihal was the only Commerce student, so deleting him also deleted the fact that department 2 is Commerce${c301?'':', and the only copy of course C301, Accounts'}.`}
+ $('#aout').innerHTML=`<div class="sqlbox" style="margin-bottom:6px">${sqlHTML(sql)}</div>${msg}<div class="stdw"><b>Why:</b> ${esc(std)}</div>`;
+ sRenderTables(i,sdb,err?null:before);Lab.done('stepper')}
+Lab.seg('#nfstep',STEPS.map(s=>s.label),i=>sShow(i),1);
+async function sInit(){const SQL=await SQLready;if(!SQL){$('#sst').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;$('#sst').textContent='SQLite ready';sShow(1)}
+
+/* ================= TOOL 2: lossless-join check ================= */
+const TU=['student','course','instructor'],TN=['Student','Course','Instructor'];
+const TM=(...a)=>a.reduce((m,x)=>m|1<<TU.indexOf(x),0);
+const TF=[{l:TM('student','course'),r:TM('instructor')},{l:TM('instructor'),r:TM('course')}];
+const DECS=[
+ {label:'SC_1NF into 3NF (4 tables)',src:'sc_1nf',cols:U,U,UN,F:CF,parts:[['student',['regno','name','deptno']],['department',['deptno','deptname']],['course',['code','title','credits']],['enrols',['regno','code','grade']]],
+  join:'SELECT regno, name, deptno, deptname,\n       code, title, credits, grade\nFROM enrols NATURAL JOIN student\n     NATURAL JOIN department NATURAL JOIN course',chain:[3,0,1,2]},
+ {label:'SC_1NF split on Grade (bad)',src:'sc_1nf',cols:U,U,UN,F:CF,parts:[['r1',['regno','name','deptno','deptname','grade']],['r2',['code','title','credits','grade']]],
+  join:'SELECT regno, name, deptno, deptname,\n       code, title, credits, grade\nFROM r1 NATURAL JOIN r2',chain:[0,1]},
+ {label:'TEACH into BCNF',src:'teach',cols:TU,U:TU,UN:TN,F:TF,parts:[['r1',['instructor','course']],['r2',['instructor','student']]],
+  join:'SELECT student, course, instructor\nFROM r1 NATURAL JOIN r2',chain:[0,1]},
+ {label:'TEACH split on Student (bad)',src:'teach',cols:TU,U:TU,UN:TN,F:TF,parts:[['r1',['student','course']],['r2',['student','instructor']]],
+  join:'SELECT student, course, instructor\nFROM r1 NATURAL JOIN r2',chain:[0,1]}];
+let ldb=null,ldec=0;
+const DM=(d,a)=>a.reduce((m,x)=>m|1<<d.U.indexOf(x),0);
+function lBuild(i){const d=DECS[i];if(ldb)ldb.close();ldb=newDB(window._SQL);
+ const sql=d.parts.map(([t,a])=>`CREATE TABLE ${t} AS SELECT DISTINCT ${a.join(', ')} FROM ${d.src};`).join('\n');ldb.run(sql);return sql}
+function lTheory(i){const d=DECS[i];let acc=DM(d,d.parts[d.chain[0]][1]);const lines=[];let all=true;
+ for(const pi of d.chain.slice(1)){const [t,a]=d.parts[pi];const m=DM(d,a);const L=FD.lossless(acc,m,d.F);const ok=L.left||L.right;all=all&&ok;
+  const cm=setNames(L.common,d.UN);
+  const ln=d.chain.indexOf(pi)===1?d.parts[d.chain[0]][0].toUpperCase():'the tables joined so far';
+  lines.push(`<div>Join with ${t.toUpperCase()}: common ${cm.length?esc(cm.join(', ')):'nothing'} → ${ok?`<span class="ok-t">✓ ${esc(cm.join(', '))} is a key of ${L.right?t.toUpperCase():ln}</span>`:`<span class="no-t">✗ not a key of either side</span>`}</div>`);acc|=m}
+ $('#ltest').innerHTML=`<div><b>Theory test</b> (common attributes must be a key of one side):</div>${lines.join('')}<div><b>Prediction: ${all?'<span class="ok-t">lossless</span>':'<span class="no-t">may be lossy</span>'}</b></div>`}
+function lShow(i){if(!window._SQL)return;ldec=i;const d=DECS[i];const sql=lBuild(i);
+ $$('#ldec button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+ lTheory(i);
+ const orig=q(ldb,`SELECT ${d.cols.join(', ')} FROM ${d.src}`);
+ $('#lparts').innerHTML=`<div><div class="tname">Original ${d.src.toUpperCase()} <small>(${orig.rows.length} rows)</small></div>${tableHTML(orig)}</div>`+
+  `<div class="sqlbox not-video">${sqlHTML(sql)}</div>`+
+  `<div class="prow">${d.parts.map(([t,a])=>{const r=q(ldb,`SELECT * FROM ${t}`);return `<div class="${a.length>=5?'wide':''}"><div class="tname">${t.toUpperCase()}(${a.join(', ')}) <small>(${r.rows.length} rows)</small></div>${tableHTML(r)}</div>`}).join('')}</div>`;
+ $('#lsql').innerHTML=sqlHTML(d.join+';');$('#lout').innerHTML='<p class="hint">Press Join back.</p>';$('#lst').textContent=''}
+function lJoin(){if(!ldb)return;const d=DECS[ldec];
+ const j=q(ldb,d.join+'\nORDER BY '+d.cols.join(', '));
+ const spur=q(ldb,`${d.join}\nEXCEPT\nSELECT ${d.cols.join(', ')} FROM ${d.src}`).rows.map(r=>r.join('|'));
+ const miss=q(ldb,`SELECT ${d.cols.join(', ')} FROM ${d.src}\nEXCEPT\n${d.join}`).rows.length;
+ const n0=q(ldb,`SELECT COUNT(*) FROM ${d.src}`).rows[0][0];
+ const ok=!spur.length&&!miss;
+ $('#lout').innerHTML=`<div class="cmsg ${ok?'ok':'err'}">${ok?'✓ Lossless.':'✗ Lossy.'} <span>Original ${n0} rows; join ${j.rows.length} rows; spurious ${spur.length}; missing ${miss}.</span></div>`+
+  `<div class="tname">Result of the join <small>(${ok?'exactly the original rows':'red rows were never in the original'})</small></div>`+
+  tableHTML({columns:['',...j.columns],rows:j.rows.map(r=>[spur.includes(r.join('|'))?'✗':'',...r])},{rowClass:r=>r[0]?'spur':'',cellClass:(r,i,k)=>k===0?'tag':''});
+ $('#lst').textContent='EXCEPT both ways: join minus original, original minus join';Lab.done('lossless')}
+Lab.seg('#ldec',DECS.map(d=>d.label),i=>lShow(i));
+$('#ljoin').onclick=lJoin;
+async function lInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;lShow(0)}
+
+/* ================= TOOL 3: what each TEACH design can check ================= */
+const P3='CREATE TABLE teach3 (student TEXT NOT NULL, course TEXT NOT NULL,\n  instructor TEXT NOT NULL, PRIMARY KEY (student, course)) STRICT;\nINSERT INTO teach3 SELECT * FROM teach;';
+const PB='CREATE TABLE r1 (instructor TEXT NOT NULL PRIMARY KEY, course TEXT NOT NULL) STRICT;\nCREATE TABLE r2 (instructor TEXT NOT NULL REFERENCES r1, student TEXT NOT NULL,\n  PRIMARY KEY (instructor, student)) STRICT;\nINSERT INTO r1 SELECT DISTINCT instructor, course FROM teach;\nINSERT INTO r2 SELECT DISTINCT instructor, student FROM teach;';
+const FD1Q='SELECT student, course, COUNT(*) AS tutors\nFROM r1 NATURAL JOIN r2\nGROUP BY student, course HAVING COUNT(*) > 1;';
+const FD2Q='SELECT instructor, COUNT(DISTINCT course) AS subjects\nFROM teach3 GROUP BY instructor HAVING COUNT(DISTINCT course) > 1;';
+let pdb=null;
+function pFresh(){if(!window._SQL)return;if(pdb)pdb.close();pdb=newDB(window._SQL);pdb.run(P3);pdb.run(PB);pDraw(null)}
+function pT(sql,pk,newKey){const r=q(pdb,sql);return tableHTML(r,{pkCols:pk,rowClass:x=>newKey&&newKey(x)?'new':''})}
+function pDraw(act){const L=act?act.L:'',R=act?act.R:'';const nk=act&&act.nk;
+ $('#pl').innerHTML=L+`<div class="tname">TEACH <small>key (student, course)</small></div>`+pT('SELECT student, course, instructor FROM teach3 ORDER BY student, course',['student','course'],nk&&nk.l);
+ $('#pr').innerHTML=R+`<div class="prow"><div><div class="tname">R1 <small>key instructor</small></div>${pT('SELECT instructor, course FROM r1 ORDER BY instructor',['instructor'],nk&&nk.r1)}</div><div><div class="tname">R2 <small>key (instructor, student)</small></div>${pT('SELECT instructor, student FROM r2 ORDER BY instructor, student',['instructor','student'],nk&&nk.r2)}</div></div>`}
+function pRun(sql){try{pdb.run(sql);return null}catch(e){return errMsg(e)}}
+function res(err,okTxt){return err?`<div class="cmsg err">✗ Refused. SQLite says: <code>${esc(err)}</code></div>`:`<div class="cmsg warn">⚠ Accepted. <span>${okTxt}</span></div>`}
+function pTwo(){pFresh();
+ const s1="INSERT INTO teach3 VALUES ('Anjali', 'Maths', 'Ms. Leela');",e1=pRun(s1);
+ const s2="INSERT INTO r2 VALUES ('Ms. Leela', 'Anjali');",e2=pRun(s2);
+ const bad=q(pdb,FD1Q);
+ pDraw({L:`<div class="sqlbox">${sqlHTML(s1)}</div>`+res(e1,'1 row inserted.')+`<div class="stdw"><b>FD1 is safe:</b> (student, course) is the key, so Anjali can have only one Maths tutor.</div>`,
+  R:`<div class="sqlbox">${sqlHTML(s2)}</div>`+res(e2,'1 row inserted into R2 (R1 already says Ms. Leela teaches Maths).')+
+   `<div class="sqlbox">${sqlHTML(FD1Q)}</div>`+tableHTML(bad,{rowClass:()=>'spur'})+`<div class="stdw"><b>FD1 is lost:</b> ${bad.rows.length?`after the join, ${esc(bad.rows[0][0])} has ${bad.rows[0][2]} tutors for ${esc(bad.rows[0][1])}. No key of R1 or R2 can stop this; only a check across both tables (a program, trigger or assertion).`:'no student has two tutors for one course.'}</div>`,
+  nk:{l:x=>x[2]==='Ms. Leela'&&x[0]==='Anjali',r2:x=>x[0]==='Ms. Leela'&&x[1]==='Anjali'}});Lab.done('preserve')}
+function pSub(){pFresh();
+ const s1="INSERT INTO teach3 VALUES ('Fahad', 'Physics', 'Ms. Leela');",e1=pRun(s1);const bad=q(pdb,FD2Q);
+ const s2="INSERT INTO r1 VALUES ('Ms. Leela', 'Physics');",e2=pRun(s2);
+ pDraw({L:`<div class="sqlbox">${sqlHTML(s1)}</div>`+res(e1,'1 row inserted.')+`<div class="sqlbox">${sqlHTML(FD2Q)}</div>`+tableHTML(bad,{rowClass:()=>'spur'})+
+   `<div class="stdw"><b>FD2 is not enforced by a key here:</b> ${bad.rows.length?`${esc(bad.rows[0][0])} now teaches ${bad.rows[0][1]} subjects. This is the redundancy 3NF leaves: Instructor → Course must be checked by a query or a trigger.`:'no instructor has two subjects.'}</div>`,
+  R:`<div class="sqlbox">${sqlHTML(s2)}</div>`+res(e2,'1 row inserted.')+`<div class="stdw"><b>FD2 is safe:</b> instructor is the key of R1, so each instructor has exactly one course.</div>`,
+  nk:{l:x=>x[2]==='Ms. Leela'&&x[0]==='Fahad'}});Lab.done('preserve')}
+$('#ptwo').onclick=pTwo;$('#psub').onclick=pSub;$('#preset').onclick=pFresh;
+async function pInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;pFresh()}
+
+/* ================= TOOL 4: FD calculator ================= */
+const PRESETS=[
+ {id:'s20',t:'Slide 20: AB→C, B→D',a:'A, B, C, D',f:'AB -> C\nB -> D'},
+ {id:'s21',t:'Slide 21: A→B, B→C',a:'A, B, C',f:'A -> B\nB -> C'},
+ {id:'s22',t:'Slide 22: AB→C, C→B',a:'A, B, C',f:'AB -> C\nC -> B'},
+ {id:'teach',t:'TEACH',a:'Student, Course, Instructor',f:'Student, Course -> Instructor\nInstructor -> Course'},
+ {id:'sc',t:'SC_1NF',a:'RegNo, Name, DeptNo, DeptName, Code, Title, Credits, Grade',f:'RegNo, Code -> Grade\nRegNo -> Name, DeptNo\nDeptNo -> DeptName\nCode -> Title, Credits'},
+ {id:'silb',t:'Silberschatz R(A,B,C,G,H,I)',a:'A, B, C, G, H, I',f:'A -> B\nA -> C\nCG -> H\nCG -> I\nB -> H'},
+ {id:'lots',t:'Elmasri LOTS',a:'Property_id, County_name, Lot, Area, Price, Tax_rate',f:'Property_id -> County_name, Lot, Area\nCounty_name, Lot -> Property_id, Area\nCounty_name -> Tax_rate\nArea -> Price'}];
+let fcur=null;
+function fAnalyse(){$('#ferr').textContent='';let P;try{P=FD.parse($('#fattr').value,$('#ffds').value)}catch(e){$('#ferr').textContent=e.message;$('#fout').innerHTML='';fcur=null;return}
+ fcur=P;const N=P.names,an=FD.analyse(P.R,P.F);
+ const np=P.R&~an.prime;
+ const fdRows=P.F.map(f=>{const tags=fdTags(P.R,an,f,P.F);const t=tags.length?tags.map(x=>`<span class="ftag ${x.tag}">${esc(N[FD.bits(x.A)[0]])}: ${TAGWORD[x.tag]}</span>`).join(' '):'<span class="ftag na">trivial</span>';
+  return [esc(fmtLHS(f.l,N))+' → '+esc(fmtLHS(f.r,N)),esc(fmtSet(FD.closure(f.l,P.F),N)),t]});
+ const g=groupV(an);const viol=t=>g.filter(v=>v.type===t).map(v=>`${esc(fmtLHS(v.X,N))} → ${esc(fmtLHS(v.A,N))}`);
+ const rung=(lbl,pass,why)=>`<div class="rung ${pass?'pass':'fail'} ${an.highest===lbl?'top':''}">${pass?'✓':'✗'} ${lbl}<small>${why}</small></div>`;
+ const d=FD.bcnf(P.R,P.F);
+ const lost=P.F.filter(f=>!FD.preserved(d.parts,P.F,f));
+ $('#fout').innerHTML=
+  `<div class="line"><b>Candidate key${an.K.length>1?'s':''}:</b> ${an.K.map(k=>`<span class="kchip">${esc(fmtLHS(k,N))}</span>`).join('')} <span class="hint">(closure ${an.K.map(k=>esc(plusName(k,N))+' = '+esc(fmtSet(FD.closure(k,P.F),N))).join('; ')})</span></div>`+
+  `<div class="line"><b>Prime:</b> <code>${esc(setNames(an.prime,N).join(', '))}</code> · <b>Non-prime:</b> <code>${np?esc(setNames(np,N).join(', ')):'none'}</code></div>`+
+  `<div class="ladder">${rung('1NF',true,'atomic values assumed')}${rung('2NF',an.nf2,an.nf2?'no partial dependency':'partial: '+viol('partial').join('; '))}${rung('3NF',an.nf3,an.nf3?(an.nf2?'no transitive dependency':''):(an.nf2?'transitive: '+viol('transitive').join('; '):'fails 2NF first'))}${rung('BCNF',an.bcnf,an.bcnf?'every determinant a superkey':'not a superkey: '+g.map(v=>esc(fmtLHS(v.X,N))).filter((x,i,a)=>a.indexOf(x)===i).join(', '))}</div>`+
+  `<div class="line"><b>Highest normal form: <span style="color:var(--good)">${an.highest}</span></b></div>`+
+  `<div class="tname">Each dependency <small>(closure of its left side, and what it does)</small></div>`+
+  `<div class="tbl fdtab"><table><thead><tr><th>FD</th><th>Left side +</th><th>Test</th></tr></thead><tbody>${fdRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`+
+  (d.steps.length?`<div class="tname" style="margin-top:8px">BCNF decomposition <small>(split R on a violating X → A into (X, A) and (R minus A))</small></div><ol class="dsteps">${d.steps.map(s=>`<li>${esc(fmtRel('',s.Ri,N))}: ${esc(fmtLHS(s.X,N))} → ${esc(fmtLHS(s.A,N))}, and ${esc(fmtLHS(s.X,N))} is not a superkey. Split into ${esc(fmtRel('',s.R1,N))} and ${esc(fmtRel('',s.R2,N))}.</li>`).join('')}</ol>`+
+   `<div class="line">Result: ${d.parts.map((p,i)=>`<code>R${i+1}${esc(fmtRel('',p,N))}</code>`).join(', ')} · lossless · ${lost.length?`<span class="no-t">not dependency preserving: ${lost.map(f=>esc(fmtLHS(f.l,N))+' → '+esc(fmtLHS(f.r,N))).join('; ')} lost</span>`:'<span class="ok-t">all FDs preserved</span>'}</div>`:
+   `<div class="line"><span class="ok-t">Already in BCNF: no decomposition needed.</span></div>`);
+ Lab.done('fdcalc')}
+function fClosure(){if(!fcur)fAnalyse();if(!fcur)return;const P=fcur,N=P.names;let x;
+ try{const t=$('#fx').value.trim();if(!t)throw Error('Type a set X, for example AB.');x=FD.parse($('#fattr').value,t+' -> '+t).F[0].l}catch(e){$('#fxout').innerHTML=`<span class="ferr">${esc(e.message)}</span>`;return}
+ const tr=FD.trace(x,P.F);const sk=(tr.result&P.R)===P.R;
+ $('#fxout').innerHTML=`<div>Start: X+ = <code>${esc(fmtSet(x,N))}</code></div><ol>${tr.steps.map(s=>`<li><code>${esc(fmtLHS(P.F[s.i].l,N))} → ${esc(fmtLHS(P.F[s.i].r,N))}</code> applies: add <code>${esc(setNames(s.added,N).join(', '))}</code></li>`).join('')||'<li>No dependency applies.</li>'}</ol>`+
+  `<div><b>${esc(plusName(x,N))} = <code>${esc(fmtSet(tr.result,N))}</code></b>: ${sk?'<span class="ok-t">contains every attribute, so a superkey</span>':'<span class="no-t">not every attribute, so not a superkey</span>'}</div>`;Lab.done('fdcalc')}
+function fPreset(id){const p=PRESETS.find(x=>x.id===id);$('#fattr').value=p.a;$('#ffds').value=p.f;$('#fx').value=id==='sc'?'RegNo, Code':id==='teach'?'Student, Instructor':id==='lots'?'County_name, Lot':id==='silb'?'AG':id==='s22'?'AC':id==='s21'?'A':'AB';
+ $$('#fpre .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===id));fAnalyse();fClosure()}
+$('#fpre').innerHTML=PRESETS.map(p=>`<button type="button" class="btn sm" data-p="${p.id}" aria-pressed="false">${esc(p.t)}</button>`).join('');
+$$('#fpre .btn').forEach(b=>b.onclick=()=>fPreset(b.dataset.p));
+$('#frun').onclick=()=>{$$('#fpre .btn').forEach(b=>b.setAttribute('aria-pressed','false'));fAnalyse()};$('#fxgo').onclick=fClosure;
+$('#fx').addEventListener('keydown',e=>{if(e.key==='Enter')fClosure()});
+fPreset('s20');
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['An attribute that is part of at least one candidate key is called…',['A determinant','A prime attribute','A non-prime attribute','A foreign key'],1,'Prime attributes belong to some candidate key; all others are non-prime.'],
+ ['In SC_1NF with key (RegNo, Code), the dependency RegNo → Name is…',['Full','Partial','Transitive','Trivial'],1,'Name depends on RegNo, a proper part of the key.'],
+ ['Which normal form removes partial dependencies?',['1NF','2NF','3NF','BCNF'],1,'2NF: every non-prime attribute is fully dependent on every candidate key.'],
+ ['RegNo → DeptNo and DeptNo → DeptName, where DeptNo is not a key. RegNo → DeptName is…',['Partial','Trivial','Transitive','Multivalued'],2,'The chain goes through the non-key attribute DeptNo.'],
+ ['A relation whose only candidate key is a single attribute, and which is in 1NF, is always in…',['2NF','3NF','BCNF','None of these'],0,'A partial dependency needs a key with two or more attributes.'],
+ ['3NF (general form) allows a non-trivial X → A when…',['X is a superkey or A is prime','X is prime','A is a superkey','Never'],0,'BCNF removes the "A is prime" escape.'],
+ ['TEACH(Student, Course, Instructor) with Student, Course → Instructor and Instructor → Course is…',['Only in 2NF','In 3NF but not BCNF','In BCNF','Not in 1NF'],1,'Course is prime, so 3NF holds; Instructor is not a superkey, so BCNF fails.'],
+ ['R(A, B, C) with AB → C and C → B. The candidate keys are…',['AB only','AB and AC','C only','ABC only'],1,'AC+ = {A, C, B} and AB+ = {A, B, C}; neither A, B nor C alone is a key.'],
+ ['A decomposition of R into R1 and R2 is lossless if…',['R1 and R2 have no common attribute','The common attributes are a key of R1 or of R2','Both have the same number of rows','The join gives more rows'],1,'Then joining on the common attributes cannot create spurious rows.'],
+ ['Which statement about BCNF is true?',['A lossless BCNF decomposition always preserves every FD','BCNF may lose a dependency; 3NF can always keep them all','BCNF allows transitive dependencies','BCNF is weaker than 3NF'],1,'TEACH into R1(Instructor, Course) and R2(Instructor, Student) loses Student, Course → Instructor.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-normal-forms');
+const ALLREADY=Promise.all([sInit(),lInit(),pInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('stepper');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async stepInit(i=0){await ALLREADY;sShow(i)},
+ async step(i){await tap(`#nfstep button[data-i="${i}"]`);await sleep(300)},
+ async anom(id){await tap(`#anom .btn[data-a="${id}"]`);await sleep(300)},
+ /* tool 2 */
+ async llInit(i=0){await ALLREADY;lShow(i)},
+ async dec(i){await tap(`#ldec button[data-i="${i}"]`);await sleep(300)},
+ async join(){await tap('#ljoin');await sleep(300)},
+ /* tool 3 */
+ async prInit(){await ALLREADY;pFresh()},
+ async two(){await tap('#ptwo');await sleep(300)},
+ async sub(){await tap('#psub');await sleep(300)},
+ /* tool 4 */
+ async fdInit(id='s20'){await ALLREADY;fPreset(id)},
+ async preset(id){await tap(`#fpre .btn[data-p="${id}"]`);await sleep(300)},
+ async typeFDs(attrs,fds){const a=$('#fattr'),f=$('#ffds');moveTo(a);await sleep(500);a.value='';for(const ch of attrs){a.value+=ch;await sleep(35)}
+  moveTo(f);await sleep(400);f.value='';for(const ch of fds){f.value+=ch;await sleep(35)}await sleep(200);await tap('#frun');await sleep(300)},
+ async closureOf(x){const e=$('#fx');moveTo(e);await sleep(400);e.value='';for(const ch of x){e.value+=ch;await sleep(60)}await tap('#fxgo');await sleep(300)}
+};
+</script>
+</body>
+</html>

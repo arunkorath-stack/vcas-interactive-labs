@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overriding, Overloading and Dynamic Dispatch Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* stepper extras: arrays of references, fields labelled with their class */
+.cells{display:flex;flex-wrap:wrap;padding:8px 10px 9px}
+.cell{min-width:42px;border:2px solid color-mix(in srgb,var(--oc,var(--accent)) 45%,var(--line));margin:0 -2px 0 0;display:flex;flex-direction:column;background:var(--panel);text-align:center;position:relative;flex:none}
+.cell .cv{font:700 15px/1.35 "Red Hat Mono",monospace;padding:4px 7px;white-space:pre;min-height:1.35em}
+.cell .ci{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);padding:1px 4px}
+.cell.chg{background:color-mix(in srgb,var(--c4) 24%,var(--panel))}
+.cell.hl{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+.cell.hl .ci{color:var(--accent)}
+.cell .ref{padding:0 6px 0 4px;font-size:13px}
+.nul{color:var(--muted)}
+.unset{color:var(--muted);font-style:italic;font-weight:500}
+.jobj .oh .ln2{margin-left:auto;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.rows2{display:flex;flex-direction:column;gap:10px;padding:8px 10px 10px}
+.r2{display:flex;align-items:center;gap:44px}
+.r2t{flex:1;min-width:0}
+.r2t .jobj{animation:none}
+.jobj.dead{opacity:.55;border-style:dashed}
+.jobj .deadl{font:700 12px "Red Hat Text",sans-serif;color:var(--bad);padding:0 10px 7px}
+.frow .fn small{color:var(--muted)!important;font-weight:700}
+.jout .term-b .e{color:#ff8a95}
+/* code line markers used by the three tools */
+.jcode .jl.off{color:#6f7da6}
+.jcode .jl.off span{color:inherit!important;font-style:italic}
+.jcode .jl.callln{background:rgba(126,162,255,.16);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.callln::after{content:"◀ call";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.pick{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.pick::after{content:"◀ chosen";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.amb{background:rgba(255,212,121,.16);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.amb::after{content:"◀ ambiguous";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.jcode .jl.mod{background:rgba(126,224,195,.12);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.mod::after{content:"◀ edit";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#7ee0c3}
+.term-b .cmd{color:#9fb8ff}
+.term-b .last{color:#7ee0c3;font-weight:700}
+.verdict{margin:10px 0;font:800 19px "Red Hat Display",sans-serif;min-height:28px}
+.verdict small{font:500 15px "Red Hat Text",sans-serif;color:var(--muted)}
+.verdict .warn{color:var(--c4)}
+.actl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+.actl .seg button,.rctl .seg button{font-family:"Red Hat Mono",monospace;font-weight:700}
+/* overload resolver */
+.cands{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.cand{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font:700 14.5px "Red Hat Mono",monospace;color:var(--ink)}
+.cand[aria-pressed=true]{border-color:var(--c3);background:color-mix(in srgb,var(--c3) 10%,var(--panel))}
+.cand[aria-pressed=false]{color:var(--muted);text-decoration:line-through;border-style:dashed}
+.cand .ck{font-family:"Red Hat Text",sans-serif;color:var(--c3)}
+.cand[aria-pressed=false] .ck{color:var(--bad)}
+.cand:disabled{cursor:not-allowed}
+.phase{width:100%;border-collapse:separate;border-spacing:3px;font-size:14px;table-layout:fixed}
+.phase th{font:700 13px "Red Hat Text",sans-serif;color:var(--muted);text-align:left;padding:4px 6px;vertical-align:bottom}
+.phase th small{display:block;font-weight:500}
+.phase th.wph{color:var(--accent)}
+.phase th:first-child{width:25%}
+.phase td{padding:5px 7px;border-radius:8px;background:var(--panel);border:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.phase td.m{font:700 14px "Red Hat Mono",monospace}
+.phase td.yes{color:var(--good);font-weight:700}
+.phase td.no{color:var(--bad)}
+.phase td.na,.phase td.skip{color:var(--muted);font-style:italic}
+.phase td.best{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border:2px solid var(--accent);color:var(--ink)}
+.phase td.amb{background:color-mix(in srgb,var(--c4) 18%,var(--panel));border:2px solid var(--c4);color:var(--ink)}
+.phase td.also{background:color-mix(in srgb,var(--good) 8%,var(--panel))}
+.phase tr.win td.m{color:var(--accent)}
+.ogrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);margin-top:12px;align-items:start}
+@media(max-width:900px){.ogrid{grid-template-columns:minmax(0,1fr)}}
+.oterm .term-b,.rterm .term-b,.dterm .term-b{min-height:110px;max-height:300px}
+/* override rules */
+.rctl{display:flex;flex-wrap:wrap;gap:12px 30px;margin-bottom:12px}
+.rgrp{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.rgrp>.k{width:100%;margin:0}
+.chks{display:flex;gap:14px}
+.chkl{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.chkl input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.rc{border:2px solid var(--line);border-radius:12px;padding:6px 9px;background:var(--panel);font-size:13.5px;display:flex;flex-direction:column;gap:2px}
+.rc b{font:800 14px "Red Hat Display",sans-serif}
+.rc.rk0{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}.rc.rk0 b{color:var(--good)}
+.rc.rk1{border-color:var(--c4)}.rc.rk1 b{color:var(--c4)}
+.rc.rk2{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}.rc.rk2 b{color:var(--bad)}
+.rc.rk3{border-style:dashed}.rc.rk3 b{color:var(--muted)}
+/* dispatch explorer */
+.dtree{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:10px}
+.trow{display:flex;justify-content:center;gap:16px}
+.trow.two>.cbox{flex:1}
+.trow>.cbox{min-width:0;width:min(100%,330px)}
+.ext{display:flex;justify-content:space-around;font:700 12px "Red Hat Text",sans-serif;color:var(--muted);padding:3px 0}
+.cbox{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;transition:border-color 200ms ease,box-shadow 200ms ease}
+.cbox .ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:4px 10px;background:color-mix(in srgb,var(--c1) 10%,var(--panel));font:800 15px "Red Hat Display",sans-serif}
+.cbox .ch small{font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cbox .tags{margin-left:auto;display:flex;gap:5px}
+.cbox .tags em{font:800 11.5px "Red Hat Text",sans-serif;font-style:normal;padding:1px 7px;border-radius:999px;color:#fff}
+.cbox .tags em.tref{background:var(--c2)}.cbox .tags em.tobj{background:var(--accent)}
+.cbox.ctv{border-color:var(--c2);box-shadow:0 0 0 2px color-mix(in srgb,var(--c2) 35%,transparent)}
+.cbox.rtv{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.cbox.ctv.rtv{box-shadow:0 0 0 2px color-mix(in srgb,var(--c2) 35%,transparent),0 0 0 5px color-mix(in srgb,var(--accent) 30%,transparent)}
+.mb{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.mb i{font:700 11.5px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.mb.fld span{color:var(--c3)}
+.mb small{font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.mb.ctf{background:color-mix(in srgb,var(--c2) 16%,var(--panel));box-shadow:inset 4px 0 0 var(--c2)}
+.mb.ctf i::after{content:" · found"}
+.mb.rtf{background:color-mix(in srgb,var(--accent) 18%,var(--panel));box-shadow:inset 4px 0 0 var(--accent);font-weight:700}
+.mb.rtf i::after{content:" · used ◀"}
+.dsteps{display:flex;flex-direction:column;gap:6px;margin:10px 0;min-height:60px}
+.ds{display:flex;gap:10px;align-items:baseline;padding:7px 11px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:15px;animation:pop 300ms var(--ease-out) both}
+.ds>b{flex:none;font:800 13px "Red Hat Display",sans-serif;padding:2px 8px;border-radius:999px;color:#fff}
+.ds.ct>b{background:var(--c2)}.ds.rt>b{background:var(--accent)}.ds.bad>b{background:var(--bad)}
+.ds.bad{border-color:var(--bad)}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:28px}
+body.video .jcode{font-size:19px;line-height:1.45}
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.skip::after,body.video .jcode .jl.err::after,body.video .jcode .jl.callln::after,body.video .jcode .jl.pick::after,body.video .jcode .jl.amb::after,body.video .jcode .jl.mod::after{font-size:15px}
+body.video .term-h{font-size:16px}
+body.video .term-b{font-size:17.5px}
+body.video .verdict{font-size:25px}
+body.video .verdict small{font-size:19px}
+/* video: overload resolver */
+body.video .cand{font-size:18px;min-height:48px}
+body.video #over .jcode{font-size:18px;line-height:1.4}
+body.video .phase{font-size:17.5px}
+body.video .phase th{font-size:16px}
+body.video .phase td.m{font-size:17px}
+body.video .oterm .term-b{min-height:150px;max-height:300px;font-size:16.5px}
+/* video: rules */
+body.video .chkl{font-size:20px}
+body.video .chkl input{width:24px;height:24px}
+body.video #rules .jcode{font-size:18.5px}
+body.video .rc{font-size:16px}
+body.video .rc b{font-size:17px}
+body.video .rterm .term-b{min-height:200px;max-height:330px}
+/* video: dispatch */
+body.video .dctl{gap:8px 20px}
+body.video .dctl .seg button{font-size:16.5px;padding:0 11px}
+body.video #disp .jcode{font-size:16.5px;line-height:1.36}
+body.video #disp .jstep{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+body.video .cbox .ch{font-size:18px}
+body.video .cbox .tags em{font-size:14px}
+body.video .mb{font-size:17px;padding:3px 12px}
+body.video .mb i{font-size:14px}
+body.video .ds{font-size:18px}
+body.video .ds>b{font-size:15px}
+body.video .dterm .term-b{min-height:120px;max-height:230px}
+body.video .ds{padding:5px 11px}
+/* video: stepper */
+body.video #step .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.video #step .jcode{font-size:18px;line-height:1.42}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video #step .seg button{font-size:16.5px;padding:0 12px}
+body.video .jmem{min-height:380px;padding:14px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .oh .ln2,body.video .jobj .deadl{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:18px;min-height:84px;max-height:170px}
+body.video .jnote{font-size:20px;min-height:112px;padding:12px 18px}
+body.video .empty{font-size:18px}
+body.video .cell .cv{font-size:19px;padding:4px 8px}
+body.video .cell .ci{font-size:14px}
+body.video .cell .ref{font-size:16px}
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:12.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.skip::after,.jcode .jl.err::after,.jcode .jl.callln::after,.jcode .jl.pick::after,.jcode .jl.amb::after,.jcode .jl.mod::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .cell{min-width:34px}.cell .cv{font-size:13px;padding:3px 5px}
+ .r2{gap:30px}
+ .cand{font-size:12.5px;padding:0 9px}
+ .phase{font-size:12px}.phase td.m{font-size:12px}.phase th{font-size:11px}
+ .rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trow{gap:8px}.mb{font-size:12px;padding:3px 6px}.cbox .ch{font-size:13px}
+ .term-b{font-size:12px}
+.oterm .term-b,.rterm .term-b,.dterm .term-b{white-space:pre;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 9</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Same name, different method: who decides, and when?</h1>
+  <p class="lead" style="margin-top:14px">With <b>overloading</b> the compiler picks the method while compiling, from the arguments you pass. With <b>overriding</b> the JVM picks the method while running, from the object. Switch overloads on and off and watch javac choose (exact match, widening, boxing, varargs, or an ambiguity error). Try to break the overriding rules with a fake login class. Then point a <code style="color:#fff">Shape</code> reference at different objects and watch the method lookup walk up the class chain. This is Module I, Chapter 9: Overriding, Overloading, Dynamic Dispatch.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module I · Chapter 9</span><span>Every program and javac message here was checked with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: overload resolver -->
+<section class="band tool" id="over" data-nav="Overload resolver">
+ <div class="wrap">
+  <div class="vhead"><h2>Overloading: which method does javac pick?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Overload resolver</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Choose a call, then switch the candidate methods on and off. javac looks for a match in three phases and stops at the first phase where something fits: <b>phase 1</b> exact match or widening (for example int to long), <b>phase 2</b> boxing and unboxing (int to Integer), <b>phase 3</b> varargs (<code>int...</code>). If several methods fit in that phase, the <b>most specific</b> one wins; if none is more specific than the others, javac reports an ambiguity error. A removed method is shown as a comment.</p>
+  <div class="actl">
+   <div><div class="k">Methods</div><div class="seg" id="oscn" aria-label="Scenario"></div></div>
+   <div><div class="k">The call in main</div><div class="seg" id="oarg" aria-label="Call"></div></div>
+  </div>
+  <div class="k">Candidate methods (press to remove or put back)</div>
+  <div class="cands" id="ocand" aria-label="Candidate methods"></div>
+  <div><div class="k">Over.java</div><div class="jcode" id="ocode" role="region" aria-label="Java program"></div></div>
+  <div class="ogrid">
+   <div class="scroll"><table class="phase" id="ophase" aria-label="Phases of overload resolution"></table></div>
+   <div>
+    <div class="verdict" id="overd" aria-live="polite" style="margin-top:0"></div>
+    <div class="term oterm"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Over.java &amp;&amp; java Over</span></div><div class="term-b" id="oout" aria-live="polite"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: override rule checker -->
+<section class="band alt tool" id="rules" data-nav="Override rules">
+ <div class="wrap">
+  <div class="vhead"><h2>Overriding rules: can FakeLogin break in?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Override rule checker: the fake login</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A bank's class <code>Login</code> checks a PIN. An attacker writes <code>FakeLogin extends Login</code> and overrides <code>check()</code> to return <code>true</code> for any PIN. If any code holds a <code>Login</code> reference to a <code>FakeLogin</code> object, dynamic dispatch runs the fake version. Change the modifiers on both methods and see what <code>javac</code> allows. The defence is one word: <code>final</code>. (A simulated example; the PIN is a sample value.)</p>
+  <div class="rctl">
+   <div class="rgrp"><div class="k">Parent: Login.check()</div>
+    <div class="seg" id="rpacc" aria-label="Parent access"></div>
+    <div class="chks"><label class="chkl"><input type="checkbox" id="rpfin"> <code>final</code></label><label class="chkl"><input type="checkbox" id="rpst"> <code>static</code></label></div></div>
+   <div class="rgrp"><div class="k">Child: FakeLogin.check()</div>
+    <div class="seg" id="rcacc" aria-label="Child access"></div>
+    <div class="seg" id="rcret" aria-label="Child return type"></div>
+    <div class="chks"><label class="chkl"><input type="checkbox" id="rcst"> <code>static</code></label><label class="chkl"><input type="checkbox" id="rann" checked> <code>@Override</code></label></div></div>
+  </div>
+  <div class="jstep">
+   <div><div class="k">Bank.java</div><div class="jcode" id="rcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="term rterm"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Bank.java &amp;&amp; java Bank</span></div><div class="term-b" id="rout" aria-live="polite"></div></div>
+    <div class="verdict" id="rverd" aria-live="polite"></div>
+    <div class="rgrid" id="rgrid" aria-label="The rules of overriding"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: dynamic dispatch explorer -->
+<section class="band tool" id="disp" data-nav="Dispatch explorer">
+ <div class="wrap">
+  <div class="vhead"><h2>Dynamic method dispatch: which version runs?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Dynamic dispatch explorer</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick the <b>reference type</b> of <code>s</code>, the <b>object</b> it holds, and what to call. Two questions are answered in order. <b>Compile time</b> (blue): does the reference type have this member? javac searches the reference type's class and its parents. <b>Run time</b> (pink): for an overridden instance method, the JVM starts at the <b>object's</b> class and walks up until it finds the method. static methods and fields are not dispatched: the reference type decides. The last control misspells <code>area</code> in Circle, with and without <code>@Override</code>.</p>
+  <div class="actl dctl">
+   <div><div class="k">Reference type</div><div class="seg" id="dref" aria-label="Reference type"></div></div>
+   <div><div class="k">Object</div><div class="seg" id="dobj" aria-label="Object"></div></div>
+   <div><div class="k">Print</div><div class="seg" id="dcall" aria-label="Call"></div></div>
+   <div><div class="k">Circle's area()</div><div class="seg" id="dtypo" aria-label="Circle area spelling"></div></div>
+  </div>
+  <div class="jstep">
+   <div><div class="k">Dispatch.java</div><div class="jcode" id="dcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="dtree" id="dtree" aria-label="Class chain"></div>
+    <div class="dsteps" id="dsteps" aria-live="polite"></div>
+    <div class="term dterm"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Dispatch.java &amp;&amp; java Dispatch</span></div><div class="term-b" id="dout" aria-live="polite"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: code stepper -->
+<section class="band alt tool" id="step" data-nav="Code stepper">
+ <div class="wrap">
+  <div class="vhead"><h2>Java code stepper: overloading and dispatch</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Java code stepper</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>. Lines marked <b>✗ not this one</b> are the other versions of the method that were <b>not</b> chosen. Each stack frame is labelled with the class whose method is running, for example <code>Upi.pay(double amt)</code>. The heap shows every object made with <code>new</code>; an arrow means “this variable holds a reference to that object”.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects made with new</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Overloading and overriding at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>Who decides, and when?</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>You write</th><th>Decided by</th><th>Based on</th></tr></thead><tbody>
+     <tr><td><code>c.add(2, 3)</code> with several add()</td><td>compiler</td><td>argument types (overloading)</td></tr>
+     <tr><td><code>s.area()</code>, area() overridden</td><td>JVM, at run time</td><td>the object (dynamic dispatch)</td></tr>
+     <tr><td><code>s.kind()</code>, kind() static</td><td>compiler</td><td>the reference type (hiding)</td></tr>
+     <tr><td><code>s.name</code>, a field</td><td>compiler</td><td>the reference type</td></tr>
+     <tr><td><code>super.pay()</code></td><td>compiler</td><td>always the parent's version</td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>What javac printed for <code>Shape s = new Circle();</code></h3><p class="hint" style="margin-bottom:6px">Worked out by this page's dispatch model, which was checked against javac and java for all 162 combinations.</p>
+    <div class="scroll"><table class="t" id="gtab"></table></div></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for any output question, ask two questions in order. Compile time: does the <b>reference type</b> have this method? If not, it is a compile error. Run time: is it an overridden instance method? If yes, the <b>object</b> decides; if it is static, private, final or a field, the reference type decides.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The phase table, the class chain and the stack and heap pictures are teaching models of what javac and the JVM do. Every program, output, exception and javac message on this page was checked with javac and java (JDK 21): 533 overload cases, 192 override-rule cases, 162 dispatch cases and all stepper programs.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+/* ================= TOOL 1: overload resolver (JLS 15.12.2: phase 1 widening, phase 2 boxing, phase 3 varargs) ================= */
+const OV={
+ PRIM:['int','long','double','char'],
+ WID:{char:['int','long','double'],int:['long','double'],long:['double'],double:[]},
+ BOX:{int:'Integer',long:'Long',double:'Double',char:'Character'},
+ UNBOX:{Integer:'int'},
+ SC:[
+  {id:'show',name:'show',label:'show(x): one argument',cls:'Over',
+   cands:[['int','int x'],['long','long x'],['double','double x'],['Integer','Integer x'],['Object','Object x'],['int...','int... x']].map(([sig,p])=>({sig,p,ps:[sig.replace('...','')],va:sig.endsWith('...')})),
+   args:[['7',['int']],['7L',['long']],['7.5',['double']],["'A'",['char']],['n',['Integer']],['"Hi"',['String']]].map(([lab,ts])=>({lab,ts})),
+   pre:['        Integer n = 7;']},
+  {id:'add',name:'add',label:'add(a, b): two arguments',cls:'Over',
+   cands:[['int,int','int a, int b'],['long,long','long a, long b'],['double,double','double a, double b'],['int,double','int a, double b'],['double,int','double a, int b']].map(([sig,p])=>({sig,p,ps:sig.split(','),va:false})),
+   args:[['2, 3',['int','int']],['2, 3.0',['int','double']],['2.0, 3',['double','int']],['2.5, 1.5',['double','double']],['2L, 3',['long','int']]].map(([lab,ts])=>({lab,ts})),
+   pre:[]}],
+ isP(t){return OV.PRIM.includes(t)},
+ c1(a,p){return a===p||(OV.isP(a)&&OV.isP(p)&&OV.WID[a].includes(p))||(!OV.isP(a)&&!OV.isP(p)&&p==='Object')},
+ c2(a,p){if(OV.c1(a,p))return true;if(OV.isP(a)&&!OV.isP(p))return OV.c1(OV.BOX[a],p);
+  if(!OV.isP(a)&&OV.isP(p)&&OV.UNBOX[a])return OV.c1(OV.UNBOX[a],p);return false},
+ /* how one argument reaches one parameter, in words */
+ how(a,p){if(a===p)return 'exact';if(OV.isP(a)&&OV.isP(p)&&OV.WID[a].includes(p))return 'widening '+a+' → '+p;
+  if(!OV.isP(a)&&!OV.isP(p)&&p==='Object')return a+' is an Object';
+  if(OV.isP(a)&&!OV.isP(p))return OV.BOX[a]===p?'boxing '+a+' → '+p:'boxing '+a+' → '+OV.BOX[a]+' → '+p;
+  if(!OV.isP(a)&&OV.UNBOX[a])return OV.UNBOX[a]===p?'unboxing '+a+' → '+p:'unboxing '+a+' → '+OV.UNBOX[a]+' → '+p;return ''},
+ /* javac's wording when an argument cannot be passed */
+ why(a,p){return OV.isP(a)&&OV.isP(p)?'possible lossy conversion from '+a+' to '+p:a+' cannot be converted to '+p},
+ sub(a,b){return a===b||(OV.isP(a)&&OV.isP(b)&&OV.WID[a].includes(b))||(!OV.isP(a)&&!OV.isP(b)&&b==='Object')},
+ more(m1,m2){return m1.ps.every((t,i)=>OV.sub(t,m2.ps[i]))},
+ src(sc,mask,ai){const L=['public class '+sc.cls+' {'];
+  sc.cands.forEach((c,i)=>{const ln=`    static void ${sc.name}(${c.p}) { System.out.println("${sc.name}(${c.sig})"); }`;L.push(mask[i]?ln:'    // '+ln.trim())});
+  L.push('    public static void main(String[] args) {',...sc.pre,`        ${sc.name}(${sc.args[ai].lab});`,'    }','}');return L},
+ resolve(sc,mask,ai){
+  const A=sc.args[ai].ts,on=sc.cands.map((c,i)=>Object.assign({i},c)).filter(c=>mask[c.i]);
+  const fixedOK=(c,f)=>!c.va&&c.ps.length===A.length&&A.every((a,k)=>f(a,c.ps[k]));
+  const vaOK=c=>c.va&&A.every(a=>OV.c2(a,c.ps[0]));
+  const phases=[on.filter(c=>fixedOK(c,OV.c1)),on.filter(c=>fixedOK(c,OV.c2)),on.filter(vaOK)];
+  const ph=phases.findIndex(p=>p.length);
+  const L=OV.src(sc,mask,ai),line=L.length-2,call=L[line-1],col=call.indexOf(sc.name+'(');
+  const types=A.join(',');let res={phases,phase:ph,src:L,line};
+  if(ph>=0){/* most specific, the way javac walks the class: members in reverse order of declaration */
+   let best=null,amb=null;
+   phases[ph].slice().reverse().forEach(m=>{
+    if(!best&&!amb){best=m;return}
+    if(best){const a=OV.more(m,best),b=OV.more(best,m);if(a&&!b)best=m;else if(!(b&&!a)){amb=[best,m];best=null}return}
+    const mAll=amb.every(s=>OV.more(m,s)&&!OV.more(s,m)),sAll=amb.every(s=>OV.more(s,m)&&!OV.more(m,s));
+    if(mAll){best=m;amb=null}else if(!sAll)amb.push(m)});
+   if(best){res.chosen=best;res.out=`${sc.name}(${best.sig})\n`;return res}
+   const s1=amb[1],s2=amb[0];res.amb=[s1,s2];
+   res.javac=`${sc.cls}.java:${line}: error: reference to ${sc.name} is ambiguous\n${call}\n${' '.repeat(col)}^\n  both method ${sc.name}(${s1.sig}) in ${sc.cls} and method ${sc.name}(${s2.sig}) in ${sc.cls} match\n1 error\n`;return res}
+  /* nothing applicable: javac's three message shapes */
+  const firstBad=c=>{const k=c.va?A.findIndex(a=>!OV.c2(a,c.ps[0])):A.findIndex((a,k)=>!OV.c2(a,c.ps[k]));return k};
+  res.none=true;
+  if(on.length===1){const c=on[0],k=firstBad(c);
+   if(c.va){res.javac=`${sc.cls}.java:${line}: error: method ${sc.name} in class ${sc.cls} cannot be applied to given types;\n${call}\n${' '.repeat(col)}^\n  required: ${c.ps[0]}[]\n  found:    ${types}\n  reason: varargs mismatch; ${OV.why(A[k],c.ps[0])}\n1 error\n`;return res}
+   let p=col+sc.name.length+1;const parts=sc.args[ai].lab.split(', ');for(let j=0;j<k;j++)p+=parts[j].length+2;
+   res.javac=`${sc.cls}.java:${line}: error: incompatible types: ${OV.why(A[k],c.ps[k])}\n${call}\n${' '.repeat(p)}^\nNote: Some messages have been simplified; recompile with -Xdiags:verbose to get full output\n1 error\n`;return res}
+  res.javac=`${sc.cls}.java:${line}: error: no suitable method found for ${sc.name}(${types})\n${call}\n${' '.repeat(col)}^\n`+
+   on.map(c=>{const k=firstBad(c);return `    method ${sc.cls}.${sc.name}(${c.sig}) is not applicable\n      (${c.va?'varargs':'argument'} mismatch; ${OV.why(A[k],c.ps[c.va?0:k])})\n`}).join('')+'1 error\n';
+  return res}
+};
+if(typeof module!=='undefined')module.exports=OV;
+</script>
+<script>
+/* ================= TOOL 2: override rule checker (what javac checks when a subclass redefines a method) ================= */
+const RL={
+ src(o){const pm=[o.pacc,o.pst?'static':'',o.pfin?'final':'','boolean'].filter(x=>x).join(' ');
+  const cm=[o.cacc,o.cst?'static':'',o.cret].filter(x=>x).join(' ');
+  return ['class Login {',`    ${pm} check(String pin) {`,'        return pin.equals("4321");','    }','}',
+   'class FakeLogin extends Login {',o.ann?'    @Override':'    // (no @Override here)',`    ${cm} check(String pin) {`,
+   `        return ${o.cret==='boolean'?'true':'1'}; // let anyone in`,'    }','}',
+   'public class Bank {','    public static void main(String[] args) {','        Login l = new FakeLogin();','        System.out.println(l.check("0000"));','    }','}']},
+ rank:{public:0,'':1,private:2},
+ check(o){const L=RL.src(o),errs=[];let rule=null;
+  const head='check(String) in FakeLogin cannot override check(String) in Login';
+  const col=L[7].indexOf('check(');
+  if(o.cst&&!o.pst)rule={k:'cstatic',why:'overriding method is static',head:head};
+  else if(o.pfin||(!o.cst&&o.pst))rule={k:o.pfin?'final':'pstatic',why:'overridden method is '+[o.pst?'static':'',o.pfin?'final':''].filter(x=>x).join(','),head};
+  else if(RL.rank[o.cacc]>RL.rank[o.pacc])rule={k:'access',why:'attempting to assign weaker access privileges; was '+(o.pacc||'package'),head};
+  else if(o.cret!=='boolean')rule={k:'ret',why:`return type ${o.cret} is not compatible with boolean`,head:o.cst&&o.pst?head.replace('override','hide'):head};
+  if(rule)errs.push({line:8,msg:rule.head,col,extra:'  '+rule.why});
+  if(o.ann){if(o.cst)errs.push({line:7,msg:'static methods cannot be annotated with @Override',col:4});
+   else if(o.pst||o.cret!=='boolean')errs.push({line:7,msg:'method does not override or implement a method from a supertype',col:4})}
+  const res={src:L,errs,rule};
+  if(errs.length){res.javac=errs.map(e=>`Bank.java:${e.line}: error: ${e.msg}\n${L[e.line-1]}\n${' '.repeat(e.col)}^\n`+(e.extra?e.extra+'\n':'')).join('')+`${errs.length} error${errs.length>1?'s':''}\n`;return res}
+  res.hide=o.pst&&o.cst;res.out=(res.hide?'false':'true')+'\n';return res}
+};
+if(typeof module!=='undefined')module.exports=RL;
+</script>
+<script>
+/* ================= TOOL 3: dynamic dispatch explorer (computed from the class model below) ================= */
+const DP={
+ REFS:['Shape','Circle','Square'],OBJS:['Shape','Circle','Square'],
+ CALLS:[{id:'area',code:'s.area()',kind:'inst',m:'area'},{id:'describe',code:'s.describe()',kind:'inst',m:'describe'},
+  {id:'radius',code:'s.radius()',kind:'inst',m:'radius'},{id:'cast',code:'((Circle) s).radius()',kind:'cast',m:'radius'},
+  {id:'kind',code:'s.kind()',kind:'static',m:'kind'},{id:'name',code:'s.name',kind:'field',m:'name'}],
+ TYPO:[{id:'ok',lab:'area() spelled right'},{id:'ann',lab:'typo Area() with @Override'},{id:'none',lab:'typo Area(), no @Override'}],
+ SUP:{Shape:null,Circle:'Shape',Square:'Shape'},
+ /* members declared in each class; line = where it is in the program */
+ cls(typo){const cArea=typo==='ok'?'area':'Area';return{
+  Shape:{f:{name:{v:'"shape"',line:2}},m:{area:{line:3,val:'0.0',how:'return 0'},describe:{line:4},kind:{line:7,st:true,val:'Shape'}}},
+  Circle:{f:{name:{v:'"circle"',line:10},r:{v:'2.0',line:11}},m:{[cArea]:{line:13,val:'12.56',how:'3.14 * r * r = 3.14 * 2.0 * 2.0'},radius:{line:14,val:'2.0',how:'return r'},kind:{line:15,st:true,val:'Circle'}}},
+  Square:{f:{side:{v:'3.0',line:18}},m:{area:{line:20,val:'9.0',how:'side * side = 3.0 * 3.0'}}}}},
+ src(ref,obj,call,typo){const c=DP.CALLS.find(x=>x.id===call);
+  return ['class Shape {','    String name = "shape";','    double area() { return 0; }','    String describe() {','        return "area is " + area();','    }','    static String kind() { return "Shape"; }','}',
+   'class Circle extends Shape {','    String name = "circle";','    double r = 2;',typo==='none'?'    // (no @Override here)':'    @Override',`    double ${typo==='ok'?'area':'Area'}() { return 3.14 * r * r; }`,'    double radius() { return r; }','    static String kind() { return "Circle"; }','}',
+   'class Square extends Shape {','    double side = 3;','    @Override','    double area() { return side * side; }','}',
+   'public class Dispatch {','    public static void main(String[] args) {',`        ${ref} s = new ${obj}();`,`        System.out.println(${c.code});`,'    }','}']},
+ isSub(a,b){for(let c=a;c;c=DP.SUP[c])if(c===b)return true;return false},
+ /* walk up the class chain from c looking for a member; returns the list of classes visited and where it was found */
+ walk(C,c,m,kind){const path=[];for(let k=c;k;k=DP.SUP[k]){path.push(k);const t=kind==='field'?C[k].f:C[k].m;if(t[m])return{path,at:k}}return{path,at:null}},
+ run(ref,obj,call,typo){const C=DP.cls(typo),c=DP.CALLS.find(x=>x.id===call),L=DP.src(ref,obj,call,typo);const errs=[];
+  if(typo==='ann')errs.push({line:12,msg:'method does not override or implement a method from a supertype',col:4});
+  const assignOK=DP.isSub(obj,ref);
+  if(!assignOK)errs.push({line:24,msg:`incompatible types: ${obj} cannot be converted to ${ref}`,col:L[23].indexOf('new ')});
+  /* compile time: look the member up in the REFERENCE type */
+  let ct;
+  if(c.kind==='cast'){ct={castOK:ref!=='Square'};if(!ct.castOK)errs.push({line:25,msg:`incompatible types: ${ref} cannot be converted to Circle`,col:L[24].indexOf('s)')})}
+  else{ct=DP.walk(C,ref,c.m,c.kind==='field'?'field':'m');
+   if(!ct.at)errs.push({line:25,msg:'cannot find symbol',col:L[24].indexOf('s.')+1,extra:`  symbol:   method ${c.m}()\n  location: variable s of type ${ref}`})}
+  const res={src:L,errs,ct,call:c};
+  if(errs.length){res.javac=errs.map(e=>`Dispatch.java:${e.line}: error: ${e.msg}\n${L[e.line-1]}\n${' '.repeat(e.col)}^\n`+(e.extra?e.extra+'\n':'')).join('')+`${errs.length} error${errs.length>1?'s':''}\n`;return res}
+  /* run time */
+  if(c.kind==='cast'){if(!DP.isSub(obj,'Circle')){res.exc=`Exception in thread "main" java.lang.ClassCastException: class ${obj} cannot be cast to class Circle (${obj} and Circle are in unnamed module of loader 'app')\n\tat Dispatch.main(Dispatch.java:25)\n`;res.rt={path:[obj],at:null,cce:true};return res}
+   res.rt=DP.walk(C,obj,'radius','m');res.out=C[res.rt.at].m.radius.val+'\n';return res}
+  if(c.kind==='inst'){res.rt=DP.walk(C,obj,c.m,'m');
+   if(c.m==='describe'){res.inner=DP.walk(C,obj,'area','m');res.out='area is '+C[res.inner.at].m.area.val+'\n'}
+   else res.out=C[res.rt.at].m[c.m].val+'\n';return res}
+  /* static method and field: bound at compile time to the reference type */
+  res.rt={path:ct.path,at:ct.at,static:true};
+  res.out=(c.kind==='field'?C[ct.at].f.name.v.replace(/"/g,''):C[ct.at].m.kind.val)+'\n';return res}
+};
+if(typeof module!=='undefined')module.exports=DP;
+</script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts and arrays labs), extended for Chapter 7 and reused for Chapter 9.
+   m.obj(cls, fields)       new object; fields = [[name, value, type, modifier]]   m.put / m.get  field access
+   m.arr(type, vals)        new array (an array of references when type is a class)  m.aget / m.aset
+   m.statics(cls, fields)   the class's static fields (one shared copy)          m.sput / m.sget
+   m.npe(sig, expr)         throw Java's NullPointerException with the JDK 21 "helpful" message
+   Values: J.I int, J.D double, J.B boolean, J.S String, J.N null, J.U (local declared, not yet assigned), refs.
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),B:v=>({t:'boolean',v:!!v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},U:{t:'unset'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+const PRIM=['int','double','boolean','char','long','float','short','byte'];
+function JMachine(){
+ const m={frames:[],heap:[],st:[],out:'',err:'',snaps:[],nid:1,chg:[],hl:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[])=>{m.frames.push({label,vars:vars.map(([n,v,d])=>({n,v,d})),ret:null});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.retv=v=>{top().ret=v};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.unlet=n=>{const f=top();f.vars=f.vars.filter(x=>x.n!==n)};
+ m.var=n=>top().vars.find(x=>x.n===n).v;
+ /* JVM local slot of a variable in a static method: slot 0 is args, then locals in order of declaration */
+ m.slot=n=>'<local'+(top().vars.findIndex(x=>x.n===n)+1)+'>';
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,fields)=>{const id=m.nid++;m.heap.push({id,cls,fs:fields.map(([n,v,d,mod])=>({n,v,d,mod}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n)=>{if(r.t!=='ref')throw Error('null deref in model');const f=m.ob(r).fs.find(x=>x.n===n);if(!f)throw Error('no field '+n);return f};
+ m.put=(r,n,v)=>{fld(r,n).v=v;m.chg.push('f:'+r.v+':'+n)};
+ m.get=(r,n)=>fld(r,n).v;
+ m.arr=(et,vals)=>{const id=m.nid++;m.heap.push({id,arr:true,et,cls:et+'[]',vals:vals.slice()});m.chg.push('o:'+id);return{t:'ref',v:id,cls:et+'[]'}};
+ const chk=(o,i)=>{if(i<0||i>=o.vals.length){const e=new Error('bounds');e.java=`java.lang.ArrayIndexOutOfBoundsException: Index ${i} out of bounds for length ${o.vals.length}`;throw e}};
+ m.aget=(r,i)=>{const o=m.ob(r);chk(o,i);m.hl.push('c:'+o.id+':'+i);return o.vals[i]};
+ m.aset=(r,i,v)=>{const o=m.ob(r);chk(o,i);o.vals[i]=v;m.chg.push('c:'+o.id+':'+i)};
+ m.statics=(cls,fields)=>{m.st.push({cls,fs:fields.map(([n,v,d])=>({n,v,d}))});m.chg.push('s:'+cls)};
+ m.sput=(cls,n,v)=>{m.st.find(s=>s.cls===cls).fs.find(f=>f.n===n).v=v;m.chg.push('sf:'+cls+':'+n)};
+ m.sget=(cls,n)=>m.st.find(s=>s.cls===cls).fs.find(f=>f.n===n).v;
+ /* calling a method through a reference: null gives Java's NullPointerException */
+ m.npe=(sig,expr)=>{const e=new Error('npe');e.java=`java.lang.NullPointerException: Cannot invoke "${sig}" because "${expr}" is null`;throw e};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.eprint=s=>{m.err+=s+'\n'};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],err:!!o.err,errCell:o.errCell||null,frames:clone(m.frames),heap:clone(m.heap),st:clone(m.st),out:m.out,errOut:m.err,newOut:!!m.newOut,chg:m.chg.slice(),hl:m.hl.slice()});m.chg=[];m.hl=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|break|true|false|null|package|import|super|final)\b/;
+ const TY=/\b(int|double|boolean|char|long|float|String|System|Math|Integer|Object|Override)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';if(v.t==='unset')return '<span class="unset">not assigned</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ const ret=f.ret?`<div class="vrow ret"><span class="vn">returns</span><span class="vv">${valHTML(f.ret)}</span></div>`:'';
+ return `<div class="frame ${top?'top':''}"><div class="fh"><span>${esc(f.label)}</span><i>${top?'running':'waiting'}</i></div>${rows||ret?rows+ret:'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`}
+/* heap: the class's static box first, then objects; an array of references is drawn as indexed boxes, each with its object beside it */
+function heapHTML(s,anim){const chg=anim?s.chg:[],hl=s.hl||[];const byId={};s.heap.forEach(o=>byId[o.id]=o);
+ const isRefArr=o=>o.arr&&!PRIM.includes(o.et);
+ const owned=new Set();s.heap.forEach(o=>{if(isRefArr(o))o.vals.forEach(v=>{if(v.t==='ref')owned.add(v.v)})});
+ const live=new Set(),walk=id=>{if(live.has(id))return;live.add(id);const o=byId[id];if(!o)return;(o.arr?o.vals:o.fs.map(f=>f.v)).forEach(v=>{if(v.t==='ref')walk(v.v)})};
+ s.frames.forEach(f=>f.vars.forEach(x=>{if(x.v.t==='ref')walk(x.v.v)}));
+ const bad=k=>s.errCell&&('c:'+s.errCell[0]+':'+s.errCell[1])===k;
+ const cell=(o,i,v)=>{const k='c:'+o.id+':'+i;return `<div class="cell${chg.includes(k)?' chg':''}${hl.includes(k)?' hl':''}${bad(k)?' bad':''}"><span class="cv">${valHTML(v)}</span><span class="ci">[${i}]</span></div>`};
+ const one=o=>{const pop=chg.includes('o:'+o.id)?'':';animation:none';const dead=!live.has(o.id);
+  const head=`<div class="oh"><b>@${o.id}</b>${esc(o.cls)} ${o.arr?'array':'object'}${o.arr?`<span class="ln2">length ${o.vals.length}</span>`:''}</div>`;
+  const deadl=dead?'<div class="deadl">no reference left: garbage</div>':'';
+  if(isRefArr(o))return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}<div class="rows2">${o.vals.map((v,i)=>`<div class="r2">${cell(o,i,v)}<div class="r2t">${v.t==='ref'&&byId[v.v]?one(byId[v.v]):''}</div></div>`).join('')}</div>${deadl}</div>`;
+  if(o.arr)return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}<div class="cells">${o.vals.map((v,i)=>cell(o,i,v)).join('')}</div>${deadl}</div>`;
+  const rows=o.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('');
+  return `<div class="jobj${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}${rows||'<div class="none">(no instance fields)</div>'}${deadl}</div>`};
+ const st=(s.st||[]).map(c=>`<div class="jcls"><div class="oh">class ${esc(c.cls)}<small>static: one shared copy</small></div>${c.fs.map(f=>`<div class="frow ${chg.includes('sf:'+c.cls+':'+f.n)?'chg':''}"><span class="fn"><small style="color:var(--c3)">static</small>${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('')}</div>`).join('');
+ const tops=s.heap.filter(o=>!owned.has(o.id));
+ return st+(tops.length?tops.map(one).join(''):(st?'':'<div class="empty">empty: no objects yet</div>'))}
+/* arrows from every reference chip (stack or array box) to its heap object */
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+/* frame for an instance method: label shows WHICH class's version runs */
+const obj0=(m,cls,fields=[])=>m.obj(cls,fields);
+const PROGS=[
+{id:'calc',label:'Overloading: add()',file:'CalcDemo.java',code:
+`class Calc {
+    int add(int a, int b) { return a + b; }
+    int add(int a, int b, int c) {
+        return a + b + c;
+    }
+    double add(double a, double b) {
+        return a + b;
+    }
+}
+public class CalcDemo {
+    public static void main(String[] args) {
+        Calc c = new Calc();
+        System.out.println(c.add(2, 3));
+        System.out.println(c.add(2, 3, 4));
+        System.out.println(c.add(2.5, 1.5));
+    }
+}`,run(m){
+ m.call('main()');m.at(11,B+'The program starts at main.'+E+' Class Calc has <b>three methods named add</b>. Their parameter lists differ, so this is method overloading.');
+ const c=obj0(m,'Calc');m.let('c',c,'Calc');m.at(12,`${B}new Calc()${E} makes object @1. Calc has no fields, only methods.`);
+ const call=(from,label,vars,line,skip,val,note)=>{m.from(from);m.call(label,[['this',c,'Calc'],...vars]);m.retv(val);m.at(line,note,{skip});m.ret();m.print(J.str(val));
+  m.at(from,`${B}println${E} prints <b>${J.str(val)}</b>.`)};
+ call(13,'add(int a, int b)',[['a',J.I(2),'int'],['b',J.I(3),'int']],2,[3,6],J.I(5),`${B}c.add(2, 3)${E}: two int arguments. The <b>compiler</b> already chose add(int, int), the exact match, while compiling. It returns 2 + 3 = <b>5</b>. The other two add methods are not used.`);
+ call(14,'add(int a, int b, int c)',[['a',J.I(2),'int'],['b',J.I(3),'int'],['c',J.I(4),'int']],4,[2,6],J.I(9),`${B}c.add(2, 3, 4)${E}: three arguments, so only the three-parameter add fits. It returns 2 + 3 + 4 = <b>9</b>.`);
+ call(15,'add(double a, double b)',[['a',J.D(2.5),'double'],['b',J.D(1.5),'double']],7,[2,3],J.D(4),`${B}c.add(2.5, 1.5)${E}: two double arguments. A double cannot go into an int parameter, so add(double, double) is chosen. It returns <b>4.0</b>, a double.`);
+ m.at(16,B+'main() ends.'+E+' Same name, three different parameter lists, and the compiler picked one for each call. Real java CalcDemo prints 5, 9 and 4.0.')}},
+{id:'abc',label:'Dispatch: A, B, C',file:'ABC.java',code:
+`class A {
+    void show() { System.out.println("A"); }
+}
+class B extends A {
+    void show() { System.out.println("B"); }
+}
+class C extends A {
+    void show() { System.out.println("C"); }
+}
+public class ABC {
+    public static void main(String[] args) {
+        A r;
+        r = new A(); r.show();
+        r = new B(); r.show();
+        r = new C(); r.show();
+    }
+}`,run(m){
+ m.call('main()');m.at(11,B+'The program starts at main.'+E+' B and C extend A, and each one overrides show().');
+ m.let('r',J.U,'A');m.at(12,`${B}A r;${E} declares one reference variable of type A. Its type never changes.`);
+ const lines={A:2,B:5,C:8};
+ [['A',13],['B',14],['C',15]].forEach(([k,ln],i)=>{const o=obj0(m,k);m.let('r',o,'A');
+  m.at(ln,`${B}r = new ${k}();${E} r (type A) now refers to a <b>${k} object</b>, @${o.v}.${i?` Upcasting: an A reference holding a ${k} object is allowed, because a ${k} is an A.`:''}${i?' The old object has no reference left.':''}`);
+  m.from(ln);m.call(k+'.show()',[['this',o,k]]);m.print(k);
+  m.at(lines[k],`${B}r.show()${E}: the compiler only checked that class A has show(). At <b>run time</b> the JVM looks at the object, a ${k}, and runs <b>${k}’s show()</b>. It prints <b>${k}</b>.`,{skip:k==='A'?[]:[2]});m.ret()});
+ m.at(16,B+'main() ends.'+E+' One reference, one call r.show(), three different outputs: A, B, C. This is dynamic method dispatch. Real java ABC prints these three lines.')}},
+{id:'pay',label:'Payments loop',file:'FeeDemo.java',code:
+`class Payment {
+    void pay(double amt) { System.out.println("Paid Rs " + amt); }
+}
+class Upi extends Payment {
+    @Override
+    void pay(double amt) { System.out.println("UPI: Rs " + amt); }
+}
+class Card extends Payment {
+    @Override
+    void pay(double amt) { System.out.println("Card: Rs " + amt); }
+}
+class Cash extends Payment {
+    @Override
+    void pay(double amt) { System.out.println("Cash: Rs " + amt); }
+}
+public class FeeDemo {
+    public static void main(String[] args) {
+        Payment[] p = { new Upi(), new Card(), new Cash() };
+        for (Payment x : p)
+            x.pay(500);
+    }
+}`,run(m){
+ m.call('main()');m.at(17,B+'The program starts at main.'+E+' Upi, Card and Cash all extend Payment, and each overrides pay().');
+ const kinds=['Upi','Card','Cash'],line={Upi:6,Card:10,Cash:14},word={Upi:'UPI',Card:'Card',Cash:'Cash'};
+ const objs=kinds.map(k=>obj0(m,k));const arr=m.arr('Payment',objs);m.let('p',arr,'Payment[]');
+ m.at(18,`${B}An array of Payment references${E} holds three different objects: a Upi, a Card and a Cash. Each box is a Payment reference (upcasting).`);
+ objs.forEach((o,i)=>{const k=kinds[i];m.let('x',o,'Payment');m.aget(arr,i);m.at(19,`${B}for-each, round ${i+1}:${E} x (type Payment) refers to p[${i}], a <b>${k}</b> object @${o.v}.`);
+  m.from(20);m.call(k+'.pay(double amt)',[['this',o,k],['amt',J.D(500),'double']]);const s=word[k]+': Rs 500.0';m.print(s);
+  m.at(line[k],`${B}x.pay(500)${E}: the same line of code, but the JVM checks the object: it is a <b>${k}</b>, so <b>${k}’s pay()</b> runs and prints <b>${s}</b>. The int 500 became the double 500.0.`,{skip:[2]});m.ret()});
+ m.unlet('x');m.at(21,B+'main() ends.'+E+' The loop never asked “which payment is this?”. To add a new payment type tomorrow, write one more subclass; this loop does not change. Real java FeeDemo prints these three lines.')}},
+{id:'super',label:'super.pay()',file:'ManagerDemo.java',code:
+`class Employee {
+    double pay() { return 30000; }
+}
+class Manager extends Employee {
+    @Override
+    double pay() {
+        return super.pay() + 10000; // extend, not replace
+    }
+}
+public class ManagerDemo {
+    public static void main(String[] args) {
+        Employee e = new Manager();
+        System.out.println(e.pay());
+    }
+}`,run(m){
+ m.call('main()');m.at(11,B+'The program starts at main.'+E);
+ const o=obj0(m,'Manager');m.let('e',o,'Employee');m.at(12,`${B}Employee e = new Manager();${E} an Employee reference holding a <b>Manager</b> object: upcasting.`);
+ m.from(13);m.call('Manager.pay()',[['this',o,'Manager']]);m.at(7,`${B}e.pay()${E}: the object is a Manager, so <b>Manager’s pay()</b> runs (dynamic dispatch).`,{skip:[2]});
+ m.from(7);m.call('Employee.pay()',[['this',o,'Manager']]);m.retv(J.D(30000));m.at(2,`${B}super.pay()${E} calls the <b>parent’s</b> version on the same object. It returns 30000.0.`);m.ret();
+ m.retv(J.D(40000));m.at(7,`${B}Back in Manager’s pay():${E} 30000.0 + 10000 = <b>40000.0</b>. The child extends the parent’s logic instead of copying it.`);m.ret();
+ m.print('40000.0');m.at(13,`${B}println${E} prints <b>40000.0</b>.`);
+ m.at(14,B+'main() ends.'+E+' Real java ManagerDemo prints 40000.0.')}},
+{id:'shapes',label:'Loop of shapes',file:'ShapeLoop.java',code:
+`class Shape {
+    double area() { return 0; }
+}
+class Circle extends Shape {
+    double r = 2;
+    @Override
+    double area() { return 3.14 * r * r; }
+}
+class Square extends Shape {
+    double s = 3;
+    @Override
+    double area() { return s * s; }
+}
+public class ShapeLoop {
+    public static void main(String[] args) {
+        Shape[] list = { new Circle(), new Square(), new Circle() };
+        double total = 0;
+        for (Shape sh : list) total += sh.area();
+        System.out.println(total);
+    }
+}`,run(m){
+ m.call('main()');m.at(15,B+'The program starts at main.'+E);
+ const mk=k=>k==='Circle'?m.obj('Circle',[['r',J.D(2),'double']]):m.obj('Square',[['s',J.D(3),'double']]);
+ const ks=['Circle','Square','Circle'],objs=ks.map(mk);const arr=m.arr('Shape',objs);m.let('list',arr,'Shape[]');
+ m.at(16,`${B}Shape[] list${E} holds two Circles and a Square. Every box is a Shape reference.`);
+ let total=0;m.let('total',J.D(0),'double');m.at(17,`${B}double total = 0;${E} total starts at 0.0.`);
+ objs.forEach((o,i)=>{const k=ks[i];m.let('sh',o,'Shape');m.aget(arr,i);
+  const v=k==='Circle'?3.14*2*2:3*3;m.from(18);m.call(k+'.area()',[['this',o,k]]);m.retv(J.D(v));
+  m.at(k==='Circle'?7:12,`${B}sh.area()${E}: sh refers to a <b>${k}</b>, so ${k}’s area() runs and returns <b>${J.dbl(v)}</b>.`,{skip:[2]});m.ret();
+  total+=v;m.let('total',J.D(total),'double');m.at(18,`${B}total += ...${E} total is now <b>${J.dbl(total)}</b>.${J.dbl(total).length>8?' The long tail of digits is normal: 12.56 and 9.0 are not stored exactly in binary, so double sums carry tiny errors.':''}`)});
+ m.unlet('sh');m.print(J.dbl(total));m.at(19,`${B}println(total)${E} prints <b>${J.dbl(total)}</b>, not exactly 34.12. Real java prints the same, because double arithmetic is binary.`);
+ m.at(20,B+'main() ends.'+E+' The loop never asked “what shape is this?”. Each object’s own area() ran.')}},
+{id:'fields',label:'Fields are not polymorphic',file:'Fields.java',code:
+`class P { int x = 1; int getX() { return x; } }
+class Q extends P { int x = 2; int getX() { return x; } }
+public class Fields {
+    public static void main(String[] args) {
+        P r = new Q();
+        System.out.println(r.x);
+        System.out.println(r.getX());
+    }
+}`,run(m){
+ m.call('main()');m.at(4,B+'The program starts at main.'+E+' Q declares its own field x, which hides P’s x. Q also overrides getX().');
+ const o=m.obj('Q',[['x',J.I(1),'int','from P'],['x',J.I(2),'int','from Q']]);m.let('r',o,'P');
+ m.at(5,`${B}P r = new Q();${E} The Q object holds <b>two</b> fields named x: P’s x = 1 and Q’s x = 2. r’s type is P.`);
+ m.print('1');m.at(6,`${B}r.x${E} is a field. Fields are chosen by the <b>reference type</b> at compile time: r is a P, so P’s x is used. It prints <b>1</b>.`);
+ m.from(7);m.call('Q.getX()',[['this',o,'Q']]);m.retv(J.I(2));m.at(2,`${B}r.getX()${E} is an overridden method, so the <b>object</b> decides: Q’s getX() runs, and inside Q, x means Q’s x. It returns <b>2</b>.`,{skip:[1]});m.ret();
+ m.print('2');m.at(7,`${B}println${E} prints <b>2</b>.`);
+ m.at(8,B+'main() ends.'+E+' Real java Fields prints 1 and then 2. Only methods are dispatched at run time; fields are not.')}}
+];
+PROGS.forEach(p=>{const m=JMachine();p.run(m);p.snaps=m.snaps;p.output=m.out;p.errout=m.err});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function outHTML(out,errOut,newOut){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${newOut&&k===lines.length-1&&!errOut?'last':''}">${esc(x)||' '}</div>`).join('')+(errOut?errOut.split('\n').filter(x=>x).map(x=>`<div class="e">${esc(x)}</div>`).join(''):'');
+ return h||'<span class="c">(no output yet)</span>'}
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.toggle('on',l===s.line&&!s.err);d.classList.toggle('err',l===s.line&&s.err);d.classList.toggle('skip',s.skip.includes(l));
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty</div>';
+ $('#jheap').innerHTML=heapHTML(s,anim);
+ $('#jout').innerHTML=outHTML(s.out,s.errOut,s.newOut);
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('step')}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='Output of java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('calc');
+</script>
+<script>
+/* ================= shared bits for the three tools ================= */
+function codeMarked(lines,marks){/* marks: {lineNo: 'class'} ; label per class via CSS */
+ const el=document.createElement('div');el.innerHTML=codeHTML(lines.join('\n'));
+ el.querySelectorAll('.jl').forEach(d=>{const l=+d.dataset.l;const c=marks[l];if(c)c.split(' ').forEach(k=>d.classList.add(k));
+  if(/^\s*\/\//.test(lines[l-1]))d.classList.add('off')});return el.innerHTML}
+function termHTML(cmd,res){let h=`<div class="cmd">$ ${esc(cmd)}</div>`;
+ if(res.javac)h+=res.javac.trimEnd().split('\n').map(x=>`<div class="${/error|^\d+ errors?$/.test(x)?'e':''}">${esc(x)||' '}</div>`).join('');
+ else{if(res.out)h+=res.out.trimEnd().split('\n').map(x=>`<div class="last">${esc(x)}</div>`).join('');
+  if(res.exc)h+=res.exc.trimEnd().split('\n').map(x=>`<div class="e">${esc(x)}</div>`).join('')}
+ return h}
+
+/* ================= TOOL 1 UI: overload resolver ================= */
+let OS=0,OA=0,OM=[];
+function oScn(s,keepArg){OS=s;const sc=OV.SC[s];OM=sc.cands.map(()=>1);if(!keepArg)OA=0;
+ $('#oscn').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===s));
+ Lab.seg('#oarg',sc.args.map(a=>esc(sc.name+'('+a.lab+')')),i=>{OA=i;orender();Lab.done('over')},OA);ocands();orender()}
+function ocands(){const sc=OV.SC[OS],n=OM.filter(x=>x).length;
+ $('#ocand').innerHTML=sc.cands.map((c,i)=>`<button type="button" class="cand" aria-pressed="${!!OM[i]}" data-i="${i}" ${OM[i]&&n===1?'disabled title="Keep at least one method"':''}><span class="ck" aria-hidden="true">${OM[i]?'✓':'✗'}</span>${esc(sc.name+'('+c.p+')')}</button>`).join('');
+ $$('#ocand .cand').forEach(b=>b.onclick=()=>{OM[+b.dataset.i]^=1;ocands();orender();Lab.done('over')})}
+const oShort=(a,p)=>OV.isP(a)&&OV.isP(p)?`lossy ${a} → ${p}`:`${a} cannot become ${p}`;
+function oCell(c,p,A,win){
+ if(win>=0&&p>win)return['skip','not needed'];
+ if(p<2&&c.va)return['na','phase 3 only'];if(p===2&&!c.va)return['na','—'];
+ if(p<2){const f=p===0?OV.c1:OV.c2;
+  if(A.every((a,k)=>f(a,c.ps[k]))){const L=OV.SC[OS].args[OA].lab.split(', ');return['yes','✓ '+A.map((a,k)=>(A.length>1?L[k]+': ':'')+OV.how(a,c.ps[k])).join('; ')]}
+  if(p===0&&A.every((a,k)=>OV.c2(a,c.ps[k]))){const k=A.findIndex((a,j)=>!OV.c1(a,c.ps[j]));return['no','✗ needs '+(OV.isP(A[k])?'boxing':'unboxing')]}
+  const k=A.findIndex((a,j)=>!OV.c2(a,c.ps[j]));return['no','✗ '+oShort(A[k],c.ps[k])]}
+ if(A.every(a=>OV.c2(a,'int')))return['yes','✓ '+A.map(a=>a==='int'?'':OV.how(a,'int')+', ').join('')+'packed into int[]'];
+ const k=A.findIndex(a=>!OV.c2(a,'int'));return['no','✗ '+oShort(A[k],'int')]}
+function orender(){const sc=OV.SC[OS],res=OV.resolve(sc,OM,OA),A=sc.args[OA].ts;
+ const marks={[res.line]:'callln'};
+ if(res.chosen)marks[res.chosen.i+2]='pick';if(res.amb)res.amb.forEach(c=>marks[c.i+2]='amb');
+ $('#ocode').innerHTML=codeMarked(res.src,marks);
+ const on=sc.cands.map((c,i)=>Object.assign({i},c)).filter(c=>OM[c.i]);
+ const PH=['Phase 1<small>exact or widening</small>','Phase 2<small>boxing, unboxing</small>','Phase 3<small>varargs</small>'];
+ $('#ophase').innerHTML=`<thead><tr><th>Candidate</th>${PH.map((h,p)=>`<th class="${p===res.phase?'wph':''}">${h}</th>`).join('')}</tr></thead><tbody>`+
+  on.map(c=>{const isWin=res.chosen&&res.chosen.i===c.i,isAmb=res.amb&&res.amb.some(x=>x.i===c.i);
+   return `<tr class="${isWin?'win':isAmb?'ambr':''}"><td class="m">${esc(sc.name+'('+c.sig+')')}</td>`+[0,1,2].map(p=>{const [k,t]=oCell(c,p,A,res.phase);return `<td class="${k}${p===res.phase&&k==='yes'?(isWin?' best':isAmb?' amb':' also'):''}">${esc(t)}</td>`}).join('')+'</tr>'}).join('')+'</tbody>';
+ const call=`${sc.name}(${sc.args[OA].lab})`;let v;
+ if(res.chosen){const n=res.phases[res.phase].length;
+  const L=sc.args[OA].lab.split(', ');
+  v=`<span class="ok">✓ javac picks ${esc(sc.name+'('+res.chosen.sig+')')}</span> <small>in phase ${res.phase+1}: ${esc(res.chosen.va?'varargs':A.map((a,k)=>(A.length>1?L[k]+': ':'')+OV.how(a,res.chosen.ps[k])).join('; '))}${n>1?`. ${n} methods fit; this one is the most specific`:''}.</small>`}
+ else if(res.amb)v=`<span class="no">✗ Ambiguous</span> <small>${esc(sc.name+'('+res.amb[0].sig+')')} and ${esc(sc.name+'('+res.amb[1].sig+')')} both fit, and neither is more specific than the other.</small>`;
+ else v=`<span class="no">✗ No method fits ${esc(call)}</span> <small>in any phase: compile error.</small>`;
+ $('#overd').innerHTML=v;
+ $('#oout').innerHTML=termHTML('javac Over.java && java Over',res)}
+Lab.seg('#oscn',OV.SC.map(s=>esc(s.label)),i=>{oScn(i);Lab.done('over')});
+oScn(0);
+
+/* ================= TOOL 2 UI: override rule checker ================= */
+const RO={pacc:'public',pfin:0,pst:0,cacc:'public',cst:0,cret:'boolean',ann:1};
+const RACC=[['public','public'],['','default']],RCACC=[['public','public'],['','default'],['private','private']],RRET=['boolean','int'];
+function rsync(){[['#rpacc',RACC.findIndex(x=>x[0]===RO.pacc)],['#rcacc',RCACC.findIndex(x=>x[0]===RO.cacc)],['#rcret',RRET.indexOf(RO.cret)]].forEach(([s,k])=>$$(s+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k)));
+ $('#rpfin').checked=!!RO.pfin;$('#rpst').checked=!!RO.pst;$('#rcst').checked=!!RO.cst;$('#rann').checked=!!RO.ann}
+function rrender(){const res=RL.check(RO);const marks={2:'mod',8:'mod'};res.errs.forEach(e=>marks[e.line]='err');
+ $('#rcode').innerHTML=codeMarked(res.src,marks);
+ $('#rout').innerHTML=termHTML('javac Bank.java && java Bank',res);
+ let v;const k=res.rule&&res.rule.k;
+ if(!res.errs.length)v=res.hide?'<span class="warn">Compiles, prints false.</span> <small>Both methods are static, so FakeLogin’s check() only <b>hides</b> Login’s. A static call is decided by the reference type, Login, so the real check ran.</small>'
+  :'<span class="no">⚠ Compiles, prints true: the attack works.</span> <small>l is a Login reference holding a FakeLogin object, so dynamic dispatch ran the fake check() and let PIN 0000 in.</small>';
+ else if(k==='final')v='<span class="ok">✓ Blocked by final.</span> <small>Login.check() is final, so no subclass can override it. javac refuses FakeLogin.</small>';
+ else if(k==='pstatic')v='<span class="ok">✗ Not allowed.</span> <small>An instance method cannot override a static method.</small>';
+ else if(k==='cstatic')v='<span class="ok">✗ Not allowed.</span> <small>A static method cannot override an instance method.</small>';
+ else if(k==='access')v='<span class="ok">✗ Weaker access.</span> <small>The child cannot make the method less visible than the parent made it.</small>';
+ else if(k==='ret')v='<span class="ok">✗ Wrong return type.</span> <small>The overriding method must return the same type (or, for objects, a subclass type).</small>';
+ else v='<span class="ok">✗ @Override on a static method.</span> <small>static methods are hidden, not overridden, so @Override is not allowed on them.</small>';
+ $('#rverd').innerHTML=v;
+ const R=[['Same signature','check(String) in both',0],
+  ['Return type',RO.cret==='boolean'?'boolean in both':'int is not boolean',RO.cret!=='boolean'?2:0],
+  ['Access',RL.rank[RO.cacc]>RL.rank[RO.pacc]?`${RO.cacc||'default'} is weaker than ${RO.pacc||'default'}`:'not more restrictive',RL.rank[RO.cacc]>RL.rank[RO.pacc]?2:0],
+  ['final',RO.pfin?'parent is final: no overriding':'parent not final',RO.pfin?2:0],
+  ['static',RO.pst&&RO.cst?'both static: hidden, not overridden':RO.pst!==RO.cst?'one static, one not':'both instance methods',RO.pst&&RO.cst?1:RO.pst!==RO.cst?2:0],
+  ['private','a private method is not inherited, so it is never overridden',3]];
+ $('#rgrid').innerHTML=R.map(([h,t,s])=>`<div class="rc rk${s}"><b>${['✓','!','✗','i'][s]} ${esc(h)}</b><span>${esc(t)}</span></div>`).join('')}
+Lab.seg('#rpacc',RACC.map(x=>x[1]),i=>{RO.pacc=RACC[i][0];rrender();Lab.done('rules')});
+Lab.seg('#rcacc',RCACC.map(x=>x[1]),i=>{RO.cacc=RCACC[i][0];rrender();Lab.done('rules')});
+Lab.seg('#rcret',RRET.map(x=>'returns '+x),i=>{RO.cret=RRET[i];rrender();Lab.done('rules')});
+[['#rpfin','pfin'],['#rpst','pst'],['#rcst','cst'],['#rann','ann']].forEach(([s,k])=>$(s).addEventListener('change',e=>{RO[k]=e.target.checked?1:0;rrender();Lab.done('rules')}));
+rrender();
+
+/* ================= TOOL 3 UI: dispatch explorer ================= */
+const DS={ref:'Shape',obj:'Circle',call:'area',typo:'ok'};let dRun=0;
+function dTreeHTML(){const C=DP.cls(DS.typo);
+ const box=k=>{const c=C[k];const f=Object.entries(c.f).map(([n,x])=>`<div class="mb fld" data-k="${k}.${n}"><span>${esc(n)}</span><i>${esc(x.v)}</i></div>`).join('');
+  const m=Object.entries(c.m).map(([n,x])=>`<div class="mb ${x.st?'st':''}" data-k="${k}.${n}"><span>${x.st?'<small>static</small> ':''}${esc(n)}()</span><i>line ${x.line}</i></div>`).join('');
+  return `<div class="cbox" data-c="${k}"><div class="ch"><b>class ${k}</b>${DP.SUP[k]?`<small>extends ${DP.SUP[k]}</small>`:''}<span class="tags"></span></div>${f}${m}</div>`};
+ return `<div class="trow">${box('Shape')}</div><div class="ext" aria-hidden="true"><span>▲ extends</span><span>▲ extends</span></div><div class="trow two">${box('Circle')}${box('Square')}</div>`}
+function dMark(sel,cls){const el=$('#dtree '+sel);if(el)el.classList.add(cls);return el}
+function dTag(c,t,cls){const el=$(`#dtree .cbox[data-c="${c}"] .tags`);if(el)el.insertAdjacentHTML('beforeend',`<em class="${cls}">${t}</em>`)}
+async function drender(anim=true){const id=++dRun,res=DP.run(DS.ref,DS.obj,DS.call,DS.typo),c=res.call,wait=ms=>anim&&!Lab.reduce?sleep(ms):Promise.resolve();
+ const marks={24:'callln',25:'callln'};res.errs.forEach(e=>marks[e.line]='err');
+ $('#dcode').innerHTML=codeMarked(res.src,marks);$('#dtree').innerHTML=dTreeHTML();
+ $('#dout').innerHTML='<div class="cmd">$ javac Dispatch.java &amp;&amp; java Dispatch</div>';$('#dsteps').innerHTML='';
+ const step=(cls,h,t)=>$('#dsteps').insertAdjacentHTML('beforeend',`<div class="ds ${cls}"><b>${h}</b><span>${t}</span></div>`);
+ const C=DP.cls(DS.typo),mem=c.kind==='field'?c.m:c.m+'()';
+ /* compile time */
+ dTag(DS.ref,'reference type','tref');
+ const typoErr=res.errs.find(e=>e.line===12),asgErr=res.errs.find(e=>e.line===24),callErr=res.errs.find(e=>e.line===25);
+ if(typoErr)step('bad','Compile time','@Override on Area(): Shape has no Area() to override, so javac stops. This is why we write @Override.');
+ if(asgErr)step('bad','Compile time',`${DS.ref} s = new ${DS.obj}(); is refused: a ${DS.obj} is not a ${DS.ref}.`);
+ if(c.kind==='cast'){await wait(500);if(id!==dRun)return;
+  if(callErr)step('bad','Compile time','s is a '+DS.ref+'. A Square can never be a Circle, so the cast (Circle) s is refused.');
+  else step('ct','Compile time',`(Circle) s: a ${DS.ref} variable might hold a Circle, so javac allows the cast and finds radius() in Circle (line 14).`)}
+ else{for(const k of res.ct.path){await wait(450);if(id!==dRun)return;dMark(`.cbox[data-c="${k}"]`,'ctv')}
+  if(res.ct.at){dMark(`.mb[data-k="${res.ct.at}.${c.m}"]`,'ctf');step('ct','Compile time',`s is a ${DS.ref}. javac looks for ${mem} in ${res.ct.path.join(' then ')}: found in ${res.ct.at}.`)}
+  else step('bad','Compile time',`s is a ${DS.ref}. ${res.ct.path.join(' and ')} ${res.ct.path.length>1?'have':'has'} no ${mem}: cannot find symbol.`)}
+ if(res.javac){await wait(300);if(id!==dRun)return;$('#dout').innerHTML=termHTML('javac Dispatch.java && java Dispatch',res);Lab.done('disp');return}
+ /* run time */
+ await wait(500);if(id!==dRun)return;dTag(DS.obj,'object','tobj');
+ if(c.kind==='static'||c.kind==='field'){dMark(`.mb[data-k="${res.rt.at}.${c.m}"]`,'rtf');
+  step('rt','Run time',`${mem} is ${c.kind==='field'?'a field':'static'}: no dispatch. The reference type ${DS.ref} already decided: ${res.rt.at}’s ${mem}${c.kind==='field'?'':' runs'}.`)}
+ else if(res.rt.cce){dMark(`.cbox[data-c="${DS.obj}"]`,'rtv');step('bad','Run time',`The object is a ${DS.obj}, not a Circle: ClassCastException.`)}
+ else{for(const k of res.rt.path){await wait(450);if(id!==dRun)return;dMark(`.cbox[data-c="${k}"]`,'rtv')}
+  dMark(`.mb[data-k="${res.rt.at}.${c.m}"]`,'rtf');
+  let t=`The object is a ${DS.obj}. The JVM looks in ${res.rt.path.join(' then ')} and runs <b>${res.rt.at}.${c.m}()</b>.`;
+  if(res.inner){await wait(450);if(id!==dRun)return;dMark(`.mb[data-k="${res.inner.at}.area"]`,'rtf');t+=` Inside it, area() is dispatched again from the object: <b>${res.inner.at}.area()</b> runs.`}
+  if(DS.typo==='none'&&DS.obj==='Circle'&&(c.m==='area'||c.m==='describe'))t+=' Circle’s Area() is a different method (Java is case-sensitive), so Shape’s area() ran: a silent bug.';
+  step('rt','Run time',t)}
+ await wait(300);if(id!==dRun)return;$('#dout').innerHTML=termHTML('javac Dispatch.java && java Dispatch',res);Lab.done('disp')}
+function dsync(){[['#dref',DP.REFS.indexOf(DS.ref)],['#dobj',DP.OBJS.indexOf(DS.obj)],['#dcall',DP.CALLS.findIndex(x=>x.id===DS.call)],['#dtypo',DP.TYPO.findIndex(x=>x.id===DS.typo)]].forEach(([s,k])=>$$(s+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k)))}
+Lab.seg('#dref',DP.REFS,i=>{DS.ref=DP.REFS[i];drender()});
+Lab.seg('#dobj',DP.OBJS.map(x=>'new '+x+'()'),i=>{DS.obj=DP.OBJS[i];drender()},1);
+Lab.seg('#dcall',DP.CALLS.map(x=>esc(x.code)),i=>{DS.call=DP.CALLS[i].id;drender()});
+Lab.seg('#dtypo',DP.TYPO.map(x=>esc(x.lab)),i=>{DS.typo=DP.TYPO[i].id;drender()});
+drender(false);
+</script>
+<script>
+/* ================= at a glance: what each print gives for Shape s = new Circle(); ================= */
+$('#gtab').innerHTML='<thead><tr><th>You print</th><th>Result</th><th>Decided by</th></tr></thead><tbody>'+DP.CALLS.map(c=>{const r=DP.run('Shape','Circle',c.id,'ok');
+ const res=r.javac?'compile error: '+r.errs[0].msg:r.out.trim();const by=r.javac?'reference type (Shape)':c.kind==='inst'||c.kind==='cast'?'object (Circle)':'reference type (Shape)';
+ return `<tr><td><code>${esc(c.code)}</code></td><td>${esc(res)}</td><td>${by}</td></tr>`}).join('')+'</tbody>';
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['Two methods are named add in one class. Which pair is a valid overload?',['int add(int a) and double add(int a)','void add(int a) and void add(double a)','void add(int a) and void add(int b)','int add(int a) and int add(int x)'],1,'Overloads must differ in the parameter list (number, type or order). Changing only the return type or the parameter name gives: method add(int) is already defined.'],
+ ['Only add(long a, long b) and add(double a, double b) exist. add(2, 3) runs…',['add(double, double)','add(long, long)','a compile error','both'],1,'No add(int, int), so javac widens. Both fit in phase 1, and long is more specific than double, so add(long, long) wins.'],
+ ['Only show(Integer x) and show(long x) exist. show(7) runs…',['show(Integer)','show(long)','an ambiguity error','show(int...)'],1,'Phase 1 (widening, no boxing) is tried first: int widens to long, so show(long) is chosen. Boxing to Integer is only tried if phase 1 finds nothing.'],
+ ['add(int a, double b) and add(double a, int b) exist. add(2, 3) gives…',['add(int, double)','add(double, int)','reference to add is ambiguous','5'],2,'Both fit by widening one argument, and neither is more specific. javac reports: reference to add is ambiguous.'],
+ ['Shape s = new Circle(); and Circle overrides area(). s.area() runs…',['Shape’s area(), because s is a Shape','Circle’s area(), because the object is a Circle','a compile error','both versions'],1,'For an overridden instance method the object decides at run time. This is dynamic method dispatch.'],
+ ['Shape s = new Circle(); Circle has radius() but Shape does not. s.radius() gives…',['2.0','cannot find symbol (compile error)','ClassCastException','0.0'],1,'The compiler checks the reference type. Shape has no radius(), so it is a compile error. ((Circle) s).radius() works.'],
+ ['Login.check() is declared final. FakeLogin extends Login overrides check(). Result?',['Compiles; the fake check runs','Compile error: overridden method is final','Run-time exception','Compiles; Login’s check runs'],1,'A final method cannot be overridden. This protects security checks from being replaced by a subclass.'],
+ ['Both Parent and Child have static void hello(). Parent p = new Child(); p.hello(); runs…',['Child.hello()','Parent.hello()','a compile error','both'],1,'static methods are hidden, not overridden. A static call is decided by the reference type, Parent.'],
+ ['class P { int x = 1; } class Q extends P { int x = 2; } P r = new Q(); System.out.println(r.x); prints…',['1','2','an error','0'],0,'Fields are not polymorphic. r.x uses the reference type P, so it prints 1.'],
+ ['You misspell area() as Area() in Circle but keep @Override. What happens?',['It runs Shape’s area()','Compile error: method does not override or implement a method from a supertype','It runs Area()','Nothing; @Override is only a comment'],1,'@Override asks the compiler to check that a parent method is really being overridden, so the typo is caught at compile time.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-overriding-overloading');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO)vshow('over');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+const dWait=async()=>{const id=dRun;await sleep(60);while(true){await sleep(120);if(id!==dRun)break;if($('#dout').children.length>1)break}await sleep(200)};
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* overload resolver: overSet(0,[0,1,1,1,1,1],0) */
+ overSet(s,mask,ai=0){OA=ai;oScn(s,true);if(mask){OM=mask.slice();ocands();orender()}},
+ async overArg(i){await tap($$('#oarg button')[i]);await sleep(250)},
+ async overTog(...ii){for(const i of ii){await tap(`#ocand .cand[data-i="${i}"]`);await sleep(250)}},
+ async overScn(i){await tap($$('#oscn button')[i]);await sleep(250)},
+ /* override rules */
+ rulesSet(o={}){Object.assign(RO,{pacc:'public',pfin:0,pst:0,cacc:'public',cst:0,cret:'boolean',ann:1},o);rsync();rrender()},
+ async rule(which,i){const sel={pacc:'#rpacc',cacc:'#rcacc',cret:'#rcret'}[which];if(sel)await tap($$(sel+' button')[i]);else await tap({pfin:'#rpfin',pst:'#rpst',cst:'#rcst',ann:'#rann'}[which]);await sleep(300)},
+ /* dispatch explorer */
+ async dispSet(ref,obj,call,typo='ok'){Object.assign(DS,{ref,obj,call,typo});dsync();await drender(false)},
+ async disp(which,val){const L={ref:DP.REFS,obj:DP.OBJS,call:DP.CALLS.map(x=>x.id),typo:DP.TYPO.map(x=>x.id)}[which];const k=L.indexOf(val);
+  await tap($$({ref:'#dref',obj:'#dobj',call:'#dcall',typo:'#dtypo'}[which]+' button')[k]);await dWait()},
+ /* stepper */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* self tests used by check_lab.py */
+ selfTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,errout:p.errout,steps:p.snaps.length}))},
+ overTest(){const r=[];OV.SC.forEach((sc,s)=>{const N=1<<sc.cands.length;for(let m=1;m<N;m++){const mask=sc.cands.map((c,i)=>(m>>i)&1);
+  sc.args.forEach((a,ai)=>{const x=OV.resolve(sc,mask,ai);r.push({s,m,ai,src:x.src.join('\n'),out:x.out||null,javac:x.javac||null})})}});return r},
+ rulesTest(){const r=[];for(const pacc of ['public',''])for(const pfin of [0,1])for(const pst of [0,1])for(const cacc of ['public','','private'])for(const cst of [0,1])for(const cret of ['boolean','int'])for(const ann of [0,1]){
+  const o={pacc,pfin,pst,cacc,cst,cret,ann},x=RL.check(o);r.push({o,src:x.src.join('\n'),out:x.out||null,javac:x.javac||null})}return r},
+ dispTest(){const r=[];for(const ref of DP.REFS)for(const obj of DP.OBJS)for(const c of DP.CALLS)for(const t of DP.TYPO){const x=DP.run(ref,obj,c.id,t.id);
+  r.push({k:[ref,obj,c.id,t.id],src:x.src.join('\n'),out:x.out||null,javac:x.javac||null,exc:x.exc||null})}return r},
+ shownTest(){return{oout:$('#oout').innerText,overd:$('#overd').innerText,rout:$('#rout').innerText,rverd:$('#rverd').innerText,dout:$('#dout').innerText,dsteps:$('#dsteps').innerText,jout:$('#jout').innerText,
+  glance:$$('#gtab tbody tr').map(t=>[...t.children].map(c=>c.innerText))}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

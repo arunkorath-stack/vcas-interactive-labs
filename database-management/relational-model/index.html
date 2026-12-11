@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relational Model Concepts Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.chg{border-color:var(--accent);color:var(--accent)}
+.badge b{font:900 1.15em "Red Hat Display",sans-serif}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc;font-style:italic}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.pk{text-decoration:underline;color:var(--ink)}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.tbl tr.new td{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl tr.dup td{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.tbl th.on,.tbl td.on{background:color-mix(in srgb,var(--c2) 13%,transparent)}
+.tbl th.newc,.tbl td.newc{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl td.nul{color:var(--muted);font-style:italic}
+.tbl td.gut{color:var(--muted);font:700 12px "Red Hat Text",sans-serif;width:1%;padding-right:4px}
+.tbl th button,.tbl td button.rowb{all:unset;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.tbl th button{color:var(--ink);text-decoration:underline dotted 2px}.tbl th.pk button{text-decoration:underline solid 2px}.tbl td button.rowb{color:var(--c2)}
+.tbl th button:focus-visible,.tbl td button.rowb:focus-visible{outline:3px solid var(--accent)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 10px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);margin-bottom:8px}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good);color:var(--good)}.cmsg.warn{border-color:var(--c4);color:var(--c4)}
+.cmsg span{color:var(--ink);font-weight:500}
+.card{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 14px}
+.card h3{font-size:17px;margin:0 0 6px}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0;font:500 15px "Red Hat Mono",monospace}
+.card dt{color:var(--muted);font-weight:700}.card dd{margin:0;overflow-wrap:anywhere}
+.card dd i{color:var(--muted);font-family:"Red Hat Text",sans-serif}
+/* tool 1 */
+.agrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.rname{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
+.rname b{font:900 26px "Red Hat Display",sans-serif;letter-spacing:.03em}
+.lbl{font:700 13px "Red Hat Text",sans-serif;color:var(--accent)}
+.schema{font:600 15px "Red Hat Mono",monospace;margin:0 0 8px;overflow-wrap:anywhere}
+.schema u{text-underline-offset:3px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.dispctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+.dispctl .k{margin:0}
+.anote{margin-top:10px;font-size:16px}
+.acards{display:flex;flex-direction:column;gap:10px}
+/* tool 2 */
+.dgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.dlist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.dlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--panel);font-size:14.5px}
+.dlist li b{font-family:"Red Hat Mono",monospace}
+.dlist .st{font-weight:800;font-size:13px}.dlist .st.y{color:var(--good)}.dlist .st.n{color:var(--bad)}
+.dform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,.8fr) minmax(0,.8fr);gap:8px}
+.dform label{display:flex;flex-direction:column;gap:3px;font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.dform input{font:600 15px "Red Hat Mono",monospace;padding:7px 8px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:0}
+.dform input:focus-visible{outline:3px solid var(--accent);border-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+details.std{margin-top:8px}
+details.std summary{cursor:pointer;font-weight:800;color:var(--c2)}
+/* tool 3 */
+.ngrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+.qlist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.qbtn{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 10px;font-weight:700;font-size:15px;transition:border-color 160ms ease,transform 160ms var(--ease-out)}
+.qbtn:active{transform:scale(.98)}
+.qbtn span{font:900 14px "Red Hat Display",sans-serif;color:var(--muted)}
+.qbtn code{font:600 14px "Red Hat Mono",monospace}
+.qbtn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.nexp{margin-top:10px;font-size:16px}
+.stdl{margin-top:10px;border-left:4px solid var(--c2);padding:6px 12px;background:color-mix(in srgb,var(--c2) 6%,transparent);border-radius:0 10px 10px 0;font-size:15px}
+.tv{font-weight:800}.tv.t{color:var(--good)}.tv.f{color:var(--bad)}.tv.u{color:var(--c4)}
+.ncount{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .btn.sm{font-size:17px;min-height:44px}
+body.video .seg button{font-size:18px;min-height:44px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:21px;padding:5px 14px}
+body.video .sqlbox{font-size:22px}
+body.video .tbl table{font-size:24px}
+body.video .tbl th{font-size:20px}
+body.video .tbl th,body.video .tbl td{padding:8px 16px}
+body.video #aextra .tbl table{font-size:20px}
+body.video #aextra .tbl th,body.video #aextra .tbl td{padding:5px 12px}
+body.video .tbl td.gut{font-size:15px}
+body.video .tname{font-size:19px}
+body.video .cmsg{font-size:22px}
+body.video .card h3{font-size:24px}
+body.video .card dl{font-size:22px}
+body.video .card .hint{font-size:18px}
+body.video .rname b{font-size:38px}
+body.video .lbl{font-size:17px}
+body.video .schema{font-size:24px}
+body.video .anote{font-size:23px}
+body.video .dlist li{font-size:21px;padding:8px 12px}
+body.video .dlist .st{font-size:16px}
+body.video .dform label{font-size:16px}
+body.video .dform input{font-size:23px;padding:9px 10px}
+body.video #dddl{font-size:17.5px;line-height:1.4}
+body.video #dout .tbl table{font-size:21px}
+body.video #dout .tbl th,body.video #dout .tbl td{padding:5px 10px}
+body.video .qbtn{font-size:22px;padding:10px 14px;grid-template-columns:50px minmax(0,1fr)}
+body.video .qbtn span{font-size:21px}
+body.video .qbtn code{font-size:22px}
+body.video .nexp{font-size:23px}
+body.video .stdl{font-size:21px}
+body.video #nstu .tbl table{font-size:22px}
+body.video #nstu .tbl th,body.video #nstu .tbl td{padding:7px 12px}
+body.video .qlist{gap:9px}
+@media(max-width:900px){
+ .agrid,.dgrid,.ngrid{grid-template-columns:minmax(0,1fr)}
+ .dform{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .rname b{font-size:22px}
+ .dform{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 8</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Relations, tuples, domains and NULL: the relational model, live</h1>
+  <p class="lead" style="margin-top:14px">Take a real STUDENT relation apart and see every formal term labelled on it: relation, schema, attribute, tuple, domain, degree and cardinality. Change the rows and watch the cardinality move while the degree stays still. Send values that are outside a domain and see the DBMS refuse them. Then run queries with NULL and discover why <code>phone = NULL</code> finds nobody. Everything runs on a real SQLite engine in your browser. This is Module II, Chapter 8: relational model concepts, domains, attributes, tuples and relations, values and NULLs in the tuple.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 8</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: anatomy of a relation -->
+<section class="band tool" id="anatomy" data-nav="Anatomy of a relation">
+ <div class="wrap">
+  <div class="vhead"><h2>Anatomy of a relation: STUDENT</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Anatomy of a relation: STUDENT</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Every label below is read live from the SQLite catalog and the data. Click an <b>attribute</b> name to see its domain, and a <b>register number</b> to see that tuple written formally. Insert or delete a tuple, add an attribute, sort the rows or reorder the columns, and watch what changes. The data is fictional and the phone numbers are dummies.</p>
+  <div class="row ctl">
+   <button class="btn primary" id="ains">Insert a tuple</button>
+   <button class="btn" id="adel">Delete that tuple</button>
+   <button class="btn" id="aalt">Add attribute dob</button>
+   <button class="btn" id="adup">Insert Anjali again</button>
+   <button class="btn" id="anokey">Same insert, table with no key</button>
+   <button class="btn" id="areset">Reset</button>
+   <span class="hint" id="ast" aria-live="polite">Loading SQLite…</span>
+  </div>
+  <div class="agrid">
+   <div>
+    <div class="rname"><b>STUDENT</b><span class="lbl">← relation name</span></div>
+    <div class="schema" id="aschema"></div>
+    <div id="atab"></div>
+    <div class="dispctl">
+     <span class="row" style="gap:8px"><span class="k">Show rows</span><div class="seg" id="arows" role="group" aria-label="Row order"></div></span>
+     <span class="row" style="gap:8px"><span class="k">Columns</span><div class="seg" id="acols" role="group" aria-label="Column order"></div></span>
+    </div>
+    <div class="sqlbox" id="asql"></div>
+   </div>
+   <div>
+    <div class="stats" id="astats"></div>
+    <div class="acards">
+     <div class="card" id="acard" aria-live="polite"></div>
+     <div id="aextra"></div>
+    </div>
+    <div class="anote" id="anote" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> degree = number of attributes (columns); cardinality = number of tuples (rows). Inserting or deleting tuples changes the relation state and its cardinality; only a change to the schema changes the degree.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: domains -->
+<section class="band alt tool" id="domains" data-nav="Domains">
+ <div class="wrap">
+  <div class="vhead"><h2>Domains: only values from dom(A) may enter</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Domains: only values from dom(A) may enter</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A domain is a set of atomic values. Pick how strictly the table is defined, fill a tuple (or press a ready-made one) and insert it. Watch which values the DBMS accepts and which it refuses, and why. A plain SQLite table is very forgiving; standard SQL is stricter, so this tool shows both.</p>
+  <div class="dgrid">
+   <div>
+    <div class="k">How the table is defined</div>
+    <div class="seg" id="dmode" role="group" aria-label="Table definition"></div>
+    <div class="sqlbox" id="dddl" style="margin-top:10px"></div>
+    <ul class="dlist" id="dlist" aria-live="polite"></ul>
+    <details class="std not-video"><summary>The same domains in standard SQL (CREATE DOMAIN)</summary><div class="sqlbox" id="dstd" style="margin-top:8px"></div><p class="hint" style="margin-top:6px">CREATE DOMAIN is in the SQL standard and works in PostgreSQL, but SQLite does not have it, so this lab writes each domain as a type plus a CHECK on the column.</p></details>
+   </div>
+   <div>
+    <div class="k">A new tuple for STUDENT</div>
+    <div class="dform" id="dform">
+     <label>regno<input id="f_regno" autocomplete="off"></label>
+     <label>name<input id="f_name" autocomplete="off"></label>
+     <label>phone<input id="f_phone" autocomplete="off"></label>
+     <label>semester<input id="f_semester" autocomplete="off"></label>
+     <label>cgpa<input id="f_cgpa" autocomplete="off"></label>
+    </div>
+    <div class="presets" id="dpre"></div>
+    <div class="row"><button class="btn primary" id="dins">Insert this tuple</button><button class="btn" id="dreset">Empty the table</button></div>
+    <div id="dout" style="margin-top:10px" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Security note:</b> a domain rule kept by the DBMS is your last line of defence. If a web form forgets to validate, a CHECK still refuses a CGPA of 10.5 or a phone field stuffed with extra text. Validate in the app <i>and</i> declare the domain in the database.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: NULL explorer -->
+<section class="band tool" id="nulls" data-nav="NULL explorer">
+ <div class="wrap">
+  <div class="vhead"><h2>NULL explorer: unknown is not zero</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">NULL explorer: unknown is not zero</h2>
+  <p class="hint not-video" style="margin-bottom:14px">STUDENT has NULLs with different meanings: Fahad's phone is not known, Sana has withheld hers, Nila's CGPA is not known yet, and day scholars have no hostel room (not applicable). Run each query on the real engine and compare the result with what you expected. SQL uses three-valued logic: TRUE, FALSE and UNKNOWN.</p>
+  <div class="ngrid">
+   <div>
+    <div class="qlist" id="nq"></div>
+    <div id="nstu"></div>
+   </div>
+   <div>
+    <div class="sqlbox" id="nsql"></div>
+    <div id="nres" style="margin-top:10px"></div>
+    <div class="nexp" id="nexp" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> NULL is not zero and not an empty string. Any comparison with NULL (even NULL = NULL) gives UNKNOWN, and WHERE keeps only rows where the condition is TRUE. Test for NULL with <code>IS NULL</code> / <code>IS NOT NULL</code>.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, CGPAs, room numbers and phone numbers are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Sample STUDENT relation for this lab (also saved as relational_db.sql). -->
+<script type="text/plain" id="rel-sql">
+-- VCAS Interactive Labs, CYS4CJ204 Chapter 8: sample STUDENT relation (fictional data, dummy phone numbers).
+-- Rows 1-3 are the deck's STUDENT relation. NULL = not known (phone), withheld (Sana's phone),
+-- not yet known (Nila's CGPA) or not applicable (hostel_room of a day scholar).
+CREATE TABLE student (
+  regno       CHAR(8)      NOT NULL PRIMARY KEY,
+  name        VARCHAR(40)  NOT NULL,
+  phone       CHAR(10),
+  cgpa        DECIMAL(3,1) CHECK (cgpa BETWEEN 0 AND 10),
+  hostel_room VARCHAR(5)
+);
+INSERT INTO student VALUES ('VC24CS01', 'Anjali', '9000000001', 8.2, 'H-12');
+INSERT INTO student VALUES ('VC24CS02', 'Fahad',  NULL,         7.9, NULL);
+INSERT INTO student VALUES ('VC24CS03', 'Meera',  '9000000003', 9.1, NULL);
+INSERT INTO student VALUES ('VC24CS04', 'Arjun',  '9000000004', 7.9, 'H-07');
+INSERT INTO student VALUES ('VC24CS05', 'Nila',   '9000000005', NULL, NULL);
+INSERT INTO student VALUES ('VC24CS06', 'Sana',   NULL,         8.6, 'H-03');
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const REL_SQL=document.getElementById('rel-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newRelDB(SQL){const db=new SQL.Database();db.run(REL_SQL);return db}
+function q(db,sql,params){if(params){const st=db.prepare(sql);st.bind(params);const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+ const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function cell(v){return v===null?'NULL':String(v)}
+function tableHTML(res,{rowClass,hiCols=[],pkCols=[],caption='',btnCol=-1,hdrBtns=false,gutter='',fmt}={}){
+ if(!res.columns.length)return '<p class="hint">No columns.</p>';
+ const n=res.columns.length+(gutter?1:0);
+ const body=res.rows.length?res.rows.map((r,i)=>`<tr class="${rowClass?rowClass(r,i):''}">${gutter?`<td class="gut">${gutter}</td>`:''}${r.map((v,j)=>{const c=hiCols.includes(res.columns[j])?'on':'';
+   if(fmt){const f=fmt(v,j);if(f!==undefined)return `<td class="${c}">${f}</td>`}
+   if(v===null)return `<td class="${c} nul">NULL</td>`;
+   if(j===btnCol)return `<td class="${c}"><button type="button" class="rowb" data-r="${esc(v)}">${esc(v)}</button></td>`;
+   return `<td class="${c}">${esc(v)}</td>`}).join('')}</tr>`).join(''):`<tr><td colspan="${n}" class="nul">no rows</td></tr>`;
+ return `<div class="tbl">${caption}<table><thead><tr>${gutter?'<th></th>':''}${res.columns.map(c=>`<th class="${hiCols.includes(c)?'on':''} ${pkCols.includes(c)?'pk':''}">${hdrBtns?`<button type="button" data-a="${esc(c)}">${esc(c)}</button>`:esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`}
+const KW=/\b(SELECT|FROM|WHERE|ORDER BY|DESC|UPDATE|SET|ALTER TABLE|ADD COLUMN|CREATE TABLE|CREATE DOMAIN|INSERT INTO|DELETE FROM|VALUES|PRIMARY KEY|NOT NULL|UNIQUE|CHECK|CONSTRAINT|BETWEEN|AND|OR|NOT|AS|NULL|IS|COUNT|AVG|SUM|ROUND|STRICT|GLOB|WITH|VALUE|SIMILAR TO)\b/g;
+function sqlHTML(s){return s.split('\n').map(l=>{const i=l.indexOf('--');const code=i<0?l:l.slice(0,i),cm=i<0?'':l.slice(i);return esc(code).replace(KW,'<span class="kw">$1</span>')+(cm?`<span class="cm">${esc(cm)}</span>`:'')}).join('\n')}
+function errMsg(e){return String(e&&e.message||e)}
+
+/* ================= TOOL 1: anatomy of a relation ================= */
+const DOM={regno:['RegNo_codes','8-character codes like VC24CS01'],name:['Person_names','strings of letters and spaces, up to 40'],
+ phone:['Mobile_numbers','10-digit strings starting with 6 to 9'],cgpa:['CGPA_values','real numbers from 0.0 to 10.0'],
+ hostel_room:['Hostel_rooms','room codes such as H-12'],dob:['Dates','valid calendar dates']};
+const NEWT=['VC24CS07','Devika','9000000007',8.4,null];
+const SHUF=['name','cgpa','regno','dob','hostel_room','phone'];
+let adb=null,aRow=0,aCol=0,aSelT=null,aSelA=null,aNew=null,aNewCol=null,aLastSQL='',aBefore=null,aExtra='';
+function aAttrs(){return q(adb,"SELECT name, type, pk, \"notnull\" FROM pragma_table_info('student')").rows.map(r=>({n:r[0],t:r[1],pk:!!r[2],nn:!!r[3]}))}
+function aCount(){return q(adb,'SELECT COUNT(*) FROM student').rows[0][0]}
+/* the relation as a SET of tuples, each tuple a set of (attribute, value) pairs: independent of row and column order */
+function aSetKey(){const A=aAttrs().map(a=>a.n);return q(adb,'SELECT '+A.join(', ')+' FROM student').rows.map(r=>A.map((a,i)=>a+'='+cell(r[i])).sort().join('|')).sort().join('\n')}
+function aSelect(){const A=aAttrs().map(a=>a.n);const C=aCol?SHUF.filter(c=>A.includes(c)):A;
+ return 'SELECT '+C.join(', ')+'\nFROM student'+(aRow===1?'\nORDER BY name':aRow===2?'\nORDER BY cgpa DESC':'')+';'}
+function aRender(){if(!adb)return;const A=aAttrs(),n=A.length,m=aCount();
+ $('#aschema').innerHTML='<span class="lbl">relation schema:</span> STUDENT('+A.map(a=>a.pk?`<u>${esc(a.n)}</u>`:esc(a.n)).join(', ')+')';
+ const sel=aSelect(),res=q(adb,sel);
+ $('#atab').innerHTML=tableHTML(res,{btnCol:res.columns.indexOf('regno'),hdrBtns:true,gutter:'tuple',pkCols:['regno'],hiCols:[aSelA,aNewCol].filter(Boolean),
+   rowClass:r=>{const g=r[res.columns.indexOf('regno')];return (g===aSelT?'on ':'')+(g===aNew?'new':'')}});
+ $$('#atab .rowb').forEach(b=>b.onclick=()=>{aSelT=b.dataset.r;aSelA=null;aRender()});
+ $$('#atab th button').forEach(b=>b.onclick=()=>{aSelA=b.dataset.a;aSelT=null;aRender()});
+ $('#asql').innerHTML=sqlHTML((aLastSQL?aLastSQL+'\n\n':'')+'-- what you see:\n'+sel);
+ const st=window._aStat||{};
+ $('#astats').innerHTML=`<span class="badge ${st.n?'chg':''}">Degree <b>${n}</b>${st.n?` <small>(was ${st.n})</small>`:''}</span><span class="badge ${st.m?'chg':''}">Cardinality <b>${m}</b>${st.m?` <small>(was ${st.m})</small>`:''}</span><span class="badge">Relation state: ${m} tuples</span>`;
+ aCard();$('#aextra').innerHTML=aExtra;$('#adel').disabled=!q(adb,"SELECT 1 FROM student WHERE regno='VC24CS07'").rows.length;
+ $('#ains').disabled=!$('#adel').disabled;$('#aalt').disabled=A.some(a=>a.n==='dob')}
+function aCard(){const A=aAttrs();const el=$('#acard');
+ if(aSelT){const r=q(adb,'SELECT '+A.map(a=>a.n).join(', ')+' FROM student WHERE regno = ?',[aSelT]).rows[0];if(!r){aSelT=null;return aCard()}
+  const v=k=>r[A.findIndex(a=>a.n===k)];const show=x=>x===null?'NULL':esc(x);
+  const nulls=A.filter((a,i)=>r[i]===null).map(a=>a.n);
+  el.innerHTML=`<h3>One tuple t of STUDENT</h3><dl><dt>t</dt><dd>&lt;${r.map(show).join(', ')}&gt;</dd><dt>t[name]</dt><dd>${show(v('name'))}</dd><dt>t[cgpa]</dt><dd>${show(v('cgpa'))}</dd><dt>t[name, cgpa]</dt><dd>&lt;${show(v('name'))}, ${show(v('cgpa'))}&gt;</dd>${nulls.length?`<dt>NULL in</dt><dd>${nulls.join(', ')} <i>(value unknown or not applicable)</i></dd>`:''}</dl><p class="hint" style="margin-top:6px">Values follow the order of the schema, whatever order the columns are displayed in. As (attribute, value) pairs: {${A.map((a,i)=>`(${a.n}, ${show(r[i])})`).join(', ')}}</p>`;return}
+ if(aSelA){const a=A.find(x=>x.n===aSelA);if(!a){aSelA=null;return aCard()}
+  const d=DOM[a.n]||['?',''];const ddl=q(adb,"SELECT sql FROM sqlite_master WHERE name='student'").rows[0][0];
+  const line=(ddl.split(/\n|,(?![^()]*\))/).map(s=>s.trim()).find(s=>s.toLowerCase().startsWith(a.n+' '))||'').replace(/\s+/g,' ');
+  const k=q(adb,`SELECT COUNT(${a.n}), COUNT(DISTINCT ${a.n}), COUNT(*) - COUNT(${a.n}) FROM student`).rows[0];
+  el.innerHTML=`<h3>Attribute ${esc(a.n)}</h3><dl><dt>dom(${esc(a.n)})</dt><dd>${d[0]}: <i>${esc(d[1])}</i></dd><dt>declared</dt><dd>${esc(line||a.t)}</dd><dt>values now</dt><dd>${k[0]} values (${k[1]} different), ${k[2]} NULL</dd></dl><p class="hint" style="margin-top:6px">An attribute is the name of a role played by a domain in this relation.</p>`;return}
+ el.innerHTML='<h3>Click to explore</h3><p class="hint" style="font-size:inherit">Click a <b>register number</b> to see that tuple written formally, or an <b>attribute name</b> in the heading to see its domain.</p>'}
+function aRun(sql,label){aLastSQL=sql;const n=aAttrs().length,m=aCount();try{adb.run(sql)}catch(e){aRender();return errMsg(e)}
+ const n2=aAttrs().length,m2=aCount();window._aStat={n:n2!==n?n:0,m:m2!==m?m:0};return null}
+function aDo(k){if(!adb)return;aExtra='';let msg;
+ if(k==='ins'){const e=aRun("INSERT INTO student (regno, name, phone, cgpa, hostel_room)\nVALUES ('VC24CS07', 'Devika', '9000000007', 8.4, NULL);");aNew='VC24CS07';aNewCol=null;aSelT='VC24CS07';aSelA=null;
+  msg=`<b>Tuple inserted.</b> Cardinality went from ${window._aStat.m} to ${aCount()}; the degree is still ${aAttrs().length}. The relation <b>state</b> changed, the <b>schema</b> did not.`}
+ else if(k==='del'){aRun("DELETE FROM student WHERE regno = 'VC24CS07';");aNew=null;aSelT=null;msg=`<b>Tuple deleted.</b> Cardinality went from ${window._aStat.m} back to ${aCount()}; the degree is still ${aAttrs().length}.`}
+ else if(k==='alt'){aRun('ALTER TABLE student ADD COLUMN dob DATE;');aNewCol='dob';aSelA='dob';aSelT=null;aNew=null;
+  msg=`<b>Attribute added.</b> Degree went from ${window._aStat.n} to ${aAttrs().length}; the cardinality is still ${aCount()}. Only a change to the schema changes the degree. No date of birth is recorded yet, so every tuple has dob = NULL (value unknown).`}
+ else if(k==='dup'){window._aStat={};const e=aRun("INSERT INTO student (regno, name, phone, cgpa, hostel_room)\nVALUES ('VC24CS01', 'Anjali', '9000000001', 8.2, 'H-12');");aSelT='VC24CS01';aSelA=null;aNew=null;
+  msg=e?`<div class="cmsg err">Refused by the DBMS: <span>${esc(e)}</span></div>A relation is a <b>set</b>, so it cannot hold the same tuple twice. The key regno enforces it: cardinality is still ${aCount()}.`:'<b>Inserted?</b> This should not happen.'}
+ else if(k==='nokey'){window._aStat={};const A=aAttrs().map(a=>a.n).join(', ');
+  const sql='CREATE TABLE student_nokey AS SELECT * FROM student;  -- a copy with no key\nINSERT INTO student_nokey (regno, name, phone, cgpa, hostel_room)\nVALUES (\'VC24CS01\', \'Anjali\', \'9000000001\', 8.2, \'H-12\');';
+  aLastSQL=sql;adb.run('DROP TABLE IF EXISTS student_nokey');adb.run(sql);
+  const r=q(adb,'SELECT '+A+' FROM student_nokey');const c=r.rows.length,d=q(adb,'SELECT COUNT(*) FROM (SELECT DISTINCT '+A+' FROM student_nokey)').rows[0][0];
+  aExtra=`<div class="tname">student_nokey <small>(no key declared)</small></div>`+tableHTML(r,{rowClass:x=>x[0]==='VC24CS01'?'dup':''});
+  msg=`<div class="cmsg warn">Accepted: <span>${c} rows, but only ${d} different tuples.</span></div>An SQL table with no key is a <b>bag</b> (multiset) and allows duplicate rows. A formal relation never does: declare a key.`;adb.run('DROP TABLE student_nokey')}
+ else if(k==='reset'){aFresh();aNote();aRender();return}
+ $('#anote').innerHTML=msg;aRender()}
+function aDisplay(){const b=aBefore,k=aSetKey();window._aStat={};
+ const n=aCount(),same=b===k;
+ $('#anote').innerHTML=`<b>Only the display changed</b> (${aRow===1?'rows sorted by name':aRow===2?'rows sorted by CGPA, high first':'rows as stored'}, ${aCol?'columns reordered':'columns in schema order'}). Compared as a set of tuples with the relation before: <span class="badge ${same?'good':'bad'}">${same?'✓ same '+n+' tuples: same relation':'✗ different'}</span>`;
+ aRender()}
+function aNote(){$('#anote').innerHTML='Each <b>row</b> is a tuple, each <b>column heading</b> an attribute. The heading with the name is the relation <b>schema</b>; the rows present now are the relation <b>state</b>.'}
+function aFresh(){if(adb)adb.close();adb=newRelDB(window._SQL);aRow=0;aCol=0;aSelT=null;aSelA=null;aNew=null;aNewCol=null;aLastSQL='';aExtra='';window._aStat={};
+ $$('#arows button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));$$('#acols button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0))}
+Lab.seg('#arows',['As stored','By name','By CGPA'],i=>{if(!adb)return;aBefore=aSetKey();aRow=i;aDisplay()});
+Lab.seg('#acols',['Schema order','Reordered'],i=>{if(!adb)return;aBefore=aSetKey();aCol=i;aDisplay()});
+$('#ains').onclick=()=>aDo('ins');$('#adel').onclick=()=>aDo('del');$('#aalt').onclick=()=>aDo('alt');$('#adup').onclick=()=>aDo('dup');$('#anokey').onclick=()=>aDo('nokey');$('#areset').onclick=()=>aDo('reset');
+async function aInit(){const SQL=await SQLready;if(!SQL){$('#ast').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;aFresh();aNote();aRender();$('#ast').textContent='SQLite ready';
+ $('#atab').addEventListener('click',()=>Lab.done('anatomy'),{once:true})}
+
+/* ================= TOOL 2: domains ================= */
+const MODES=['Plain SQLite table','Typed (STRICT)','Typed + CHECK (domains)'];
+const DDL=[
+`CREATE TABLE student (
+  regno    CHAR(8)      NOT NULL PRIMARY KEY,
+  name     VARCHAR(40)  NOT NULL,
+  phone    CHAR(10),
+  semester INTEGER,
+  cgpa     DECIMAL(3,1)
+);`,
+`CREATE TABLE student (
+  regno    TEXT    NOT NULL PRIMARY KEY,
+  name     TEXT    NOT NULL,
+  phone    TEXT,
+  semester INTEGER,
+  cgpa     REAL
+) STRICT;  -- SQLite: types are enforced`,
+`CREATE TABLE student (
+  regno    TEXT NOT NULL PRIMARY KEY
+           CONSTRAINT regno_codes CHECK (length(regno) = 8),
+  name     TEXT NOT NULL
+           CONSTRAINT person_names CHECK (length(name) BETWEEN 1 AND 40),
+  phone    TEXT
+           CONSTRAINT mobile_numbers CHECK (phone GLOB
+             '[6-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
+  semester INTEGER
+           CONSTRAINT semester_numbers CHECK (semester BETWEEN 1 AND 8),
+  cgpa     REAL
+           CONSTRAINT cgpa_values CHECK (cgpa BETWEEN 0 AND 10)
+) STRICT;`];
+const STD=`-- Standard SQL: name each domain once, then use it
+CREATE DOMAIN RegNo_codes      AS CHAR(8);
+CREATE DOMAIN Person_names     AS VARCHAR(40);
+CREATE DOMAIN Mobile_numbers   AS CHAR(10)
+  CHECK (VALUE SIMILAR TO '[6-9][0-9]{9}');
+CREATE DOMAIN Semester_numbers AS INTEGER
+  CHECK (VALUE BETWEEN 1 AND 8);
+CREATE DOMAIN CGPA_values      AS DECIMAL(3,1)
+  CHECK (VALUE BETWEEN 0 AND 10);
+
+CREATE TABLE student (
+  regno    RegNo_codes NOT NULL PRIMARY KEY,
+  name     Person_names NOT NULL,
+  phone    Mobile_numbers,
+  semester Semester_numbers,
+  cgpa     CGPA_values
+);`;
+const DOMS=[['regno','RegNo_codes','8-character codes'],['name','Person_names','letters, up to 40'],['phone','Mobile_numbers','10 digits, first 6 to 9'],
+ ['semester','Semester_numbers','integers 1 to 8'],['cgpa','CGPA_values','0.0 to 10.0']];
+const PRE={good:['A good tuple',['VC24CS07','Devika','9000000007','4','8.4']],sem9:['Semester 9',['VC24CS08','Rahul','9000000008','9','7.5']],
+ cgpa:['CGPA 10.5',['VC24CS09','Nandana','9000000009','4','10.5']],short:['Phone 94460',['VC24CS10','Akhil','94460','4','6.8']],
+ two:['Two phones in one cell',['VC24CS11','Anjali K','9000000001, 9000000002','4','8.2']],four:["Semester 'four'",['VC24CS12','Irfan','9000000012','four','7.1']]};
+const WHY={regno_codes:'regno must be an 8-character code (domain RegNo_codes).',person_names:'name must be 1 to 40 characters (domain Person_names).',
+ mobile_numbers:'phone must be exactly 10 digits starting with 6, 7, 8 or 9 (domain Mobile_numbers). One cell holds one atomic value: a second phone number belongs in a separate relation STUDENT_PHONE(regno, phone).',
+ semester_numbers:'9 is not in Semester_numbers = {1, ..., 8}.',cgpa_values:'a CGPA must be between 0.0 and 10.0 (domain CGPA_values).'};
+let ddb=null,dmode=2,dlastok=null,dmsg='';
+function dFresh(){if(ddb)ddb.close();ddb=new window._SQL.Database();ddb.run(DDL[dmode]);dlastok=null;dmsg=''}
+function dVal(id){const v=$('#f_'+id).value.trim();if(v==='')return null;if((id==='semester'||id==='cgpa')&&/^-?\d+(\.\d+)?$/.test(v))return Number(v);return v}
+function dList(){const st=['not enforced','type only','✓ domain enforced'][dmode];
+ $('#dlist').innerHTML=DOMS.map(([c,n,d])=>`<li><span><b>${c}</b>: ${n} <small class="hint">(${d})</small></span><span class="st ${dmode===2?'y':'n'}">${st}</span></li>`).join('')}
+function dRender(){$('#dddl').innerHTML=sqlHTML(DDL[dmode]);$('#dstd').innerHTML=sqlHTML(STD);dList();
+ if(!ddb){$('#dout').innerHTML='';return}
+ const r=q(ddb,'SELECT regno, name, phone, semester, typeof(semester) AS "typeof(semester)", cgpa FROM student',[]);
+ $('#dout').innerHTML=dmsg+`<div class="tname">STUDENT <small>(${r.rows.length} tuple${r.rows.length===1?'':'s'} stored)</small></div>`+tableHTML(r,{rowClass:x=>x[0]===dlastok?'new':''})}
+function dInsert(){if(!ddb)return;const v=['regno','name','phone','semester','cgpa'].map(dVal);
+ const sql='INSERT INTO student VALUES (?, ?, ?, ?, ?);';
+ const show=v.map(x=>x===null?'NULL':typeof x==='number'?String(x):"'"+x+"'").join(', ');
+ try{ddb.run(sql,v);dlastok=v[0];dmsg=`<div class="cmsg ok">✓ Accepted</div><div class="sqlbox" style="margin-bottom:8px">${sqlHTML('INSERT INTO student VALUES ('+show+');')}</div>`+dAcceptNote(v)}
+ catch(e){const m=errMsg(e);dlastok=null;const c=(m.match(/CHECK constraint failed: (\w+)/)||[])[1];
+  const why=c?WHY[c]:/cannot store/.test(m)?"'four' is text, and the column's type is INTEGER. A domain's values all have one data type.":/UNIQUE/.test(m)?'this regno is already stored: the key must be unique.':/NOT NULL/.test(m)?'this attribute may not be NULL.':'';
+  dmsg=`<div class="cmsg err">✗ Refused: <span>${esc(m)}</span></div><div class="sqlbox" style="margin-bottom:8px">${sqlHTML('INSERT INTO student VALUES ('+show+');')}</div><p class="nexp" style="margin:0 0 8px">${esc(why)}</p>`}
+ dRender();Lab.done('domains')}
+function dAcceptNote(v){if(dmode===2)return '';const p=[];
+ if(typeof v[3]==='string')p.push(`semester '${v[3]}' was stored as text in an INTEGER column. SQLite plain tables allow this; standard SQL refuses it.`);
+ else if(v[3]!==null&&(v[3]<1||v[3]>8))p.push(`semester ${v[3]} is a valid INTEGER but not in Semester_numbers: a data type alone is wider than the domain.`);
+ if(typeof v[4]==='number'&&(v[4]<0||v[4]>10))p.push(`CGPA ${v[4]} fits the type but is outside CGPA_values.`);
+ if(v[2]!==null&&!/^[6-9]\d{9}$/.test(v[2]))p.push(v[2].length>10?`phone holds ${v[2].length} characters, more than one atomic value; standard SQL would refuse a value longer than CHAR(10), SQLite does not.`:`phone '${v[2]}' is not a 10-digit mobile number.`);
+ return p.length?`<div class="cmsg warn">Bad data got in: <span>${esc(p.join(' '))}</span></div>`:''}
+function dPre(k){const v=PRE[k][1];['regno','name','phone','semester','cgpa'].forEach((id,i)=>$('#f_'+id).value=v[i])}
+$('#dpre').innerHTML=Object.entries(PRE).map(([k,[t]])=>`<button class="btn sm" type="button" data-p="${k}">${esc(t)}</button>`).join('');
+$$('#dpre button').forEach(b=>b.onclick=()=>dPre(b.dataset.p));
+Lab.seg('#dmode',MODES,i=>{dmode=i;if(window._SQL)dFresh();dRender()},2);
+$('#dins').onclick=dInsert;$('#dreset').onclick=()=>{if(window._SQL)dFresh();dRender()};
+async function dInit(){const SQL=await SQLready;if(!SQL)return;dFresh();dPre('good');dRender()}
+
+/* ================= TOOL 3: NULL explorer ================= */
+const TV=v=>v===null?'<span class="tv u">UNKNOWN</span>':v===1?'<span class="tv t">TRUE</span>':v===0?'<span class="tv f">FALSE</span>':esc(v);
+const NQ=[
+ {id:'eq',t:'phone = NULL',sql:"SELECT regno, name, phone\nFROM student\nWHERE phone = NULL;",
+  exp:r=>`<b>${r[0].rows.length} rows.</b> Fahad and Sana have no phone, yet nobody is found. For every row, <code>phone = NULL</code> is UNKNOWN, never TRUE, and WHERE keeps only rows where the condition is TRUE.`,
+  std:'Standard SQL: same result. Never write = NULL; write IS NULL.'},
+ {id:'is',t:'phone IS NULL',sql:"SELECT regno, name, phone\nFROM student\nWHERE phone IS NULL;",
+  exp:r=>`<b>${r[0].rows.length} rows: ${r[0].rows.map(x=>x[1]).join(' and ')}.</b> <code>IS NULL</code> is the only correct test. Fahad's phone is not known; Sana withheld hers. Both are stored the same way, as NULL.`,
+  std:'Standard SQL: IS NULL and IS NOT NULL return only TRUE or FALSE, never UNKNOWN.'},
+ {id:'nn',t:'NULL = NULL ?',sql:'SELECT NULL = NULL  AS "NULL = NULL",\n       NULL <> NULL AS "NULL <> NULL",\n       NULL = 0     AS "NULL = 0",\n       NULL IS NULL AS "NULL IS NULL";',tv:true,
+  exp:r=>`Two unknown values cannot be said to be equal, or different, or equal to zero: the answer is <b>UNKNOWN</b>. Only <code>IS NULL</code> gives <b>TRUE</b>.`,
+  std:'SQLite shows UNKNOWN as NULL, TRUE as 1 and FALSE as 0; the lab writes the words. The standard result is the same.'},
+ {id:'gt',t:'cgpa > 8 and NOT (cgpa > 8)',sql:"SELECT name, cgpa FROM student WHERE cgpa > 8;\nSELECT name, cgpa FROM student WHERE NOT (cgpa > 8);",two:["SELECT name, cgpa FROM student WHERE cgpa > 8","SELECT name, cgpa FROM student WHERE NOT (cgpa > 8)"],
+  exp:r=>{const a=r[0].rows.length,b=r[1].rows.length,all=q(ndb,'SELECT COUNT(*) FROM student').rows[0][0];const miss=q(ndb,'SELECT name FROM student WHERE cgpa IS NULL').rows.map(x=>x[0]);
+   return `<b>${a} + ${b} = ${a+b} rows, but STUDENT has ${all}.</b> ${miss.join(', ')} is in <b>neither</b> list: with CGPA unknown, <code>cgpa &gt; 8</code> is UNKNOWN, and NOT UNKNOWN is still UNKNOWN.`},
+  std:'Standard SQL: same. A condition and its NOT together need not cover every row when NULLs exist.'},
+ {id:'cnt',t:'COUNT(*) and COUNT(column)',sql:'SELECT COUNT(*), COUNT(phone),\n       COUNT(cgpa), COUNT(hostel_room)\nFROM student;',
+  exp:r=>{const v=r[0].rows[0];return `<b>COUNT(*) = ${v[0]}</b> counts tuples. <b>COUNT(phone) = ${v[1]}</b>, <b>COUNT(cgpa) = ${v[2]}</b> and <b>COUNT(hostel_room) = ${v[3]}</b> count only the values that are not NULL. ${v[3]} students live in the hostel; for the day scholars the room does not apply.`},
+  std:'Standard SQL: COUNT(*) counts rows; every other aggregate skips NULLs.'},
+ {id:'avg',t:'AVG(cgpa) skips NULL',sql:'SELECT ROUND(AVG(cgpa), 2)            AS avg_cgpa,\n       ROUND(SUM(cgpa) / COUNT(*), 2) AS sum_over_all\nFROM student;',
+  exp:r=>{const v=r[0].rows[0],c=q(ndb,'SELECT COUNT(cgpa), COUNT(*), ROUND(SUM(cgpa),1) FROM student').rows[0];return `<b>AVG = ${v[0]}</b>: the sum ${c[2]} divided by the ${c[0]} known CGPAs. Dividing by all ${c[1]} students gives <b>${v[1]}</b>, as if Nila's unknown CGPA were 0. NULL is not zero.`},
+  std:'Standard SQL: AVG, SUM, MIN and MAX ignore NULLs.'},
+ {id:'tvl',t:'Three-valued logic table',sql:'WITH v(x) AS (VALUES (1), (0), (NULL))\nSELECT a.x AS a, b.x AS b,\n       a.x AND b.x AS "a AND b",\n       a.x OR  b.x AS "a OR b",\n       NOT a.x     AS "NOT a"\nFROM v AS a, v AS b;',tv:true,
+  exp:r=>'Computed by SQLite, not typed in. Read two rows: <b>TRUE OR UNKNOWN = TRUE</b> (one TRUE is enough), but <b>TRUE AND UNKNOWN = UNKNOWN</b>. And <b>FALSE AND UNKNOWN = FALSE</b>.',
+  std:'Standard SQL uses the same three-valued truth tables for AND, OR and NOT.'}
+];
+let ndb=null,nsel=null;
+function nInitUI(){$('#nq').innerHTML=NQ.map((x,i)=>`<button type="button" class="qbtn" data-q="${x.id}" aria-pressed="false"><span>Q${i+1}</span><code>${esc(x.t)}</code></button>`).join('');
+ $$('#nq .qbtn').forEach(b=>b.onclick=()=>nRun(b.dataset.q))}
+function nStudent(hi){const r=q(ndb,'SELECT regno, name, phone, cgpa, hostel_room FROM student');
+ $('#nstu').innerHTML=`<div class="tname">STUDENT <small>(NULLs shown in grey)</small></div>`+tableHTML(r,{rowClass:x=>hi&&hi.includes(x[1])?'on':''})}
+function nRun(id){if(!ndb)return;const x=NQ.find(z=>z.id===id);nsel=id;$$('#nq .qbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===id));
+ $('#nsql').innerHTML=sqlHTML(x.sql);
+ const res=(x.two||[x.sql]).map(s=>q(ndb,s,[]));
+ const fmt=x.tv?(v=>TV(v)):undefined;
+ $('#nres').innerHTML=res.map((r,i)=>(x.two?`<div class="tname">${i?'NOT (cgpa &gt; 8)':'cgpa &gt; 8'} <small>(${r.rows.length} rows)</small></div>`:'')+tableHTML(r,{fmt})).join('<div style="height:6px"></div>');
+ $('#nexp').innerHTML=x.exp(res)+`<div class="stdl">${esc(x.std)}</div>`;
+ const names=x.two?q(ndb,'SELECT name FROM student WHERE cgpa IS NULL').rows.map(r=>r[0]):res[0].columns.includes('name')?res[0].rows.map(r=>r[res[0].columns.indexOf('name')]):[];nStudent(names);Lab.done('nulls')}
+async function nInit(){const SQL=await SQLready;if(!SQL)return;if(ndb)ndb.close();ndb=newRelDB(SQL);nsel=null;nInitUI();nStudent([]);
+ $('#nsql').innerHTML=sqlHTML('-- choose a query on the left');$('#nres').innerHTML='';$('#nexp').innerHTML=''}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['In the relational model, a row of a table is formally called a…',['Domain','Tuple','Attribute','Schema'],1,'Relation = table, tuple = row, attribute = column header.'],
+ ['STUDENT(RegNo, Name, Phone, DOB, CGPA) has degree…',['4','5','6','It depends on the number of students'],1,'Degree (arity) is the number of attributes: 5.'],
+ ['Ten new students are inserted into STUDENT. What changes?',['Degree only','Cardinality only','Both','Neither'],1,'Inserting tuples changes the relation state and its cardinality; the schema and degree stay the same.'],
+ ['A domain is…',['A set of atomic values','A row of a table','The name of a table','A primary key'],0,'For example Semester_numbers = {1, ..., 8}.'],
+ ['Which statement about a relation is true?',['Its tuples have a fixed order','It may contain duplicate tuples','Its tuples have no particular order','Its values may be lists'],2,'A relation is a set of tuples: no order and no duplicates. Values are atomic.'],
+ ['SELECT * FROM student WHERE phone = NULL returns…',['Students with no phone','All students','No rows','An error in every DBMS'],2,'phone = NULL is UNKNOWN for every row, and WHERE keeps only TRUE rows. Use IS NULL.'],
+ ['Five students, CGPAs 8, 6, 7, NULL, 9. AVG(cgpa) is…',['6','7.5','NULL','8'],1,'AVG skips NULL: (8 + 6 + 7 + 9) / 4 = 7.5.'],
+ ['A day scholar has HostelRoom = NULL. This NULL means…',['Value unknown','Value withheld','Attribute does not apply','Zero'],2,'She has no hostel room: the attribute is not applicable to her.'],
+ ['TRUE AND UNKNOWN gives…',['TRUE','FALSE','UNKNOWN','Error'],2,'It could be TRUE or FALSE depending on the unknown value, so the result is UNKNOWN. (TRUE OR UNKNOWN is TRUE.)'],
+ ['A student has two phone numbers. In the flat relational model you…',['Store both in one cell, separated by a comma','Store them in a separate relation STUDENT_PHONE(RegNo, Phone)','Store only one and drop the other','Make Phone the key'],1,'Each cell must hold one atomic value; a multivalued attribute goes into its own relation.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-relational-model');
+const ALLREADY=Promise.all([aInit(),dInit(),nInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('anatomy');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async anaInit(){await ALLREADY;aFresh();aNote();aRender()},
+ async tuple(regno){await tap(`#atab .rowb[data-r="${regno}"]`)},
+ async attr(a){await tap(`#atab th button[data-a="${a}"]`)},
+ async ana(k){await tap({ins:'#ains',del:'#adel',alt:'#aalt',dup:'#adup',nokey:'#anokey',reset:'#areset'}[k]);await sleep(400)},
+ async rows(i){await tap(`#arows button[data-i="${i}"]`);await sleep(300)},
+ async cols(i){await tap(`#acols button[data-i="${i}"]`);await sleep(300)},
+ /* tool 2 */
+ async domInit(){await ALLREADY;$$('#dmode button').forEach((b,i)=>b.setAttribute('aria-pressed',i===2));dmode=2;dFresh();dPre('good');dRender()},
+ async mode(i){await tap(`#dmode button[data-i="${i}"]`);await sleep(300)},
+ async pre(k){await tap(`#dpre button[data-p="${k}"]`);await sleep(500);await tap('#dins');await sleep(300)},
+ /* tool 3 */
+ async nullInit(){await ALLREADY;await nInit()},
+ async nq(id){await tap(`#nq .qbtn[data-q="${id}"]`);await sleep(300)}
+};
+</script>
+</body>
+</html>

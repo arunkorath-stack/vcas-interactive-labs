@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relational Constraints Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.chg{border-color:var(--accent);color:var(--accent)}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc;font-style:italic}.sqlbox .hl{background:rgba(255,212,121,.22);border-radius:4px;padding:0 3px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.pk{text-decoration:underline;color:var(--ink)}
+.tbl tr.new td{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl tr.gone td{background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);text-decoration:line-through}
+.tbl tr.gone td.tag{text-decoration:none;font:800 12px "Red Hat Text",sans-serif}
+.tbl tr.bad td{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.tbl td.chg{background:color-mix(in srgb,var(--c4) 20%,transparent);font-weight:700}
+.tbl td.nul{color:var(--muted);font-style:italic}
+.tbl td.tag{color:var(--muted);font:700 12px "Red Hat Text",sans-serif}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 10px 4px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);margin-bottom:8px}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good);color:var(--good)}.cmsg.warn{border-color:var(--c4);color:var(--c4)}
+.cmsg span{color:var(--ink);font-weight:500}
+.cmsg code{font:600 .95em "Red Hat Mono",monospace;color:var(--ink)}
+.stdw{border-left:4px solid var(--c2);padding:6px 12px;background:color-mix(in srgb,var(--c2) 6%,transparent);border-radius:0 10px 10px 0;font-size:15px;margin-bottom:8px}
+.stdw b{color:var(--c2)}
+/* tool 1: schema diagram */
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.sdiag{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 44px;padding:4px 0 4px 44px}
+.sdiag svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.rbox{border:2px solid var(--line);border-radius:12px;background:var(--panel);position:relative;z-index:1;transition:border-color 200ms ease,box-shadow 200ms ease}
+.rbox .rh{display:flex;flex-wrap:wrap;column-gap:8px;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 10px;background:var(--soft);border-radius:10px 10px 0 0;border-bottom:1px solid var(--line)}
+.rbox .rh b{font:900 15px "Red Hat Display",sans-serif;letter-spacing:.03em}
+.rbox .rh small{white-space:nowrap;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.ra{display:flex;justify-content:space-between;gap:6px;padding:3px 10px;font:600 14px "Red Hat Mono",monospace;border-radius:6px;transition:background-color 200ms ease}
+.ra.pk span:first-child{text-decoration:underline;text-underline-offset:3px;font-weight:800}
+.ra i{font:800 11px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.ra.fk i{color:var(--c2)}
+.ra.on-bad{background:color-mix(in srgb,var(--bad) 16%,transparent)}.ra.on-good{background:color-mix(in srgb,var(--good) 16%,transparent)}
+.rbox.on-bad{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}
+.rbox.on-good{border-color:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 20%,transparent)}
+.arr{fill:none;stroke:var(--c2);stroke-width:2.2;transition:stroke 200ms ease}
+.arr.bad{stroke:var(--bad);stroke-width:3.4}.arr.good{stroke:var(--good);stroke-width:3.4}
+.arrlbl{font:800 11px "Red Hat Text",sans-serif;fill:var(--c2)}
+.legend{font-size:13px;color:var(--muted);margin:6px 0 10px}
+.ops{display:flex;flex-direction:column;gap:6px}
+.opg{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:start}
+.opg>span{font:800 13px "Red Hat Text",sans-serif;color:var(--accent);padding-top:9px}
+.opg>div{display:flex;flex-wrap:wrap;gap:6px}
+.opb[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+#tout .sqlbox{margin-bottom:8px}
+.own{margin-top:14px}
+.own textarea{width:100%;min-height:92px;font:500 14px/1.5 "Red Hat Mono",monospace;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical}
+.own textarea:focus-visible{outline:3px solid var(--accent);border-color:var(--accent)}
+/* tool 2 */
+.dgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.dtabs{display:flex;flex-direction:column;gap:10px}
+.cmp{margin-top:10px}
+/* tool 3 */
+.kgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.kpick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.kpick label{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:10px;padding:5px 10px;font:700 14px "Red Hat Mono",monospace;cursor:pointer;background:var(--panel)}
+.kpick input{width:18px;height:18px;accent-color:var(--accent)}
+.kpick label:has(input:checked){border-color:var(--accent)}
+.subs{display:flex;flex-direction:column;gap:6px}
+.subs .lvl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subs .lvl>.ll{font:800 12px "Red Hat Text",sans-serif;color:var(--muted);width:66px}
+.chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;border:2px solid var(--line);border-radius:10px;padding:4px 9px;font:600 13.5px "Red Hat Mono",monospace;background:var(--panel)}
+.chip.sk{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--panel))}
+.chip.no{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.chip.ck{border-width:3px;font-weight:800;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 18%,transparent)}
+.chip.sel{outline:3px solid var(--accent);outline-offset:2px}
+.kres{margin-top:10px;font-size:16px}
+.klegend{font-size:13px;color:var(--muted);margin-top:8px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .btn.sm{font-size:17px;min-height:44px;padding:0 14px}
+body.video .seg button{font-size:19px;min-height:48px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .sqlbox{font-size:22px}
+body.video .tbl table{font-size:22px}
+body.video .tbl th{font-size:19px}
+body.video .tbl th,body.video .tbl td{padding:6px 14px}
+body.video .tbl td.tag{font-size:16px}
+body.video .tname{font-size:20px}
+body.video .tname small{font-size:16px}
+body.video .cmp .tbl table{font-size:20px}
+body.video .cmsg{font-size:23px}
+body.video .stdw{font-size:22px}
+body.video .tgrid{grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:30px}
+body.video .sdiag{gap:22px 60px;padding-left:60px}
+body.video .rbox .rh b{font-size:23px}
+body.video .rbox .rh small{white-space:nowrap;font-size:17px}
+body.video .ra{font-size:21px;padding:4px 14px}
+body.video .ra i{font-size:15px}
+body.video .arrlbl{font-size:16px}
+body.video .legend{font-size:17px}
+body.video .opg{grid-template-columns:170px minmax(0,1fr)}
+body.video .opg>span{font-size:18px;padding-top:12px}
+body.video #tout .tbl table{font-size:21px}
+body.video .dtabs .tbl table{font-size:22px}
+body.video .kpick label{font-size:21px;padding:7px 14px}
+body.video .kpick input{width:24px;height:24px}
+body.video .chip{font-size:20px;padding:6px 12px}
+body.video .subs{gap:10px}
+body.video .subs .lvl>.ll{font-size:17px;width:96px}
+body.video .kres{font-size:23px}
+body.video .klegend{font-size:17px}
+body.video #kout .tbl table{font-size:22px}
+@media(max-width:900px){
+ .tgrid,.dgrid,.kgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .sdiag{gap:14px 26px;padding-left:30px}
+ .ra{font-size:12.5px;padding:2px 6px}
+ .rbox .rh{padding:5px 6px}.rbox .rh b{font-size:13px}
+ .opg{grid-template-columns:minmax(0,1fr)}.opg>span{padding-top:0}
+ .subs .lvl>.ll{width:100%}
+ .chip{white-space:normal;flex:0 1 auto;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 9</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Integrity constraints, live: what the DBMS refuses, and why</h1>
+  <p class="lead" style="margin-top:14px">A real COLLEGE database with four relations, DEPARTMENT, STUDENT, COURSE and ENROLS, and all its constraints declared: domains, keys, NOT NULL, entity integrity, foreign keys, a CHECK and a trigger. Send it good and bad data and see the exact message SQLite gives, next to the textbook name of the rule. Delete a department that still has students under RESTRICT, CASCADE and SET NULL. Then find the superkeys and candidate keys of a relation from its rows. Everything runs on a real SQLite engine in your browser with foreign keys switched on. This is Module II, Chapter 9: relational model constraints and relational database schemas.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 9</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: schema diagram + constraint tester -->
+<section class="band tool" id="tester" data-nav="Constraint tester">
+ <div class="wrap">
+  <div class="vhead"><h2>COLLEGE schema: constraint tester</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">COLLEGE schema: constraint tester</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The diagram is the relational database schema: underlined attributes are primary keys and each arrow goes from a foreign key to the primary key it refers to. Press an operation. It runs on the real engine (with <code>PRAGMA foreign_keys = ON</code>) and you see whether the DBMS accepts or refuses it, the exact SQLite message, and the standard name of the constraint. Operations add up; press Reset to start again. All data is fictional.</p>
+  <div class="tgrid">
+   <div>
+    <div class="sdiag" id="sdiag"><svg id="sarrows" aria-hidden="true"></svg></div>
+    <p class="legend">Underlined = primary key · <b style="color:var(--c2)">FK →</b> foreign key, arrow to the primary key it refers to · Relation state counts are live.</p>
+    <div class="ops" id="ops"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="treset">Reset the database</button><span class="hint" id="tst" aria-live="polite">Loading SQLite…</span></div>
+   </div>
+   <div>
+    <div id="tout" aria-live="polite"><p class="hint">Choose an operation on the left.</p></div>
+   </div>
+  </div>
+  <div class="own not-video">
+   <div class="k">Your own SQL on the same database</div>
+   <textarea id="towntxt" spellcheck="false" aria-label="Your SQL">INSERT INTO enrols VALUES ('VC24CS02', 'CYS4CJ205', 'A');
+SELECT * FROM enrols;</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="town">Run</button><span class="hint">Try a foreign key that does not exist, a NULL key, or a semester of 0. Tables: department, student, course, enrols.</span></div>
+   <div id="townout" style="margin-top:10px" aria-live="polite"></div>
+  </div>
+  <div class="tip not-video"><b>Security note:</b> constraints are a defence the attacker cannot skip. A tampered web form, a buggy script or a malicious insider who sends a fake enrolment for a student who does not exist, a semester of 9, or a NULL key is stopped by the DBMS itself, whatever program sent the statement. Validate input in the application <i>and</i> declare the rules in the schema.</div>
+  <details class="not-video" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:var(--c2)">The whole schema in SQL, and an assertion in standard SQL</summary><div class="sqlbox" id="tddl" style="margin-top:8px"></div>
+   <p class="hint" style="margin:8px 0">Standard SQL also has <b>assertions</b> for rules that span many tuples, such as "a student may register for at most 6 courses". Most DBMSs, SQLite included, do not implement CREATE ASSERTION, so the same rule is written as a trigger:</p>
+   <div class="sqlbox" id="tassert"></div></details>
+ </div>
+</section>
+
+<!-- TOOL 2: delete policies -->
+<section class="band alt tool" id="delete" data-nav="Delete: RESTRICT, CASCADE, SET NULL">
+ <div class="wrap">
+  <div class="vhead"><h2>Deleting a referenced tuple: RESTRICT, CASCADE or SET NULL</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Deleting a referenced tuple: RESTRICT, CASCADE or SET NULL</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Arjun and Nila belong to department 2, Physics. What should happen if department 2 is deleted? The schema decides, with the action written on the foreign key. Pick an action, then delete department 2 and see both relations after the statement. Deleted tuples are struck through; changed values are shaded.</p>
+  <div class="dgrid">
+   <div>
+    <div class="k">Action on the foreign key student.deptno</div>
+    <div class="seg" id="dpol" role="group" aria-label="Delete action"></div>
+    <div class="sqlbox" id="dddl" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="ddel">Delete department 2</button><button class="btn" id="dall">Compare all three</button><button class="btn" id="dreset">Reset</button></div>
+    <div id="dmsg" style="margin-top:10px" aria-live="polite"></div>
+   </div>
+   <div class="dtabs" id="dtabs"></div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> only a delete (or an update of a key) can violate referential integrity from the referenced side. The three answers to "what if the referenced tuple is deleted?" are <b>reject</b> (RESTRICT / NO ACTION, the default), <b>cascade</b> (delete the referencing tuples too) and <b>set NULL</b> (or SET DEFAULT). SET NULL is impossible if the foreign key is also NOT NULL or part of a primary key.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: key finder -->
+<section class="band tool" id="keys" data-nav="Key finder">
+ <div class="wrap">
+  <div class="vhead"><h2>Key finder: superkeys and candidate keys</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Key finder: superkeys and candidate keys</h2>
+  <p class="hint not-video" style="margin-bottom:14px">STUDENT(regno, aadhaar_no, name, phone) has four attributes, so there are 15 non-empty attribute sets. Tick a set to test it on the rows, or read the full list on the right: green sets are unique in this state (superkeys of this state); thick borders mark the minimal ones. Then admit a new student and watch a "key" fail. Aadhaar and phone numbers here are dummies.</p>
+  <div class="kgrid">
+   <div>
+    <div class="k">Test an attribute set</div>
+    <div class="kpick" id="kpick"></div>
+    <div id="kout" aria-live="polite"></div>
+    <div class="kres" id="kres" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="krahul">Admit Rahul (shares Meera's family phone)</button><button class="btn" id="kreset">Reset</button></div>
+   </div>
+   <div>
+    <div class="k">All 15 attribute sets in this relation state</div>
+    <div class="subs" id="ksubs"></div>
+    <div class="klegend">Green = no two tuples share these values now · thick border = minimal (no attribute can be dropped) · grey struck = two tuples clash</div>
+    <div class="kres" id="knote" aria-live="polite"></div>
+    <div class="k" style="margin-top:12px">Choose the primary key</div>
+    <div class="seg" id="kpk" role="group" aria-label="Primary key"></div>
+    <div class="kres" id="kpknote"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> every key is a superkey, but not every superkey is a key. A key (candidate key) is a <b>minimal</b> superkey. Sample rows can prove that a set is <i>not</i> a superkey (two tuples clash), but never that it <i>is</i> one: uniqueness is a property of the schema, decided by the meaning of the data.</div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, HODs, grades, CGPAs, Aadhaar numbers and phone numbers are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- COLLEGE database for this lab (also saved as college_constraints.sql). -->
+<script type="text/plain" id="col-sql">
+-- VCAS Interactive Labs, CYS4CJ204 Chapter 9: the COLLEGE schema with its integrity constraints.
+-- Fictional sample data (names, register numbers, HODs, grades and CGPAs are made up).
+-- Run with PRAGMA foreign_keys = ON (SQLite checks foreign keys only when this is on).
+-- STRICT makes SQLite enforce column types (standard SQL always does).
+CREATE TABLE department (
+  dnumber INTEGER NOT NULL PRIMARY KEY,
+  dname   TEXT    NOT NULL UNIQUE,
+  hod     TEXT
+) STRICT;
+CREATE TABLE student (
+  regno    TEXT    NOT NULL PRIMARY KEY,
+  name     TEXT    NOT NULL,
+  deptno   INTEGER REFERENCES department (dnumber),
+  semester INTEGER NOT NULL CONSTRAINT semester_range CHECK (semester BETWEEN 1 AND 8),
+  cgpa     REAL    CONSTRAINT cgpa_range CHECK (cgpa BETWEEN 0 AND 10),
+  CONSTRAINT cgpa_after_results CHECK (cgpa IS NULL OR semester >= 2)
+) STRICT;
+CREATE TABLE course (
+  code     TEXT    NOT NULL PRIMARY KEY,
+  title    TEXT    NOT NULL,
+  semester INTEGER NOT NULL
+) STRICT;
+CREATE TABLE enrols (
+  regno TEXT NOT NULL REFERENCES student (regno),
+  code  TEXT NOT NULL REFERENCES course (code),
+  grade TEXT,
+  PRIMARY KEY (regno, code)
+) STRICT;
+-- Transition rule (semantic): the semester of a student can only increase.
+CREATE TRIGGER semester_only_up
+BEFORE UPDATE OF semester ON student
+WHEN NEW.semester < OLD.semester
+BEGIN
+  SELECT RAISE(ABORT, 'semester can only increase (transition rule)');
+END;
+INSERT INTO department VALUES (1, 'Computer Science', 'Dr Rekha');
+INSERT INTO department VALUES (2, 'Physics',          'Dr Suresh');
+INSERT INTO department VALUES (3, 'Commerce',         'Dr Latha');
+INSERT INTO student VALUES ('VC24CS01', 'Anjali', 1, 4, 8.2);
+INSERT INTO student VALUES ('VC24CS02', 'Fahad',  1, 4, 7.9);
+INSERT INTO student VALUES ('VC24CS03', 'Meera',  1, 4, 9.1);
+INSERT INTO student VALUES ('VC24PH01', 'Arjun',  2, 4, 7.4);
+INSERT INTO student VALUES ('VC24PH02', 'Nila',   2, 4, 8.8);
+INSERT INTO student VALUES ('VC26CM01', 'Sana',   3, 1, NULL);
+INSERT INTO course VALUES ('CYS4CJ203', 'Object Oriented Programming in Java', 4);
+INSERT INTO course VALUES ('CYS4CJ204', 'Database Management System', 4);
+INSERT INTO course VALUES ('CYS4CJ205', 'Computer Networks', 4);
+INSERT INTO enrols VALUES ('VC24CS01', 'CYS4CJ204', 'A');
+INSERT INTO enrols VALUES ('VC24CS01', 'CYS4CJ205', 'B+');
+INSERT INTO enrols VALUES ('VC24CS02', 'CYS4CJ204', 'B');
+INSERT INTO enrols VALUES ('VC24CS03', 'CYS4CJ204', 'A+');
+INSERT INTO enrols VALUES ('VC24CS03', 'CYS4CJ203', 'A');
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const COL_SQL=document.getElementById('col-sql').textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newColDB(SQL){const db=new SQL.Database();db.run('PRAGMA foreign_keys = ON;');db.run(COL_SQL);return db}
+function q(db,sql,params){if(params){const st=db.prepare(sql);st.bind(params);const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+ const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function errMsg(e){return String(e&&e.message||e)}
+function tableHTML(res,{rowClass,cellClass,pkCols=[],caption='',tag}={}){
+ if(!res.columns.length)return '<p class="hint">No columns.</p>';
+ const n=res.columns.length+(tag?1:0);
+ const body=res.rows.length?res.rows.map((r,i)=>`<tr class="${rowClass?rowClass(r,i):''}">${r.map((v,j)=>{const c=cellClass?cellClass(r,i,j)||'':'';
+   if(v===null)return `<td class="${c} nul">NULL</td>`;return `<td class="${c}">${esc(v)}</td>`}).join('')}${tag?`<td class="tag">${tag(r,i)||''}</td>`:''}</tr>`).join(''):`<tr><td colspan="${n}" class="nul">no rows</td></tr>`;
+ return `<div class="tbl">${caption}<table><thead><tr>${res.columns.map(c=>`<th class="${pkCols.includes(c)?'pk':''}">${esc(c)}</th>`).join('')}${tag?'<th></th>':''}</tr></thead><tbody>${body}</tbody></table></div>`}
+const KW=/\b(SELECT|FROM|WHERE|UPDATE|SET|CREATE TABLE|CREATE TRIGGER|CREATE ASSERTION|INSERT INTO|DELETE FROM|VALUES|PRIMARY KEY|FOREIGN KEY|REFERENCES|ON DELETE|ON UPDATE|NOT NULL|UNIQUE|CHECK|CONSTRAINT|BETWEEN|AND|OR|NOT|IS|NULL|CASCADE|RESTRICT|NO ACTION|STRICT|BEFORE|INSERT|OF|ON|WHEN|BEGIN|END|RAISE|ABORT|EXISTS|GROUP BY|HAVING|COUNT|PRAGMA)\b/g;
+function sqlHTML(s,hl){return s.split('\n').map(l=>{const i=l.indexOf('--');const code=i<0?l:l.slice(0,i),cm=i<0?'':l.slice(i);
+ let h=esc(code).replace(KW,'<span class="kw">$1</span>');if(hl&&code.includes(hl))h=h.replace(esc(hl).replace(KW,'<span class="kw">$1</span>'),m=>`<span class="hl">${m}</span>`);
+ return h+(cm?`<span class="cm">${esc(cm)}</span>`:'')}).join('\n')}
+
+/* standard (textbook) wording for any SQLite error message, used when an operation's own note does not apply */
+const PKCOLS={department:['dnumber'],student:['regno'],course:['code'],enrols:['regno','code']};
+const CHK={semester_range:'Domain constraint: semester must be an integer from 1 to 8.',cgpa_range:'Domain constraint: a CGPA must be from 0 to 10.',
+ cgpa_after_results:'Semantic constraint (CHECK cgpa_after_results): no CGPA can be entered while the student is in semester 1, before the first results.'};
+function stdWording(m){let x;
+ if((x=m.match(/CHECK constraint failed: (\w+)/)))return CHK[x[1]]||'A CHECK constraint failed: the value breaks a declared rule.';
+ if(/cannot store/.test(m))return 'Domain constraint: the value is not of the attribute\'s data type.';
+ if((x=m.match(/UNIQUE constraint failed: (\w+)\.(\w+)/)))return (PKCOLS[x[1]]||[]).includes(x[2])?`Key constraint: another tuple of ${x[1].toUpperCase()} already has this ${x[2]}. Primary key values must be unique.`:`Key constraint (unique key): another tuple of ${x[1].toUpperCase()} already has this ${x[2]}.`;
+ if((x=m.match(/NOT NULL constraint failed: (\w+)\.(\w+)/)))return (PKCOLS[x[1]]||[]).includes(x[2])?`Entity integrity: ${x[2]} is (part of) the primary key of ${x[1].toUpperCase()}, so it cannot be NULL.`:`NOT NULL constraint: every tuple of ${x[1].toUpperCase()} must have a ${x[2]}.`;
+ if(/FOREIGN KEY/.test(m))return 'Referential integrity: a foreign key value must match an existing primary key value (or be NULL).';
+ if(/transition rule/.test(m))return 'Semantic (transition) constraint, enforced by the trigger semester_only_up.';
+ return ''}
+
+/* ================= TOOL 1: schema diagram + constraint tester ================= */
+const REL=[
+ {t:'student',a:[['regno','pk'],['name',''],['deptno','fk'],['semester',''],['cgpa','']]},
+ {t:'department',a:[['dnumber','pk'],['dname',''],['hod','']]},
+ {t:'enrols',a:[['regno','pk fk'],['code','pk fk'],['grade','']]},
+ {t:'course',a:[['code','pk'],['title',''],['semester','']]}];
+const FKS=[{id:'deptno',from:'student.deptno',to:'department.dnumber',side:'r'},{id:'ercode',from:'enrols.code',to:'course.code',side:'r'},{id:'erreg',from:'enrols.regno',to:'student.regno',side:'l'}];
+const OPS=[
+ {g:'Domain',id:'sem9',t:'Semester 9',sql:"INSERT INTO student\nVALUES ('VC24CS07', 'Devika', 1, 9, NULL);",tbl:'student',mark:{a:['student.semester']},
+  expect:/semester_range/,std:()=>'Domain constraint violated: 9 is not in dom(semester) = {1, 2, ..., 8}. The insert is rejected.'},
+ {g:'Domain',id:'four',t:"Semester 'four'",sql:"INSERT INTO student\nVALUES ('VC24CS07', 'Devika', 1, 'four', NULL);",tbl:'student',mark:{a:['student.semester']},
+  expect:/cannot store/,std:()=>"Domain constraint violated: 'four' is not an integer, so it is not in dom(semester). The insert is rejected."},
+ {g:'Key',id:'dupkey',t:'RegNo already used',sql:"INSERT INTO student\nVALUES ('VC24CS01', 'Anjali', 1, 4, 8.2);",tbl:'student',mark:{a:['student.regno']},
+  expect:/UNIQUE/,std:()=>'Key constraint violated: a tuple with regno VC24CS01 already exists. No two tuples may have the same primary key value.'},
+ {g:'NOT NULL',id:'noname',t:'No name',sql:"INSERT INTO student\nVALUES ('VC24CS07', NULL, 1, 4, NULL);",tbl:'student',mark:{a:['student.name']},
+  expect:/NOT NULL constraint failed: student.name/,std:()=>'NOT NULL constraint violated: name is declared NOT NULL, so every tuple must have one.'},
+ {g:'Entity integrity',id:'nullpk',t:'RegNo NULL',sql:"INSERT INTO student\nVALUES (NULL, 'Arjun', 3, 4, NULL);",tbl:'student',mark:{a:['student.regno']},
+  expect:/NOT NULL constraint failed: student.regno/,std:()=>'Entity integrity violated: regno is the primary key of STUDENT, and no primary key value can be NULL.'},
+ {g:'Entity integrity',id:'nullpart',t:'Half a key NULL',sql:"INSERT INTO enrols\nVALUES ('VC24CS01', NULL, 'A');",tbl:'enrols',mark:{a:['enrols.code']},
+  expect:/NOT NULL constraint failed: enrols.code/,std:()=>'Entity integrity violated: code is part of the composite primary key (regno, code) of ENROLS. No part of a primary key may be NULL.'},
+ {g:'Entity integrity',id:'quirk',t:'SQLite trap',sql:"CREATE TABLE old_student (\n  regno TEXT PRIMARY KEY,  -- no NOT NULL, not STRICT\n  name  TEXT\n);\nINSERT INTO old_student VALUES (NULL, 'Arjun');\nINSERT INTO old_student VALUES (NULL, 'Arjun');",special:'quirk'},
+ {g:'Referential',id:'dept7',t:'Department 7',sql:"INSERT INTO student\nVALUES ('VC24CS07', 'Devika', 7, 4, NULL);",tbl:'student',mark:{fk:'deptno'},
+  expect:/FOREIGN KEY/,std:db=>`Referential integrity violated: deptno 7 matches no dnumber in DEPARTMENT (it has ${q(db,'SELECT group_concat(dnumber, \', \') FROM (SELECT dnumber FROM department ORDER BY dnumber)').rows[0][0]}). The insert is rejected.`},
+ {g:'Referential',id:'dept2',t:'Department 2',sql:"INSERT INTO student\nVALUES ('VC24PH03', 'Rahul', 2, 4, NULL);",tbl:'student',mark:{fk:'deptno'},newKey:'VC24PH03',
+  expect:null,std:()=>'Valid: department 2 exists, so the foreign key value refers to a real tuple. The insert is accepted.'},
+ {g:'Referential',id:'deptnull',t:'Department NULL',sql:"INSERT INTO student\nVALUES ('VC24CS08', 'Irfan', NULL, 4, NULL);",tbl:'student',mark:{fk:'deptno'},newKey:'VC24CS08',
+  expect:null,std:()=>'Allowed: a foreign key value may be NULL (not yet assigned to a department), unless deptno is declared NOT NULL.'},
+ {g:'Referential',id:'enr9',t:'Fake enrolment',sql:"INSERT INTO enrols\nVALUES ('VC24CS09', 'CYS4CJ204', 'A');",tbl:'enrols',mark:{fk:'erreg'},
+  expect:/FOREIGN KEY/,std:()=>'Referential integrity violated: VC24CS09 is not a regno in STUDENT, so no grade can be recorded for that student. The insert is rejected.'},
+ {g:'Referential',id:'deldept',t:'Delete department 2',sql:"DELETE FROM department\nWHERE dnumber = 2;",tbl:'student',mark:{fk:'deptno'},hiRow:r=>r[2]===2,
+  expect:/FOREIGN KEY/,std:db=>{const n=q(db,'SELECT name FROM student WHERE deptno = 2 ORDER BY regno').rows.map(r=>r[0]);return `Referential integrity: ${n.join(', ').replace(/, ([^,]*)$/,' and $1')} still refer${n.length===1?'s':''} to department 2, so the delete is rejected (the default action). The next tool tries CASCADE and SET NULL.`}},
+ {g:'Referential',id:'updreg',t:'Change a RegNo',sql:"UPDATE student SET regno = 'VC24CS10'\nWHERE regno = 'VC24CS01';",tbl:'enrols',mark:{fk:'erreg'},hiRow:r=>r[0]==='VC24CS01',
+  expect:/FOREIGN KEY/,std:db=>`Changing a primary key value is like a delete plus an insert: the ${q(db,"SELECT COUNT(*) FROM enrols WHERE regno = 'VC24CS01'").rows[0][0]} ENROLS tuples of VC24CS01 would refer to nothing, so the update is rejected.`},
+ {g:'Semantic',id:'cgpa1',t:'CGPA in semester 1',sql:"UPDATE student SET cgpa = 8.0\nWHERE regno = 'VC26CM01';",tbl:'student',mark:{a:['student.cgpa','student.semester']},hiRow:r=>r[0]==='VC26CM01',
+  expect:/cgpa_after_results/,std:()=>'Semantic constraint violated (CHECK cgpa_after_results): Sana is in semester 1, and a CGPA cannot be entered before the first results.'},
+ {g:'Semantic',id:'semup',t:'Semester 4 to 5',sql:"UPDATE student SET semester = 5\nWHERE regno = 'VC24CS03';",tbl:'student',mark:{a:['student.semester']},hiRow:r=>r[0]==='VC24CS03',
+  expect:null,std:()=>'Valid change: the semester goes up. The trigger semester_only_up fires only when the new semester is smaller than the old one.'},
+ {g:'Semantic',id:'semdown',t:'Semester goes down',sql:"UPDATE student SET semester = 3\nWHERE regno = 'VC24CS03';",tbl:'student',mark:{box:'student'},hiRow:r=>r[0]==='VC24CS03',
+  expect:/transition rule/,std:(db,old)=>`Transition constraint violated: Meera's semester would go from ${old} down to 3. The trigger semester_only_up raises an error and the update is rejected.`}
+];
+let tdb=null,tsel=null,tMark=null;
+function tBuildDiagram(){const d=$('#sdiag');
+ d.insertAdjacentHTML('beforeend',REL.map(r=>`<div class="rbox" data-t="${r.t}"><div class="rh"><b>${r.t.toUpperCase()}</b><small data-n="${r.t}"></small></div>${r.a.map(([a,k])=>`<div class="ra ${k}" data-a="${r.t}.${a}"><span>${a}</span><i>${k.includes('fk')?'FK →':''}</i></div>`).join('')}</div>`).join(''));
+ new ResizeObserver(()=>tArrows()).observe(d)}
+function tArrows(){const d=$('#sdiag'),svg=$('#sarrows');if(!d.offsetParent&&!document.body.classList.contains('video'))return;const o=d.getBoundingClientRect();
+ const big=document.body.classList.contains('video');
+ const P=(sel,side)=>{const r=d.querySelector(`[data-a="${sel}"]`).getBoundingClientRect();return[(side==='r'?r.right:r.left)-o.left,r.top+r.height/2-o.top]};
+ let h='<defs>'+[['n','--c2'],['bad','--bad'],['good','--good']].map(([k,c])=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${big?6:5}" markerHeight="${big?6:5}" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(${c})"/></marker>`).join('')+'</defs>';
+ for(const f of FKS){const cls=tMark&&tMark.fk===f.id?tMark.cls:'';let p;
+  if(f.side==='r'){const [x1,y1]=P(f.from,'r'),[x2,y2]=P(f.to,'l');const m=(x1+x2)/2;p=`M${x1+2},${y1} C${m},${y1} ${m},${y2} ${x2-3},${y2}`}
+  else{const [x1,y1]=P(f.from,'l'),[x2,y2]=P(f.to,'l');const bx=Math.max(6,x1-(big?52:34));p=`M${x1-2},${y1} C${bx},${y1} ${bx},${y2} ${x2-3},${y2}`}
+  h+=`<path class="arr ${cls}" d="${p}" marker-end="url(#ah-${cls||'n'})" style="stroke:${cls==='bad'?'var(--bad)':cls==='good'?'var(--good)':'var(--c2)'}"/>`}
+ svg.innerHTML=h}
+function tCounts(){if(!tdb)return;for(const r of REL){const n=q(tdb,`SELECT COUNT(*) FROM ${r.t}`).rows[0][0];$(`[data-n="${r.t}"]`).textContent=n+' tuple'+(n===1?'':'s')}}
+function tMarkSet(m,cls){$$('#sdiag .on-bad,#sdiag .on-good').forEach(e=>e.classList.remove('on-bad','on-good'));tMark=m?{...m,cls}:null;
+ if(m&&m.a)m.a.forEach(a=>$(`[data-a="${a}"]`).classList.add('on-'+cls));
+ if(m&&m.box)$(`.rbox[data-t="${m.box}"]`).classList.add('on-'+cls);
+ if(m&&m.fk){const f=FKS.find(x=>x.id===m.fk);[f.from,f.to].forEach(a=>$(`[data-a="${a}"]`).classList.add('on-'+cls))}
+ tArrows()}
+function tOps(){const gs=[...new Set(OPS.map(o=>o.g))];
+ $('#ops').innerHTML=gs.map(g=>`<div class="opg"><span>${g}</span><div>${OPS.filter(o=>o.g===g).map(o=>`<button type="button" class="btn sm opb" data-op="${o.id}" aria-pressed="false">${esc(o.t)}</button>`).join('')}</div></div>`).join('');
+ $$('#ops .opb').forEach(b=>b.onclick=()=>tRun(b.dataset.op))}
+function tTable(t,hiRow,newKey,bad){const pk=PKCOLS[t];const r=q(tdb,`SELECT * FROM ${t} ORDER BY ${pk.join(', ')}`);
+ return `<div class="tname">${t.toUpperCase()} <small>(state after the statement: ${r.rows.length} tuples)</small></div>`+tableHTML(r,{pkCols:pk,rowClass:x=>newKey&&x[0]===newKey?'new':hiRow&&hiRow(x)?(bad?'bad':'new'):''})}
+function tRun(id){if(!tdb)return;const o=OPS.find(x=>x.id===id);tsel=id;$$('#ops .opb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===id));
+ if(o.special==='quirk')return tQuirk(o);
+ const old=id==='semdown'?q(tdb,"SELECT semester FROM student WHERE regno = 'VC24CS03'").rows[0][0]:null;
+ let err=null;try{tdb.run(o.sql)}catch(e){err=errMsg(e)}
+ const matched=o.expect?(err&&o.expect.test(err)):!err;
+ const std=matched?o.std(tdb,old):(err?stdWording(err):'Accepted: no constraint is violated.');
+ tMarkSet(o.mark,err?'bad':'good');tCounts();
+ $('#tout').innerHTML=`<div class="sqlbox">${sqlHTML(o.sql)}</div>`+(err?`<div class="cmsg err">✗ Refused. SQLite says: <code>${esc(err)}</code></div>`:`<div class="cmsg ok">✓ Accepted. <span>1 tuple ${/^INSERT/.test(o.sql)?'inserted':'changed'}.</span></div>`)+
+  `<div class="stdw"><b>Standard wording:</b> ${esc(std)}</div>`+tTable(o.tbl,o.hiRow,err?null:o.newKey,!!err);
+ Lab.done('tester')}
+function tQuirk(o){let err=null,rows=null;
+ try{tdb.run('DROP TABLE IF EXISTS old_student');tdb.run(o.sql);rows=q(tdb,'SELECT regno, name FROM old_student')}catch(e){err=errMsg(e)}
+ try{tdb.run('DROP TABLE IF EXISTS old_student')}catch(e){}
+ tMarkSet(null);
+ $('#tout').innerHTML=`<div class="sqlbox">${sqlHTML(o.sql)}</div>`+(err?`<div class="cmsg err">✗ Refused. SQLite says: <code>${esc(err)}</code></div>`:
+  `<div class="cmsg warn">⚠ Accepted! <span>${rows.rows.length} tuples with a NULL primary key.</span></div><div class="tname">old_student <small>(a table written the old way)</small></div>`+tableHTML(rows,{pkCols:['regno'],rowClass:()=>'bad'}))+
+  `<div class="stdw"><b>Standard wording:</b> in standard SQL, PRIMARY KEY implies NOT NULL, so both inserts violate entity integrity and are rejected. SQLite keeps an old bug for backward compatibility: an ordinary table lets a non-integer PRIMARY KEY hold NULL. Our STUDENT table says NOT NULL (and STRICT), so it is safe. Always write NOT NULL on key columns.</div>`;
+ Lab.done('tester')}
+function tFresh(){if(tdb)tdb.close();tdb=newColDB(window._SQL);tsel=null;tMarkSet(null);tCounts();$$('#ops .opb').forEach(b=>b.setAttribute('aria-pressed','false'));
+ $('#tout').innerHTML='<div class="tname">STUDENT <small>(the relation state now)</small></div>'+tableHTML(q(tdb,'SELECT * FROM student ORDER BY regno'),{pkCols:['regno']})+'<p class="hint" style="margin-top:8px">Choose an operation on the left.</p>'}
+function tOwn(){if(!tdb)return;const s=$('#towntxt').value;let out='';
+ try{const r=tdb.exec(s);out='<div class="cmsg ok">✓ Done.</div>'+r.map(x=>tableHTML({columns:x.columns,rows:x.values})).join('<div style="height:6px"></div>')}
+ catch(e){const m=errMsg(e),w=stdWording(m);out=`<div class="cmsg err">✗ Refused. SQLite says: <code>${esc(m)}</code></div>`+(w?`<div class="stdw"><b>Standard wording:</b> ${esc(w)}</div>`:'')}
+ tCounts();$('#townout').innerHTML=out;Lab.done('tester')}
+const ASSERT=`-- Standard SQL (not implemented by most DBMSs)
+CREATE ASSERTION at_most_six_courses CHECK (
+  NOT EXISTS (SELECT regno FROM enrols
+              GROUP BY regno HAVING COUNT(*) > 6));
+
+-- The same rule as an SQLite trigger
+CREATE TRIGGER at_most_six_courses
+BEFORE INSERT ON enrols
+WHEN (SELECT COUNT(*) FROM enrols WHERE regno = NEW.regno) >= 6
+BEGIN
+  SELECT RAISE(ABORT, 'a student may register for at most 6 courses');
+END;`;
+async function tInit(){const SQL=await SQLready;if(!SQL){$('#tst').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;tFresh();$('#tst').textContent='SQLite ready · foreign keys ON';
+ $('#tddl').innerHTML=sqlHTML('PRAGMA foreign_keys = ON;\n'+COL_SQL.trim().split('\nINSERT')[0]);$('#tassert').innerHTML=sqlHTML(ASSERT)}
+tBuildDiagram();tOps();
+$('#treset').onclick=()=>{if(window._SQL)tFresh()};$('#town').onclick=tOwn;
+addEventListener('resize',()=>tArrows());
+
+/* ================= TOOL 2: delete policies ================= */
+const POL=[['RESTRICT','RESTRICT (reject)'],['CASCADE','CASCADE'],['SET NULL','SET NULL']];
+let ddb=null,dpol=0,dDone=false;
+function dDDL(p){return `CREATE TABLE student (
+  regno    TEXT NOT NULL PRIMARY KEY,
+  name     TEXT NOT NULL,
+  deptno   INTEGER REFERENCES department (dnumber)
+             ON DELETE ${p},
+  semester INTEGER NOT NULL,
+  cgpa     REAL
+) STRICT;`}
+function dDB(p){const db=new window._SQL.Database();db.run('PRAGMA foreign_keys = ON;');
+ const dept=COL_SQL.match(/CREATE TABLE department[\s\S]*?\) STRICT;/)[0];db.run(dept);db.run(dDDL(p));
+ COL_SQL.split('\n').filter(l=>/^INSERT INTO (department|student) /.test(l)).forEach(l=>db.run(l));return db}
+const DSQL='DELETE FROM department\nWHERE dnumber = 2;';
+function dRun(db){const bd=q(db,'SELECT * FROM department ORDER BY dnumber'),bs=q(db,'SELECT * FROM student ORDER BY regno');let err=null;
+ try{db.run(DSQL)}catch(e){err=errMsg(e)}
+ return{err,bd,bs,ad:q(db,'SELECT * FROM department ORDER BY dnumber'),as:q(db,'SELECT * FROM student ORDER BY regno')}}
+function dMerge(before,after,key=0){/* rows of before, marking ones that are gone; changed cells marked */
+ const A=new Map(after.rows.map(r=>[r[key],r]));const rows=[],gone=[],chg=[];
+ before.rows.forEach((r,i)=>{const a=A.get(r[key]);if(!a){rows.push(r);gone.push(true);chg.push([])}else{rows.push(a);gone.push(false);chg.push(r.map((v,j)=>v!==a[j]?j:-1).filter(j=>j>=0))}});
+ return{columns:before.columns,rows,gone,chg,before}}
+function dShow(res){const md=dMerge(res.bd,res.ad),ms=dMerge(res.bs,res.as);
+ const T=(m,name,pk)=>`<div><div class="tname">${name} <small>(${m.rows.length-m.gone.filter(Boolean).length} tuples now)</small></div>`+tableHTML(m,{pkCols:[pk],rowClass:(r,i)=>m.gone[i]?'gone':'',cellClass:(r,i,j)=>m.chg[i].includes(j)?'chg':'',
+  tag:(r,i)=>m.gone[i]?'deleted':m.chg[i].length?'was '+m.chg[i].map(j=>m.before.rows[i][j]).join(', '):''})+'</div>';
+ $('#dtabs').innerHTML=T(md,'DEPARTMENT','dnumber')+T(ms,'STUDENT','regno')}
+function dSummary(res){const gd=res.bd.rows.length-res.ad.rows.length,gs=res.bs.rows.length-res.as.rows.length;
+ const nul=res.as.rows.filter(r=>r[2]===null&&res.bs.rows.find(b=>b[0]===r[0])[2]!==null).map(r=>r[1]);
+ if(res.err)return{cls:'err',head:'✗ Refused. SQLite says: <code>'+esc(res.err)+'</code>',txt:`Nothing changed: department 2 is still referenced by ${res.bs.rows.filter(r=>r[2]===2).map(r=>r[1]).join(' and ')}.`};
+ if(gs)return{cls:'warn',head:`✓ Done: ${gd} department and ${gs} students deleted.`,txt:`CASCADE deleted the referencing tuples too (${res.bs.rows.filter(r=>!res.as.rows.find(a=>a[0]===r[0])).map(r=>r[1]).join(' and ')}). Use with care: one delete can remove many tuples.`};
+ return{cls:'ok',head:`✓ Done: ${gd} department deleted, ${nul.length} students changed.`,txt:`SET NULL kept ${nul.join(' and ')} but set their deptno to NULL: they now belong to no department.`}}
+function dExec(){if(!window._SQL)return;if(ddb)ddb.close();ddb=dDB(POL[dpol][0]);const res=dRun(ddb);dDone=true;const s=dSummary(res);
+ $('#dmsg').innerHTML=`<div class="sqlbox" style="margin-bottom:8px">${sqlHTML(DSQL)}</div><div class="cmsg ${s.cls}">${s.head}</div><p class="hint" style="font-size:inherit">${s.txt}</p>`;
+ dShow(res);Lab.done('delete')}
+function dAll(){if(!window._SQL)return;const rows=POL.map(([p,l])=>{const db=dDB(p),r=dRun(db);db.close();
+  const kept=n=>{const a=r.as.rows.find(x=>x[1]===n);return a?(a[2]===null?'kept, deptno NULL':'kept, deptno '+a[2]):'deleted'};
+  const ka=kept('Arjun'),kn=kept('Nila');
+  return [l,r.err?'refused':'done',String(r.ad.rows.length),String(r.as.rows.length),ka===kn?ka:'Arjun: '+ka+'; Nila: '+kn]});
+ $('#dmsg').innerHTML=`<div class="cmsg ok">The same DELETE under all three actions, each on a fresh copy</div><div class="cmp">${tableHTML({columns:['Action','Result','Depts','Students','Arjun and Nila'],rows})}</div><p class="hint" style="margin-top:8px;font-size:inherit">Before the delete: 3 departments and 6 students.</p>`;
+ Lab.done('delete')}
+function dFresh(){if(!window._SQL)return;if(ddb)ddb.close();ddb=dDB(POL[dpol][0]);dDone=false;$('#dddl').innerHTML=sqlHTML(dDDL(POL[dpol][0]),'ON DELETE '+POL[dpol][0]);
+ const bd=q(ddb,'SELECT * FROM department ORDER BY dnumber'),bs=q(ddb,'SELECT * FROM student ORDER BY regno');dShow({bd,bs,ad:bd,as:bs});$('#dmsg').innerHTML=''}
+Lab.seg('#dpol',POL.map(p=>p[1]),i=>{dpol=i;dFresh()});
+$('#ddel').onclick=dExec;$('#dall').onclick=dAll;$('#dreset').onclick=dFresh;
+async function dInit(){const SQL=await SQLready;if(!SQL)return;dFresh()}
+
+/* ================= TOOL 3: key finder ================= */
+const KATT=['regno','aadhaar_no','name','phone'];
+const KSQL=`CREATE TABLE student_id (regno TEXT, aadhaar_no TEXT, name TEXT, phone TEXT);
+INSERT INTO student_id VALUES ('VC24CS01', '100000000001', 'Anjali', '9000000001');
+INSERT INTO student_id VALUES ('VC24CS02', '100000000002', 'Fahad',  '9000000002');
+INSERT INTO student_id VALUES ('VC24CS03', '100000000003', 'Meera',  '9000000003');
+INSERT INTO student_id VALUES ('VC24CS04', '100000000004', 'Arjun',  '9000000004');
+INSERT INTO student_id VALUES ('VC24PH01', '100000000005', 'Arjun',  '9000000005');`;
+const KRAHUL="INSERT INTO student_id VALUES ('VC24PH03', '100000000006', 'Rahul', '9000000003');";
+let kdb=null,kpk=0,kRahul=false;
+const SUBS=[];for(let m=1;m<16;m++)SUBS.push(KATT.filter((a,i)=>m&(1<<i)));SUBS.sort((a,b)=>a.length-b.length||KATT.indexOf(a[0])-KATT.indexOf(b[0])||KATT.indexOf(a[1])-KATT.indexOf(b[1]));
+function kClash(s){return q(kdb,`SELECT COUNT(*) - (SELECT COUNT(*) FROM (SELECT DISTINCT ${s.join(', ')} FROM student_id)) FROM student_id`).rows[0][0]}
+function kStatus(){const sk=new Map(SUBS.map(s=>[s.join(','),kClash(s)===0]));
+ return SUBS.map(s=>{const isSk=sk.get(s.join(','));const minimal=isSk&&s.every(a=>!sk.get(s.filter(x=>x!==a).join(',')));return{s,isSk,minimal}})}
+function kSel(){return KATT.filter(a=>$('#kp_'+a).checked)}
+function kRender(){if(!kdb)return;const st=kStatus(),sel=kSel().join(',');
+ const lv=['1 attribute','2 attributes','3 attributes','all 4'];
+ $('#ksubs').innerHTML=[1,2,3,4].map(n=>`<div class="lvl"><span class="ll">${lv[n-1]}</span>${st.filter(x=>x.s.length===n).map(x=>`<span data-s="${x.s.join(',')}" class="chip ${x.isSk?'sk':'no'} ${x.minimal?'ck':''} ${x.s.join(',')===sel?'sel':''}">${x.isSk?'✓':'✗'} {${x.s.join(', ')}}</span>`).join('')}</div>`).join('');
+ const cks=st.filter(x=>x.minimal).map(x=>'{'+x.s.join(', ')+'}'),nsk=st.filter(x=>x.isSk).length;
+ $('#knote').innerHTML=`<b>${nsk} of 15</b> sets are unique in this state. Minimal ones: <b>${cks.join(', ')}</b>. `+(kRahul?`{phone} stopped being unique when Rahul arrived, so it was never a key. {name, phone} looks minimal now, but nothing stops two family members with the same name sharing a phone. Only <b>{regno}</b> and <b>{aadhaar_no}</b> are keys by meaning.`:`{phone} looks like a key in today's rows, but a family can share one phone. Data can only prove a set is <i>not</i> a superkey.`);
+ kTest()}
+function kTest(){const s=kSel();const all=q(kdb,'SELECT * FROM student_id');
+ if(!s.length){$('#kout').innerHTML='<div class="tname">STUDENT <small>('+all.rows.length+' tuples)</small></div>'+tableHTML(all);$('#kres').innerHTML='Tick one or more attributes.';return}
+ const cl=q(kdb,`SELECT ${s.join(', ')} FROM student_id GROUP BY ${s.join(', ')} HAVING COUNT(*) > 1`).rows.map(r=>r.join('|'));
+ const idx=s.map(a=>KATT.indexOf(a));
+ $('#kout').innerHTML=`<div class="sqlbox" style="margin-bottom:8px">${sqlHTML(`SELECT ${s.join(', ')}, COUNT(*)\nFROM student_id\nGROUP BY ${s.join(', ')}\nHAVING COUNT(*) > 1;   -- clashes`)}</div><div class="tname">STUDENT <small>(${all.rows.length} tuples; clashing tuples in red)</small></div>`+tableHTML(all,{rowClass:r=>cl.includes(idx.map(i=>r[i]).join('|'))?'bad':'',cellClass:(r,i,j)=>idx.includes(j)?'chg':''});
+ const st=kStatus().find(x=>x.s.join(',')===s.join(','));
+ $('#kres').innerHTML=st.isSk?`<span class="badge good">✓ {${s.join(', ')}} is unique in this state</span> `+(st.minimal?'and <b>minimal</b>: drop any attribute and it is no longer unique. A candidate key, if the meaning agrees.':`but <b>not minimal</b>: ${s.filter(a=>kStatus().find(x=>x.s.join(',')===s.filter(y=>y!==a).join(','))?.isSk).map(a=>'drop '+a).join(' or ')} and it stays unique. A superkey, not a key.`)
+  :`<span class="badge bad">✗ {${s.join(', ')}} is not a superkey</span> ${cl.length} value${cl.length===1?'':'s'} shared by two or more tuples: ${cl.map(c=>c.split('|').join(', ')).join('; ')}.`;
+ $$('#ksubs .chip').forEach(c=>c.classList.toggle('sel',c.textContent.slice(2)==='{'+s.join(', ')+'}'))}
+function kFresh(){if(!window._SQL)return;if(kdb)kdb.close();kdb=new window._SQL.Database();kdb.run(KSQL);kRahul=false;$('#krahul').disabled=false;KATT.forEach(a=>$('#kp_'+a).checked=false);kRender()}
+function kAdd(){if(!kdb||kRahul)return;kdb.run(KRAHUL);kRahul=true;$('#krahul').disabled=true;kRender();Lab.done('keys')}
+function kPK(i){kpk=i;$('#kpknote').innerHTML=i===0?'<b>STUDENT(<u>regno</u>, aadhaar_no, name, phone)</b>. regno is short, issued by the college and is the value copied into every foreign key (ENROLS, fees, results). aadhaar_no stays a <b>unique key</b>: declare it UNIQUE NOT NULL.':
+ '<b>STUDENT(regno, <u>aadhaar_no</u>, name, phone)</b>. Possible, but a poor choice: the primary key is copied into every referencing tuple, every report and every log, so sensitive personal data would spread across the whole database. Choose regno, and keep aadhaar_no as a unique key with restricted access.'}
+$('#kpick').innerHTML=KATT.map(a=>`<label><input type="checkbox" id="kp_${a}"> ${a}</label>`).join('');
+KATT.forEach(a=>$('#kp_'+a).onchange=()=>{kTest();Lab.done('keys')});
+Lab.seg('#kpk',['regno','aadhaar_no'],kPK);kPK(0);
+$('#krahul').onclick=kAdd;$('#kreset').onclick=kFresh;
+async function kInit(){const SQL=await SQLready;if(!SQL)return;kFresh()}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A key of a relation is…',['Any set of attributes','A minimal superkey','A foreign key','An attribute that may be NULL'],1,'A key (candidate key) is a superkey from which no attribute can be removed.'],
+ ['{RegNo, Name} is unique for STUDENT, and {RegNo} alone is also unique. {RegNo, Name} is…',['A key','A superkey but not a key','A foreign key','Not a superkey'],1,'It is unique, so it is a superkey, but Name can be dropped, so it is not minimal.'],
+ ['The entity integrity constraint says…',['Foreign keys may not be NULL','No primary key value can be NULL','Every attribute must be atomic','Every relation needs a foreign key'],1,'A NULL key would leave a tuple that cannot be identified.'],
+ ['STUDENT.deptno = 7 is inserted, but DEPARTMENT has only 1, 2 and 3. Which constraint is violated?',['Domain','Key','Entity integrity','Referential integrity'],3,'A foreign key value must match an existing primary key value, or be NULL.'],
+ ['Which value may a foreign key take besides a primary key value of the referenced relation?',['Any integer','NULL','A duplicate of its own key','Zero only'],1,'NULL means "not referring to anything yet", unless the FK is declared NOT NULL.'],
+ ['Which operation can violate referential integrity only from the referenced side?',['Insert into DEPARTMENT','Delete from DEPARTMENT','Select from DEPARTMENT','Insert into COURSE'],1,'Deleting a referenced tuple leaves referencing tuples pointing to nothing.'],
+ ['Department 2 is deleted with ON DELETE CASCADE on STUDENT.deptno. The students of department 2…',['Are kept unchanged','Are deleted too','Get deptno NULL','Cause the delete to be rejected'],1,'CASCADE propagates the delete to the referencing tuples.'],
+ ['"Semester can only increase, never decrease" is…',['A domain constraint','A key constraint','A transition constraint','An inherent constraint'],2,'It is a rule about changes from one state to the next, enforced by a trigger or a program.'],
+ ['A relational database schema S consists of…',['Only the relation states','Relation schemas plus integrity constraints','The data of one table','The SQL queries used'],1,'S = {R1, ..., Rm} together with a set of integrity constraints IC.'],
+ ['Why should Aadhaar number not be the primary key of STUDENT?',['It is not unique','It cannot be stored','The key is copied everywhere, spreading sensitive data','Keys must be numbers'],2,'The primary key value is repeated in every referencing table and report; keep sensitive data out of it.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-relational-constraints');
+const ALLREADY=Promise.all([tInit(),dInit(),kInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>tArrows())}
+if(VIDEO)vshow('tester');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async testInit(){await ALLREADY;tFresh();tArrows()},
+ async op(id){await tap(`#ops .opb[data-op="${id}"]`);await sleep(400)},
+ /* tool 2 */
+ async delInit(){await ALLREADY;$$('#dpol button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));dpol=0;dFresh()},
+ async pol(i){await tap(`#dpol button[data-i="${i}"]`);await sleep(300)},
+ async del(){await tap('#ddel');await sleep(400)},
+ async all(){await tap('#dall');await sleep(400)},
+ /* tool 3 */
+ async keyInit(){await ALLREADY;kFresh()},
+ async pick(attrs){for(const a of KATT){const want=attrs.includes(a);if($('#kp_'+a).checked!==want)await tap('#kp_'+a)}await sleep(300)},
+ async rahul(){await tap('#krahul');await sleep(400)},
+ async pk(i){await tap(`#kpk button[data-i="${i}"]`);await sleep(300)}
+};
+</script>
+</body>
+</html>

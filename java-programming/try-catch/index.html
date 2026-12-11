@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Managing Exceptions Lab: try, catch, finally, throw, throws · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* ============ shared bits ============ */
+.frame.ctor .fh em{font:800 10.5px "Red Hat Text",sans-serif;font-style:normal;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--c3);color:#fff;vertical-align:1px}
+.jobj .og{display:flex;justify-content:space-between;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;padding:5px 10px 2px;border-top:1px dashed var(--line)}
+.jobj .og:first-of-type{border-top:0}
+.jobj .og.chg{background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+.jobj .ifs{font:700 12px "Red Hat Text",sans-serif;color:var(--muted);padding:3px 10px 4px;border-bottom:1px dashed var(--line)}
+.jobj .ifs span{display:inline-block;font:700 12px "Red Hat Mono",monospace;color:var(--ink);padding:0 7px;border-radius:999px;border:1.5px dashed var(--c3);margin:1px 0 1px 3px}
+.pst{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);white-space:nowrap}
+.pst.ok{color:var(--good)}
+.tag{display:inline-block;font:800 11px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;margin-left:auto}
+.tag.bld{background:color-mix(in srgb,var(--c4) 22%,var(--panel));border:1px solid var(--c4);color:var(--ink)}
+.jobj.building{border-style:dashed}
+.nul{color:var(--muted)}
+.term-b .e{color:#ff8a95;white-space:pre-wrap;overflow-wrap:anywhere}
+.term-b .last{white-space:pre-wrap}
+.term-b div{white-space:pre-wrap}
+.gres{border:3px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-top:10px}
+.gres .gh{font:800 20px "Red Hat Display",sans-serif;margin-bottom:4px}
+.gres .gw{font-size:15px}
+.gres.good{border-color:var(--good)}.gres.good .gh{color:var(--good)}
+.gres.bad{border-color:var(--bad)}.gres.bad .gh{color:var(--bad)}
+/* exception-flow line marks */
+.jcode .jl.thrw{background:rgba(255,93,108,.22);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.thrw::after{content:"⚡ throws";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.on.thrw{background:rgba(255,93,108,.32)}
+.jcode .jl.jump{opacity:.55;text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.jump::after{content:"↷ skipped";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95;text-decoration:none}
+.jcode .jl.nom{box-shadow:inset 4px 0 0 #ffb86b}
+.jcode .jl.nom::after{content:"✗ no match";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffcf99}
+.jcode .jl.mat{background:rgba(126,224,195,.16);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.mat::after{content:"✓ match";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#7ee0c3}
+.jcode .jl.pend{box-shadow:inset 4px 0 0 #a690ff}
+.jcode .jl.pend::after{content:"↩ return waits";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#c3b5ff}
+.jcode .jl.err{background:rgba(255,93,108,.22);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.chg{background:rgba(255,212,121,.13);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.keep{background:rgba(126,224,195,.12);box-shadow:inset 4px 0 0 #7ee0c3}
+.jcode .jl.on.mat::after,.jcode .jl.on.jump::after,.jcode .jl.on.nom::after,.jcode .jl.on.pend::after{content:"◀ now"}
+.vrow.ret .vn{color:var(--c5,#6a4bd6)}
+/* exception in flight panel */
+.xf{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel);margin-top:10px}
+.xf.none{display:flex;gap:12px;align-items:baseline;color:var(--muted);font-size:14px}
+.xf .xh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
+.xf .xh code{font-weight:700}
+.xf .xm{font:500 13.5px "Red Hat Mono",monospace;color:var(--muted);overflow-wrap:anywhere}
+.xf .xw{font-size:13.5px;color:var(--muted);margin-top:2px}
+.xf .xc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.xf .xc span{font:700 13px "Red Hat Mono",monospace;padding:2px 9px;border-radius:999px;border:2px solid}
+.xf .xc .ok{border-color:var(--good);color:var(--good)}.xf .xc .no{border-color:var(--bad);color:var(--bad)}
+.xf.fly,.xf.nomatch,.xf.uncaught{border-color:var(--bad)}.xf.fly .xh b,.xf.nomatch .xh b,.xf.uncaught .xh b{color:var(--bad)}
+.xf.caught{border-color:var(--good)}.xf.caught .xh b{color:var(--good)}
+.xf.wait{border-color:var(--c4)}.xf.wait .xh b{color:var(--c4)}
+.jvar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+#jvarw[hidden]{display:none!important}
+.frame .fh{flex-wrap:wrap}
+.frame .fh i{margin-left:auto}
+/* catch-order builder */
+.crow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0}
+.crow>.k{min-width:8.5em;margin:0}
+.crow .btn.sm,#cpre .btn.sm{font-family:"Red Hat Mono",monospace;font-weight:700;font-size:13px}
+#cpre{display:flex;flex-wrap:wrap;gap:6px}
+#clist{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.citem{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:5px 8px 5px 12px;background:var(--panel)}
+.citem code{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.cbtn{display:flex;gap:5px}
+#ccode,#tcode,#lcode{font-size:13px;line-height:1.45}
+#cout,#tout,#lout{font-size:13px;min-height:84px}
+/* throws builder: who handles it */
+.tchain{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin-top:4px}
+.tbox{border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--panel);display:flex;flex-direction:column}
+.tbox b{font:700 14.5px "Red Hat Mono",monospace}
+.tbox span{font-size:13.5px;color:var(--muted)}
+.tbox.good{border-color:var(--good)}.tbox.good b{color:var(--good)}
+.tbox.bad{border-color:var(--bad)}.tbox.bad b{color:var(--bad)}
+.tbox.warn{border-color:var(--c4)}.tbox.warn b{color:var(--c4)}
+.tbox.idle{opacity:.6}
+.tarr{text-align:center;color:var(--muted);font-size:13px;line-height:1}
+#tval{width:6.5em;font:700 16px "Red Hat Mono",monospace;padding:4px 8px}
+#tquick{display:flex;gap:6px}
+/* login guard */
+#lvar button{font-family:"Red Hat Mono",monospace;font-weight:700}
+.lpw{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0}
+.lpw label{font:700 14px "Red Hat Text",sans-serif;color:var(--muted)}
+.lpw input{font:600 16px "Red Hat Mono",monospace;padding:5px 8px;width:9.5em}
+#laudit{width:100%;font-size:14px}
+#laudit td.ok{color:var(--good);font-weight:700}#laudit td.no{color:var(--bad);font-weight:700}
+
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:19px;min-height:46px;padding:0 18px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+body.video .jcode{font-size:21px;line-height:1.5}
+body.video #step .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video .jcode .jl::after{font-size:16px!important}
+body.video .jmem{min-height:380px;padding:16px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .frame.ctor .fh em{font-size:13px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .og{font-size:15px}
+body.video .pst,body.video .tag{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:18px;min-height:84px;max-height:214px;line-height:1.35}
+body.video .jnote{font-size:21px;min-height:118px;padding:14px 20px}
+body.video .empty{font-size:18px}
+body.video .term-h{font-size:16px}
+body.video .jvar .k{font-size:18px}
+body.video #jvar button{font-size:18px}
+body.video #jprog button{font-size:18px;padding:0 14px}
+body.video .xf{padding:10px 16px}
+body.video .xf .xh{font-size:20px}
+body.video .xf .xm{font-size:17px}
+body.video .xf .xw,body.video .xf.none{font-size:17px}
+body.video .xf .xc span{font-size:16px}
+body.video .vrow.ret .vn{font-size:19px}
+body.video .jobj .ifs,body.video .jobj .ifs span{font-size:14px}
+body.video .gres .gh{font-size:26px}
+body.video .gres .gw{font-size:19px}
+body.video .crow>.k{font-size:18px;min-width:8em}
+body.video .crow .btn.sm{font-size:16px;min-height:42px}
+body.video #crisk button,body.video #cfin button,body.video #tbase button,body.video #tdecl button,body.video #tmain button,body.video #lvar button{font-size:17px;padding:0 14px}
+body.video #catch .jstep,body.video #throws .jstep,body.video #login .jstep{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px}
+body.video .citem code{font-size:18px}
+body.video .citem .btn.sm{font-size:15px;min-height:38px}
+body.video #ccode,body.video #tcode{font-size:17px;line-height:1.42}
+body.video #lcode{font-size:16.5px;line-height:1.4}
+body.video #cout,body.video #tout,body.video #lout{font-size:16.5px;max-height:none}
+body.video .tbox b{font-size:18px}
+body.video .tbox span{font-size:16px}
+body.video #tval{font-size:20px}
+body.video .lpw label,body.video .lpw input{font-size:18px}
+body.video #laudit{font-size:17px}
+body.video .k{font-size:17px}
+
+@media(max-width:900px){.jstep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode{font-size:11.5px}
+ #ccode,#tcode,#lcode{font-size:10.5px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .crow>.k{min-width:0;width:100%}
+ .citem code{font-size:12.5px}
+ .lpw input{width:8em}
+ #cout,#tout,#lout{font-size:11.5px}
+}
+
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 12</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>Throw it, catch it, clean up after it</h1>
+  <p class="lead" style="margin-top:14px">Follow an exception as it flies: from the line that <b style="color:#fff">throws</b>, past the skipped statements, down the list of <b style="color:#fff">catch</b> blocks until one matches, through <b style="color:#fff">finally</b> (which runs even after a return), and up to the caller when no one catches it. Arrange catch blocks yourself and read javac's exact complaint when the order is wrong. Build a user-defined exception with <code style="color:#fff">throw</code> and <code style="color:#fff">throws</code>. Finally, see why an empty catch block is a gift to an attacker. This is Module II, Chapter 12: Managing Exception.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module II · Chapter 12</span><span>Every program here was compiled and run with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: exception-flow tracer -->
+<section class="band tool" id="step" data-nav="Exception tracer">
+ <div class="wrap">
+  <div class="vhead"><h2>Exception-flow tracer: where does control jump?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Exception-flow tracer</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>. A red line <b>throws</b>; struck-out lines are <b>skipped</b>; catch lines show <b>✓ match</b> or <b>✗ no match</b>; a purple line holds a <b>return value that waits</b> for finally. The panel under the memory follows the exception object while it is in flight. Some programs can be run with different inputs.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl jvar" id="jvarw"><span class="k" style="margin:0">Run with</span><div class="seg" id="jvar" aria-label="Input"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div></div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div id="jexc" aria-live="polite"></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: catch-order builder -->
+<section class="band alt tool" id="catch" data-nav="Catch-order builder">
+ <div class="wrap">
+  <div class="vhead"><h2>Catch-order builder: arrange the catch blocks, ask javac</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Catch-order builder: arrange the catch blocks, ask javac</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Choose the risky line inside <code>try</code>, add up to three catch blocks, move them up, join two into a multi-catch with <code>|</code>, and switch <code>finally</code> on or off. The program is compiled with javac's rules: a superclass catch above its subclass, related types in one multi-catch, or a checked exception that can never be thrown are all errors. If it compiles, it runs and you see which catch handled the exception.</p>
+  <div class="crow"><span class="k">Risky line</span><div class="seg" id="crisk" aria-label="Risky line"></div></div>
+  <div class="crow"><span class="k">Add a catch</span><div class="crow" id="cadd" style="margin:0"></div></div>
+  <div class="crow"><span class="k">finally</span><div class="seg" id="cfin" aria-label="finally block"></div></div>
+  <div class="crow not-video"><span class="k">Ready-made</span><div id="cpre"></div></div>
+  <div class="jstep">
+   <div><div class="k">Your catch blocks, top to bottom</div><div id="clist"></div><div class="k" style="margin-top:8px">CatchOrder.java</div><div class="jcode" id="ccode"></div></div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="cterm">Output</span></div><div class="term-b" id="cout" aria-live="polite"></div></div>
+    <div class="gres" id="cres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: throw / throws builder -->
+<section class="band tool" id="throws" data-nav="throw / throws builder">
+ <div class="wrap">
+  <div class="vhead"><h2>throw and throws: build a user-defined exception</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">throw and throws: build a user-defined exception</h2>
+  <p class="hint not-video" style="margin-bottom:12px"><code>setMarks(int m)</code> accepts marks from 0 to 100 and <b>throws</b> an <code>InvalidMarksException</code> for anything else. Choose whether that exception is checked (extends Exception) or unchecked (extends RuntimeException), whether setMarks declares <code>throws</code>, and what main does. Type the marks. javac's verdict, the output and who finally handles the exception update at once.</p>
+  <div class="crow"><span class="k">extends</span><div class="seg" id="tbase" aria-label="Superclass"></div></div>
+  <div class="crow"><span class="k">setMarks header</span><div class="seg" id="tdecl" aria-label="throws clause of setMarks"></div></div>
+  <div class="crow"><span class="k">main</span><div class="seg" id="tmain" aria-label="What main does"></div></div>
+  <div class="crow"><label class="k" for="tval">Marks</label><input id="tval" type="number" min="-999" max="999" step="1"><div id="tquick"><button class="btn sm" data-v="85">85</button><button class="btn sm" data-v="120">120</button><button class="btn sm" data-v="-5">-5</button></div></div>
+  <div class="jstep">
+   <div><div class="k">Marks.java</div><div class="jcode" id="tcode"></div></div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="tterm">Output</span></div><div class="term-b" id="tout" aria-live="polite"></div></div>
+    <div class="k" style="margin-top:10px">Who handles the exception? (the call stack, newest at the bottom)</div>
+    <div class="tchain" id="tchain"></div>
+    <div class="gres" id="tres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: login guard -->
+<section class="band alt tool" id="login" data-nav="Login guard">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: never swallow an exception</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Security: never swallow an exception</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A small login program tries three passwords for the sample user <code>anu</code> (correct password: <code>kerala123</code>, a sample). A wrong password throws <code>LoginFailedException</code>. Choose what the catch block does, and type the attempts (letters, digits and @ # ! . _ - only). Compare what the screen shows with what the security log records. Everything runs inside this page.</p>
+  <div class="seg" id="lvar" aria-label="What the catch block does"></div>
+  <div class="lpw"><label for="lpw0">Attempt 1</label><input id="lpw0" maxlength="12" spellcheck="false" autocomplete="off"><label for="lpw1">Attempt 2</label><input id="lpw1" maxlength="12" spellcheck="false" autocomplete="off"><label for="lpw2">Attempt 3</label><input id="lpw2" maxlength="12" spellcheck="false" autocomplete="off"></div>
+  <div class="jstep">
+   <div><div class="k">LoginGuard.java</div><div class="jcode" id="lcode"></div></div>
+   <div>
+    <div class="term"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac LoginGuard.java &amp;&amp; java LoginGuard</span></div><div class="term-b" id="lout" aria-live="polite"></div></div>
+    <div class="k" style="margin-top:10px">Security check</div>
+    <div class="scroll"><table class="t" id="laudit"></table></div>
+    <div class="gres" id="lres" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Managing exceptions at a glance</h2>
+  <div class="grid2">
+   <div class="card"><h3>The five keywords</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Keyword</th><th>Where</th><th>What it does</th></tr></thead><tbody>
+     <tr><td><code>try</code></td><td>block</td><td>encloses code that may fail; the rest of it is skipped after a throw</td></tr>
+     <tr><td><code>catch</code></td><td>after try</td><td>handles one type (or several with <code>|</code>); first match wins</td></tr>
+     <tr><td><code>finally</code></td><td>after try / catch</td><td>always runs: no exception, caught, uncaught, even after return</td></tr>
+     <tr><td><code>throw</code></td><td>method body</td><td>throws one exception object: <code>throw new X("msg");</code></td></tr>
+     <tr><td><code>throws</code></td><td>method header</td><td>declares exceptions the method passes to its caller</td></tr>
+    </tbody></table></div></div>
+   <div class="card"><h3>Order of events</h3>
+    <p class="hint" style="margin:0">Exception thrown → rest of try skipped → (try-with-resources: resources closed, last opened first) → catch blocks checked top to bottom → first match runs → finally → next statement. No match: finally runs, then the exception goes to the caller; past main, the JVM prints a stack trace and stops.</p>
+    <p class="hint" style="margin-top:8px">The try-with-resources program in the tracer prints, as computed by the model and checked with java: <b id="gtwr"></b></p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> for an essay on exception handling, write one program that uses all five keywords (like the attendance example in the tracer), show its output, then add a throw vs throws table.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack, heap and "in flight" pictures are a teaching model; the JVM manages real memory, and Throwable keeps the message in a private field. User names, passwords, marks and attendance figures are samples. Every program, output and compiler message here was checked with javac and java (JDK 21); other JDK versions may word some messages differently.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JStep (from the OOP concepts lab), extended for constructors and inheritance.
+   m.obj(cls, parts)   new object: parts = [[className, [[field, value, type, modifier], ...]], ...]
+                       listed from the top superclass down. Every field starts at its default value.
+   m.put(ref, f, v, part) / m.get(ref, f, part)   field access (part picks A's x or B's x when both exist)
+   m.partDone(ref, part)   that class's constructor has finished      m.built(ref)  the whole object is ready
+   m.call(label, vars, {ctor:true})  push a frame (a constructor frame is tagged)    m.ret() pop it
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},
+ dbl(x){if(Object.is(x,-0))return'-0.0';if(x===0)return'0.0';if(!isFinite(x))return isNaN(x)?'NaN':(x>0?'Infinity':'-Infinity');
+  const a=Math.abs(x);if(a>=1e-3&&a<1e7){const s=String(x);return /[.e]/.test(s)?s:s+'.0'}
+  let [m,e]=x.toExponential().split('e');if(!m.includes('.'))m+='.0';return m+'E'+(+e)},
+ str(v){return v.t==='null'?'null':v.t==='double'?J.dbl(v.v):v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#e0115f','#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+function JMachine(){
+ const m={frames:[],heap:[],out:'',snaps:[],nid:1,chg:[]};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ m.call=(label,vars=[],o={})=>{m.frames.push({label,ctor:!!o.ctor,vars:vars.map(([n,v,d])=>({n,v,d}))});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,parts,ifs=[],arr=false)=>{const id=m.nid++;m.heap.push({id,cls,ifs,arr,building:!arr,parts:parts.map(([from,fs])=>({from,done:false,fs:fs.map(([n,v,d,mod])=>({n,v,d,mod}))}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ const fld=(r,n,p)=>{const o=m.ob(r);const ps=p?o.parts.filter(g=>g.from===p):o.parts;for(const g of ps){const f=g.fs.find(x=>x.n===n);if(f)return f}throw Error('no field '+n)};
+ m.put=(r,n,v,p)=>{fld(r,n,p).v=v;m.chg.push('f:'+r.v+':'+(p||'')+n)};
+ m.get=(r,n,p)=>fld(r,n,p).v;
+ m.partDone=(r,p)=>{m.ob(r).parts.find(g=>g.from===p).done=true;m.chg.push('p:'+r.v+':'+p)};
+ m.built=r=>{m.ob(r).building=false};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.errLines=[];m.exc=null;m.marks={};
+ m.perr=s=>{const n=m.out.split('\n').length-1;s.split('\n').forEach((x,k)=>m.errLines.push(n+k));m.out+=s+'\n';m.newOut=true};
+ m.unheap=r=>{m.heap=m.heap.filter(h=>h.id!==r.v)};
+ m.drop=n=>{const f=top();f.vars=f.vars.filter(x=>!n.includes(x.n))};
+ m.from=line=>{top().line=line};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],frames:clone(m.frames),heap:clone(m.heap),out:m.out,newOut:!!m.newOut,chg:m.chg.slice(),errLines:m.errLines.slice(),exc:m.exc?clone(m.exc):null,marks:Object.assign({},m.marks,o.mark||{})});m.chg=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|final|abstract|default|package|import|for|throws|void|new|return|if|else|extends|implements|interface|this|super|true|false|null|try|catch|finally|throw)\b/;
+ const TY=/\b(int|double|boolean|char|byte|long|float|String|StringBuilder|System|Math|Object|Integer|List|ArrayList|AutoCloseable|\w*Exception)\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]?`<span class="st">${esc(t)}</span>`:mm[2]?`<span class="cm">${esc(t)}</span>`:mm[3]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}${x.n[0]==='↩'?' ret':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ return `<div class="frame ${top?'top':''}${f.ctor?' ctor':''}"><div class="fh"><span>${esc(f.label)}${f.ctor?'<em>constructor</em>':''}</span><i>${top?'running':'waiting'}</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables</div>'}</div>`}
+function objHTML(o,chg){const multi=o.parts.length>1;
+ const body=o.parts.map(g=>{const own=g.from===o.cls;
+  const head=!o.arr&&(multi||o.building)?`<div class="og${chg.includes('p:'+o.id+':'+g.from)?' chg':''}"><span>${own?'declared in ':'inherited from '}${esc(g.from)}</span><span class="pst ${g.done?'ok':''}">${g.done?'✓ '+esc(g.from)+' part built':'… not built yet'}</span></div>`:'';
+  return head+(g.fs.length?g.fs.map(f=>`<div class="frow ${chg.includes('f:'+o.id+':'+g.from+f.n)||chg.includes('f:'+o.id+':'+f.n)?'chg':''}"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join(''):'<div class="none">(no fields)</div>')}).join('');
+ return `<div class="jobj${o.building?' building':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${chg.includes('o:'+o.id)?'':';animation:none'}"><div class="oh"><b>@${o.id}</b>${esc(o.cls)}${o.arr?' array':' object'}${o.building?'<span class="tag bld">being built</span>':''}</div>${o.ifs&&o.ifs.length?`<div class="ifs">is-a ${o.ifs.map(x=>'<span>'+esc(x)+'</span>').join(' ')}</div>`:''}${body}</div>`}
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.frames .ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+const B='<b class="st">',E='</b>';
+
+
+/* exception classes used in this lab: parent of each (java.lang unless noted), checked or not */
+const XP={ArithmeticException:'RuntimeException',ArrayIndexOutOfBoundsException:'IndexOutOfBoundsException',IndexOutOfBoundsException:'RuntimeException',
+ NullPointerException:'RuntimeException',NumberFormatException:'IllegalArgumentException',IllegalArgumentException:'RuntimeException',
+ RuntimeException:'Exception',IOException:'Exception',FileNotFoundException:'IOException',Exception:'Throwable',Throwable:null,
+ LowAttendanceException:'Exception',LoginFailedException:'Exception'};
+const XPKG={IOException:'java.io',FileNotFoundException:'java.io',LowAttendanceException:'',LoginFailedException:'',InvalidMarksException:''};
+function xParent(t){return t in XP?XP[t]:null}
+function xIsA(a,b){for(let t=a;t;t=xParent(t))if(t===b)return true;return false}
+function xUp(a){const r=[];for(let t=xParent(a);t;t=xParent(t))r.push(t);return r}
+function xFull(t){const p=t in XPKG?XPKG[t]:'java.lang';return p?p+'.'+t:t}
+function xChecked(t){return !xIsA(t,'RuntimeException')&&xIsA(t,'Exception')||t==='Throwable'}
+/* make an exception object on the heap (message inherited from Throwable) */
+function xNew(m,cls,msg){const o=m.obj(cls,[[cls,[['message',msg==null?J.N:J.S(msg),'String']]]],xUp(cls));m.built(o);return o}
+/* exception in flight: Java checks the catch blocks of the try, top to bottom */
+function xThrow(m,o,cls,msg,where){m.exc={ref:o.v,cls,msg,state:'fly',where,checks:[]}}
+function xMatch(m,types){const c=m.exc.cls;let hit=-1;m.exc.checks=[];
+ for(let i=0;i<types.length;i++){const alts=types[i].split('|').map(x=>x.trim());const ok=alts.some(t=>xIsA(c,t));m.exc.checks.push({t:types[i],ok});if(ok){hit=i;break}}
+ m.exc.state=hit>=0?'caught':'nomatch';return hit}
+
+/* ================= TOOL 1: exception-flow tracer programs =================
+   Each program: code(v) gives the exact source for variant v, run(m,v) walks it with the JMachine model.
+   Values, messages and output are computed here; check_lab.py compiles and runs every variant with javac/java (JDK 21). */
+const jdiv=(a,b)=>b===0?null:Math.trunc(a/b);
+const jparse=s=>/^[+-]?\d+$/.test(s)&&Math.abs(+s)<=2147483647&&+s!==2147483648?+s:null;
+const XMSG={div:'/ by zero',idx:(i,n)=>`Index ${i} out of bounds for length ${n}`,nfe:s=>`For input string: "${s}"`};
+function flyNote(cls,msg){return `<b>${esc(cls)}</b>${msg!=null?': '+esc(msg):''}`}
+const PROGS=[
+{id:'div',label:'try-catch',file:'TryDemo.java',vars:[{label:'b = 0',b:0},{label:'b = 2',b:2}],
+ code:v=>`public class TryDemo {
+    public static void main(String[] args) {
+        try {
+            int a = 10, b = ${v.b};
+            int c = a / b;
+            System.out.println(c);
+        } catch (ArithmeticException e) {
+            System.out.println("Cannot divide by zero");
+        }
+        System.out.println("Program continues");
+    }
+}`,run(m,v){
+ m.call('main()');m.at(3,`${B}The try block starts.${E} Java now watches every statement inside it. If one of them throws an exception, the rest of the try block is abandoned.`);
+ m.let('a',J.I(10),'int');m.let('b',J.I(v.b),'int');m.at(4,`${B}a = 10, b = ${v.b}.${E} Both variables are declared <b>inside</b> the try block, so they exist only while the try block runs.`);
+ const c=jdiv(10,v.b);
+ if(c===null){const o=xNew(m,'ArithmeticException',XMSG.div);xThrow(m,o,'ArithmeticException',XMSG.div,5);
+  m.at(5,`${B}a / b divides by zero.${E} The JVM creates an <b>ArithmeticException</b> object @${o.v} with the message "/ by zero" and <b>throws</b> it. Line 5 never finishes, so c is never created.`,{mark:{5:'thrw'}});
+  const h=xMatch(m,['ArithmeticException']);m.drop(['a','b']);m.let('e',o,'ArithmeticException');
+  m.at(7,`${B}Jump!${E} Line 6 is <b>skipped</b>. Java checks the catch block: the exception is-a ArithmeticException, so it <b>matches</b>. a and b are gone (they belonged to the try block); <b>e</b> now points to the exception object.`,{mark:{5:'thrw',6:'jump',7:'mat'}});
+  m.print('Cannot divide by zero');m.at(8,`${B}The catch block runs${E} and prints a friendly message instead of crashing.`,{mark:{5:'thrw',6:'jump',7:'mat'}});
+  m.drop(['e']);m.unheap(o);m.exc=null;
+  m.print('Program continues');m.at(10,`${B}The exception is handled.${E} After the catch block, the program carries on normally with the next statement. No variable points to the exception object now, so it is garbage.`,{mark:{6:'jump'}});}
+ else{m.let('c',J.I(c),'int');m.at(5,`${B}a / b = ${c}.${E} No problem: c is created with the value ${c}.`);
+  m.print(String(c));m.at(6,`${B}println(c) prints ${c}.${E} The try block finished without an exception.`);
+  m.drop(['a','b','c']);m.print('Program continues');
+  m.at(10,`${B}No exception, so the catch block is skipped${E} completely, and the program continues after it.`,{mark:{7:'jump',8:'jump',9:'jump'}});}
+ m.at(11,`${B}main() ends.${E} In both cases the program reaches its last line: that is what exception handling buys you.`)}},
+
+{id:'multi',label:'Multiple catch',file:'Multi.java',vars:[{label:'no argument',args:[]},{label:'args: abc',args:['abc']},{label:'args: 5',args:['5']},{label:'args: 1',args:['1']}],
+ code:v=>`public class Multi {
+    public static void main(String[] args) {
+        try {
+            int[] a = new int[3];
+            String s = args[0]; // may fail
+            a[Integer.parseInt(s)] = 10; // may fail
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println("Bad index");
+        } catch (NumberFormatException e) {
+            System.out.println("Not a number");
+        } catch (Exception e) {
+            System.out.println("Other: " + e);
+        }
+        System.out.println("Done");
+    }
+}`,run(m,v){
+ const CT=['ArrayIndexOutOfBoundsException','NumberFormatException','Exception'],CL=[7,9,11];
+ const ar=m.obj('String[]',[['String[]',v.args.map((x,i)=>['['+i+']',J.S(x),'String'])]],[],true);
+ m.call('main()',[['args',ar,'String[]']]);
+ m.at(3,`${B}Run as: java Multi${v.args.map(x=>' '+x).join('')}.${E} args is an array of ${v.args.length} String${v.args.length===1?'':'s'}. The try block has three risky operations and three catch blocks.`);
+ const a=m.obj('int[]',[['int[]',[0,1,2].map(i=>['['+i+']',J.I(0),'int'])]],[],true);m.let('a',a,'int[]');
+ m.at(4,`${B}new int[3]${E} makes an array with places 0, 1 and 2.`);
+ let cls=null,msg=null,line=0;
+ if(!v.args.length){cls='ArrayIndexOutOfBoundsException';msg=XMSG.idx(0,0);line=5}
+ else{m.let('s',J.S(v.args[0]),'String');m.at(5,`${B}s = args[0] = "${esc(v.args[0])}".${E}`);
+  const n=jparse(v.args[0]);
+  if(n===null){cls='NumberFormatException';msg=XMSG.nfe(v.args[0]);line=6}
+  else if(n<0||n>=3){cls='ArrayIndexOutOfBoundsException';msg=XMSG.idx(n,3);line=6}
+  else{m.put(a,'['+n+']',J.I(10));m.at(6,`${B}Integer.parseInt("${n}") = ${n}${E}, a valid index, so a[${n}] becomes 10. No exception.`);
+   m.drop(['a','s']);m.print('Done');m.at(14,`${B}No exception: all three catch blocks are skipped.${E}`,{mark:{7:'jump',8:'jump',9:'jump',10:'jump',11:'jump',12:'jump'}})}}
+ if(cls){const o=xNew(m,cls,msg);xThrow(m,o,cls,msg,line);
+  const why=line===5?'There is no args[0]: the array is empty.':cls==='NumberFormatException'?`"${esc(v.args[0])}" is not a whole number.`:`Index ${jparse(v.args[0])} is outside 0 to 2.`;
+  m.at(line,`${B}Line ${line} throws.${E} ${why} The JVM throws ${flyNote(cls,msg)}.`,{mark:{[line]:'thrw'}});
+  const h=xMatch(m,CT);const mk={[line]:'thrw'};if(line===5)mk[6]='jump';
+  CL.forEach((l,i)=>{if(i<h)mk[l]='nom';if(i===h)mk[l]='mat'});
+  m.drop(['a','s']);m.let('e',{t:'ref',v:o.v,cls},CT[h]);
+  m.at(CL[h],`${B}Java checks the catch blocks from top to bottom.${E} ${h>0?CT.slice(0,h).map(t=>'catch ('+t+') does not match; ').join(''):''}<b>catch (${CT[h]})</b> matches, because ${cls===CT[h]?'it is the same type':esc(cls)+' is-a '+CT[h]}. Only the first matching catch runs.`,{mark:mk});
+  const p=h===2?'Other: '+xFull(cls)+': '+msg:h===0?'Bad index':'Not a number';m.print(p);
+  m.at(CL[h]+1,`${B}The matching catch prints "${esc(p)}".${E} ${h<2?'The catch blocks below it are not even looked at.':''}`,{mark:mk});
+  m.drop(['e']);m.unheap(o);m.exc=null;m.print('Done');m.at(14,`${B}The program continues after the catch blocks.${E}`)}
+ m.at(15,`${B}main() ends.${E} Try the other arguments: each one is caught by a different catch block.`)}},
+
+{id:'nested',label:'Nested try',file:'Nested.java',code:()=>`public class Nested {
+    public static void main(String[] args) {
+        try {
+            try {
+                int x = 5 / 0;
+            } catch (NullPointerException e) {
+                System.out.println("Inner caught it");
+            }
+            System.out.println("After inner try");
+        } catch (ArithmeticException e) {
+            System.out.println("Outer caught it");
+        }
+        System.out.println("Program continues");
+    }
+}`,run(m){
+ m.call('main()');m.at(3,`${B}The outer try starts.${E} Inside it is a second, inner try.`);
+ m.at(4,`${B}The inner try starts.${E} Now two try blocks are watching.`);
+ const o=xNew(m,'ArithmeticException',XMSG.div);xThrow(m,o,'ArithmeticException',XMSG.div,5);
+ m.at(5,`${B}5 / 0 throws${E} ${flyNote('ArithmeticException',XMSG.div)}.`,{mark:{5:'thrw'}});
+ xMatch(m,['NullPointerException']);m.exc.state='fly';m.exc.up=1;
+ m.at(6,`${B}The inner catch is for NullPointerException.${E} An ArithmeticException is not a NullPointerException, so it does <b>not match</b>. The exception leaves the inner try.`,{mark:{5:'thrw',6:'nom'}});
+ const ch=m.exc.checks;xMatch(m,['ArithmeticException']);m.exc.checks=ch.concat(m.exc.checks);m.let('e',o,'ArithmeticException');
+ m.at(10,`${B}The outer catch matches.${E} Line 9 ("After inner try") is skipped too, because the exception jumped straight out to the outer catch. The outer try is the safety net.`,{mark:{5:'thrw',6:'nom',9:'jump',10:'mat'}});
+ m.print('Outer caught it');m.at(11,`${B}Outer caught it${E} is printed.`,{mark:{5:'thrw',6:'nom',9:'jump',10:'mat'}});
+ m.drop(['e']);m.unheap(o);m.exc=null;m.print('Program continues');m.at(13,`${B}Handled, so the program continues.${E}`);
+ m.at(14,`${B}main() ends.${E} An unmatched exception goes outward to the next try that encloses it, like a problem going from the class tutor to the HoD.`)}},
+
+{id:'finret',label:'finally + return',file:'Fin.java',code:()=>`public class Fin {
+    static int test(int b) {
+        try {
+            int c = 10 / b;
+            return c;
+        } catch (ArithmeticException e) {
+            return -1;
+        } finally {
+            System.out.println("finally runs");
+        }
+    }
+    public static void main(String[] args) {
+        System.out.println(test(2));
+        System.out.println(test(0));
+    }
+}`,run(m){
+ m.call('main()');m.at(13,`${B}main calls test(2).${E}`);
+ [[2,13],[0,14]].forEach(([b,cl])=>{
+  if(b===0){m.at(14,`${B}main calls test(0).${E}`)}
+  m.from(cl);m.call('test(int b)',[['b',J.I(b),'int']]);m.at(3,`${B}test(${b}) starts${E} with b = ${b}. Its try block begins.`);
+  const c=jdiv(10,b);let rv;
+  if(c!==null){m.let('c',J.I(c),'int');m.at(4,`${B}c = 10 / ${b} = ${c}.${E}`);
+   rv=c;m.let('↩ return',J.I(rv),'waiting');m.at(5,`${B}return c${E}: the value ${rv} is ready to go back, but the method does <b>not</b> end yet. A finally block is pending, so the return value waits.`,{mark:{5:'pend'}})}
+  else{const o=xNew(m,'ArithmeticException',XMSG.div);xThrow(m,o,'ArithmeticException',XMSG.div,4);
+   m.at(4,`${B}10 / 0 throws${E} ${flyNote('ArithmeticException',XMSG.div)}. Line 5 is skipped.`,{mark:{4:'thrw'}});
+   xMatch(m,['ArithmeticException']);m.drop(['c']);m.let('e',o,'ArithmeticException');
+   m.at(6,`${B}The catch matches.${E} e points to the exception object.`,{mark:{4:'thrw',5:'jump',6:'mat'}});
+   rv=-1;m.exc=null;m.let('↩ return',J.I(rv),'waiting');m.at(7,`${B}return -1${E}: the value -1 is ready, but again the finally block must run first.`,{mark:{4:'thrw',5:'jump',6:'mat',7:'pend'}})}
+  m.print('finally runs');m.at(9,`${B}finally runs${E} before the method really returns: even a return statement cannot skip it.`,{mark:b?{5:'pend'}:{4:'thrw',5:'jump',7:'pend'}});
+  const ex=m.heap.find(h=>h.cls==='ArithmeticException');if(ex)m.heap=m.heap.filter(h=>h!==ex);
+  m.ret();m.print(String(rv));m.at(cl,`${B}Now test(${b}) returns ${rv}${E}, and main prints it.`)});
+ m.at(15,`${B}main() ends.${E} Output: finally runs, 5, finally runs, -1. The word "finally runs" always comes first: finally runs before the value reaches main.`)}},
+
+{id:'unc',label:'Uncaught + finally',file:'Uncaught.java',code:()=>`public class Uncaught {
+    public static void main(String[] args) {
+        try {
+            String s = null;
+            s.length();
+        } catch (ArithmeticException e) {
+            System.out.println("Maths");
+        } finally {
+            System.out.println("Clean up");
+        }
+        System.out.println("Program continues");
+    }
+}`,run(m){
+ m.call('main()');m.at(3,`${B}The try block starts.${E}`);
+ m.let('s',J.N,'String');m.at(4,`${B}s = null.${E} s points to no object at all.`);
+ const msg='Cannot invoke "String.length()" because "<local1>" is null';
+ const o=xNew(m,'NullPointerException',msg);xThrow(m,o,'NullPointerException',msg,5);
+ m.at(5,`${B}s.length() on null throws a NullPointerException.${E} Its message names the variable by its slot, &lt;local1&gt;, because javac did not keep variable names (no -g option).`,{mark:{5:'thrw'}});
+ xMatch(m,['ArithmeticException']);m.drop(['s']);
+ m.at(6,`${B}The only catch is for ArithmeticException.${E} A NullPointerException is not an ArithmeticException: <b>no match</b>. The exception is still in flight.`,{mark:{5:'thrw',6:'nom'}});
+ m.print('Clean up');m.exc.state='wait';
+ m.at(9,`${B}finally still runs${E} and prints "Clean up", even though nothing caught the exception. The exception waits while finally runs.`,{mark:{5:'thrw',6:'nom'}});
+ m.exc.state='uncaught';m.ret();m.perr(`Exception in thread "main" ${xFull('NullPointerException')}: ${msg}\n\tat Uncaught.main(Uncaught.java:5)`);
+ m.at(11,`${B}After finally, the exception leaves main.${E} No one is left to catch it, so the JVM's default handler prints it with a stack trace (in red, on System.err) and the program stops. Line 11, "Program continues", <b>never runs</b>.`,{mark:{5:'thrw',6:'nom',11:'jump'}})}},
+
+{id:'attend',label:'throw + throws',file:'Exam.java',code:()=>`class LowAttendanceException extends Exception {
+    LowAttendanceException(String msg) {
+        super(msg);
+    }
+}
+class Exam {
+    static void allow(int att) throws LowAttendanceException {
+        if (att < 75)
+            throw new LowAttendanceException(
+                "Attendance " + att + "% is below 75%");
+        System.out.println("Hall ticket issued");
+    }
+    public static void main(String[] args) {
+        try {
+            Exam.allow(82);
+            Exam.allow(68);
+        } catch (LowAttendanceException e) {
+            System.out.println(e.getMessage());
+        } finally {
+            System.out.println("Check complete");
+        }
+    }
+}`,run(m){
+ m.call('main()');m.at(14,`${B}main's try block starts.${E} allow() says <b>throws LowAttendanceException</b>, a checked exception, so javac insists the call is inside a try with a matching catch (or main declares throws).`);
+ let thrown=null;
+ [[82,15],[68,16]].forEach(([att,cl])=>{if(thrown)return;
+  m.from(cl);m.call('allow(int att)',[['att',J.I(att),'int']]);
+  m.at(8,`${B}Exam.allow(${att})${E}: is ${att} < 75? <b>${att<75}</b>.`);
+  if(att>=75){m.print('Hall ticket issued');m.at(11,`${B}Hall ticket issued.${E} No exception.`);m.ret();m.at(cl,`${B}allow(82) returned normally.${E}`);return}
+  const msg='Attendance '+att+'% is below 75%';
+  const o=m.obj('LowAttendanceException',[['Throwable',[['message',J.N,'String']]],['LowAttendanceException',[]]],xUp('LowAttendanceException'));
+  m.from(9);m.call('LowAttendanceException(String msg)',[['this',o,'LowAttendanceException'],['msg',J.S(msg),'String']],{ctor:true});
+  m.put(o,'message',J.S(msg),'Throwable');m.partDone(o,'Throwable');
+  m.at(3,`${B}throw new LowAttendanceException(...)${E} first builds the object. Its constructor passes the message to <b>super(msg)</b>, so Throwable keeps "${esc(msg)}" (getMessage() returns it).`);
+  m.partDone(o,'LowAttendanceException');m.ret();m.built(o);xThrow(m,o,'LowAttendanceException',msg,9);
+  m.at(9,`${B}throw${E} now throws the object. allow() stops here: "Hall ticket issued" will not print.`,{mark:{9:'thrw',11:'jump'}});
+  m.exc.up=1;m.ret();
+  m.at(16,`${B}The exception leaves allow()${E}: its frame is popped and the exception arrives at the call in main, exactly as the throws clause warned.`,{mark:{16:'thrw'}});
+  xMatch(m,['LowAttendanceException']);m.let('e',o,'LowAttendanceException');thrown=o});
+ m.at(17,`${B}main's catch matches.${E}`,{mark:{16:'thrw',17:'mat'}});
+ const msg=m.get(thrown,'message','Throwable').v;m.print(msg);m.at(18,`${B}e.getMessage()${E} prints <b>${esc(msg)}</b>.`,{mark:{16:'thrw',17:'mat'}});
+ m.drop(['e']);m.unheap(thrown);m.exc=null;m.print('Check complete');m.at(20,`${B}finally prints Check complete.${E}`);
+ m.at(22,`${B}main() ends.${E} throw raised the exception; throws passed it up; catch handled it; finally cleaned up. All five keywords in one program.`)}},
+
+{id:'rethrow',label:'Catch rethrows',file:'Rethrow.java',code:()=>`public class Rethrow {
+    static int parse(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Bad marks: " + s);
+        } finally {
+            System.out.println("finally in parse");
+        }
+    }
+    public static void main(String[] args) {
+        try {
+            System.out.println(parse("75"));
+            System.out.println(parse("7S"));
+            System.out.println("not reached");
+        } catch (IllegalArgumentException e) {
+            System.out.println("main caught: " + e.getMessage());
+        }
+    }
+}`,run(m){
+ m.call('main()');m.at(12,`${B}main's try block starts.${E}`);
+ let caught=null;
+ [['75',13],['7S',14]].forEach(([s,cl])=>{if(caught)return;
+  m.from(cl);m.call('parse(String s)',[['s',J.S(s),'String']]);m.at(3,`${B}parse("${s}")${E}: its try block starts.`);
+  const n=jparse(s);
+  if(n!==null){m.let('↩ return',J.I(n),'waiting');m.at(4,`${B}Integer.parseInt("${s}") = ${n}.${E} The return value ${n} waits, because finally must run first.`,{mark:{4:'pend'}});
+   m.print('finally in parse');m.at(8,`${B}finally runs${E} before parse returns.`,{mark:{4:'pend'}});m.ret();m.print(String(n));m.at(cl,`${B}parse returned ${n}${E} and main prints it.`);return}
+  const msg1=XMSG.nfe(s),o1=xNew(m,'NumberFormatException',msg1);xThrow(m,o1,'NumberFormatException',msg1,4);
+  m.at(4,`${B}"${s}" has the letter S, not the digit 5.${E} parseInt throws ${flyNote('NumberFormatException',msg1)}.`,{mark:{4:'thrw'}});
+  xMatch(m,['NumberFormatException']);m.let('e',o1,'NumberFormatException');
+  m.at(5,`${B}The catch matches${E}, and e points to the NumberFormatException.`,{mark:{4:'thrw',5:'mat'}});
+  const msg2='Bad marks: '+s,o2=xNew(m,'IllegalArgumentException',msg2);xThrow(m,o2,'IllegalArgumentException',msg2,6);m.exc.state='wait';
+  m.at(6,`${B}The catch block itself throws a new exception${E}, ${flyNote('IllegalArgumentException',msg2)}. The catch blocks of this same try are <b>not</b> checked again: the new exception will leave parse.`,{mark:{4:'thrw',5:'mat',6:'thrw'}});
+  m.print('finally in parse');m.at(8,`${B}finally still runs${E} while the new exception waits.`,{mark:{4:'thrw',5:'mat',6:'thrw'}});
+  m.unheap(o1);m.exc.state='fly';m.exc.up=1;m.ret();
+  m.at(14,`${B}The exception leaves parse${E} and arrives at the call in main. Line 15 is skipped.`,{mark:{14:'thrw',15:'jump'}});
+  xMatch(m,['IllegalArgumentException']);m.let('e',o2,'IllegalArgumentException');caught=o2});
+ m.at(16,`${B}main's catch matches${E} the IllegalArgumentException.`,{mark:{14:'thrw',15:'jump',16:'mat'}});
+ const p='main caught: '+m.get(caught,'message').v;m.print(p);m.at(17,`${B}${esc(p)}${E}`,{mark:{14:'thrw',15:'jump',16:'mat'}});
+ m.drop(['e']);m.unheap(caught);m.exc=null;m.at(19,`${B}main() ends.${E} A catch block may throw (or rethrow) an exception, and finally still runs before it leaves the method.`)}},
+
+{id:'twr',label:'try-with-resources',file:'TwrDemo.java',code:()=>`class Res implements AutoCloseable {
+    String name;
+    Res(String n) { name = n; System.out.println("open " + n); }
+    public void close() { System.out.println("close " + name); }
+}
+public class TwrDemo {
+    public static void main(String[] args) {
+        int zero = 0;
+        try (Res a = new Res("A"); Res b = new Res("B")) {
+            System.out.println("using " + a.name + " and " + b.name);
+            int x = 10 / zero;
+        } catch (ArithmeticException e) {
+            System.out.println("caught: " + e.getMessage());
+        } finally {
+            System.out.println("finally");
+        }
+    }
+}`,run(m){
+ m.call('main()');m.let('zero',J.I(0),'int');m.at(8,`${B}zero = 0.${E}`);
+ const R={};
+ ['A','B'].forEach(n=>{const o=m.obj('Res',[['Res',[['name',J.N,'String']]]],['AutoCloseable']);m.from(9);
+  m.call('Res(String n)',[['this',o,'Res'],['n',J.S(n),'String']],{ctor:true});m.put(o,'name',J.S(n));m.partDone(o,'Res');m.print('open '+n);
+  m.at(3,`${B}new Res("${n}")${E}: the resource ${n} is opened (its constructor prints open ${n}).`);m.ret();m.built(o);m.let(n.toLowerCase(),o,'Res');R[n]=o});
+ m.at(9,`${B}Two resources are declared in the brackets of try.${E} Res implements AutoCloseable, so Java promises to call close() on each one.`);
+ m.print('using A and B');m.at(10,`${B}The try body uses A and B.${E}`);
+ const o=xNew(m,'ArithmeticException',XMSG.div);xThrow(m,o,'ArithmeticException',XMSG.div,11);m.exc.state='wait';
+ m.at(11,`${B}10 / zero throws${E} ${flyNote('ArithmeticException',XMSG.div)}. Before any catch block runs, Java first closes the resources.`,{mark:{11:'thrw'}});
+ ['B','A'].forEach((n,k)=>{m.from(9);m.call('Res.close()',[['this',R[n],'Res']]);m.print('close '+n);
+  m.at(4,`${B}close() on ${n}${E}${k===0?': resources are closed in <b>reverse</b> order, so B (opened last) closes first.':': then A. Both are closed even though the try body failed.'}`,{mark:{11:'thrw'}});m.ret()});
+ m.drop(['a','b']);m.unheap(R.A);m.unheap(R.B);m.exc.state='fly';xMatch(m,['ArithmeticException']);m.let('e',o,'ArithmeticException');
+ m.at(12,`${B}Only now does the catch run.${E} a and b are out of scope and already closed.`,{mark:{11:'thrw',12:'mat'}});
+ m.print('caught: '+XMSG.div);m.at(13,`${B}caught: / by zero${E}`,{mark:{11:'thrw',12:'mat'}});
+ m.drop(['e']);m.unheap(o);m.exc=null;m.print('finally');m.at(15,`${B}finally runs last.${E}`);
+ m.at(17,`${B}main() ends.${E} Order: open A, open B, body, close B, close A, catch, finally. No close() call to forget.`)}}
+];
+function buildProg(p,vi){const v=(p.vars||[{}])[vi||0];const m=JMachine();p.run(m,v);return{code:p.code(v),snaps:m.snaps,output:m.out,v}}
+
+/* stepper UI */
+let JP=PROGS[0],JV=0,JR=buildProg(JP,0),ji=0,jplay=0;
+function outHTML(out,newOut,errLines=[]){let lines=out.split('\n');if(lines[lines.length-1]==='')lines.pop();
+ const h=lines.map((x,k)=>`<div class="${errLines.includes(k)?'e ':''}${newOut&&k===lines.length-1?'last':''}">${esc(x)||' '}</div>`).join('');
+ return h||'<span class="c">(no output yet)</span>'}
+const XST={fly:['⚡ In flight','Java looks for a matching catch, top to bottom'],nomatch:['⚡ In flight','no catch here matched: it travels on'],
+ caught:['✓ Caught','the matching catch block runs'],wait:['… Waiting','finally (or closing) runs first, then it travels on'],uncaught:['✗ Uncaught','the JVM default handler printed it; the program stopped']};
+function excHTML(x){if(!x)return `<div class="xf none"><b>No exception in flight</b><span>statements run one after another</span></div>`;
+ const [h,w]=XST[x.state]||XST.fly;
+ return `<div class="xf ${x.state}"><div class="xh"><b>${h}</b> <code>${esc(x.cls)}</code>${x.msg!=null?`<span class="xm">"${esc(x.msg)}"</span>`:''}<span class="ref" style="--oc:${ocol(x.ref)}">@${x.ref}</span></div>`+
+  `<div class="xw">${esc(w)}${x.up&&x.state!=='caught'?' · it goes up to the caller or the outer try':''}</div>`+
+  (x.checks.length?`<div class="xc">${x.checks.map(c=>`<span class="${c.ok?'ok':'no'}">catch (${esc(c.t)}) ${c.ok?'✓ match':'✗ no match'}</span>`).join('')}</div>`:'')+`</div>`}
+const MK={thrw:'thrw',jump:'jump',nom:'nom',mat:'mat',pend:'pend'};
+function jrender(i,anim=true){const S=JR.snaps;ji=Math.max(0,Math.min(S.length-1,i));const s=S[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l,mk=s.marks[l];Object.values(MK).forEach(c=>d.classList.remove(c));
+  d.classList.toggle('on',l===s.line);if(mk&&l!==s.line)d.classList.add(mk);if(mk==='thrw'&&l===s.line)d.classList.add('thrw');
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line&&!mk)});
+ const top=s.frames.length-1;
+ $('#jstack').innerHTML=s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty: main has ended</div>';
+ $('#jheap').innerHTML=s.heap.length?s.heap.map(o=>objHTML(o,anim?s.chg:[])).join(''):'<div class="empty">empty: no objects</div>';
+ $('#jexc').innerHTML=excHTML(s.exc);
+ $('#jout').innerHTML=outHTML(s.out,s.newOut,s.errLines);$('#jout').scrollTop=$('#jout').scrollHeight;
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${S.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===S.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===S.length-1)Lab.done('step')}
+function jload(){JR=buildProg(JP,JV);$('#jcode').innerHTML=codeHTML(JR.code);
+ const mx=Math.max(...JR.code.split('\n').map(l=>l.length)),n=JR.code.split('\n').length,vid=document.body.classList.contains('video');
+ $('#jcode').style.fontSize=vid?(n>20||mx>64?'17px':n>16?'19px':''):'';
+ const cls=JP.file.replace('.java','');
+ $('#jterm').textContent='java '+cls+(JR.v.args&&JR.v.args.length?' '+JR.v.args.join(' '):'');stopJ();jrender(0,false)}
+function jpick(id,vi=0){JP=PROGS.find(p=>p.id===id)||PROGS[0];JV=vi;$('#jfile').textContent=JP.file;
+ const w=$('#jvarw');if(JP.vars){w.hidden=false;Lab.seg('#jvar',JP.vars.map(v=>v.label),k=>{JV=k;jload()},vi)}else{w.hidden=true;$('#jvar').innerHTML=''}
+ jload()}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JR.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JR.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('div');
+
+/* ================= TOOL 2: catch-order builder =================
+   Pick the risky line, add catch blocks (and multi-catch with |), switch finally on or off. The source, javac's exact
+   messages (JDK 21) and java's output are computed here from Java's rules; check_lab.py compiles and runs the cases with javac/java. */
+const RISK=[
+ {label:'10 / b, b = 0',setup:'int b = 0;',line:'int x = 10 / b;',after:'System.out.println("x = " + x);',exc:'ArithmeticException',msg:XMSG.div},
+ {label:'a[3], int[3]',setup:'int[] a = new int[3];',line:'a[3] = 7;',after:'System.out.println("stored");',exc:'ArrayIndexOutOfBoundsException',msg:XMSG.idx(3,3)},
+ {label:'s.length(), s = null',setup:'String s = null;',line:'int n = s.length();',after:'System.out.println("n = " + n);',exc:'NullPointerException',msg:'Cannot invoke "String.length()" because "<local1>" is null'},
+ {label:'10 / b, b = 2',setup:'int b = 2;',line:'int x = 10 / b;',after:'System.out.println("x = " + x);',exc:null,ok:'x = '+jdiv(10,2)}];
+const CTYPES=['ArithmeticException','ArrayIndexOutOfBoundsException','NullPointerException','RuntimeException','Exception','IOException'];
+const CS={risk:0,cl:[['ArithmeticException'],['Exception']],fin:false};
+const CPRE=[
+ {label:'✓ Specific first',s:{risk:0,cl:[['ArithmeticException'],['Exception']],fin:false}},
+ {label:'✗ General first',s:{risk:0,cl:[['Exception'],['ArithmeticException']],fin:false}},
+ {label:'✓ Multi-catch',s:{risk:2,cl:[['ArithmeticException','NullPointerException']],fin:true}},
+ {label:'✗ Related multi-catch',s:{risk:0,cl:[['ArithmeticException','RuntimeException']],fin:false}},
+ {label:'✗ Never thrown',s:{risk:0,cl:[['IOException']],fin:false}},
+ {label:'No match + finally',s:{risk:1,cl:[['NullPointerException']],fin:true}}];
+function catchLines(S){const R=RISK[S.risk];
+ const L=['import java.io.IOException;','public class CatchOrder {','    public static void main(String[] args) {','        '+R.setup,'        try {','            '+R.line,'            '+R.after];
+ const cl=[];S.cl.forEach((alts,k)=>{cl.push(L.length+1);L.push('        } catch ('+alts.join(' | ')+' e) {');L.push('            System.out.println("catch '+(k+1)+' ran");')});
+ let fl=0;if(S.fin){fl=L.length+1;L.push('        } finally {');L.push('            System.out.println("finally runs");')}
+ L.push('        }','        System.out.println("Program continues");','    }','}');return{L,cl,fl}}
+function cErr(ln,t,col,msg,extra){return{ln,text:`CatchOrder.java:${ln}: error: ${msg}\n${t}\n${' '.repeat(col)}^${extra?'\n'+extra:''}`}}
+function catchRun(S){const {L,cl,fl}=catchLines(S),src=L.join('\n'),R=RISK[S.risk];let errs=[];const why=[];
+ if(!S.cl.length&&!S.fin){errs.push(cErr(5,L[4],8,"'try' without 'catch', 'finally' or resource declarations"));why.push({k:'notry'})}
+ else{
+  /* attribution: alternatives of one multi-catch must not be related by subclassing */
+  S.cl.forEach((alts,k)=>{if(alts.length<2)return;const [a,b]=alts;if(xIsA(a,b)||xIsA(b,a)){const [sub,sup]=xIsA(a,b)?[a,b]:[b,a];
+   const t=L[cl[k]-1];errs.push(cErr(cl[k],t,t.indexOf(' | ')+3,'Alternatives in a multi-catch statement cannot be related by subclassing',`  Alternative ${sub} is a subclass of alternative ${sup}`));why.push({k:'rel',sub,sup,c:k})}});
+  /* flow analysis (only when attribution found no error) */
+  if(!errs.length){const caught=[];
+   S.cl.forEach((alts,k)=>{const t=L[cl[k]-1];let pos=t.indexOf('(')+1;
+    alts.forEach((a,j)=>{const col=alts.length>1?pos:t.indexOf('catch');pos+=a.length+3;
+     const by=caught.find(c=>xIsA(a,c.t));
+     if(by){errs.push(cErr(cl[k],t,col,`exception ${a} has already been caught`));why.push({k:'dup',t:a,by:by.t,c:k,bc:by.c})}
+     else if(xChecked(a)&&a!=='Exception'&&a!=='Throwable'){errs.push(cErr(cl[k],t,col,`exception ${a} is never thrown in body of corresponding try statement`));why.push({k:'never',t:a,c:k})}
+     caught.push({t:a,c:k})})})}}
+ if(errs.length){const n=errs.length;return{src,L,cl,fl,err:true,errs,why,out:errs.map(e=>e.text).join('\n')+`\n${n} error${n>1?'s':''}\n`}}
+ /* it compiles: run it */
+ let out='',errLines=[],hit=-1,checks=[];
+ if(!R.exc){out+=R.ok+'\n'}
+ else{for(let k=0;k<S.cl.length;k++){const ok=S.cl[k].some(t=>xIsA(R.exc,t));checks.push({c:k,ok});if(ok){hit=k;break}}
+  if(hit>=0)out+=`catch ${hit+1} ran\n`}
+ if(S.fin)out+='finally runs\n';
+ if(R.exc&&hit<0){const n=out.split('\n').length-1;errLines=[n,n+1];out+=`Exception in thread "main" ${xFull(R.exc)}: ${R.msg}\n\tat CatchOrder.main(CatchOrder.java:6)\n`}
+ else out+='Program continues\n';
+ return{src,L,cl,fl,err:false,out,errLines,hit,checks}}
+const chain=t=>[t,...xUp(t)].join(' → ');
+function cExplain(R){const S=CS,X=RISK[S.risk].exc;
+ if(R.err){const w=R.why[0];let h,t;
+  if(w.k==='notry'){h="✗ javac: 'try' without 'catch' or 'finally'";t='A try block must be followed by at least one catch block or a finally block (or declare resources). Add a catch, or switch finally on.'}
+  else if(w.k==='rel'){h='✗ javac: related types in one multi-catch';t=`${w.sub} is-a ${w.sup}, so writing both in one multi-catch adds nothing: catch (${w.sup} e) alone already covers both. In a multi-catch the types must be unrelated, such as ArithmeticException | NullPointerException.`}
+  else if(w.k==='dup'){h=`✗ javac: ${w.t} has already been caught`;t=`catch ${w.bc+1} (${w.by}) comes first and already catches every ${w.t}, because ${w.t===w.by?'it is the same type':w.t+' is-a '+w.by}. Catch ${w.c+1} could never run, and Java treats unreachable code as an error. Fix: put the more specific (subclass) catch first.`}
+  else{h=`✗ javac: ${w.t} is never thrown here`;t=`${w.t} is a checked exception, and nothing in this try block can throw it. javac refuses to catch a checked exception that cannot happen. (Exception itself is always allowed, because it also covers unchecked exceptions.)`}
+  if(R.why.length>1)t+=` javac found ${R.why.length} errors in all; each is shown in the terminal.`;
+  return `<div class="gh">${esc(h)}</div><div class="gw">${esc(t)}</div>`}
+ if(!X)return `<div class="gh">✓ Compiles. No exception: every catch is skipped</div><div class="gw">10 / 2 works, so the whole try block runs${S.fin?', finally runs anyway,':''} and the program continues. The catch blocks still had to be legal for javac to accept the program.</div>`;
+ const ex=`<div class="gw" style="margin-top:6px"><b>is-a chain:</b> <code>${esc(chain(X))}</code></div>`;
+ if(R.hit<0)return `<div class="gh">✗ Compiles, but nothing catches ${esc(X)}</div><div class="gw">No catch type is ${esc(X)} or one of its superclasses. ${S.fin?'finally still runs, then the':'The'} exception leaves main, the JVM prints it with a stack trace, and "Program continues" never prints.</div>${ex}`;
+ const t=S.cl[R.hit],mt=t.find(a=>xIsA(X,a));return `<div class="gh">✓ Compiles. catch ${R.hit+1} handles it</div><div class="gw">Line 6 throws ${esc(X)}. Java tries the catch blocks from the top; catch ${R.hit+1} (${esc(t.join(' | '))}) is the first that matches, because ${mt===X?'the type is exactly '+esc(X):esc(X)+' is-a '+esc(mt)}.${R.hit?' The catch blocks above it did not match.':''}${S.fin?' Then finally runs.':''}</div>${ex}`}
+function cDraw(){const R=catchRun(CS);
+ $('#ccode').innerHTML=codeHTML(R.src);const mark=(l,c)=>{const d=$(`#ccode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ if(R.err)R.errs.forEach(e=>mark(e.ln,'err'));
+ else if(RISK[CS.risk].exc){mark(6,'thrw');mark(7,'jump');R.checks.forEach(c=>mark(R.cl[c.c],c.ok?'mat':'nom'));if(R.hit<0)mark(R.L.length-2,'jump')}
+ $('#cterm').textContent=R.err?'javac CatchOrder.java':'javac CatchOrder.java && java CatchOrder';
+ $('#cout').innerHTML=R.out.split('\n').filter(x=>x!=='').map((x,k)=>`<div class="${R.err||R.errLines.includes(k)?'e':'last'}">${esc(x)}</div>`).join('');
+ const g=$('#cres');g.className='gres '+(R.err||(RISK[CS.risk].exc&&R.hit<0)?'bad':'good');g.innerHTML=cExplain(R);
+ /* clause list */
+ $('#clist').innerHTML=CS.cl.length?CS.cl.map((alts,k)=>`<div class="citem"><code>catch (${alts.map(esc).join(' | ')} e)</code><span class="cbtn">`+
+  `<button class="btn sm" data-a="up" data-k="${k}" ${k?'':'disabled'} aria-label="Move catch ${k+1} up">↑ up</button>`+
+  `<button class="btn sm" data-a="join" data-k="${k}" ${k&&alts.length===1&&CS.cl[k-1].length===1?'':'disabled'} aria-label="Join catch ${k+1} with the one above">| join above</button>`+
+  `<button class="btn sm" data-a="del" data-k="${k}" aria-label="Remove catch ${k+1}">✕</button></span></div>`).join(''):'<div class="hint">No catch blocks. Add one with the buttons above.</div>';
+ $$('#clist button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,a=b.dataset.a;
+  if(a==='up')[CS.cl[k-1],CS.cl[k]]=[CS.cl[k],CS.cl[k-1]];if(a==='join'){CS.cl[k-1]=CS.cl[k-1].concat(CS.cl[k]);CS.cl.splice(k,1)}if(a==='del')CS.cl.splice(k,1);cDraw()});
+ $$('#cadd button').forEach(b=>b.disabled=CS.cl.length>=3);
+ $$('#crisk button').forEach((b,j)=>b.setAttribute('aria-pressed',j===CS.risk));$$('#cfin button').forEach((b,j)=>b.setAttribute('aria-pressed',j===(CS.fin?1:0)));
+ if(CS.cl.length>1||R.err)Lab.done('catch')}
+Lab.seg('#crisk',RISK.map(r=>r.label),i=>{CS.risk=i;cDraw()});
+$('#cadd').innerHTML=CTYPES.map((t,i)=>`<button class="btn sm" data-i="${i}">+ ${t}</button>`).join('');
+$$('#cadd button').forEach(b=>b.onclick=()=>{if(CS.cl.length<3){CS.cl.push([CTYPES[+b.dataset.i]]);cDraw()}});
+Lab.seg('#cfin',['no finally','with finally'],i=>{CS.fin=!!i;cDraw()});
+$('#cpre').innerHTML=CPRE.map((p,i)=>`<button class="btn sm" data-i="${i}">${p.label}</button>`).join('');
+$$('#cpre button').forEach(b=>b.onclick=()=>{const p=CPRE[+b.dataset.i].s;CS.risk=p.risk;CS.cl=p.cl.map(x=>x.slice());CS.fin=p.fin;cDraw()});
+cDraw();
+
+/* ================= TOOL 3: throw / throws builder =================
+   A user-defined InvalidMarksException; setMarks(int m) throws it for marks outside 0 to 100. Choose its superclass, whether
+   setMarks declares throws, and what main does. Source, javac's messages (JDK 21) and java's output are computed here;
+   check_lab.py compiles and runs every combination with javac and java. */
+const TS={base:0,decl:true,main:0,val:120};
+const TBASE=['Exception','RuntimeException'],TMAIN=['try-catch','throws','nothing'];
+function tLines(S){const base=TBASE[S.base];
+ const L=['class InvalidMarksException extends '+base+' {','    InvalidMarksException(String msg) {','        super(msg);','    }','}','public class Marks {',
+  '    static void setMarks(int m)'+(S.decl?' throws InvalidMarksException':'')+' {','        if (m < 0 || m > 100)','            throw new InvalidMarksException("Invalid marks: " + m);','        System.out.println("Marks saved: " + m);','    }',
+  '    public static void main(String[] args)'+(S.main===1?' throws InvalidMarksException':'')+' {'];
+ let call,cat=0;
+ if(S.main===0){L.push('        try {');call=L.length+1;L.push('            setMarks('+S.val+');');cat=L.length+1;L.push('        } catch (InvalidMarksException e) {','            System.out.println("Error: " + e.getMessage());','        }')}
+ else{call=L.length+1;L.push('        setMarks('+S.val+');')}
+ L.push('        System.out.println("Done");','    }','}');return{L,call,cat}}
+function tRun(S){const {L,call,cat}=tLines(S),src=L.join('\n'),checked=S.base===0;const errs=[];
+ const E=(ln,col,msg)=>errs.push({ln,text:`Marks.java:${ln}: error: ${msg}\n${L[ln-1]}\n${' '.repeat(col)}^`});
+ const UNR='unreported exception InvalidMarksException; must be caught or declared to be thrown';
+ if(checked&&!S.decl){E(9,12,UNR);if(S.main===0)E(cat,10,'exception InvalidMarksException is never thrown in body of corresponding try statement')}
+ if(checked&&S.decl&&S.main===2)E(call,L[call-1].indexOf('('),UNR);
+ if(errs.length){const n=errs.length;return{src,L,call,cat,err:true,errs,out:errs.map(e=>e.text).join('\n')+`\n${n} error${n>1?'s':''}\n`}}
+ const bad=S.val<0||S.val>100;let out='',errLines=[],fate;
+ if(!bad){out='Marks saved: '+S.val+'\nDone\n';fate='ok'}
+ else if(S.main===0){out='Error: Invalid marks: '+S.val+'\nDone\n';fate='caught'}
+ else{out=`Exception in thread "main" InvalidMarksException: Invalid marks: ${S.val}\n\tat Marks.setMarks(Marks.java:9)\n\tat Marks.main(Marks.java:${call})\n`;errLines=[0,1,2];fate='jvm'}
+ return{src,L,call,cat,err:false,out,errLines,fate,bad}}
+function tChain(S,R){const box=(cls,t,w)=>`<div class="tbox ${cls}"><b>${t}</b><span>${w}</span></div>`,ar='<div class="tarr" aria-hidden="true">▲</div>';
+ const checked=S.base===0;
+ if(R.err)return box('bad','javac stops here','The program is never run. '+(checked?'InvalidMarksException is checked, so every method it can leave must declare it, and the caller must catch it or declare it.':''));
+ const st=R.fate==='ok'?['ok','','']:R.fate==='caught'?['thr','pass','catch']:['thr','pass','pass'];
+ return box(R.fate==='jvm'?'bad':'idle','JVM default handler',R.fate==='jvm'?'prints the stack trace; the program stops':'not needed')+ar+
+  box(st[2]==='catch'?'good':st[2]==='pass'?'warn':'idle','main(String[] args)',st[2]==='catch'?'catch (InvalidMarksException e) handles it, then "Done"':st[2]==='pass'?(S.main===1?'declares throws: passes it up':'no try-catch: it passes up'):'calls setMarks('+S.val+'), then prints Done')+ar+
+  box(st[0]==='thr'?'warn':'good','setMarks(int m)',st[0]==='thr'?`throw new InvalidMarksException(...): ${S.val} is outside 0 to 100`:`${S.val} is valid: prints Marks saved`)}
+function tExplain(S,R){const checked=S.base===0;
+ if(R.err){const e=R.errs[0];
+  if(e.ln===9)return `<div class="gh">✗ javac: unreported exception at the throw</div><div class="gw">InvalidMarksException extends Exception, so it is a <b>checked</b> exception. A method that throws it must either catch it or say <code>throws InvalidMarksException</code> in its header. Switch on "throws" for setMarks.${R.errs.length>1?' The second error comes from main\'s catch: once setMarks no longer declares it, nothing in that try can throw this checked exception.':''}</div>`;
+  return `<div class="gh">✗ javac: unreported exception at the call</div><div class="gw">setMarks declares <code>throws InvalidMarksException</code>, so its caller main must handle it: put the call in try-catch, or add <code>throws InvalidMarksException</code> to main's header.</div>`}
+ const tail=checked?'It is checked, so javac forced every step to be handled or declared.':'It extends RuntimeException, so it is <b>unchecked</b>: javac does not force throws or catch. That is convenient, but nobody is reminded to handle it.';
+ if(R.fate==='ok')return `<div class="gh">✓ Compiles and runs: ${S.val} is valid</div><div class="gw">No exception is thrown. ${tail} Try 120 or -5.</div>`;
+ if(R.fate==='caught')return `<div class="gh">✓ Compiles. throw in setMarks, catch in main</div><div class="gw">setMarks throws, the exception travels up to main, and main's catch prints a clear message, then "Done". ${tail}</div>`;
+ return `<div class="gh">✗ Compiles, but the exception reaches the JVM</div><div class="gw">${S.main===1?'main also declares throws, so it passes the exception on, and there is no one above main.':'main does not catch it.'} The JVM prints the stack trace (both methods, with line numbers) and "Done" never prints. ${tail}</div>`}
+function tDraw(){const R=tRun(TS);
+ $('#tcode').innerHTML=codeHTML(R.src);const mark=(l,c)=>{const d=$(`#tcode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ if(R.err)R.errs.forEach(e=>mark(e.ln,'err'));
+ else if(R.bad){mark(9,'thrw');mark(10,'jump');if(R.fate==='caught'){mark(R.call,'thrw');mark(R.cat,'mat')}else{mark(R.call,'thrw');mark(R.L.length-2,'jump')}}
+ $('#tterm').textContent=R.err?'javac Marks.java':'javac Marks.java && java Marks';
+ $('#tout').innerHTML=R.out.split('\n').filter(x=>x!=='').map((x,k)=>`<div class="${R.err||R.errLines.includes(k)?'e':'last'}">${esc(x)}</div>`).join('');
+ $('#tchain').innerHTML=tChain(TS,R);
+ const g=$('#tres');g.className='gres '+(R.err||R.fate==='jvm'?'bad':'good');g.innerHTML=tExplain(TS,R);
+ $$('#tbase button').forEach((b,j)=>b.setAttribute('aria-pressed',j===TS.base));$$('#tdecl button').forEach((b,j)=>b.setAttribute('aria-pressed',j===(TS.decl?0:1)));
+ $$('#tmain button').forEach((b,j)=>b.setAttribute('aria-pressed',j===TS.main));$('#tval').value=TS.val;
+ if(R.err||R.fate!=='ok')Lab.done('throws')}
+Lab.seg('#tbase',['Exception (checked)','RuntimeException (unchecked)'],i=>{TS.base=i;tDraw()});
+Lab.seg('#tdecl',['throws InvalidMarksException','no throws'],i=>{TS.decl=!i;tDraw()});
+Lab.seg('#tmain',['try-catch','throws InvalidMarksException','does nothing'],i=>{TS.main=i;tDraw()});
+$('#tval').addEventListener('input',()=>{const v=parseInt($('#tval').value,10);if(!isNaN(v)){TS.val=Math.max(-999,Math.min(999,v));const R=tRun(TS);tDraw()}});
+$('#tval').addEventListener('change',()=>{$('#tval').value=TS.val});
+$$('#tquick button').forEach(b=>b.onclick=()=>{TS.val=+b.dataset.v;tDraw()});
+tDraw();
+
+/* ================= TOOL 4: login guard (security: never swallow an exception) =================
+   LoginGuard.java tries three passwords for the sample user anu. Pick what the catch block does. The output and the
+   security log are computed here; check_lab.py compiles and runs every variant with javac and java. */
+const LG={v:0,pw:['1234','anu@123','kerala123']};
+const LUSER='anu',LPASS='kerala123';
+const LVAR=[
+ {label:'Empty catch { }',body:['            } catch (LoginFailedException e) {','                // nothing here','            }']},
+ {label:'e.printStackTrace()',body:['            } catch (LoginFailedException e) {','                e.printStackTrace();','            }']},
+ {label:'Report and log',body:['            } catch (LoginFailedException e) {','                System.out.println("Login failed. Try again.");','                log.add(e.getMessage());','            }']}];
+const lClean=s=>String(s).replace(/[^A-Za-z0-9@#!._-]/g,'').slice(0,12);
+function lLines(S){const L=['import java.util.*;','class LoginFailedException extends Exception {','    LoginFailedException(String msg) { super(msg); }','}','public class LoginGuard {',
+ '    static List<String> log = new ArrayList<>();','    static void login(String user, String pw) throws LoginFailedException {',
+ `        if (!user.equals("${LUSER}") || !pw.equals("${LPASS}"))`,'            throw new LoginFailedException("wrong password for " + user);','        System.out.println("Welcome, " + user);','    }',
+ '    public static void main(String[] args) {',`        String[] tries = { ${S.pw.map(p=>'"'+p+'"').join(', ')} };`,'        for (String pw : tries) {','            try {',`                login("${LUSER}", pw);`];
+ L.push(...LVAR[S.v].body);L.push('        }','        System.out.println("Security log: " + log);','    }','}');return L}
+function lRun(S){const L=lLines(S);let out='',errLines=[],log=[],fails=0;const line=()=>out.split('\n').length-1;
+ S.pw.forEach(p=>{if(p===LPASS){out+='Welcome, '+LUSER+'\n';return}fails++;const msg='wrong password for '+LUSER;
+  if(S.v===1){const n=line();errLines.push(n,n+1,n+2);out+=`LoginFailedException: ${msg}\n\tat LoginGuard.login(LoginGuard.java:9)\n\tat LoginGuard.main(LoginGuard.java:16)\n`}
+  if(S.v===2){out+='Login failed. Try again.\n';log.push(msg)}});
+ out+='Security log: ['+log.join(', ')+']\n';return{src:L.join('\n'),out,errLines,fails,log}}
+function lDraw(){const R=lRun(LG);
+ $('#lcode').innerHTML=codeHTML(R.src);const d=$$('#lcode .jl').slice(16,16+LVAR[LG.v].body.length-1);d.forEach(x=>x.classList.add(LG.v===2?'keep':'chg'));
+ $('#lout').innerHTML=R.out.split('\n').filter(x=>x!=='').map((x,k)=>`<div class="${R.errLines.includes(k)?'e':'last'}">${esc(x)}</div>`).join('');
+ const ok=LG.v===2,f=R.fails;
+ const rows=[['Failed attempts that really happened',String(f)],['Failed attempts the security log shows',String(R.log.length)],
+  ['Could an admin notice a password-guessing attack?',ok?(f?'Yes: every failure is in the log':'Yes, if one happens'):'No: the failures left no trace'],
+  ['What the screen gives away',LG.v===1&&f?'Internal class and method names, file name and line numbers':LG.v===0&&f?'Nothing: not even that the login failed':'One plain sentence']];
+ $('#laudit').innerHTML='<tbody>'+rows.map(([a,b],i)=>`<tr><td>${a}</td><td class="${i===0?'':(i===1&&R.log.length<f)||(i===2&&!ok)||(i===3&&LG.v===1&&f)?'no':'ok'}">${esc(b)}</td></tr>`).join('')+'</tbody>';
+ const g=$('#lres');g.className='gres '+(ok?'good':'bad');
+ g.innerHTML=LG.v===0?`<div class="gh">✗ The exception is swallowed</div><div class="gw">The empty catch hides every failed login. ${f} wrong password${f===1?' was':'s were'} tried and the program said nothing; the security log is empty. An attacker can guess passwords all day and no one will ever know. It also hides real bugs.</div>`:
+  LG.v===1?`<div class="gh">✗ Reported, but to the wrong person</div><div class="gw">printStackTrace() dumps internal details on the screen, where the attacker sees them, and still writes nothing to the security log. Stack traces are for developers' logs, never for users.</div>`:
+  `<div class="gh">✓ Reported and logged</div><div class="gw">The user gets one plain sentence; the details go to the security log, where an admin can spot repeated failures. A real system would also lock the account after a few failures.</div>`;
+ $$('#lvar button').forEach((b,j)=>b.setAttribute('aria-pressed',j===LG.v));LG.pw.forEach((p,i)=>{if($('#lpw'+i).value!==p)$('#lpw'+i).value=p});
+ if(LG.v!==0)Lab.done('login')}
+Lab.seg('#lvar',LVAR.map(v=>v.label),i=>{LG.v=i;lDraw()});
+[0,1,2].forEach(i=>$('#lpw'+i).addEventListener('input',()=>{const c=lClean($('#lpw'+i).value);if(c!==$('#lpw'+i).value)$('#lpw'+i).value=c;LG.pw[i]=c;lDraw()}));
+lDraw();
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['In a try block, line 2 of 4 throws an exception that a catch matches. Lines 3 and 4 of the try block…',['run after the catch','are skipped','run before the catch','run only if finally exists'],1,'Control jumps from the throwing line straight to the matching catch. The rest of the try block never runs.'],
+ ['try { … } catch (Exception e) { … } catch (ArithmeticException e) { … }  javac says…',['nothing; it compiles','exception ArithmeticException has already been caught','unreported exception','ArithmeticException is never thrown'],1,'Exception above it already catches every ArithmeticException, so the second catch could never run. Put the subclass first.'],
+ ['catch (ArithmeticException | RuntimeException e) gives…',['no error','Alternatives in a multi-catch statement cannot be related by subclassing','has already been caught','never thrown'],1,'ArithmeticException is-a RuntimeException. The types in one multi-catch must be unrelated.'],
+ ['static int test(int b) { try { return 10 / b; } finally { System.out.println("F"); } }  What happens for test(2)?',['returns 5 without printing','prints F, then the caller gets 5','prints F twice','compile error'],1,'The return value waits while finally runs; then the method returns.'],
+ ['When does a finally block NOT run?',['when catch has a return','when no catch matches','when the JVM stops, e.g. System.exit()','when the try block has no exception'],2,'finally runs in every normal case, including return and uncaught exceptions. Only stopping the JVM skips it.'],
+ ['An exception matches no catch in main, and there is a finally. The order is…',['stack trace, then finally','finally, then the stack trace; the program stops','only the stack trace','only finally; the program continues'],1,'In the Uncaught program: Clean up is printed first, then the JVM default handler prints the trace.'],
+ ['throw is used…',['in a method header','inside a method body, followed by one exception object','to declare many exception classes','only in main'],1,'throw new InvalidMarksException("…"); throws one object. throws goes in the header and lists class names.'],
+ ['class InvalidMarksException extends Exception. setMarks throws it but has no throws clause. javac says…',['nothing','unreported exception InvalidMarksException; must be caught or declared to be thrown','InvalidMarksException is abstract','has already been caught'],1,'Exception (not RuntimeException) makes it checked: a method that throws it must catch it or declare throws.'],
+ ['If InvalidMarksException extends RuntimeException instead…',['javac still forces throws','it is unchecked: throws and catch are optional','it cannot be thrown','it cannot have a message'],1,'Unchecked exceptions are not checked by javac. They can still be caught if you choose.'],
+ ['try (Res a = new Res("A"); Res b = new Res("B")) { … } The resources are closed…',['A first, then B','B first, then A (reverse order)','only if no exception','only in finally'],1,'Resources close in reverse order of opening, before any catch or finally runs.'],
+ ['Why is catch (LoginFailedException e) { } dangerous in a login program?',['It does not compile','It hides failed logins: no message, no log, so a password-guessing attack goes unnoticed','It shows the password','It makes login slower'],1,'Never swallow an exception silently. Report it to the user plainly and log the details for the admin.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-try-catch');
+$('#gtwr').textContent=buildProg(PROGS.find(p=>p.id==='twr'),0).output.trim().split('\n').join(' · ');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+async function typeIn(el,text,per=110){if(typeof el==='string')el=$(el);moveTo(el);await sleep(650);el.value='';el.dispatchEvent(new Event('input'));for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input'));await sleep(per)}await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO){vshow('step');jpick(JP.id,JV)}
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tracer */
+ progSet(id,vi=0,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id,vi);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async variant(vi){await tap($$('#jvar button')[vi]);await sleep(200)},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ get step(){return ji},
+ /* catch-order builder */
+ cSet(s){CS.risk=s.risk;CS.cl=s.cl.map(x=>x.slice());CS.fin=!!s.fin;cDraw()},
+ async risk(i){await tap($$('#crisk button')[i]);await sleep(250)},
+ async add(t){await tap($$('#cadd button')[CTYPES.indexOf(t)]);await sleep(250)},
+ async clause(a,k){await tap(`#clist button[data-a="${a}"][data-k="${k}"]`);await sleep(250)},
+ async fin(on){await tap($$('#cfin button')[on?1:0]);await sleep(250)},
+ /* throws builder */
+ tSet(s){Object.assign(TS,s);tDraw()},
+ async tBase(i){await tap($$('#tbase button')[i]);await sleep(250)},
+ async tDecl(on){await tap($$('#tdecl button')[on?0:1]);await sleep(250)},
+ async tMain(i){await tap($$('#tmain button')[i]);await sleep(250)},
+ async tVal(v){await typeIn('#tval',v,140);await sleep(200)},
+ /* login guard */
+ lSet(s){Object.assign(LG,s);if(s.pw)LG.pw=s.pw.slice();lDraw()},
+ async lVar(i){await tap($$('#lvar button')[i]);await sleep(250)},
+ async lPw(i,v){await typeIn('#lpw'+i,v);await sleep(200)},
+ /* self tests used by check_lab.py */
+ selfTest(){const r=[];PROGS.forEach(p=>(p.vars||[{}]).forEach((v,vi)=>{const b=buildProg(p,vi);r.push({id:p.id,vi,file:p.file,args:v.args||[],code:b.code,output:b.output,steps:b.snaps.length})}));return r},
+ cTest(list){return list.map(s=>{const R=catchRun(s);return{src:R.src,out:R.out,err:R.err}})},
+ tTest(list){return list.map(s=>{const R=tRun(s);return{src:R.src,out:R.out,err:R.err}})},
+ lTest(list){return list.map(s=>{const R=lRun(s);return{src:R.src,out:R.out}})},
+ shownTest(){return{jout:$('#jout').innerText,cout:$('#cout').innerText,tout:$('#tout').innerText,lout:$('#lout').innerText}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

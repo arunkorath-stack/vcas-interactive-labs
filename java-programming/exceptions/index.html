@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exceptions: Basic Concept and Hierarchy Lab · Object Oriented Programming in Java · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+/* ============ JStep: reusable Java code stepper (copy this block + the JStep script for other Java labs) ============ */
+.jstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:12px}
+.jcode{background:var(--term);color:#d6def5;border-radius:14px;padding:12px 0;font:500 14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.jcode .jl{padding:0 14px 0 0;white-space:pre;position:relative;transition:background-color 220ms ease}
+.jcode .ln{display:inline-block;width:3em;padding-right:.9em;text-align:right;color:#5f6f9c;user-select:none}
+.jcode .jl.on{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.on .ln{color:#ffb3cd}
+.jcode .jl.on::after{content:"◀ now";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.call{background:rgba(126,162,255,.13);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.call::after{content:"↩ waiting";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.skip{background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);text-decoration:line-through;text-decoration-color:#ff8a95}
+.jcode .jl.skip::after{content:"✗ not this one";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.err{background:rgba(255,93,108,.2);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.err::after{content:"✗ error";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .kw{color:#ff9cc0;font-weight:700}.jcode .ty{color:#7ee0c3}.jcode .st{color:#ffd479}.jcode .nu{color:#a690ff}.jcode .cm{color:#8a9bcc;font-style:italic}
+.jmem{position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:260px}
+.jmem>div>.k{display:flex;justify-content:space-between;gap:6px}
+.jmem>div>.k small{font-weight:700;color:var(--muted)}
+.jarrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.frames{display:flex;flex-direction:column;gap:8px}
+.frame{border:2px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.frame .fh{font:700 13.5px "Red Hat Mono",monospace;padding:4px 10px;background:color-mix(in srgb,var(--c2) 12%,var(--panel));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.frame .fh i{font:700 12px "Red Hat Text",sans-serif;font-style:normal;color:var(--muted)}
+.frame.top{border-color:var(--accent)}
+.frame.top .fh{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.frame.top .fh i{color:var(--accent)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;font:500 14px "Red Hat Mono",monospace;border-top:1px dashed var(--line)}
+.vrow:first-of-type{border-top:0}
+.vrow .vn small{display:block;font:700 11px "Red Hat Text",sans-serif;color:var(--muted)}
+.vrow .vv{font-weight:700;text-align:right}
+.vrow.ret{background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.vrow.ret .vn{font-family:"Red Hat Text",sans-serif;font-weight:700;color:var(--c3)}
+.vrow.chg,.frow.chg{background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.frow.chg .fv::after{content:" ◀ new";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.vrow.chg .vv::before{content:"new ▶ ";font:700 11px "Red Hat Text",sans-serif;color:var(--c4)}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:1px 8px 1px 6px;border-radius:999px;border:2px solid var(--oc);color:var(--ink);background:color-mix(in srgb,var(--oc) 12%,var(--panel))}
+.ref::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--oc)}
+.heap{display:flex;flex-direction:column;gap:10px}
+.jobj{border:2px solid var(--oc);border-radius:12px;background:var(--panel);overflow:hidden;animation:pop 350ms var(--ease-out) both}
+.jobj .oh{font:800 14px "Red Hat Display",sans-serif;padding:4px 10px;background:color-mix(in srgb,var(--oc) 16%,var(--panel));display:flex;gap:8px;align-items:baseline}
+.jobj .oh b{font-family:"Red Hat Mono",monospace;color:var(--oc)}
+.jobj .og{font:700 11.5px "Red Hat Text",sans-serif;color:var(--muted);padding:4px 10px 0;text-transform:uppercase;letter-spacing:.04em}
+.frow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:500 14px "Red Hat Mono",monospace}
+.frow .fn small{font:700 11px "Red Hat Text",sans-serif;color:var(--bad);margin-right:4px}
+.frow .fv{font-weight:700}
+.jobj .none{padding:4px 10px;font-size:13px;color:var(--muted)}
+.jout .term-b{min-height:64px;max-height:160px}
+.jout .term-b .last{color:#7ee0c3;font-weight:700}
+.jnote{margin-top:10px;font-size:16px;min-height:72px}
+.jnote b.st{color:var(--accent)}
+.jctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.jctl .hint{min-width:110px}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+/* ============ end JStep CSS ============ */
+
+/* stepper extras: arrays of references, fields labelled with their class */
+.cells{display:flex;flex-wrap:wrap;padding:8px 10px 9px}
+.cell{min-width:42px;border:2px solid color-mix(in srgb,var(--oc,var(--accent)) 45%,var(--line));margin:0 -2px 0 0;display:flex;flex-direction:column;background:var(--panel);text-align:center;position:relative;flex:none}
+.cell .cv{font:700 15px/1.35 "Red Hat Mono",monospace;padding:4px 7px;white-space:pre;min-height:1.35em}
+.cell .ci{font:700 11px "Red Hat Text",sans-serif;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);padding:1px 4px}
+.cell.chg{background:color-mix(in srgb,var(--c4) 24%,var(--panel))}
+.cell.hl{box-shadow:inset 0 0 0 3px var(--accent);z-index:1}
+.cell.hl .ci{color:var(--accent)}
+.cell .ref{padding:0 6px 0 4px;font-size:13px}
+.nul{color:var(--muted)}
+.unset{color:var(--muted);font-style:italic;font-weight:500}
+.jobj .oh .ln2{margin-left:auto;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.rows2{display:flex;flex-direction:column;gap:10px;padding:8px 10px 10px}
+.r2{display:flex;align-items:center;gap:44px}
+.r2t{flex:1;min-width:0}
+.r2t .jobj{animation:none}
+.jobj.dead{opacity:.55;border-style:dashed}
+.jobj .deadl{font:700 12px "Red Hat Text",sans-serif;color:var(--bad);padding:0 10px 7px}
+.frow .fn small{color:var(--muted)!important;font-weight:700}
+.jout .term-b .e{color:#ff8a95}
+
+/* exceptions in the stepper */
+.term-b{tab-size:4;-moz-tab-size:4}
+.term-h .th2{margin-left:auto;font-weight:500;color:#8a9bcc}
+.jcode .jl.err::after{content:"✗ exception here"}
+.jcode .jl.pass{background:rgba(255,93,108,.12);box-shadow:inset 4px 0 0 #ff5d6c}
+.jcode .jl.pass::after{content:"◀ exception passes up";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff8a95}
+.jcode .jl.tr{background:rgba(255,212,121,.2);box-shadow:inset 4px 0 0 #ffd479}
+.jcode .jl.tr::after{content:"◀ this at line";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ffd479}
+.frame.unw{border-color:var(--bad);border-style:dashed;opacity:.85}
+.frame.unw .fh{background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+.frame.unw .fh i{color:var(--bad)}
+.exban{border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel));border-radius:12px;padding:6px 10px;font:700 14px "Red Hat Mono",monospace;color:var(--ink);overflow-wrap:anywhere;animation:pop 300ms var(--ease-out) both}
+.exban b{font:800 13px "Red Hat Text",sans-serif;color:#fff;background:var(--bad);border-radius:999px;padding:1px 8px;margin-right:6px}
+.exban small{display:block;font:500 13px "Red Hat Text",sans-serif;color:var(--muted);margin-top:2px}
+.exban.done{border-style:dashed}
+.jobj.exobj{box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 25%,transparent)}
+.jobj .oh .exl{color:var(--bad)!important}
+.term-b .tl{all:unset;cursor:pointer;color:#ff8a95;border-bottom:1px dashed #ff8a95;white-space:pre}
+.term-b .tl:hover,.term-b .tl.on{color:#ffd479;border-bottom-color:#ffd479}
+.term-b .tl:focus-visible{outline:2px solid #ffd479;outline-offset:2px}
+.term-b .e.lib{color:#c99aa4}
+.term-b .more{color:#ffd479;font-style:italic;font-family:"Red Hat Text",sans-serif;font-weight:700}
+.jout .term-b{min-height:90px;max-height:230px}
+.jcode .jl.pick{background:rgba(255,79,142,.24);box-shadow:inset 4px 0 0 #ff4f8e}
+.jcode .jl.pick::after{content:"◀ throws";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#ff9cc0}
+.jcode .jl.callln{background:rgba(126,162,255,.16);box-shadow:inset 4px 0 0 #7ea2ff}
+.jcode .jl.callln::after{content:"◀ call";position:absolute;right:10px;top:0;font:700 12px "Red Hat Text",sans-serif;color:#9fb8ff}
+.jcode .jl.mod{background:rgba(126,224,195,.12);box-shadow:inset 4px 0 0 #7ee0c3}
+.term-b .cmd{color:#9fb8ff}
+.term-b .last{color:#7ee0c3;font-weight:700}
+.verdict{margin:10px 0;font:800 19px "Red Hat Display",sans-serif;min-height:28px}
+.verdict small{font:500 15px "Red Hat Text",sans-serif;color:var(--muted)}
+.verdict .warn{color:var(--c4)}.verdict .good{color:var(--good)}.verdict .bad{color:var(--bad)}
+.actl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-end;margin-bottom:12px}
+.actl .k{margin-bottom:4px}
+.qz .qt{white-space:pre-line}
+/* hierarchy explorer */
+.xgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(14px,2.4vw,30px);align-items:start;margin-top:8px}
+.xtree{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+.xn{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:36px;margin-left:calc(var(--d)*15px);padding:2px 10px;border-radius:10px;border:2px solid transparent;background:transparent;text-align:left;position:relative;transition:background-color 160ms ease,border-color 160ms ease}
+.xn::before{content:"";position:absolute;left:-12px;top:50%;width:9px;border-top:2px solid var(--line)}
+.xn[style*="--d:0"]::before{display:none}
+.xn:hover{background:var(--soft)}
+.xn .xb{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;font:700 14.5px "Red Hat Mono",monospace;color:var(--ink)}
+.xn .xb .nm{white-space:nowrap}
+.xn .xb{flex:1;min-width:0}
+.xn .xb small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.xn.run .nm::before{content:"▸ ";color:var(--accent)}
+.xn em{flex:none;font:800 12px "Red Hat Text",sans-serif;font-style:normal;padding:1px 8px;border-radius:999px;border:1.5px solid}
+.xn em.kc{color:var(--c4);border-color:var(--c4)}
+.xn em.ku{color:var(--c3);border-color:var(--c3)}
+.xn em.kn{color:var(--muted);border-color:var(--line)}
+.xn.anc{background:color-mix(in srgb,var(--c2) 9%,var(--panel));border-color:color-mix(in srgb,var(--c2) 45%,transparent)}
+.xn.sel{background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-color:var(--accent)}
+.xn.sel .xb{color:var(--accent)}
+.xinfo{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.xpath{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font:700 14px "Red Hat Mono",monospace}
+.xpath i{color:var(--muted);font-style:normal}
+.xpath .me{color:var(--accent)}
+.xk{margin:6px 0 0;font-size:15.5px}
+.xk b.checked{color:var(--c4)}.xk b.unchecked{color:var(--c3)}
+#xprog.off{display:none}
+.xterm .term-b{min-height:120px;max-height:300px}
+#xcode{font-size:13.5px}
+/* results portal */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'code side' 'leak side';grid-template-rows:auto 1fr;gap:12px clamp(14px,2.4vw,30px);align-items:start}
+.pcodebox{grid-area:code}.pside{grid-area:side}.pleak{grid-area:leak}
+.plog{margin-top:12px}
+#pcode{font-size:13px}
+body:not(.video) #pcode .jl.err::after{display:none}
+#gtab td:nth-child(-n+2) code{white-space:nowrap;overflow-wrap:normal}
+#ppre button{font-family:"Red Hat Mono",monospace}
+.pform input{font-family:"Red Hat Mono",monospace;width:200px}
+.pbrowser{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.pbar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--soft);border-bottom:1px solid var(--line);font:700 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.ppage{padding:14px;min-height:120px}
+.perr{font:800 18px "Red Hat Display",sans-serif;color:var(--bad);margin-bottom:6px}
+.ptrace{margin:0;font:500 13px/1.5 "Red Hat Mono",monospace;white-space:pre;overflow-x:auto;tab-size:4;color:var(--ink);max-height:240px;overflow:auto}
+.pmsg{font-size:18px;padding:12px 14px;border-radius:12px}
+.pmsg.ok{background:color-mix(in srgb,var(--good) 10%,var(--panel));border:1px solid var(--good)}
+.pmsg.warn{background:color-mix(in srgb,var(--c4) 10%,var(--panel));border:1px solid var(--c4)}
+.plog .term-b{min-height:120px;max-height:230px;font-size:12.5px}
+.pleak{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pleak ul{margin:4px 0 0;padding-left:18px;font-size:14.5px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px}
+.pleak li{margin-bottom:5px}
+.pleak li b{display:block;color:var(--bad)}
+.pleak li code{font-size:13px;overflow-wrap:anywhere}
+.pleak li.none{list-style:none;margin-left:-18px;color:var(--good);font-weight:700}
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(224,17,95,.55)}100%{box-shadow:0 0 0 14px rgba(224,17,95,0)}}
+.jflash{animation:flash 700ms ease-out}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:18px 52px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .seg button{font-size:18px;min-height:46px;padding:0 15px}
+body.video .hint,body.video .k{font-size:18px}
+body.video .jstep{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:28px}
+body.video .jcode{font-size:19px;line-height:1.45}
+body.video .term-h{font-size:16px}
+body.video .term-b{font-size:17.5px}
+
+/* video: crash lab */
+body.video .jcode .jl.on::after,body.video .jcode .jl.call::after,body.video .jcode .jl.err::after,body.video .jcode .jl.pass::after,body.video .jcode .jl.tr::after,body.video .jcode .jl.pick::after,body.video .jcode .jl.callln::after{font-size:15px}
+body.video .verdict{font-size:25px}
+body.video .verdict small{font-size:19px}
+body.video #crash .jstep{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.video #crash .jcode{font-size:20.5px;line-height:1.45}
+body.video #crash .jctl{display:inline-flex;margin-right:14px;vertical-align:middle}
+body.video #crash .seg button{font-size:16.5px;padding:0 12px}
+body.video .jout .term-b{font-size:19px;min-height:150px;max-height:300px}
+body.video .term-h .th2{font-size:14px}
+body.video .exban{font-size:18px}
+body.video .exban b{font-size:15px}
+body.video .exban small{font-size:15px}
+body.video .jmem{min-height:380px;padding:14px}
+body.video .frame .fh{font-size:18px;padding:6px 12px}
+body.video .frame .fh i{font-size:15px}
+body.video .vrow,body.video .frow{font-size:19px;padding:5px 12px}
+body.video .vrow .vn small,body.video .frow .fn small{font-size:14px}
+body.video .jobj .oh{font-size:19px;padding:6px 12px}
+body.video .jobj .oh .ln2,body.video .jobj .deadl{font-size:14px}
+body.video .vrow.chg .vv::before,body.video .frow.chg .fv::after{font-size:14px}
+body.video .jout .term-b{font-size:18px;min-height:84px;max-height:170px}
+body.video .jnote{font-size:20px;min-height:112px;padding:12px 18px}
+body.video .empty{font-size:18px}
+body.video .cell .cv{font-size:19px;padding:4px 8px}
+body.video .cell .ci{font-size:14px}
+body.video .cell .ref{font-size:16px}
+
+body.video .jmem{min-height:440px}
+body.video .jnote{font-size:22px}
+/* video: hierarchy explorer */
+body.video .xgrid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:30px}
+body.video .xn{min-height:37px}
+body.video #xprog>.k:first-child{display:inline-block;margin-right:14px}
+body.video .xn .xb{font-size:18px}
+body.video .xn .xb small{font-size:14px}
+body.video .xn em{font-size:14px}
+body.video .xpath{font-size:17px}
+body.video .xk{font-size:18px;margin-top:3px}
+body.video .xinfo{padding:8px 14px}
+body.video #xcode{font-size:16.5px;line-height:1.3}
+body.video #xverd{margin:6px 0}
+body.video .xterm .term-b{font-size:15.5px;line-height:1.45;min-height:120px;max-height:330px;padding:8px 14px}
+body.video #xmode button{font-size:17px}
+/* video: portal */
+body.video #pcode{font-size:17.5px;line-height:1.42}
+body.video #ppre button{font-size:17px}
+body.video .pform input{font-size:18px;min-height:46px}
+body.video .pbar{font-size:15px}
+body.video .ptrace{font-size:14.5px;max-height:430px}
+body.video .pmsg{font-size:21px}
+body.video .perr{font-size:22px}
+body.video .plog .term-b{font-size:15px;min-height:120px;max-height:330px}
+body.video .pleak ul{font-size:17px}
+body.video .pleak li code{font-size:15px}
+@media(max-width:900px){.jstep,.xgrid,.pgrid{grid-template-columns:minmax(0,1fr)}.pgrid{grid-template-areas:'code' 'side' 'leak';grid-template-rows:auto}}
+@media(max-width:600px){
+ .jmem{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px}
+ .jcode,#xcode,#pcode{font-size:12px}
+ .jcode .ln{width:2.4em;padding-right:.6em}
+ .jcode .jl.on::after,.jcode .jl.call::after,.jcode .jl.err::after,.jcode .jl.tr::after,.jcode .jl.pick::after,.jcode .jl.callln::after,.jcode .jl.skip::after{display:none}
+ .vrow,.frow{font-size:13px}
+ .cell{min-width:34px}.cell .cv{font-size:13px;padding:3px 5px}
+ .term-b{font-size:12px}
+ .xn{margin-left:calc(var(--d)*10px);padding:2px 6px}
+ .xn .xb{font-size:12px}.xn .xb small{display:none}
+ .xn .xb .nm{white-space:normal;overflow-wrap:anywhere}
+ .xn em{font-size:10.5px;padding:1px 5px}
+ .pleak ul{grid-template-columns:minmax(0,1fr)}
+ .pform input{width:150px}
+ .term-h .th2{display:none}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Object Oriented Programming in Java</a> › Chapter 11</div>
+  <div class="kick">Object Oriented Programming in Java · CYS4CJ203</div>
+  <h1>When a program goes wrong while it runs</h1>
+  <p class="lead" style="margin-top:14px">An <b>exception</b> is an abnormal event at run time. Java turns it into an <b>object</b>, throws it, and looks down the call stack for someone to handle it. If nobody does, the JVM’s default handler prints a <b>stack trace</b> and the program stops. Crash real programs step by step and read their stack traces line by line. Drop exceptions into the <b>Throwable</b> family tree and see which ones javac forces you to plan for. Then see why a raw stack trace should never reach a user’s screen. This is Module II, Chapter 11: Exception: Basic Concept and Hierarchy.</p>
+  <div class="codes-row"><span>CYS4CJ203 · B.Sc Cyber Security S4</span><span>Module II · Chapter 11</span><span>Every program, stack trace and javac message here was checked with javac and java (JDK 21)</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: crash lab (code stepper with exceptions) -->
+<section class="band tool" id="crash" data-nav="Crash lab">
+ <div class="wrap">
+  <div class="vhead"><h2>Crash lab: what happens when an exception is thrown</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Crash lab: step through, then read the stack trace</h2>
+  <p class="hint not-video" style="margin-bottom:12px">Pick a program and press <b>Next</b>. The pink line has <b>just run</b>; a blue line is a method call that is <b>waiting</b>. When something goes wrong, the line turns red, the exception <b>object</b> appears in the heap, and the JVM searches the stack for a handler. These programs have none, so each frame is removed in turn and the <b>default handler</b> prints the stack trace. Then <b>click any red “at” line</b> of the trace to see the source line it points to.</p>
+  <div class="jctl"><div class="seg" id="jprog" aria-label="Program"></div></div>
+  <div class="jctl">
+   <button class="btn" id="jback">← Back</button>
+   <button class="btn primary" id="jnext">Next →</button>
+   <button class="btn" id="jplay">▶ Play</button>
+   <button class="btn" id="jreset">Reset</button>
+   <span class="hint" id="jcount" aria-live="polite"></span>
+  </div>
+  <div class="jstep">
+   <div><div class="k" id="jfile">Program</div><div class="jcode" id="jcode" role="region" aria-label="Java program"></div>
+    <div class="term jout" style="margin-top:10px"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span id="jterm">Output</span><span class="th2">white: System.out · red: System.err</span></div><div class="term-b" id="jout" aria-live="polite"></div></div>
+   </div>
+   <div>
+    <div class="jmem" id="jmem">
+     <svg class="jarrows" id="jarrows" aria-hidden="true"></svg>
+     <div><div class="k"><span>Stack</span><small>newest frame on top</small></div><div class="frames" id="jstack"></div></div>
+     <div><div class="k"><span>Heap</span><small>objects made with new</small></div><div class="heap" id="jheap"></div></div>
+    </div>
+    <div class="explain jnote" id="jnote" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: hierarchy explorer -->
+<section class="band alt tool" id="tree" data-nav="Hierarchy explorer">
+ <div class="wrap">
+  <div class="vhead"><h2>The exception hierarchy: does javac force you to handle it?</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Hierarchy explorer: drop an exception into work()</h2>
+  <p class="hint not-video" style="margin-bottom:12px">This is the real family tree of some classes from <code>java.lang</code>, <code>java.io</code> and <code>java.sql</code>. Everything below <b>RuntimeException</b> or <b>Error</b> is <b>unchecked</b>; everything else below <b>Throwable</b> is <b>checked</b>. Pick a class with a ▸ mark: a real statement that throws it is dropped into <code>work()</code>, which <code>main()</code> calls. Then choose how the program deals with it and see what <code>javac</code> and <code>java</code> really say. (Messages are from Linux; on Windows the file message reads “The system cannot find the file specified”.)</p>
+  <div class="xgrid">
+   <div><div class="k">Throwable family tree (pick a class)</div><div class="xtree" id="xtree" aria-label="Exception hierarchy"></div></div>
+   <div>
+    <div id="xinfo" class="xinfo" aria-live="polite"></div>
+    <div id="xprog">
+     <div class="k">How does the program deal with it?</div><div class="seg" id="xmode" aria-label="Handling"></div>
+     <div class="k" style="margin-top:10px">Drop.java</div><div class="jcode" id="xcode" role="region" aria-label="Java program"></div>
+    </div>
+    <div class="verdict" id="xverd" aria-live="polite"></div>
+    <div class="term xterm"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>javac Drop.java &amp;&amp; java Drop</span></div><div class="term-b" id="xout" aria-live="polite"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: results portal (security) -->
+<section class="band tool" id="portal" data-nav="Safe error messages">
+ <div class="wrap">
+  <div class="vhead"><h2>Security: a friendly message, not a stack trace</h2><span>VCAS Interactive Labs · CYS4CJ203 Object Oriented Programming in Java</span></div>
+  <h2 class="not-video">Results portal: what does the user see when it fails?</h2>
+  <p class="hint not-video" style="margin-bottom:12px">A simulated exam-results page runs <code>Portal.java</code> with the register number typed by the student. Valid numbers are VCAS1 to VCAS4 (sample marks). Try the bad inputs. <b>No handling</b>: this careless server puts everything the program prints, including the raw stack trace, on the error page. <b>Handled</b>: the student sees one friendly sentence and the trace goes only to the server log (System.err), where the developer can read it. The <code>try</code>-<code>catch</code> code is Chapter 12; here, look at what each screen gives away.</p>
+  <div class="actl">
+   <div><div class="k">Version</div><div class="seg" id="pver" aria-label="Version"></div></div>
+   <div><div class="k">Register number typed</div><div class="seg" id="ppre" aria-label="Sample inputs"></div></div>
+   <div class="pform"><label class="k" for="pin">or type one</label><div class="row"><input id="pin" maxlength="20" autocomplete="off" spellcheck="false"><button class="btn primary" id="pgo">Look up</button></div></div>
+  </div>
+  <div class="pgrid">
+   <div class="pcodebox"><div class="k">Portal.java</div><div class="jcode" id="pcode" role="region" aria-label="Java program"></div></div>
+   <div class="pside">
+    <div class="verdict" id="pverd" aria-live="polite" style="margin-top:0"></div>
+    <div class="pbrowser"><div class="pbar"><span class="dots"><i></i><i></i><i></i></span><span>Exam results page (simulated) · what the student sees</span></div><div class="ppage" id="ppage" aria-live="polite"></div></div>
+    <div class="term plog"><div class="term-h"><span class="dots"><i></i><i></i><i></i></span><span>Server log · only staff can see</span></div><div class="term-b" id="plog"></div></div>
+   </div>
+   <div class="pleak"><div class="k" id="pleakh">What a stranger learns from this page</div><ul id="pleak"></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="glance" data-nav="At a glance" data-nocheck>
+ <div class="wrap">
+  <h2>Common exceptions at a glance</h2>
+  <p class="hint">Worked out by this page’s model and checked against the real <code>java</code> command (JDK 21). The message is what <code>getMessage()</code> returns.</p>
+  <div class="scroll"><table class="t" id="gtab"></table></div>
+  <div class="grid2">
+   <div class="card"><h3>Reading a stack trace</h3><p>Line 1: the thread, the exception class and its message. Then one <b>at</b> line per method that was on the stack, <b>newest first</b>: the top <b>at</b> line from your own class is where it happened; the lines below it are the callers. Lines starting with <code>java.base/</code> are inside the Java library.</p></div>
+   <div class="card"><h3>Checked or unchecked?</h3><p>Walk up the tree. Reach <b>RuntimeException</b> or <b>Error</b>? Unchecked: javac does not force you to handle it. Reach <b>Exception</b> without passing RuntimeException? Checked: you must catch it or declare it with <code>throws</code>, or javac reports “unreported exception … must be caught or declared to be thrown”.</p></div>
+  </div>
+  <div class="tip"><b>Exam tip:</b> draw the tree with at least two examples under each branch: Error (OutOfMemoryError, StackOverflowError), checked exceptions (IOException, SQLException) and RuntimeException (ArithmeticException, NullPointerException).</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Object Oriented Programming in Java lab for CYS4CJ203 (University of Calicut, CUFYUGP 2024). The stack and heap pictures are teaching models of what the JVM does. Every program, output, stack trace and javac message on this page was checked with javac and java (JDK 21 on Linux); the line numbers inside the Java library (java.base) can differ in other Java versions. The results portal is a simulation with sample marks.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* =====================================================================================
+   JVM model for this lab (Chapter 11: exceptions). Everything the page prints is built here from the
+   program's values; check_lab.py compiles and runs every case with the real javac and java (JDK 21) and
+   compares stdout, stderr and javac's messages character for character.
+   JM.*      the JVM's own message texts, as functions of the values involved
+   JM.LIB    frames that come from inside the Java library (java.base, java.sql) on JDK 21.0.x
+   JM.parseInt(s)   Integer.parseInt exactly as JDK 21 does it (ASCII input): {ok, v} or {msg, lib}
+   ===================================================================================== */
+const JM={
+ head:(cls,msg)=>'Exception in thread "main" '+JM.str(cls,msg),       /* first line printed by the default handler */
+ str:(cls,msg)=>cls+(msg==null?'':': '+msg),                          /* Throwable.toString(): class name + message */
+ at:f=>'\tat '+f,
+ trace:(cls,msg,frames)=>[JM.str(cls,msg),...frames.map(JM.at)].join('\n')+'\n',   /* printStackTrace() */
+ uncaught:(cls,msg,frames)=>'Exception in thread "main" '+JM.trace(cls,msg,frames), /* default handler */
+ divZero:()=>'/ by zero',
+ aioobe:(i,n)=>`Index ${i} out of bounds for length ${n}`,
+ npeField:(sig,cls,f)=>`Cannot invoke "${sig}" because "${cls}.${f}" is null`,
+ cce:(from,to)=>`class ${from} cannot be cast to class ${to} (${from} and ${to} are in module java.base of loader 'bootstrap')`,
+ fnf:path=>`${path} (No such file or directory)`,              /* Linux wording; Windows says (The system cannot find the file specified) */
+ noDriver:url=>`No suitable driver found for ${url}`,
+ oomArray:()=>'Requested array size exceeds VM limit',            /* new long[Integer.MAX_VALUE] */
+ sioobe:(b,e,n)=>`Range [${b}, ${e}) out of bounds for length ${n}`,
+ forInput:s=>`For input string: "${s}"`,
+ STACK_MAX:1024,                                                  /* the JVM prints at most 1024 'at' lines */
+ LIB:{
+  parseInt:l=>['java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)',`java.base/java.lang.Integer.parseInt(Integer.java:${l})`,'java.base/java.lang.Integer.parseInt(Integer.java:778)'],
+  fileReader:['java.base/java.io.FileInputStream.open0(Native Method)','java.base/java.io.FileInputStream.open(FileInputStream.java:213)','java.base/java.io.FileInputStream.<init>(FileInputStream.java:152)','java.base/java.io.FileInputStream.<init>(FileInputStream.java:106)','java.base/java.io.FileReader.<init>(FileReader.java:60)'],
+  driver:['java.sql/java.sql.DriverManager.getConnection(DriverManager.java:708)','java.sql/java.sql.DriverManager.getConnection(DriverManager.java:253)'],
+  substring:['java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)','java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)','java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)','java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)','java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)','java.base/jdk.internal.util.Preconditions.outOfBoundsCheckFromToIndex(Preconditions.java:112)','java.base/jdk.internal.util.Preconditions.checkFromToIndex(Preconditions.java:349)','java.base/java.lang.String.checkBoundsBeginEnd(String.java:4855)','java.base/java.lang.String.substring(String.java:2823)','java.base/java.lang.String.substring(String.java:2796)']
+ },
+ /* Integer.parseInt(s) with radix 10, step for step as in JDK 21 (the line numbers are where it throws) */
+ parseInt(s){const bad=l=>({ok:false,msg:JM.forInput(s),lib:JM.LIB.parseInt(l)});
+  const len=s.length;let neg=false,i=0,limit=-2147483647;
+  if(len===0)return bad(672);
+  const c0=s.charCodeAt(0);
+  if(c0<48){if(s[0]==='-'){neg=true;limit=-2147483648}else if(s[0]!=='+')return bad(648);if(len===1)return bad(652);i++}
+  const multmin=Math.trunc(limit/10);let r=0;
+  while(i<len){const c=s.charCodeAt(i++);const d=c>=48&&c<=57?c-48:-1;
+   if(d<0||r<multmin)return bad(662);r*=10;if(r<limit+d)return bad(666);r-=d}
+  return{ok:true,v:neg?r:-r}},
+ substring(s,b){if(b>s.length)return{ok:false,msg:JM.sioobe(b,s.length,s.length),lib:JM.LIB.substring};return{ok:true,v:s.slice(b)}}
+};
+
+/* =====================================================================================
+   JStep: the reusable Java code stepper (from the OOP concepts, arrays and dispatch labs),
+   extended here with exceptions: m.raise() makes the exception object, m.unwind() removes frames
+   one by one while the JVM searches for a handler, and the default handler prints the stack trace.
+   ===================================================================================== */
+const J={I:v=>({t:'int',v:v|0}),D:v=>({t:'double',v:+v}),B:v=>({t:'boolean',v:!!v}),S:v=>({t:'String',v:String(v)}),N:{t:'null'},U:{t:'unset'},
+ str(v){return v.t==='null'?'null':v.t==='ref'?v.cls+'@…':String(v.v)},
+ lit(v){return v.t==='String'?'"'+v.v+'"':v.t==='ref'?'@'+v.v:J.str(v)}};
+const OCOL=['#2f63e0','#0a8f80','#b07000','#6a4bd6','#a3329f','#e0115f'];
+const ocol=id=>OCOL[(id-1)%OCOL.length];
+const PRIM=['int','double','boolean','char','long','float','short','byte','String'];
+function JMachine(file){
+ const m={file,frames:[],heap:[],out:'',err:'',snaps:[],nid:1,chg:[],hl:[],exc:null};
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const top=()=>m.frames[m.frames.length-1];
+ /* site = Class.method, used for the stack trace line */
+ m.call=(label,site,vars=[])=>{m.frames.push({label,site,vars:vars.map(([n,v,d])=>({n,v,d})),ret:null});vars.forEach(([n])=>m.chg.push('v:'+(m.frames.length-1)+':'+n))};
+ m.ret=()=>{m.frames.pop()};
+ m.retv=v=>{top().ret=v};
+ m.let=(n,v,d)=>{const f=top();const x=f.vars.find(q=>q.n===n);if(x)x.v=v;else f.vars.push({n,v,d});m.chg.push('v:'+(m.frames.length-1)+':'+n)};
+ m.var=n=>top().vars.find(x=>x.n===n).v;
+ m.ob=r=>m.heap.find(h=>h.id===r.v);
+ m.obj=(cls,fields)=>{const id=m.nid++;m.heap.push({id,cls,fs:fields.map(([n,v,d,mod])=>({n,v,d,mod}))});m.chg.push('o:'+id);return{t:'ref',v:id,cls}};
+ m.arr=(et,vals)=>{const id=m.nid++;m.heap.push({id,arr:true,et,cls:et+'[]',vals:vals.slice()});m.chg.push('o:'+id);return{t:'ref',v:id,cls:et+'[]'}};
+ m.alen=r=>m.ob(r).vals.length;
+ m.aget=(r,i)=>{const o=m.ob(r);if(i>=0&&i<o.vals.length)m.hl.push('c:'+o.id+':'+i);return o.vals[i]};
+ m.print=s=>{m.out+=s+'\n';m.newOut=true};
+ m.from=line=>{top().line=line};
+ /* the exception object is created on the heap and thrown from the current line of every frame */
+ m.raise=(cls,msg,lib=[])=>{const simple=cls.split('.').pop();
+  const ex=m.obj(simple,[['detailMessage',msg==null?J.N:J.S(msg),'String','from Throwable']]);
+  const frames=[...lib,...m.frames.slice().reverse().map(f=>`${f.site}(${m.file}:${f.line})`)];
+  m.exc={ref:ex.v,cls,msg,frames,text:JM.uncaught(cls,msg,frames)};return ex};
+ m.unwind=note=>{top().unw=true;m.at(top().line,note,{err:true,pass:m.npass>0});m.npass=(m.npass||0)+1;m.ret()};
+ m.defaultHandler=(line,note)=>{m.err+=m.exc.text;m.exc.done=true;m.at(line,note,{err:true})};
+ m.at=(line,note,o={})=>{if(m.frames.length)top().line=line;
+  m.snaps.push({line,note,skip:o.skip||[],err:!!o.err,pass:!!o.pass,frames:clone(m.frames),heap:clone(m.heap),exc:m.exc?clone(m.exc):null,out:m.out,errOut:m.err,newOut:!!m.newOut,chg:m.chg.slice(),hl:m.hl.slice()});m.chg=[];m.hl=[];m.newOut=false};
+ return m}
+function hiJava(src){const KW=/\b(class|public|private|protected|static|void|new|return|if|else|extends|this|for|while|break|true|false|null|package|import|super|final|try|catch|throws|throw|finally)\b/;
+ const TY=/\b(int|double|boolean|char|long|String|System|Math|Integer|Object|Thread|FileReader|DriverManager|[A-Z]\w*(Exception|Error))\b/;
+ return src.split('\n').map(line=>{let out='';const re=/("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)')|(\/\/.*$)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)/g;let last=0,mm;
+  while((mm=re.exec(line))){out+=esc(line.slice(last,mm.index));const t=mm[0];
+   out+=mm[1]||mm[2]?`<span class="st">${esc(t)}</span>`:mm[3]?`<span class="cm">${esc(t)}</span>`:mm[4]?(KW.test(t)&&t.match(KW)[0]===t?`<span class="kw">${t}</span>`:TY.test(t)&&t.match(TY)[0]===t?`<span class="ty">${t}</span>`:esc(t)):`<span class="nu">${t}</span>`;last=re.lastIndex}
+  return out+esc(line.slice(last))})}
+function codeHTML(src){return hiJava(src).map((h,i)=>`<div class="jl" data-l="${i+1}"><span class="ln">${i+1}</span>${h||' '}</div>`).join('')}
+function valHTML(v){if(v.t==='ref')return `<span class="ref" style="--oc:${ocol(v.v)}" data-ref="${v.v}">@${v.v}</span>`;if(v.t==='null')return '<span class="nul">null</span>';if(v.t==='unset')return '<span class="unset">not assigned</span>';return esc(J.lit(v))}
+function frameHTML(f,i,top,chg){
+ const rows=f.vars.map(x=>`<div class="vrow ${chg.includes('v:'+i+':'+x.n)?'chg':''}"><span class="vn">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vv">${valHTML(x.v)}</span></div>`).join('');
+ const st=f.unw?'no handler here: frame removed':top?'running':'waiting';
+ return `<div class="frame ${top?'top':''} ${f.unw?'unw':''}"><div class="fh"><span>${esc(f.label)}</span><i>${st}</i></div>${rows||'<div class="empty" style="padding:5px 10px">no variables yet</div>'}</div>`}
+function heapHTML(s,anim){const chg=anim?s.chg:[],hl=s.hl||[];
+ const live=new Set();s.frames.forEach(f=>f.vars.forEach(x=>{if(x.v.t==='ref')live.add(x.v.v)}));if(s.exc)live.add(s.exc.ref);
+ const ended=!s.frames.length;
+ const cell=(o,i,v)=>{const k='c:'+o.id+':'+i;return `<div class="cell${chg.includes(k)?' chg':''}${hl.includes(k)?' hl':''}"><span class="cv">${valHTML(v)}</span><span class="ci">[${i}]</span></div>`};
+ const one=o=>{const pop=chg.includes('o:'+o.id)?'':';animation:none';const dead=!ended&&!live.has(o.id);const isEx=s.exc&&s.exc.ref===o.id;
+  const head=`<div class="oh"><b>@${o.id}</b>${esc(o.cls)} ${o.arr?'array':'object'}${o.arr?`<span class="ln2">length ${o.vals.length}</span>`:''}${isEx?'<span class="ln2 exl">the exception</span>':''}</div>`;
+  const deadl=dead?'<div class="deadl">no reference left: garbage</div>':'';
+  if(o.arr)return `<div class="jobj jarr${dead?' dead':''}" data-obj="${o.id}" style="--oc:${ocol(o.id)}${pop}">${head}<div class="cells">${o.vals.length?o.vals.map((v,i)=>cell(o,i,v)).join(''):'<span class="none">no elements: length 0</span>'}</div>${deadl}</div>`;
+  const rows=o.fs.map(f=>`<div class="frow"><span class="fn">${f.mod?`<small>${esc(f.mod)}</small>`:''}${esc(f.n)}</span><span class="fv">${valHTML(f.v)}</span></div>`).join('');
+  return `<div class="jobj${dead?' dead':''}${isEx?' exobj':''}" data-obj="${o.id}" style="--oc:${isEx?'#c8102e':ocol(o.id)}${pop}">${head}${rows||'<div class="none">(no instance fields)</div>'}${deadl}</div>`};
+ return s.heap.length?s.heap.map(one).join(''):'<div class="empty">empty: no objects yet</div>'}
+/* arrows from every reference chip to its heap object */
+function drawArrows(mem,svg){if(!mem||!mem.offsetParent&&!document.body.classList.contains('video'))return;
+ const M=mem.getBoundingClientRect();let h='<defs>'+OCOL.map((c,i)=>`<marker id="${svg.id}-a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+ mem.querySelectorAll('.ref[data-ref]').forEach(r=>{const id=+r.dataset.ref,o=mem.querySelector(`.jobj[data-obj="${id}"]`);if(!o)return;
+  const a=r.getBoundingClientRect(),b=o.getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(b.left>a.right+8){x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.left-M.left-2;y2=b.top+16-M.top;const dx=Math.max(24,(x2-x1)*.5);d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`}
+  else{const W=M.width-3;x1=a.right-M.left;y1=a.top+a.height/2-M.top;x2=b.right-M.left+1;y2=b.top+14-M.top;d=`M${x1},${y1} C${W+10},${y1} ${W+10},${y2} ${x2},${y2}`}
+  const k=(id-1)%OCOL.length;h+=`<path d="${d}" fill="none" stroke="${OCOL[k]}" stroke-width="2.6" marker-end="url(#${svg.id}-a${k})" opacity=".9"/>`});
+ svg.innerHTML=h}
+/* one stack-trace line explained: user code (Class.method(File.java:n)) or library code */
+function traceInfo(line){const t=line.replace(/^\tat /,'');
+ const u=t.match(/^(\w+)\.(\w+)\((\w+\.java):(\d+)\)$/);if(u)return{user:true,cls:u[1],m:u[2],file:u[3],line:+u[4],text:t};
+ const g=t.match(/^([\w.]+)\/(.+)\.([\w<>$]+)\((.+)\)$/);if(g)return{user:false,mod:g[1],cls:g[2],m:g[3],where:g[4],text:t};
+ return null}
+/* terminal text: stdout lines, then stderr lines in red; stack-trace 'at' lines can be buttons */
+function termLines(out,err,{btn=false,abbrev=true,last=false}={}){const L=[];
+ const o=out.split('\n');if(o[o.length-1]==='')o.pop();o.forEach((x,k)=>L.push(`<div class="${last&&k===o.length-1&&!err?'last':''}">${esc(x)||' '}</div>`));
+ if(err){let e=err.split('\n');if(e[e.length-1]==='')e.pop();
+  /* a StackOverflowError prints 1024 identical lines: show the first few and say how many follow */
+  const same=e.length>12&&e.slice(1).every(x=>x===e[1]);let more=0;if(abbrev&&same){more=e.length-7;e=e.slice(0,7)}
+  e.forEach(x=>{const ti=x.startsWith('\tat ')?traceInfo(x):null;
+   if(btn&&ti&&ti.user)L.push(`<div class="e"><button class="tl" type="button" data-line="${ti.line}" data-t="${esc(ti.text)}">${esc(x)}</button></div>`);
+   else L.push(`<div class="e${ti&&!ti.user?' lib':''}">${esc(x)}</div>`)});
+  if(more)L.push(`<div class="more">… and ${more} more lines, all the same (${e.length-1+more} 'at' lines in total; the JVM prints at most ${JM.STACK_MAX})</div>`)}
+ return L.join('')||'<span class="c">(no output)</span>'}
+</script>
+<script>
+/* =====================================================================================
+   TOOL 1: exception hierarchy explorer.
+   EX.TREE is the real class hierarchy (check_lab.py compares every parent with getSuperclass()).
+   Checked or unchecked is worked out from the tree: below RuntimeException or Error = unchecked.
+   Picking a class "drops" a statement that throws it into work(); javac and java are then modelled
+   for four ways of dealing with it, and every case is checked with the real javac and java.
+   ===================================================================================== */
+const EX={
+ TREE:[
+  ['Object','java.lang',null,'The root of every Java class. It cannot be thrown.'],
+  ['Throwable','java.lang','Object','Anything that can be thrown. It gives getMessage(), toString() and printStackTrace() to every exception and error.'],
+  ['Error','java.lang','Throwable','Serious problems of the JVM or the system. Programs normally do not catch these.'],
+  ['VirtualMachineError','java.lang','Error','The JVM itself cannot go on, for example it has run out of memory.'],
+  ['OutOfMemoryError','java.lang','VirtualMachineError','The JVM cannot find memory for a new object or array.'],
+  ['StackOverflowError','java.lang','VirtualMachineError','Too many method calls inside each other, usually recursion with no stopping condition.'],
+  ['Exception','java.lang','Throwable','Conditions a program can catch and handle.'],
+  ['IOException','java.io','Exception','An input or output operation failed (files, streams, network).'],
+  ['FileNotFoundException','java.io','IOException','A file to be opened does not exist or cannot be opened.'],
+  ['SQLException','java.sql','Exception','A database operation failed (Module III, JDBC).'],
+  ['InterruptedException','java.lang','Exception','A waiting or sleeping thread was interrupted (Module III, threads).'],
+  ['RuntimeException','java.lang','Exception','Mistakes in the program’s logic. The compiler does not force you to handle these.'],
+  ['ArithmeticException','java.lang','RuntimeException','Integer division by zero.'],
+  ['NullPointerException','java.lang','RuntimeException','Using a reference that holds null.'],
+  ['ClassCastException','java.lang','RuntimeException','Casting an object to a class it does not belong to.'],
+  ['IndexOutOfBoundsException','java.lang','RuntimeException','An index is outside the valid range.'],
+  ['ArrayIndexOutOfBoundsException','java.lang','IndexOutOfBoundsException','An array index below 0 or not less than the length.'],
+  ['IllegalArgumentException','java.lang','RuntimeException','A method was given an unsuitable argument.'],
+  ['NumberFormatException','java.lang','IllegalArgumentException','Text that is not a valid number was converted to a number.']
+ ],
+ MODES:[['none','Ignore it'],['work','throws on work()'],['both','throws on work() and main()'],['catch','catch it in main']],
+ node(n){return EX.TREE.find(t=>t[0]===n)},
+ chain(n){const c=[];let x=EX.node(n);while(x){c.push(x[0]);x=x[2]?EX.node(x[2]):null}return c},
+ kind(n){const c=EX.chain(n);if(!c.includes('Throwable'))return'none';return c.includes('RuntimeException')||c.includes('Error')?'unchecked':'checked'},
+ kids(n){return EX.TREE.filter(t=>t[2]===n).map(t=>t[0])},
+ depth(n){return EX.chain(n).length-1},
+ /* the statement dropped into work(); run() gives what happens when it runs */
+ RUN:{
+  ArithmeticException:{lines:['int count = 0;','int avg = 450 / count;'],t:1,run:()=>({cls:'java.lang.ArithmeticException',msg:JM.divZero(),lib:[]}),what:'450 / count with count = 0'},
+  ArrayIndexOutOfBoundsException:{lines:['int[] a = new int[3];','a[3] = 1;'],t:1,run:()=>({cls:'java.lang.ArrayIndexOutOfBoundsException',msg:JM.aioobe(3,3),lib:[]}),what:'a[3] when a has length 3'},
+  NullPointerException:{fields:['static String name;   // never given a value, so null'],lines:['int n = name.length();'],t:0,run:()=>({cls:'java.lang.NullPointerException',msg:JM.npeField('String.length()','Drop','name'),lib:[]}),what:'name.length() when name is null'},
+  NumberFormatException:{lines:['int fee = Integer.parseInt("12a");'],t:0,run:()=>{const r=JM.parseInt('12a');return{cls:'java.lang.NumberFormatException',msg:r.msg,lib:r.lib}},what:'Integer.parseInt("12a")'},
+  ClassCastException:{lines:['Object o = "hi";','Integer i = (Integer) o;'],t:1,run:()=>({cls:'java.lang.ClassCastException',msg:JM.cce('java.lang.String','java.lang.Integer'),lib:[]}),what:'(Integer) o when o is a String'},
+  FileNotFoundException:{imp:'import java.io.*;',lines:['FileReader f = new FileReader("/srv/vcas/marks.txt");'],t:0,caret:'new ',run:()=>({cls:'java.io.FileNotFoundException',msg:JM.fnf('/srv/vcas/marks.txt'),lib:JM.LIB.fileReader}),what:'opening a file that is not there'},
+  SQLException:{imp:'import java.sql.*;',lines:['DriverManager.getConnection("jdbc:none");'],t:0,caret:'getConnection',run:()=>({cls:'java.sql.SQLException',msg:JM.noDriver('jdbc:none'),lib:JM.LIB.driver}),what:'connecting to a database with no driver'},
+  InterruptedException:{lines:['Thread.sleep(500);   // wait half a second'],t:0,caret:'sleep',run:()=>null,what:'Thread.sleep(500): nobody interrupts it'},
+  OutOfMemoryError:{lines:['long[] big = new long[Integer.MAX_VALUE];'],t:0,run:()=>({cls:'java.lang.OutOfMemoryError',msg:JM.oomArray(),lib:[]}),what:'an array far too big for memory'},
+  StackOverflowError:{lines:['loop(1);'],t:0,loop:true,run:()=>({cls:'java.lang.StackOverflowError',msg:null,lib:[],deep:true}),what:'loop() calls itself for ever'}
+ },
+ /* build Drop.java for class X and a mode, then model javac and java */
+ prog(X,mode){const R=EX.RUN[X],L=[],chk=EX.kind(X)==='checked';
+  if(R.imp)L.push(R.imp,'');
+  L.push('public class Drop {');(R.fields||[]).forEach(f=>L.push('    '+f));
+  L.push(`    static void work()${mode!=='none'?' throws '+X:''} {`);
+  const t0=L.length;R.lines.forEach(x=>L.push('        '+x));const tl=t0+R.t+1;
+  L.push('        System.out.println("work() finished");','    }');
+  let loopLine=0;if(R.loop){L.push('    static void loop(int n) {','        loop(n + 1);   // no stopping condition');loopLine=L.length;L.push('    }')}
+  L.push(`    public static void main(String[] args)${mode==='both'?' throws '+X:''} {`,'        System.out.println("Start");');
+  let callLine;
+  if(mode==='catch'){L.push('        try {','            work();');callLine=L.length;L.push(`        } catch (${X} e) {`,'            System.out.println("Caught: " + e);','        }')}
+  else{L.push('        work();');callLine=L.length}
+  L.push('        System.out.println("End");','    }','}');
+  const res={src:L,tl,callLine,loopLine,chk,X};
+  /* javac: a checked exception must be caught or declared in every method it passes through */
+  const errAt=(ln,key)=>{const s=L[ln-1];const col=key==='call'?s.indexOf('work(')+4:R.caret?(R.caret==='new '?s.indexOf('new '):s.indexOf(R.caret+'(')+R.caret.length):s.search(/\S/);
+   res.javac=`Drop.java:${ln}: error: unreported exception ${X}; must be caught or declared to be thrown\n${s}\n${' '.repeat(col)}^\n1 error\n`;res.errLine=ln;res.errIn=key==='call'?'main()':'work()'};
+  if(chk&&mode==='none'){errAt(tl,'trig');return res}
+  if(chk&&mode==='work'){errAt(callLine,'call');return res}
+  res.javac='';
+  /* java: Start, then work() */
+  let out='Start\n',err='';const ex=R.run();
+  if(!ex){out+='work() finished\nEnd\n'}
+  else{const frames=ex.deep?Array(JM.STACK_MAX).fill(`Drop.loop(Drop.java:${loopLine})`):[...ex.lib,`Drop.work(Drop.java:${tl})`,`Drop.main(Drop.java:${callLine})`];
+   res.exc=ex;res.frames=frames;
+   if(mode==='catch')out+='Caught: '+JM.str(ex.cls,ex.msg)+'\n'+'End\n';
+   else err=JM.uncaught(ex.cls,ex.msg,frames)}
+  res.out=out;res.err=err;return res}
+};
+let XS={cls:'ArithmeticException',mode:'none'};
+function xTreeHTML(){const sel=XS.cls,ch=EX.chain(sel);
+ return EX.TREE.map(([n,pkg,par,note])=>{const k=EX.kind(n),d=EX.depth(n),run=!!EX.RUN[n];
+  const tag=k==='checked'?'<em class="kc">checked</em>':k==='unchecked'?'<em class="ku">unchecked</em>':'<em class="kn">not throwable</em>';
+  return `<button type="button" class="xn${n===sel?' sel':''}${ch.includes(n)&&n!==sel?' anc':''}${run?' run':''}" data-n="${n}" style="--d:${d}" aria-pressed="${n===sel}"><span class="xb"><span class="nm">${n}</span><small>${pkg}</small></span>${tag}</button>`}).join('')}
+function xrender(){const X=XS.cls,k=EX.kind(X),ch=EX.chain(X),R=EX.RUN[X];
+ $('#xtree').innerHTML=xTreeHTML();
+ $$('#xtree .xn').forEach(b=>b.onclick=()=>{XS.cls=b.dataset.n;xrender()});
+ const why=k==='unchecked'?(ch.includes('Error')?'it is below <b>Error</b>':'it is below <b>RuntimeException</b>'):k==='checked'?'it is below <b>Exception</b> but not below RuntimeException':'';
+ $('#xinfo').innerHTML=`<div class="xpath">${ch.slice().reverse().map(c=>`<span class="${c===X?'me':''}">${c}</span>`).join('<i>›</i>')}</div>
+  <p class="xk ${k}">${k==='none'?`<b>${X}</b> is not a Throwable, so it can never be thrown.`:`<b>${X}</b> is <b class="${k}">${k.toUpperCase()}</b>: ${why}.`} ${esc(EX.node(X)[3])}</p>`;
+ const mseg=$('#xmode');
+ if(!R){$('#xprog').classList.add('off');$('#xcode').innerHTML='';$('#xverd').innerHTML=`<span class="warn">${X} is a parent class.</span> <small>Pick one of the classes below it (they have a ▸ mark) to drop a real statement into work().</small>`;
+  $('#xout').innerHTML='<span class="c">(pick a class with a ▸ mark)</span>';Lab.done('tree');return}
+ $('#xprog').classList.remove('off');
+ const r=EX.prog(X,XS.mode);
+ $('#xcode').innerHTML=codeHTML(r.src.join('\n'));
+ const mark=(l,c)=>{const d=$(`#xcode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ if(r.javac){mark(r.errLine,'err')}else{mark(r.loopLine&&r.exc?r.loopLine:r.tl,'pick');if(r.loopLine)mark(r.tl,'callln');if(XS.mode==='catch')mark(r.callLine,'callln')}
+ r.src.forEach((s,i)=>{if(/throws |catch \(/.test(s))mark(i+1,'mod')});
+ let h=`<div class="cmd">$ javac Drop.java</div>`;
+ if(r.javac){h+=r.javac.trimEnd().split('\n').map(x=>`<div class="e">${esc(x)}</div>`).join('');}
+ else h+=`<div class="cmd">$ java Drop</div>`+termLines(r.out,r.err);
+ $('#xout').innerHTML=h;
+ let v;
+ if(r.javac)v=`<span class="bad">javac refuses: compile error in ${r.errIn}.</span> <small>${X} is checked, and ${r.errIn} neither catches it nor declares it with throws.</small>`;
+ else if(!r.exc)v=`<span class="good">Compiles and runs: no exception happened.</span> <small>A checked exception means “this <i>might</i> happen, plan for it”, not that it will.</small>`;
+ else if(XS.mode==='catch')v=`<span class="good">Caught: the program goes on and prints End.</span> <small>${k==='unchecked'&&ch.includes('Error')?'Catching an Error is possible but normally wrong: fix the cause instead.':'Handling it is Chapter 12; here it shows the difference.'}</small>`;
+ else v=`<span class="warn">Compiles, then crashes at run time.</span> <small>${k==='checked'?'throws let it compile, but nobody handles it, so the default handler prints the stack trace.':'javac did not ask about it ('+k+'). Nobody handles it, so the default handler prints the stack trace.'}</small>`;
+ $('#xverd').innerHTML=v;Lab.done('tree')}
+</script>
+<script>
+/* =====================================================================================
+   TOOL 2: crash lab. Each program is stepped through by the JStep model; when an exception is thrown
+   the model creates the exception object, removes the frames one by one (no handler anywhere), and the
+   default handler prints the stack trace, built from the frames that were on the stack.
+   check_lab.py compiles and runs every program: stdout and stderr must match exactly.
+   ===================================================================================== */
+const B='<b class="st">',E='</b>';
+function crashSteps(m,cls,msg,lib,line,what){
+ m.from(line);m.raise(cls,msg,lib);
+ m.at(line,`${B}${what}${E} The JVM creates an <b>${cls.split('.').pop()}</b> object (red, in the heap) holding the message <b>${esc(msg==null?'(none)':msg)}</b>, and <b>throws</b> it. The rest of this line, and everything after it, does not run.`,{err:true});
+ while(m.frames.length){const f=m.frames[m.frames.length-1];const last=m.frames.length===1;
+  m.unwind(`<b>Looking for a handler in ${esc(f.label)}</b>: there is no try-catch here, so this frame is <b>removed</b> from the stack${last?' as well. The stack is now empty: nobody handled it.':' and the exception passes to the method that called it, which was waiting at its blue line.'}`)}
+}
+const PROGS=[
+{id:'avg',label:'Avg: divide by zero',file:'Avg.java',code:
+`public class Avg {
+    public static void main(String[] a) {
+        int total = 450, count = 0;
+        System.out.println("Start");
+        int avg = total / count;
+        System.out.println("Average: " + avg);
+    }
+}`,run(m){
+ m.call('main(String[] a)','Avg.main');m.at(2,B+'The program starts at main.'+E+' This is the program from the slides.');
+ m.let('total',J.I(450),'int');m.let('count',J.I(0),'int');m.at(3,`${B}int total = 450, count = 0;${E} Two int variables. count is 0: no students counted yet.`);
+ m.print('Start');m.at(4,`${B}println${E} prints <b>Start</b>. This line runs normally.`);
+ crashSteps(m,'java.lang.ArithmeticException',JM.divZero(),[],5,'total / count is 450 / 0.');
+ m.defaultHandler(5,`${B}The default handler${E} (part of the JVM) prints the exception and the stack trace on the error stream, and the program ends. “Average” is <b>never printed</b>. Click a red <b>at</b> line to see which source line it points to.`)}},
+{id:'chain',label:'Marks: main → calculate → divide',file:'Marks.java',code:
+`public class Marks {
+    static int divide(int total, int count) {
+        return total / count;
+    }
+    static int calculate(int[] marks) {
+        int total = 0;
+        for (int m : marks) total += m;
+        return divide(total, marks.length);
+    }
+    public static void main(String[] args) {
+        int[] marks = {};   // no marks entered yet
+        System.out.println("Start");
+        int avg = calculate(marks);
+        System.out.println("Average: " + avg);
+    }
+}`,run(m){
+ m.call('main(String[] args)','Marks.main');m.at(10,B+'The program starts at main.'+E+' Three methods: main calls calculate, and calculate calls divide.');
+ const a=m.arr('int',[]);m.let('marks',a,'int[]');m.at(11,`${B}int[] marks = {};${E} An array with <b>no elements</b>: length 0. Nobody has entered marks yet.`);
+ m.print('Start');m.at(12,`${B}println${E} prints <b>Start</b>.`);
+ m.from(13);m.call('calculate(int[] marks)','Marks.calculate',[['marks',a,'int[]']]);m.at(5,`${B}calculate(marks)${E}: a new frame goes on top of the stack. main waits at line 13 (blue).`);
+ m.let('total',J.I(0),'int');m.at(6,`${B}int total = 0;${E}`);
+ m.at(7,`${B}for (int m : marks)${E}: the array is empty, so the loop body runs <b>zero</b> times. total stays 0.`);
+ m.from(8);m.call('divide(int total, int count)','Marks.divide',[['total',J.I(0),'int'],['count',J.I(m.alen(a)),'int']]);
+ m.at(2,`${B}divide(total, marks.length)${E}: a third frame. total = 0 and count = marks.length = <b>0</b>. calculate waits at line 8.`);
+ crashSteps(m,'java.lang.ArithmeticException',JM.divZero(),[],3,'total / count is 0 / 0, an int division by zero.');
+ m.defaultHandler(3,`${B}The default handler${E} prints the trace. Read it from the top: the exception, then <b>where it happened</b> (divide, line 3), then <b>who called it</b> (calculate, line 8), then <b>who called that</b> (main, line 13). Click each red <b>at</b> line.`)}},
+{id:'loop',label:'Attendance: i <= length',file:'Attendance.java',code:
+`public class Attendance {
+    public static void main(String[] args) {
+        int[] present = {52, 48, 55};   // sample counts for 3 days
+        for (int i = 0; i <= present.length; i++) {
+            System.out.println("Day " + (i + 1) + ": " + present[i]);
+        }
+        System.out.println("Done");
+    }
+}`,run(m){
+ m.call('main(String[] args)','Attendance.main');m.at(2,B+'The program starts at main.'+E+' Watch the loop condition: <b>i &lt;= present.length</b>.');
+ const vals=[52,48,55];const a=m.arr('int',vals.map(J.I));m.let('present',a,'int[]');m.at(3,`${B}int[] present = {52, 48, 55};${E} Valid indexes are 0, 1 and 2 (length 3).`);
+ for(let i=0;;i++){m.let('i',J.I(i),'int');const ok=i<=vals.length;m.at(4,`${B}i = ${i}${E}: is ${i} &lt;= ${vals.length}? <b>${ok?'yes':'no'}</b>${i===vals.length?'. But index 3 does not exist: this is the classic off-by-one mistake.':', so the body runs.'}`);
+  if(i<vals.length){const v=m.aget(a,i);m.print(`Day ${i+1}: ${v.v}`);m.at(5,`${B}present[${i}]${E} is ${v.v}. It prints <b>Day ${i+1}: ${v.v}</b>.`)}
+  else{crashSteps(m,'java.lang.ArrayIndexOutOfBoundsException',JM.aioobe(i,vals.length),[],5,`present[${i}] when the length is ${vals.length}.`);break}}
+ m.defaultHandler(5,`${B}The default handler${E} prints the trace. The three lines printed before the crash stay on the screen, but <b>Done</b> is never printed. Fix: write <b>i &lt; present.length</b>.`)}},
+{id:'fee',label:'Fee: parseInt("25OO")',file:'Fee.java',code:
+`public class Fee {
+    static int toRupees(String text) {
+        return Integer.parseInt(text);
+    }
+    public static void main(String[] args) {
+        String[] fees = {"1500", "2000", "25OO"};   // the last one has letter O, not zero
+        int total = 0;
+        for (String f : fees) {
+            total += toRupees(f);
+        }
+        System.out.println("Total: " + total);
+    }
+}`,run(m){
+ m.call('main(String[] args)','Fee.main');m.at(5,B+'The program starts at main.'+E+' Three fee amounts arrive as text, as they would from a form.');
+ const fees=['1500','2000','25OO'];const a=m.arr('String',fees.map(J.S));m.let('fees',a,'String[]');m.at(6,`${B}String[] fees${E}: look closely at "25OO": it ends with two capital letter O’s, not zeros.`);
+ m.let('total',J.I(0),'int');m.at(7,`${B}int total = 0;${E}`);
+ for(let i=0;i<fees.length;i++){const f=fees[i];m.let('f',J.S(f),'String');m.aget(a,i);m.at(8,`${B}for (String f : fees)${E}: f = "${f}".`);
+  m.from(9);m.call('toRupees(String text)','Fee.toRupees',[['text',J.S(f),'String']]);const r=JM.parseInt(f);
+  if(r.ok){m.retv(J.I(r.v));m.at(3,`${B}Integer.parseInt("${f}")${E} gives the int <b>${r.v}</b>.`);m.ret();const t=(m.var('total').v+r.v)|0;m.let('total',J.I(t),'int');m.at(9,`${B}total += ${r.v}${E}: total is now <b>${t}</b>.`)}
+  else{crashSteps(m,'java.lang.NumberFormatException',r.msg,r.lib,3,`Integer.parseInt("${f}") finds the letter O where a digit should be.`);break}}
+ m.defaultHandler(3,`${B}The default handler${E} prints the trace. The first three <b>at</b> lines start with <b>java.base/</b>: they are <b>inside the Java library</b> (parseInt), not your code. Read down to the first line from <b>your</b> class: Fee.toRupees, line 3.`)}}
+];
+PROGS.forEach(p=>{const m=JMachine(p.file);p.run(m);p.snaps=m.snaps;p.output=m.out;p.errout=m.err});
+
+/* stepper UI */
+let JP=PROGS[0],ji=0,jplay=0;
+function jrender(i,anim=true){ji=Math.max(0,Math.min(JP.snaps.length-1,i));const s=JP.snaps[ji];
+ $$('#jcode .jl').forEach(d=>{const l=+d.dataset.l;d.classList.remove('tr');d.classList.toggle('on',l===s.line&&!s.err);d.classList.toggle('err',l===s.line&&s.err&&!s.pass);d.classList.toggle('pass',l===s.line&&s.pass);d.classList.toggle('skip',s.skip.includes(l));
+  d.classList.toggle('call',s.frames.slice(0,-1).some(f=>f.line===l)&&l!==s.line)});
+ const top=s.frames.length-1;
+ const exb=s.exc?`<div class="exban${s.exc.done?' done':''}"><b>${s.exc.done?'Not handled':'Thrown'}</b> ${esc(JM.str(s.exc.cls,s.exc.msg))}<small>${s.exc.done?'the default handler printed the stack trace and ended the program':'the JVM is looking down the stack for a handler'}</small></div>`:'';
+ $('#jstack').innerHTML=exb+(s.frames.length?s.frames.map((f,k)=>frameHTML(f,k,k===top,anim?s.chg:[])).reverse().join(''):'<div class="empty">empty: the program has ended</div>');
+ $('#jheap').innerHTML=heapHTML(s,anim);
+ $('#jout').innerHTML=termLines(s.out,s.errOut,{btn:true,last:s.newOut});
+ $$('#jout .tl').forEach(b=>b.onclick=()=>traceClick(b));
+ $('#jnote').innerHTML=s.note;$('#jcount').textContent=`Step ${ji+1} of ${JP.snaps.length}`;
+ $('#jback').disabled=ji===0;$('#jnext').disabled=ji===JP.snaps.length-1;
+ requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')));
+ if(ji===JP.snaps.length-1)Lab.done('crash')}
+function traceClick(b){const ti=traceInfo(b.dataset.t);$$('#jout .tl').forEach(x=>x.classList.toggle('on',x===b));
+ $$('#jcode .jl').forEach(d=>d.classList.toggle('tr',+d.dataset.l===ti.line));
+ const lines=$$('#jout .tl'),k=lines.indexOf(b),n=lines.length;
+ const role=k===0?'This is <b>where the exception happened</b> (the top of the stack when it was thrown).':k===n-1?'This is the <b>first</b> method, main: it started the chain of calls.':'This method was <b>waiting</b> for the call on this line when the exception passed through it.';
+ $('#jnote').innerHTML=`${B}at ${esc(ti.text)}${E} means: class <b>${ti.cls}</b>, method <b>${ti.m}</b>, file <b>${ti.file}</b>, line <b>${ti.line}</b> (highlighted in the code). ${role}`}
+function jpick(id){JP=PROGS.find(p=>p.id===id)||PROGS[0];$('#jcode').innerHTML=codeHTML(JP.code);$('#jfile').textContent=JP.file;$('#jterm').textContent='java '+JP.file.replace('.java','');stopJ();jrender(0,false)}
+function stopJ(){jplay++;$('#jplay').textContent='▶ Play'}
+Lab.seg('#jprog',PROGS.map(p=>p.label),i=>jpick(PROGS[i].id));
+$('#jnext').onclick=()=>{stopJ();jrender(ji+1)};$('#jback').onclick=()=>{stopJ();jrender(ji-1,false)};$('#jreset').onclick=()=>{stopJ();jrender(0,false)};
+$('#jplay').onclick=async()=>{if($('#jplay').textContent.includes('Pause')){stopJ();return}const id=++jplay;$('#jplay').textContent='❚❚ Pause';if(ji===JP.snaps.length-1)jrender(0,false);
+ while(id===jplay&&ji<JP.snaps.length-1){await sleep(Lab.reduce?400:2200);if(id!==jplay)break;jrender(ji+1)}if(id===jplay)$('#jplay').textContent='▶ Play'};
+jpick('avg');
+</script>
+<script>
+/* =====================================================================================
+   TOOL 3: the results portal (security). Portal.java is run with the typed register number as args[0].
+   Unhandled: the simulated error page shows everything, including the raw stack trace.
+   Handled: the student sees one friendly line (System.out); the trace goes to the server log (System.err).
+   The model uses JM.substring and JM.parseInt (JDK 21 behaviour); check_lab.py runs the real program
+   for every preset and many typed inputs, in both versions.
+   ===================================================================================== */
+const PT={
+ MARKS:[78,91,66,85],
+ PRESETS:['VCAS3','VCAS9','VCAS0','VCASX','VC','VCAS1 OR 1=1'],
+ SORRY:'Register number not found. Please check it.',
+ src(safe){const L=['public class Portal {','    static int[] marks = {78, 91, 66, 85};   // sample marks, rolls 1 to 4','',
+  '    static int rollOf(String reg) {   // "VCAS3" gives 3','        return Integer.parseInt(reg.substring(4));','    }','',
+  '    static int markOf(String reg) {','        int roll = rollOf(reg);','        return marks[roll - 1];','    }','',
+  '    public static void main(String[] args) {','        String reg = args[0];   // typed on the results page'];
+  if(safe)L.push('        try {','            System.out.println("Mark: " + markOf(reg));','        } catch (Exception e) {',
+   `            System.out.println("${PT.SORRY}");`,'            e.printStackTrace();   // to the server log only','        }');
+  else L.push('        System.out.println("Mark: " + markOf(reg));');
+  L.push('    }','}');return L},
+ run(reg,safe){const L=PT.src(safe),ln=k=>L.findIndex(x=>x.includes(k))+1;
+  const lRoll=ln('Integer.parseInt'),lMark=ln('int roll = rollOf'),lArr=ln('return marks[roll - 1]'),lMain=ln('"Mark: "');
+  let ex=null,mark=null,roll=null;const sub=JM.substring(reg,4);
+  if(!sub.ok)ex={cls:'java.lang.StringIndexOutOfBoundsException',msg:sub.msg,lib:sub.lib,at:'roll',why:`"${reg}" is shorter than 4 characters, so substring(4) fails`};
+  else{const p=JM.parseInt(sub.v);
+   if(!p.ok)ex={cls:'java.lang.NumberFormatException',msg:p.msg,lib:p.lib,at:'roll',why:`"${sub.v}" (after VCAS) is not a whole number`};
+   else{roll=p.v;const i=(p.v-1)|0;
+    if(i<0||i>=PT.MARKS.length)ex={cls:'java.lang.ArrayIndexOutOfBoundsException',msg:JM.aioobe(i,PT.MARKS.length),lib:[],at:'arr',why:`roll ${p.v} gives index ${i}, but marks has only ${PT.MARKS.length} elements`};
+    else mark=PT.MARKS[i]}}
+  const r={src:L,ex,mark,roll,out:'',err:'',line:0};
+  if(!ex){r.out='Mark: '+mark+'\n';return r}
+  const frames=ex.at==='roll'?[...ex.lib,`Portal.rollOf(Portal.java:${lRoll})`,`Portal.markOf(Portal.java:${lMark})`,`Portal.main(Portal.java:${lMain})`]:[`Portal.markOf(Portal.java:${lArr})`,`Portal.main(Portal.java:${lMain})`];
+  r.line=ex.at==='roll'?lRoll:lArr;r.frames=frames;
+  if(safe){r.out=PT.SORRY+'\n';r.err=JM.trace(ex.cls,ex.msg,frames)}else r.err=JM.uncaught(ex.cls,ex.msg,frames);
+  return r},
+ /* what a stranger learns from the text shown on the page (worked out from that text) */
+ leaks(page,reg){const L=[];const T=page.split('\n');
+  const ex=page.match(/(java\.[\w.]+(?:Exception|Error))/);if(ex)L.push(['Which error, and so how your code reads input',ex[1]]);
+  const user=[...new Set(T.map(x=>traceInfo(x)).filter(t=>t&&t.user).map(t=>t.cls+'.'+t.m))];if(user.length)L.push(['Your class and method names',user.join(', ')]);
+  const fl=T.map(x=>traceInfo(x)).filter(t=>t&&t.user);if(fl.length)L.push(['Your source file and its line numbers',fl[0].file+' lines '+[...new Set(fl.map(t=>t.line))].join(', ')]);
+  const lib=[...new Set(T.map(x=>traceInfo(x)).filter(t=>t&&!t.user).map(t=>t.mod))];if(lib.length)L.push(['That the server runs Java, and which library code it calls',lib.join(', ')+' ('+[...new Set(T.map(x=>traceInfo(x)).filter(t=>t&&!t.user&&!t.cls.startsWith('jdk.')).map(t=>t.cls.split('.').pop()+'.'+t.m))].join(', ')+')']);
+  const len=page.match(/ArrayIndexOutOfBoundsException: Index -?\d+ out of bounds for length (\d+)/);if(len)L.push(['How many records the array holds',`length ${len[1]}`]);
+  const m=page.match(/For input string: "(.*)"/);if(m&&m[1]&&reg.includes(m[1]))L.push(['Their own typed text, echoed back (attackers use this to probe)',`"${m[1]}"`]);
+  return L}
+};
+let PS={reg:'VCASX',safe:false};
+function prender(){const r=PT.run(PS.reg,PS.safe);
+ $('#pcode').innerHTML=codeHTML(r.src.join('\n'));
+ const mk=(l,c)=>{const d=$(`#pcode .jl[data-l="${l}"]`);if(d)d.classList.add(c)};
+ if(r.ex)mk(r.line,'err');
+ if(PS.safe)r.src.forEach((s,i)=>{if(/try \{|catch \(|printStackTrace/.test(s))mk(i+1,'mod')});
+ $('#pin').value=PS.reg;
+ $$('#ppre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PS.reg));
+ const page=PS.safe?r.out:r.out+r.err;
+ $('#ppage').innerHTML=r.ex&&!PS.safe?`<div class="perr"><b>500: Internal Server Error</b></div><pre class="ptrace">${esc(page)}</pre>`:
+  r.ex?`<div class="pmsg warn">${esc(r.out.trim())}</div>`:`<div class="pmsg ok">Register number <b>${esc(PS.reg)}</b><br>${esc(r.out.trim())}</div>`;
+ $('#plog').innerHTML=PS.safe&&r.err?termLines('',r.err):'<span class="c">(nothing written to the log)</span>';
+ const lk=PT.leaks(page,PS.reg);
+ $('#pleak').innerHTML=lk.length?lk.map(([a,b])=>`<li><b>${esc(a)}</b><code>${esc(b)}</code></li>`).join(''):`<li class="none">${r.ex?'Nothing about the program: only one friendly sentence.':'Only the result the student asked for.'}</li>`;
+ $('#pleakh').textContent=lk.length?`What a stranger learns from this page (${lk.length})`:'What a stranger learns from this page';
+ $('#pverd').innerHTML=!r.ex?`<span class="good">No exception: the mark is shown.</span>`:PS.safe?`<span class="good">Same ${r.ex.cls.split('.').pop()}, handled.</span> <small>${esc(r.ex.why)}. The student gets a clear message; the trace is kept in the log for the developer.</small>`:
+  `<span class="bad">Unhandled ${r.ex.cls.split('.').pop()}: the raw trace reaches the page.</span> <small>${esc(r.ex.why)}.</small>`;
+ Lab.done('portal')}
+</script>
+<script>
+/* ================= wiring ================= */
+Lab.seg('#xmode',EX.MODES.map(x=>x[1]),i=>{XS.mode=EX.MODES[i][0];xrender()});
+xrender();
+Lab.seg('#pver',['No handling','Handled'],i=>{PS.safe=!!i;prender()});
+$('#ppre').innerHTML=PT.PRESETS.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('');
+$$('#ppre button').forEach(b=>b.onclick=()=>{PS.reg=b.dataset.v;prender()});
+$('#pin').addEventListener('input',e=>{const v=e.target.value.replace(/[^\x20-\x7e]/g,'');if(v!==e.target.value)e.target.value=v});
+const plook=()=>{PS.reg=$('#pin').value;prender()};
+$('#pgo').onclick=plook;$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')plook()});
+prender();
+
+/* ================= at a glance: every class the explorer can run ================= */
+$('#gtab').innerHTML='<thead><tr><th>Exception</th><th>Parent</th><th>Kind</th><th>Statement that throws it</th><th>getMessage() on JDK 21</th></tr></thead><tbody>'+Object.keys(EX.RUN).map(X=>{
+ const r=EX.prog(X,'catch'),R=EX.RUN[X];const msg=!r.exc?'(not thrown: nobody interrupted the sleep)':r.exc.msg==null?'null (no message)':r.exc.msg;
+ return `<tr><td><code>${X}</code></td><td><code>${EX.node(X)[2]}</code></td><td>${EX.kind(X)}</td><td><code>${esc(R.lines[R.t].replace(/\s*\/\/.*$/,''))}</code></td><td>${esc(msg)}</td></tr>`}).join('')+'</tbody>';
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['An exception in Java is…',['a syntax mistake found by javac','an abnormal event at run time, represented by an object','a wrong answer printed by a logic mistake','a warning from the JVM'],1,'An exception happens while the program runs. Java creates an object of a class below Throwable to describe it.'],
+ ['Which class is the root of the exception hierarchy?',['Exception','Error','Throwable','RuntimeException'],2,'Throwable has two direct subclasses, Error and Exception. Only Throwable objects can be thrown.'],
+ ['Which of these is a CHECKED exception?',['ArithmeticException','NullPointerException','FileNotFoundException','ArrayIndexOutOfBoundsException'],2,'FileNotFoundException is below IOException, which is below Exception but not RuntimeException, so it is checked.'],
+ ['NumberFormatException is unchecked because…',['it is in java.lang','it is below RuntimeException (through IllegalArgumentException)','parseInt is static','it has a message'],1,'Walk up the tree: NumberFormatException → IllegalArgumentException → RuntimeException. Below RuntimeException means unchecked.'],
+ ['A method calls new FileReader("marks.txt") with no try-catch and no throws. What happens?',['It compiles, and fails only if the file is missing','javac: unreported exception FileNotFoundException; must be caught or declared to be thrown','It always throws at run time','javac: cannot find symbol'],1,'FileNotFoundException is checked, so javac refuses until it is caught or declared with throws.'],
+ ['int[] a = new int[3]; a[3] = 1; gives…',['a compile error','ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3','NullPointerException','nothing; a grows to 4'],1,'Valid indexes are 0 to 2. It compiles (unchecked) and fails at run time with this real message.'],
+ ['In the trace below, where did the exception happen?\nException in thread "main" java.lang.ArithmeticException: / by zero\n  at Marks.divide(Marks.java:3)\n  at Marks.calculate(Marks.java:8)\n  at Marks.main(Marks.java:13)',['main, line 13','calculate, line 8','divide, line 3','in the JVM'],2,'The top “at” line is where it was thrown. The lines below are the methods that were waiting for it: the callers.'],
+ ['Which statement about Error is correct?',['Programs should catch every Error','Error is a subclass of Exception','StackOverflowError and OutOfMemoryError are Errors, usually not recoverable','Errors are checked by javac'],2,'Error is a separate branch under Throwable for serious JVM or system problems. Fix the cause (for example the recursion) instead of catching it.'],
+ ['What does the default exception handler do?',['Ignores the exception and continues','Prints the exception and the stack trace, and ends the program (thread)','Restarts main','Asks the user what to do'],1,'If no method on the stack handles the exception, the JVM’s default handler prints the stack trace and the thread ends.'],
+ ['Why should a web page not show e.printStackTrace() output to users?',['It is too slow','It reveals internal details: class and method names, files, line numbers and library code','It is not allowed by javac','It deletes the log'],1,'A stack trace helps attackers map your program. Show a friendly message (for example using getMessage() carefully or a fixed sentence) and log the trace for developers.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('jv-exceptions');
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0);requestAnimationFrame(()=>drawArrows($('#jmem'),$('#jarrows')))}
+if(VIDEO)vshow('crash');
+const pressSeg=(sel,k)=>$$(sel+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+window.demo={
+ sleep,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* crash lab */
+ progSet(id,i=0){const k=PROGS.findIndex(p=>p.id===id);pressSeg('#jprog',k);jpick(id);jrender(i,false)},
+ async prog(id){const k=PROGS.findIndex(p=>p.id===id);await tap($$('#jprog button')[k])},
+ async next(n=1,gap=700){for(let k=0;k<n;k++){await tap('#jnext');if(k<n-1)await sleep(gap)}await sleep(350)},
+ async trace(k){await tap($$('#jout .tl')[k]);await sleep(300)},
+ get step(){return ji},
+ /* hierarchy explorer */
+ treeSet(cls,mode='none'){XS.cls=cls;XS.mode=mode;pressSeg('#xmode',EX.MODES.findIndex(x=>x[0]===mode));xrender()},
+ async pick(cls){await tap(`#xtree .xn[data-n="${cls}"]`);await sleep(300)},
+ async mode(m){await tap($$('#xmode button')[EX.MODES.findIndex(x=>x[0]===m)]);await sleep(300)},
+ /* portal */
+ portalSet(reg,safe=false){PS.reg=reg;PS.safe=safe;pressSeg('#pver',safe?1:0);prender()},
+ async preset(v){await tap(`#ppre button[data-v="${v}"]`);await sleep(300)},
+ async ver(i){await tap($$('#pver button')[i]);await sleep(300)},
+ async type(s){const el=$('#pin');moveTo(el);await sleep(600);el.value='';for(const ch of s){el.value+=ch;await sleep(70)}await sleep(200);await tap('#pgo');await sleep(300)},
+ /* self tests used by check_lab.py */
+ progTest(){return PROGS.map(p=>({id:p.id,file:p.file,code:p.code,output:p.output,errout:p.errout,steps:p.snaps.length}))},
+ treeTest(){const r=[];Object.keys(EX.RUN).forEach(X=>EX.MODES.forEach(([m])=>{const x=EX.prog(X,m);r.push({X,m,src:x.src.join('\n'),javac:x.javac,out:x.out||'',err:x.err||''})}));return r},
+ treeParents(){return EX.TREE.map(t=>({n:t[0],pkg:t[1],par:t[2],kind:EX.kind(t[0])}))},
+ portalTest(inputs){const r=[];inputs.forEach(s=>[false,true].forEach(safe=>{const x=PT.run(s,safe);r.push({reg:s,safe,src:x.src.join('\n'),out:x.out,err:x.err})}));return r},
+ shownTest(){return{jout:$('#jout').innerText,xout:$('#xout').innerText,xverd:$('#xverd').innerText,ppage:$('#ppage').innerText,plog:$('#plog').innerText,pleak:$('#pleak').innerText,
+  glance:$$('#gtab tbody tr').map(t=>[...t.children].map(c=>c.innerText))}}
+};
+window.addEventListener('resize',()=>drawArrows($('#jmem'),$('#jarrows')));
+if(document.fonts)document.fonts.ready.then(()=>drawArrows($('#jmem'),$('#jarrows')));
+</script>
+</body>
+</html>

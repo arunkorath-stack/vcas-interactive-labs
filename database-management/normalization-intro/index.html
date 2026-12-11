@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atomic Domains and Normalization Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.ctl{margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.chg{border-color:var(--accent);color:var(--accent)}
+.badge b{font:900 1.15em "Red Hat Display",sans-serif}
+.sqlbox{background:var(--term);color:#d6def5;border-radius:12px;padding:10px 14px;font:500 14px/1.5 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sqlbox .kw{color:#ffd479}.sqlbox .cm{color:#8a9bcc;font-style:italic}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tbl table{width:100%;border-collapse:collapse;font:500 14px "Red Hat Mono",monospace}
+.tbl th,.tbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.tbl th.pk{text-decoration:underline;color:var(--ink)}
+.tbl tr.on td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.tbl tr.new td{background:color-mix(in srgb,var(--c3) 16%,transparent)}
+.tbl tr.bad td{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.tbl tr.gone td{background:color-mix(in srgb,var(--bad) 8%,transparent);text-decoration:line-through;color:var(--muted)}
+.tbl td.rep{background:color-mix(in srgb,var(--c4) 14%,transparent)}
+.tbl th.x,.tbl td.x{background:color-mix(in srgb,var(--c2) 13%,transparent)}
+.tbl th.y,.tbl td.y{background:color-mix(in srgb,var(--c4) 16%,transparent)}
+.tbl tr.bad td.x,.tbl tr.bad td.y{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.tbl td.nul{color:var(--muted);font-style:italic}
+.tbl td.gut{color:var(--muted);font:700 12px "Red Hat Text",sans-serif;width:1%;padding-right:4px}
+.tbl td.tag{font:800 12px "Red Hat Text",sans-serif;color:var(--bad)}
+.tname{font:800 14px "Red Hat Display",sans-serif;padding:6px 2px;color:var(--ink)}
+.tname small{font:500 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.cmsg{border-radius:12px;padding:8px 14px;font-weight:700;border:2px solid var(--line);background:var(--panel);margin:8px 0}
+.cmsg.err{border-color:var(--bad);color:var(--bad)}.cmsg.ok{border-color:var(--good);color:var(--good)}.cmsg.warn{border-color:var(--c4);color:var(--c4)}
+.cmsg span{color:var(--ink);font-weight:500}
+.pane{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px;min-width:0}
+.pane h3{margin:0 0 6px;font-size:18px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.pane.bad{border-color:var(--bad)}.pane.good{border-color:var(--good)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.tpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;align-items:start}
+.ask{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.ask .qq{font-weight:800;font-size:15px;margin-bottom:4px}
+.note{margin-top:10px;font-size:16px}
+.qlist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.qbtn{display:inline-flex;gap:8px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 12px;font-weight:700;font-size:15px;transition:border-color 160ms ease,transform 160ms var(--ease-out)}
+.qbtn:active{transform:scale(.98)}
+.qbtn span{font:900 14px "Red Hat Display",sans-serif;color:var(--muted)}
+.qbtn[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.subj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.subj input{font:600 15px "Red Hat Mono",monospace;padding:6px 8px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:150px}
+.subj input:focus-visible{outline:3px solid var(--accent);border-color:var(--accent)}
+.verdict{border-radius:14px;padding:10px 14px;border:2px solid var(--line);background:var(--panel);font-size:16px;margin-top:10px}
+.verdict.bad{border-color:var(--bad)}.verdict.good{border-color:var(--good)}
+.verdict b.v{font:900 18px "Red Hat Display",sans-serif}
+.verdict.bad b.v{color:var(--bad)}.verdict.good b.v{color:var(--good)}
+/* tool 3 */
+.fgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.pick .k{margin:0 6px 0 0;min-width:110px}
+.tog{border:2px solid var(--line);border-radius:999px;background:var(--panel);padding:4px 12px;font:700 14px "Red Hat Mono",monospace;color:var(--ink)}
+.tog[aria-pressed=true].tx{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 15%,var(--panel))}
+.tog[aria-pressed=true].ty{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 18%,var(--panel))}
+.tog[aria-pressed=true]::before{content:'✓ '}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mx{border-collapse:collapse;font:600 14px "Red Hat Mono",monospace;margin-top:6px}
+.mx th,.mx td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.mx th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.mx td.h{color:var(--good)}.mx td.n{color:var(--bad)}.mx td.d{color:var(--muted)}
+.mx tr.key th{color:var(--good)}
+/* tool 4 */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:34px;margin:0}
+.vhead span{font-size:18px;color:var(--muted);font-weight:700}
+/* video mode: one tool at a time, full screen 1920x1080 */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:20px 56px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:19px;min-height:50px}
+body.video .btn.sm{font-size:17px;min-height:42px}
+body.video .seg button{font-size:19px;min-height:46px}
+body.video .hint,body.video .k{font-size:17px}
+body.video .badge{font-size:21px;padding:5px 14px}
+body.video .sqlbox{font-size:19px;padding:8px 14px}
+body.video .tbl table{font-size:21px}
+body.video .tbl th{font-size:18px}
+body.video .tbl th,body.video .tbl td{padding:5px 12px}
+body.video .tbl td.gut,body.video .tbl td.tag{font-size:16px}
+body.video .tname{font-size:20px;padding:4px 2px}
+body.video .tname small{font-size:16px}
+body.video .cmsg{font-size:20px;margin:6px 0}
+body.video .pane h3{font-size:24px}
+body.video .pane h3 small{font-size:17px}
+body.video .ask .qq{font-size:20px}
+body.video .note{font-size:22px}
+body.video .verdict{font-size:21px}
+body.video .verdict b.v{font-size:23px}
+body.video .qbtn{font-size:20px;padding:8px 14px}
+body.video .qbtn span{font-size:19px}
+body.video .subj input{font-size:20px;width:190px}
+body.video .tog{font-size:19px;padding:6px 14px}
+body.video .pick .k{min-width:150px}
+body.video .mx{font-size:19px}
+body.video .mx th{font-size:17px}
+body.video .mx th,body.video .mx td{padding:5px 12px}
+body.video #fd .tbl table{font-size:22px}
+body.video #fd .tbl th,body.video #fd .tbl td{padding:7px 14px}
+body.video #ll .tbl table{font-size:19px}
+body.video #ll .tbl th,body.video #ll .tbl td{padding:4px 10px}
+body.video #ll .sqlbox{font-size:17px}
+@media(max-width:900px){
+ .two,.fgrid,.lgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .tpair{grid-template-columns:minmax(0,1fr)}
+ .pick .k{min-width:0;width:100%}
+}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 10</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Atomic domains and normalization: see why a good design splits tables</h1>
+  <p class="lead" style="margin-top:14px">Put two phone numbers in one cell and watch a simple search start giving wrong answers. Cause all three update anomalies on one wide STUDENT_DEPT table, and watch them disappear when the same data is split into STUDENT and DEPARTMENT. Propose a functional dependency and let the rows refute it. Then split a table two ways and count the spurious tuples. Everything runs on a real SQLite engine in your browser. This is Module II, Chapter 10: relational database design, atomic domain and normalization.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module II · Chapter 10</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: atomicity checker -->
+<section class="band tool" id="atomic" data-nav="Atomicity checker">
+ <div class="wrap">
+  <div class="vhead"><h2>Atomicity checker: one value per cell</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Atomicity checker: one value per cell</h2>
+  <p class="hint not-video" style="margin-bottom:14px">The same five students are stored twice. On the left, phones and subjects are lists inside one cell and the name is one string. On the right, every value is atomic: phones and subjects have their own relations, and the name is split into first and last name. Pick a question; the lab runs the natural query on each design and compares the answers. The data is fictional and the phone numbers are dummies.</p>
+  <div class="qlist" id="aq" role="group" aria-label="Questions"></div>
+  <div class="subj"><label class="k" for="asubj" style="margin:0">Subject to search for</label><input id="asubj" value="Java" autocomplete="off"><button class="btn sm" id="arun" type="button">Search</button><span class="hint">Try Java, CN, DBMS, or even % on its own</span></div>
+  <div class="two">
+   <div class="pane" id="apL"><h3>Non-atomic design <small>lists and composite values in one cell</small></h3><div id="aL"></div></div>
+   <div class="pane" id="apR"><h3>Atomic design <small>one value per cell</small></h3><div id="aR"></div></div>
+  </div>
+  <div class="verdict" id="av" aria-live="polite"></div>
+  <div class="tip not-video"><b>Security note:</b> in LIKE, the characters <code>%</code> and <code>_</code> are wildcards. Even with a safe, parameterised query, a user who types <code>%</code> into a search box matches every row of a list column. With atomic values the query uses <code>=</code>, which has no wildcards.</div>
+ </div>
+</section>
+
+<!-- TOOL 2: anomaly playground -->
+<section class="band alt tool" id="anom" data-nav="Anomaly playground">
+ <div class="wrap">
+  <div class="vhead"><h2>Anomaly playground: one wide table or two small ones</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Anomaly playground: one wide table or two small ones</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Left: the deck's STUDENT_DEPT table, where every student row repeats its department's name and HOD. Right: the same facts split into STUDENT and DEPARTMENT. Each button does the same job on both designs. Then the lab asks both databases the same question and shows the answers. Names are fictional.</p>
+  <div class="row ctl">
+   <button class="btn primary" id="nIns">Insert department 3, no students yet</button>
+   <button class="btn" id="nUpd">Change CompSci's HOD in one row</button>
+   <button class="btn" id="nDel">Delete Nihal, the only Commerce student</button>
+   <button class="btn" id="nReset">Reset</button>
+   <span class="hint" id="nst" aria-live="polite">Loading SQLite…</span>
+  </div>
+  <div class="two">
+   <div class="pane" id="npL"><h3>One table: STUDENT_DEPT</h3><div id="nL"></div></div>
+   <div class="pane" id="npR"><h3>Split: STUDENT + DEPARTMENT</h3><div id="nR"></div></div>
+  </div>
+  <div class="note" id="nnote" aria-live="polite"></div>
+  <div class="tip not-video"><b>Security note:</b> integrity is one of the three goals of information security (confidentiality, integrity, availability). A database that gives two different HODs for one department has lost integrity without any attacker. A good design protects integrity by storing each fact once.</div>
+ </div>
+</section>
+
+<!-- TOOL 3: FD spotter -->
+<section class="band tool" id="fd" data-nav="FD spotter">
+ <div class="wrap">
+  <div class="vhead"><h2>FD spotter: does X → Y hold in these rows?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">FD spotter: does X → Y hold in these rows?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">X → Y holds if any two tuples that agree on X also agree on Y. Choose X and Y (or press a ready-made claim). The lab runs a self-join to look for two rows that agree on X but differ on Y. One such pair refutes the FD. If there is none, the FD holds <i>in these rows</i>, but only the meaning of the data can confirm it. This bigger STUDENT_DEPT has two students named Arjun and two departments named Science in two blocks.</p>
+  <div class="fgrid">
+   <div>
+    <div id="fT"></div>
+    <div class="sqlbox" id="fsql" style="margin-top:10px"></div>
+   </div>
+   <div>
+    <div class="pick"><span class="k">X (determinant)</span><span id="fX"></span></div>
+    <div class="pick"><span class="k">Y (dependent)</span><span id="fY"></span></div>
+    <div class="presets" id="fpre"></div>
+    <div class="verdict" id="fv" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="fall" type="button">Check every A → B</button></div>
+    <div id="fmx" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> rows can <i>disprove</i> an FD (two rows are enough) but can never <i>prove</i> one. FDs come from the meaning of the data: a register number belongs to one student, a department has one HOD.</div>
+ </div>
+</section>
+
+<!-- TOOL 4: lossless or lossy -->
+<section class="band alt tool" id="ll" data-nav="Lossless or lossy">
+ <div class="wrap">
+  <div class="vhead"><h2>Lossless or lossy: split, join back, compare</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Lossless or lossy: split, join back, compare</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Split the 7-row STUDENT_DEPT into two projections R1 and R2, join them back with a natural join, and compare with the original. Rows that were not in the original are <b>spurious tuples</b>. The lab also applies the safe test: the common attributes must be a key of R1 or of R2.</p>
+  <div class="row ctl"><span class="k" style="margin:0">Split on</span><div class="seg" id="lseg" role="group" aria-label="Split on"></div></div>
+  <div class="lgrid">
+   <div><div id="lparts"></div></div>
+   <div><div class="stats" id="lstats"></div><div id="ljoin"></div><div class="verdict" id="lv" aria-live="polite"></div></div>
+  </div>
+  <div class="tip not-video"><b>Exam tip:</b> a decomposition of R into R1 and R2 is lossless if R1 ∩ R2 → R1 or R1 ∩ R2 → R2, that is, if the common attributes form a key (superkey) of at least one part. Splitting STUDENT_DEPT on DeptNo passes this test.</div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band alt not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). The SQL engine is SQLite (sql.js, MIT licence) running entirely in your browser. All names, register numbers, subjects, departments, HODs and phone numbers are fictional sample data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+
+<!-- Sample data: tool 1 -->
+<script type="text/plain" id="atomic-sql">
+-- Non-atomic design: lists and composite values inside one cell
+CREATE TABLE student_raw (
+  regno    CHAR(8)     NOT NULL PRIMARY KEY,
+  name     VARCHAR(40) NOT NULL,
+  phones   VARCHAR(60),
+  subjects VARCHAR(60)
+);
+INSERT INTO student_raw VALUES ('VC24CS01', 'Anu Mathew',   '9000000001, 9000000002', 'DBMS, Java, CN');
+INSERT INTO student_raw VALUES ('VC24CS02', 'Fahad K',      '9000000003',             'DBMS, JavaScript');
+INSERT INTO student_raw VALUES ('VC24CS03', 'Anupama Nair', '9000000004',             'OS, Java');
+INSERT INTO student_raw VALUES ('VC24CS04', 'Meera S',      '9000000005, 9000000006', 'CN, JavaScript');
+INSERT INTO student_raw VALUES ('VC24BB01', 'Nihal P',      '9000000007',             'Accounting');
+-- Atomic design: one value per cell
+CREATE TABLE student (
+  regno      CHAR(8)     NOT NULL PRIMARY KEY,
+  first_name VARCHAR(20) NOT NULL,
+  last_name  VARCHAR(20),
+  programme  CHAR(2)     NOT NULL,
+  adm_year   INTEGER     NOT NULL
+);
+CREATE TABLE student_phone (
+  regno CHAR(8)  NOT NULL REFERENCES student (regno),
+  phone CHAR(10) NOT NULL,
+  PRIMARY KEY (regno, phone)
+);
+CREATE TABLE enrols (
+  regno   CHAR(8)     NOT NULL REFERENCES student (regno),
+  subject VARCHAR(20) NOT NULL,
+  PRIMARY KEY (regno, subject)
+);
+INSERT INTO student VALUES ('VC24CS01', 'Anu',     'Mathew', 'CS', 2024);
+INSERT INTO student VALUES ('VC24CS02', 'Fahad',   'K',      'CS', 2024);
+INSERT INTO student VALUES ('VC24CS03', 'Anupama', 'Nair',   'CS', 2024);
+INSERT INTO student VALUES ('VC24CS04', 'Meera',   'S',      'CS', 2024);
+INSERT INTO student VALUES ('VC24BB01', 'Nihal',   'P',      'BB', 2024);
+INSERT INTO student_phone VALUES ('VC24CS01', '9000000001'), ('VC24CS01', '9000000002'), ('VC24CS02', '9000000003'),
+  ('VC24CS03', '9000000004'), ('VC24CS04', '9000000005'), ('VC24CS04', '9000000006'), ('VC24BB01', '9000000007');
+INSERT INTO enrols VALUES ('VC24CS01', 'DBMS'), ('VC24CS01', 'Java'), ('VC24CS01', 'CN'), ('VC24CS02', 'DBMS'),
+  ('VC24CS02', 'JavaScript'), ('VC24CS03', 'OS'), ('VC24CS03', 'Java'), ('VC24CS04', 'CN'), ('VC24CS04', 'JavaScript'),
+  ('VC24BB01', 'Accounting');
+</script>
+<!-- Sample data: tool 2 (the deck's STUDENT_DEPT, and the same facts split) -->
+<script type="text/plain" id="anom-sql">
+CREATE TABLE student_dept (
+  regno    CHAR(8)     NOT NULL PRIMARY KEY,
+  name     VARCHAR(40) NOT NULL,
+  deptno   INTEGER     NOT NULL,
+  deptname VARCHAR(30) NOT NULL,
+  hod      VARCHAR(30)
+);
+INSERT INTO student_dept VALUES ('VC24CS01', 'Anjali', 1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24CS02', 'Fahad',  1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24CS03', 'Meera',  1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24BB01', 'Nihal',  2, 'Commerce', 'Dr. Nair');
+CREATE TABLE department (
+  deptno   INTEGER     NOT NULL PRIMARY KEY,
+  deptname VARCHAR(30) NOT NULL,
+  hod      VARCHAR(30)
+);
+CREATE TABLE student (
+  regno  CHAR(8)     NOT NULL PRIMARY KEY,
+  name   VARCHAR(40) NOT NULL,
+  deptno INTEGER     NOT NULL REFERENCES department (deptno)
+);
+INSERT INTO department VALUES (1, 'CompSci', 'Dr. Rao'), (2, 'Commerce', 'Dr. Nair');
+INSERT INTO student VALUES ('VC24CS01', 'Anjali', 1), ('VC24CS02', 'Fahad', 1), ('VC24CS03', 'Meera', 1), ('VC24BB01', 'Nihal', 2);
+</script>
+<!-- Sample data: tools 3 and 4 (a bigger STUDENT_DEPT) -->
+<script type="text/plain" id="fd-sql">
+CREATE TABLE student_dept (
+  regno    CHAR(8)     NOT NULL PRIMARY KEY,
+  name     VARCHAR(40) NOT NULL,
+  deptno   INTEGER     NOT NULL,
+  deptname VARCHAR(30) NOT NULL,
+  hod      VARCHAR(30)
+);
+INSERT INTO student_dept VALUES ('VC24CS01', 'Anjali', 1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24CS02', 'Fahad',  1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24CS03', 'Meera',  1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24BB01', 'Nihal',  2, 'Commerce', 'Dr. Nair');
+INSERT INTO student_dept VALUES ('VC24CS04', 'Arjun',  1, 'CompSci',  'Dr. Rao');
+INSERT INTO student_dept VALUES ('VC24PH01', 'Arjun',  4, 'Science',  'Dr. Thomas');
+INSERT INTO student_dept VALUES ('VC24CH01', 'Sneha',  5, 'Science',  'Dr. Varghese');
+</script>
+<script src="../../assets/lab.js"></script>
+<script src="../../assets/vendor/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= shared: SQLite engine ================= */
+/* Online (https) the engine loads ../../assets/vendor/sql-wasm.wasm. Opened from disk (file://) browsers block that
+   fetch, so the same bytes are read from ../../assets/vendor/sqlite-offline.js instead. */
+const SRC=id=>document.getElementById(id).textContent;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const SQLready=(async()=>{
+ if(location.protocol==='file:'){await loadScript('../../assets/vendor/sqlite-offline.js');const b=atob(window.SQLITE_WASM_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return initSqlJs({wasmBinary:u})}
+ return initSqlJs({locateFile:f=>'../../assets/vendor/'+f});
+})().catch(e=>{console.warn('SQLite engine could not load',e);return null});
+function newDB(SQL,id){const db=new SQL.Database();db.run(SRC(id));return db}
+function q(db,sql,params){if(params){const st=db.prepare(sql);st.bind(params);const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());st.free();return{columns:cols,rows}}
+ const r=db.exec(sql);return r.length?{columns:r[r.length-1].columns,rows:r[r.length-1].values}:{columns:[],rows:[]}}
+function tableHTML(res,{rowClass,cellClass,pkCols=[],caption='',gutter,tag}={}){
+ if(!res.columns.length)return '<p class="hint">No columns.</p>';
+ const n=res.columns.length+(gutter?1:0)+(tag?1:0);
+ const body=res.rows.length?res.rows.map((r,i)=>`<tr class="${rowClass?rowClass(r,i):''}">${gutter?`<td class="gut">${gutter(r,i)}</td>`:''}${r.map((v,j)=>{const c=cellClass?cellClass(r,i,j,res.columns[j]):'';
+   if(v===null)return `<td class="${c} nul">NULL</td>`;return `<td class="${c}">${esc(v)}</td>`}).join('')}${tag?`<td class="tag">${tag(r,i)}</td>`:''}</tr>`).join(''):`<tr><td colspan="${n}" class="nul">no rows</td></tr>`;
+ return `<div class="tbl">${caption}<table><thead><tr>${gutter?'<th>#</th>':''}${res.columns.map(c=>`<th class="${pkCols.includes(c)?'pk':''} ${cellClass?cellClass(null,-1,res.columns.indexOf(c),c):''}">${esc(c)}</th>`).join('')}${tag?'<th></th>':''}</tr></thead><tbody>${body}</tbody></table></div>`}
+const KW=/\b(SELECT|DISTINCT|FROM|WHERE|GROUP BY|ORDER BY|UPDATE|SET|INSERT INTO|DELETE FROM|VALUES|CREATE TABLE|AS|AND|OR|NOT|NULL|LIKE|JOIN|NATURAL JOIN|ON|COUNT|LIMIT|EXCEPT|length|replace|substr)\b/g;
+function sqlHTML(s){return s.split('\n').map(l=>{const i=l.indexOf('--');const code=i<0?l:l.slice(0,i),cm=i<0?'':l.slice(i);return esc(code).replace(KW,'<span class="kw">$1</span>')+(cm?`<span class="cm">${esc(cm)}</span>`:'')}).join('\n')}
+function errMsg(e){return String(e&&e.message||e)}
+const list=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+
+/* ================= TOOL 1: atomicity checker ================= */
+const AQ=[
+ {id:'subj',t:'Who takes a subject?',
+  raw:s=>"SELECT regno, name, subjects\nFROM student_raw\nWHERE subjects LIKE '%' || ? || '%';",
+  at:s=>"SELECT s.regno, s.first_name, e.subject\nFROM student AS s JOIN enrols AS e\n     ON e.regno = s.regno\nWHERE e.subject = ?;",
+  show:'enrols',param:true},
+ {id:'first',t:"First name 'Anu'",
+  raw:()=>"SELECT regno, name\nFROM student_raw\nWHERE name LIKE 'Anu%';",
+  at:()=>"SELECT regno, first_name, last_name\nFROM student\nWHERE first_name = 'Anu';",show:'student'},
+ {id:'phones',t:'How many phones each?',
+  raw:()=>"SELECT regno, name,\n  length(phones) - length(replace(phones, ',', '')) + 1\n    AS phones\nFROM student_raw;",
+  at:()=>"SELECT regno, COUNT(*) AS phones\nFROM student_phone\nGROUP BY regno;",show:'student_phone'},
+ {id:'prog',t:"Programme 'CS' from RegNo",
+  raw:()=>"SELECT regno, name\nFROM student_raw\nWHERE substr(regno, 5, 2) = 'CS';  -- reads part of RegNo",
+  at:()=>"SELECT regno, first_name\nFROM student\nWHERE programme = 'CS';",show:'student'}];
+let adb=null,acur='subj';
+function aSubj(){return $('#asubj').value.trim()}
+function aRun(id){if(!adb)return;acur=id;const x=AQ.find(z=>z.id===id);$$('#aq .qbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===id));
+ const p=x.param?[aSubj()]:undefined;
+ const raw=q(adb,x.raw(),p||[]),at=q(adb,x.at(),p||[]);
+ const rawTab=q(adb,'SELECT * FROM student_raw',[]),side=q(adb,'SELECT * FROM '+x.show,[]);
+ const atKeys=new Set(at.rows.map(r=>r[0]));
+ let falseR=[],verdict='',cls='good';
+ if(id==='phones'){const m=new Map(at.rows.map(r=>[r[0],r[1]]));const same=raw.rows.length===at.rows.length&&raw.rows.every(r=>m.get(r[0])===r[2]);
+  verdict=same?`<b class="v">Same answer</b> for all ${raw.rows.length} students, but compare the SQL. The non-atomic query counts the commas inside a string (and would break on a missing comma or an extra space). The atomic query simply counts rows.`:'<b class="v">The answers differ.</b>';cls=same?'good':'bad'}
+ else{falseR=raw.rows.filter(r=>!atKeys.has(r[0]));const missed=at.rows.filter(r=>!raw.rows.some(z=>z[0]===r[0]));
+  const shown=x.param?`'${esc(aSubj())}'`:'';
+  if(falseR.length){cls='bad';verdict=`<b class="v">${falseR.length} false match${falseR.length>1?'es':''}.</b> The non-atomic query returns ${raw.rows.length} row${raw.rows.length===1?'':'s'}; the atomic one returns ${at.rows.length}. Wrongly found: ${list(falseR.map(r=>`<b>${esc(r[1])}</b>${id==='subj'?` (${esc(r[2])})`:''}`))}. `+
+    (id==='subj'?(/[%_]/.test(aSubj())?`LIKE treats % and _ as wildcards, so ${shown} matches far too much. The atomic query compares whole values with =.`:`LIKE looks for the letters ${shown} anywhere inside the list, so it also finds longer subject names. In the atomic design each subject is a whole value.`):"LIKE 'Anu%' also matches Anupama. With first_name stored as its own atomic value, = 'Anu' finds only Anu.")}
+  else if(missed.length){cls='bad';verdict=`<b class="v">The non-atomic query missed ${missed.length} row(s).</b>`}
+  else{verdict=`<b class="v">Same answer: ${raw.rows.length} row${raw.rows.length===1?'':'s'}.</b> `+(id==='prog'?'But the left query reads letters 5 and 6 of RegNo: it uses RegNo as a <b>non-atomic</b> value. If a student changes programme, the RegNo still says CS. The right design stores programme as its own attribute.':id==='subj'?`For ${shown}, no longer subject name contains these letters, so LIKE happens to work. Try Java.`:'')}}
+ const fr=new Set(falseR.map(r=>r[0]));
+ $('#aL').innerHTML=`<div class="tname">student_raw <small>(${rawTab.rows.length} rows)</small></div>`+tableHTML(rawTab,{pkCols:['regno'],cellClass:(r,i,j,c)=>(c==='phones'||c==='subjects'||c==='name')&&r&&/[, ]/.test(String(r[j]))?'rep':''})+
+  `<div class="sqlbox" style="margin-top:8px">${sqlHTML(x.raw())}</div><div class="tname">Result <small>(${raw.rows.length} rows${fr.size?`, ${fr.size} wrong`:''})</small></div>`+tableHTML(raw,{rowClass:r=>fr.has(r[0])?'bad':'',tag:fr.size?(r=>fr.has(r[0])?'✗ false match':''):null});
+ $('#aR').innerHTML=`<div class="tname">${x.show} <small>(${side.rows.length} rows)</small></div>`+tableHTML(side,{pkCols:x.show==='student'?['regno']:['regno',x.show==='enrols'?'subject':'phone']})+
+  `<div class="sqlbox" style="margin-top:8px">${sqlHTML(x.at())}</div><div class="tname">Result <small>(${at.rows.length} rows)</small></div>`+tableHTML(at,{rowClass:()=>'new'});
+ $('#apL').className='pane '+(cls==='bad'?'bad':'');$('#apR').className='pane good';
+ const v=$('#av');v.className='verdict '+cls;v.innerHTML=verdict;Lab.done('atomic')}
+function aInitUI(){$('#aq').innerHTML=AQ.map((x,i)=>`<button type="button" class="qbtn" data-q="${x.id}" aria-pressed="false"><span>Q${i+1}</span>${esc(x.t)}</button>`).join('');
+ $$('#aq .qbtn').forEach(b=>b.onclick=()=>aRun(b.dataset.q));$('#arun').onclick=()=>aRun('subj');
+ $('#asubj').addEventListener('keydown',e=>{if(e.key==='Enter')aRun('subj')})}
+async function aInit(){const SQL=await SQLready;if(!SQL)return;window._SQL=SQL;if(adb)adb.close();adb=newDB(SQL,'atomic-sql');$('#asubj').value='Java';aRun('subj');
+ $$('#aq .qbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q==='subj'))}
+function aBlank(){if(!adb)return;$$('#aq .qbtn').forEach(b=>b.setAttribute('aria-pressed','false'));
+ const raw=q(adb,'SELECT * FROM student_raw',[]),st=q(adb,'SELECT * FROM student',[]),ph=q(adb,'SELECT * FROM student_phone',[]);
+ $('#aL').innerHTML=`<div class="tname">student_raw <small>(${raw.rows.length} rows)</small></div>`+tableHTML(raw,{pkCols:['regno'],cellClass:(r,i,j,c)=>(c==='phones'||c==='subjects'||c==='name')&&r&&/[, ]/.test(String(r[j]))?'rep':''})+'<p class="note">Shaded cells hold more than one value, or a value with parts.</p>';
+ $('#aR').innerHTML=`<div class="tname">student <small>(${st.rows.length} rows)</small></div>`+tableHTML(st,{pkCols:['regno']})+`<div class="tname" style="margin-top:6px">student_phone <small>(${ph.rows.length} rows)</small></div>`+tableHTML(ph,{pkCols:['regno','phone']});
+ $('#apL').className='pane';$('#apR').className='pane';const v=$('#av');v.className='verdict';v.innerHTML='The same five students, stored in two designs. Choose a question.'}
+aInitUI();
+
+/* ================= TOOL 2: anomaly playground ================= */
+let wdb=null,sdb=null,nState={};
+const ASK={
+ depts:['Which departments does the database know?',w=>q(w,'SELECT DISTINCT deptno, deptname, hod FROM student_dept ORDER BY deptno',[]),s=>q(s,'SELECT deptno, deptname, hod FROM department ORDER BY deptno',[]),
+  'SELECT DISTINCT deptno, deptname, hod\nFROM student_dept;','SELECT deptno, deptname, hod\nFROM department;'],
+ hod1:['Who is the HOD of department 1?',w=>q(w,'SELECT DISTINCT hod FROM student_dept WHERE deptno = 1',[]),s=>q(s,'SELECT hod FROM department WHERE deptno = 1',[]),
+  'SELECT DISTINCT hod FROM student_dept\nWHERE deptno = 1;','SELECT hod FROM department\nWHERE deptno = 1;']};
+function nFresh(){if(wdb)wdb.close();if(sdb)sdb.close();wdb=newDB(window._SQL,'anom-sql');sdb=newDB(window._SQL,'anom-sql');
+ wdb.run('DROP TABLE student; DROP TABLE department;');sdb.run('DROP TABLE student_dept;');
+ sdb.run('PRAGMA foreign_keys = ON');nState={ask:'depts'}}
+function nTry(db,sql){try{db.run(sql);return{ok:true,n:db.getRowsModified()}}catch(e){return{ok:false,err:errMsg(e)}}}
+function nRender(){if(!wdb)return;const S=nState;
+ const W=q(wdb,'SELECT regno, name, deptno, deptname, hod FROM student_dept',[]);
+ const copies=q(wdb,'SELECT COUNT(*) FROM student_dept WHERE deptno = 1',[]).rows[0][0];
+ const cs=r=>r&&r[2]===1;
+ let L=`<div class="tname">STUDENT_DEPT <small>(${W.rows.length} rows; department 1 facts stored ${copies} time${copies===1?'':'s'})</small></div>`+
+  tableHTML(W,{pkCols:['regno'],rowClass:r=>S.wHi&&S.wHi.includes(r[0])?'bad':'',cellClass:(r,i,j,c)=>(c==='deptname'||c==='hod')&&cs(r)&&copies>1?'rep':''});
+ const St=q(sdb,'SELECT regno, name, deptno FROM student',[]),D=q(sdb,'SELECT deptno, deptname, hod FROM department',[]);
+ let R=`<div class="tpair"><div><div class="tname">STUDENT <small>(${St.rows.length} rows)</small></div>${tableHTML(St,{pkCols:['regno']})}</div><div><div class="tname">DEPARTMENT <small>(${D.rows.length} rows)</small></div>${tableHTML(D,{pkCols:['deptno'],rowClass:r=>S.sHi&&S.sHi.includes(r[0])?'new':''})}</div></div>`;
+ if(S.wSQL){L+=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(S.wSQL)}</div>`+S.wMsg;R+=`<div class="sqlbox" style="margin-top:8px">${sqlHTML(S.sSQL)}</div>`+S.sMsg}
+ const a=ASK[S.ask],wa=a[1](wdb),sa=a[2](sdb);
+ const wbad=S.ask==='hod1'?wa.rows.length!==1:S.lost;
+ L+=`<div class="ask"><div class="qq">Ask: ${a[0]}</div><div class="sqlbox">${sqlHTML(a[3])}</div>${tableHTML(wa,{rowClass:()=>wbad?'bad':''})}${S.ask==='hod1'&&wa.rows.length>1?`<div class="cmsg err">✗ ${wa.rows.length} different answers: <span>the copies disagree (inconsistent data)</span></div>`:''}${S.lost?`<div class="cmsg err">✗ Fact lost: <span>department ${S.lost} is gone</span></div>`:''}</div>`;
+ R+=`<div class="ask"><div class="qq">Ask: ${a[0]}</div><div class="sqlbox">${sqlHTML(a[4])}</div>${tableHTML(sa,{rowClass:r=>S.ask==='hod1'||(S.lost&&r[0]===S.lost)?'new':''})}${S.ask==='hod1'?`<div class="cmsg ok">✓ ${sa.rows.length} answer: <span>the fact is stored once</span></div>`:''}${S.lost?`<div class="cmsg ok">✓ Department ${S.lost} is still known</div>`:''}</div>`;
+ $('#nL').innerHTML=L;$('#nR').innerHTML=R;
+ $('#npL').className='pane'+(S.wBad?' bad':'');$('#npR').className='pane'+(S.wSQL?' good':'');
+ $('#nIns').disabled=!!S.didIns;$('#nUpd').disabled=!!S.didUpd;$('#nDel').disabled=!!S.didDel}
+function nDo(k){if(!wdb)return;const S=nState;S.wHi=null;S.sHi=null;S.lost=0;
+ if(k==='ins'){S.wSQL="INSERT INTO student_dept (regno, name, deptno, deptname, hod)\nVALUES (NULL, NULL, 3, 'Cyber Forensics', 'Dr. Menon');";
+  S.sSQL="INSERT INTO department (deptno, deptname, hod)\nVALUES (3, 'Cyber Forensics', 'Dr. Menon');";
+  const a=nTry(wdb,S.wSQL),b=nTry(sdb,S.sSQL);S.didIns=1;S.ask='depts';S.wBad=!a.ok;S.sHi=[3];
+  S.wMsg=a.ok?'<div class="cmsg warn">Accepted?</div>':`<div class="cmsg err">✗ Refused: <span>${esc(a.err)}</span></div>`;
+  S.sMsg=b.ok?`<div class="cmsg ok">✓ Accepted: <span>${b.n} row inserted</span></div>`:`<div class="cmsg err">✗ ${esc(b.err)}</div>`;
+  $('#nnote').innerHTML=`<b>Insertion anomaly.</b> STUDENT_DEPT cannot store the new department until it has a student, because regno is the key and may not be NULL. DEPARTMENT stores the fact on its own.`}
+ else if(k==='upd'){S.wSQL="UPDATE student_dept SET hod = 'Dr. Iyer'\nWHERE regno = 'VC24CS01';  -- only Anjali's row";
+  S.sSQL="UPDATE department SET hod = 'Dr. Iyer'\nWHERE deptno = 1;";
+  const need=q(wdb,'SELECT COUNT(*) FROM student_dept WHERE deptno = 1',[]).rows[0][0];
+  const a=nTry(wdb,S.wSQL),b=nTry(sdb,S.sSQL);S.didUpd=1;S.ask='hod1';S.wHi=['VC24CS01'];S.sHi=[1];
+  const nd=q(wdb,'SELECT COUNT(DISTINCT hod) FROM student_dept WHERE deptno = 1',[]).rows[0][0];S.wBad=nd>1;
+  S.wMsg=`<div class="cmsg warn">${a.n} row changed: <span>${need} rows held this fact, so ${need-a.n} still say the old HOD</span></div>`;
+  S.sMsg=`<div class="cmsg ok">✓ ${b.n} row changed: <span>every student of department 1 now sees the new HOD through the join</span></div>`;
+  $('#nnote').innerHTML=`<b>Modification anomaly.</b> The department fact was stored ${need} times in STUDENT_DEPT. Changing one copy leaves ${nd} different HODs for department 1. In the split design the HOD is stored once, so one UPDATE is always enough.`}
+ else if(k==='del'){S.wSQL="DELETE FROM student_dept\nWHERE regno = 'VC24BB01';";S.sSQL="DELETE FROM student\nWHERE regno = 'VC24BB01';";
+  const a=nTry(wdb,S.wSQL),b=nTry(sdb,S.sSQL);S.didDel=1;S.ask='depts';
+  const left=q(wdb,'SELECT COUNT(*) FROM student_dept WHERE deptno = 2',[]).rows[0][0],kept=q(sdb,'SELECT COUNT(*) FROM department WHERE deptno = 2',[]).rows[0][0];
+  S.lost=left===0&&kept?2:0;S.wBad=!!S.lost;
+  S.wMsg=`<div class="cmsg warn">${a.n} row deleted: <span>Nihal, and with him the only copy of Commerce and its HOD</span></div>`;
+  S.sMsg=`<div class="cmsg ok">✓ ${b.n} row deleted: <span>only the student; department 2 stays</span></div>`;
+  $('#nnote').innerHTML=`<b>Deletion anomaly.</b> Nihal was the only Commerce student. Deleting him from STUDENT_DEPT also deleted the facts about department 2. The split design keeps the department.`}
+ else if(k==='reset'){nFresh();nNote()}
+ nRender();Lab.done('anom')}
+function nNote(){$('#nnote').innerHTML='Shaded cells: the same department fact, stored again in every CompSci row. That repetition is <b>redundancy</b>. Press a button to see what it costs.'}
+$('#nIns').onclick=()=>nDo('ins');$('#nUpd').onclick=()=>nDo('upd');$('#nDel').onclick=()=>nDo('del');$('#nReset').onclick=()=>nDo('reset');
+async function nInit(){const SQL=await SQLready;if(!SQL){$('#nst').textContent='Could not load the SQL engine. Reload the page.';return}
+ window._SQL=SQL;nFresh();nNote();nRender();$('#nst').textContent='SQLite ready'}
+
+/* ================= TOOL 3: FD spotter ================= */
+const ATT=['regno','name','deptno','deptname','hod'];
+let fdb=null,fX=['deptno'],fY=['hod'];
+const FPRE=[['RegNo → Name',['regno'],['name']],['DeptNo → HOD',['deptno'],['hod']],['Name → RegNo',['name'],['regno']],
+ ['HOD → RegNo',['hod'],['regno']],['DeptName → HOD',['deptname'],['hod']],['DeptNo → DeptName, HOD',['deptno'],['deptname','hod']]];
+function fdSQL(X,Y){return 'SELECT a.regno, b.regno\nFROM student_dept AS a JOIN student_dept AS b\n     ON a.regno < b.regno\nWHERE '+X.map(c=>`a.${c} = b.${c}`).join(' AND ')+'\n  AND NOT ('+Y.map(c=>`a.${c} = b.${c}`).join(' AND ')+')\nLIMIT 1;  -- two rows that agree on X, differ on Y'}
+function fdTest(X,Y){const r=q(fdb,fdSQL(X,Y),[]);return r.rows.length?r.rows[0]:null}
+function fName(a){return {regno:'RegNo',name:'Name',deptno:'DeptNo',deptname:'DeptName',hod:'HOD'}[a]}
+function fRender(){if(!fdb)return;
+ const T=q(fdb,'SELECT regno, name, deptno, deptname, hod FROM student_dept ORDER BY rowid',[]);
+ const rowNo=new Map(T.rows.map((r,i)=>[r[0],i+1]));
+ $$('#fX .tog').forEach(b=>b.setAttribute('aria-pressed',fX.includes(b.dataset.a)));$$('#fY .tog').forEach(b=>b.setAttribute('aria-pressed',fY.includes(b.dataset.a)));
+ const v=$('#fv');let pair=null;
+ if(!fX.length||!fY.length){v.className='verdict';v.innerHTML='Choose at least one attribute for X and one for Y.';$('#fsql').innerHTML=sqlHTML('-- choose X and Y')}
+ else{pair=fdTest(fX,fY);$('#fsql').innerHTML=sqlHTML(fdSQL(fX,fY));
+  const xs=fX.map(fName).join(', '),ys=fY.map(fName).join(', '),triv=fY.every(c=>fX.includes(c));
+  if(pair){const [na,nb]=[rowNo.get(pair[0]),rowNo.get(pair[1])].sort((a,b)=>a-b);const ra=T.rows[na-1],rb=T.rows[nb-1];const val=(r,C)=>C.map(c=>esc(r[ATT.indexOf(c)])).join(', ');
+   v.className='verdict bad';v.innerHTML=`<b class="v">✗ ${xs} → ${ys} does not hold.</b> Rows ${na} and ${nb} agree on ${xs} (${val(ra,fX)}) but differ on ${ys}: ${val(ra,fY)} versus ${val(rb,fY)}. One such pair is enough to refute an FD.`}
+  else{const n=T.rows.length;v.className='verdict good';v.innerHTML=`<b class="v">✓ ${xs} → ${ys} holds in these ${n} rows.</b> No two rows agree on ${xs} and differ on ${ys}.`+(triv?' It is a <b>trivial</b> FD: Y is part of X.':' Rows cannot prove an FD: decide from the meaning of the data.')}}
+ const bad=new Set(pair||[]);
+ $('#fT').innerHTML=`<div class="tname">STUDENT_DEPT <small>(${T.rows.length} rows; X columns blue, Y columns amber)</small></div>`+tableHTML(T,{pkCols:['regno'],gutter:(r,i)=>i+1,
+  rowClass:r=>bad.has(r[0])?'bad':'',cellClass:(r,i,j,c)=>fX.includes(c)?'x':fY.includes(c)?'y':'',tag:pair?(r=>bad.has(r[0])?'✗ refutes':''):null})}
+function fMatrix(){if(!fdb)return;const H=ATT.map(fName);let keys=[];
+ const rows=ATT.map(a=>{const cells=ATT.map(b=>a===b?null:!fdTest([a],[b]));const all=cells.every(c=>c===null||c);if(all)keys.push(fName(a));
+  return `<tr class="${all?'key':''}"><th>${fName(a)} →</th>${cells.map(c=>c===null?'<td class="d">·</td>':c?'<td class="h">✓</td>':'<td class="n">✗</td>').join('')}</tr>`}).join('');
+ $('#fmx').innerHTML=`<div class="tname" style="margin-top:8px">Every single-attribute FD A → B, tested on these rows <small>(✓ holds, ✗ refuted)</small></div><div style="overflow-x:auto"><table class="mx"><thead><tr><th>A \\ B</th>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="note" style="margin-top:6px">${keys.length?`Only <b>${list(keys)}</b> determines every other attribute: ${keys.length===1?'it is':'they are'} the key.`:'No single attribute determines all the others.'}</p>`;Lab.done('fd')}
+function fInitUI(){const tg=(c,a)=>`<button type="button" class="tog ${c}" data-a="${a}" aria-pressed="false">${fName(a)}</button>`;
+ $('#fX').innerHTML=ATT.map(a=>tg('tx',a)).join(' ');$('#fY').innerHTML=ATT.map(a=>tg('ty',a)).join(' ');
+ $$('#fX .tog').forEach(b=>b.onclick=()=>{const a=b.dataset.a;fX=fX.includes(a)?fX.filter(x=>x!==a):[...fX,a].sort((p,q)=>ATT.indexOf(p)-ATT.indexOf(q));fRender();Lab.done('fd')});
+ $$('#fY .tog').forEach(b=>b.onclick=()=>{const a=b.dataset.a;fY=fY.includes(a)?fY.filter(x=>x!==a):[...fY,a].sort((p,q)=>ATT.indexOf(p)-ATT.indexOf(q));fRender();Lab.done('fd')});
+ $('#fpre').innerHTML=FPRE.map((p,i)=>`<button type="button" class="btn sm" data-p="${i}">${esc(p[0])}</button>`).join('');
+ $$('#fpre button').forEach(b=>b.onclick=()=>{const p=FPRE[+b.dataset.p];fX=[...p[1]];fY=[...p[2]];fRender();Lab.done('fd')});
+ $('#fall').onclick=fMatrix}
+fInitUI();
+async function fInit(){const SQL=await SQLready;if(!SQL)return;if(fdb)fdb.close();fdb=newDB(SQL,'fd-sql');fX=['deptno'];fY=['hod'];$('#fmx').innerHTML='';fRender()}
+
+/* ================= TOOL 4: lossless or lossy ================= */
+const SPLITS=[['DeptNo',['regno','name','deptno'],['deptno','deptname','hod']],['DeptName',['regno','name','deptname'],['deptname','deptno','hod']],['Name',['regno','name'],['name','deptno','deptname','hod']]];
+let ldb=null,lcur=0;
+function lRender(){if(!ldb)return;const [on,A,B]=SPLITS[lcur];
+ ldb.run('DROP TABLE IF EXISTS r1; DROP TABLE IF EXISTS r2;');
+ const c1=`CREATE TABLE r1 AS SELECT DISTINCT ${A.join(', ')} FROM student_dept;`,c2=`CREATE TABLE r2 AS SELECT DISTINCT ${B.join(', ')} FROM student_dept;`;
+ ldb.run(c1+c2);
+ const R1=q(ldb,'SELECT * FROM r1',[]),R2=q(ldb,'SELECT * FROM r2',[]);
+ const J=q(ldb,'SELECT regno, name, deptno, deptname, hod FROM r1 NATURAL JOIN r2 ORDER BY regno, deptno',[]);
+ const O=q(ldb,'SELECT COUNT(*) FROM student_dept',[]).rows[0][0];
+ const sp=q(ldb,'SELECT regno, name, deptno, deptname, hod FROM r1 NATURAL JOIN r2 EXCEPT SELECT regno, name, deptno, deptname, hod FROM student_dept',[]).rows.map(r=>r.join('|'));
+ const lostN=q(ldb,'SELECT COUNT(*) FROM (SELECT regno, name, deptno, deptname, hod FROM student_dept EXCEPT SELECT regno, name, deptno, deptname, hod FROM r1 NATURAL JOIN r2)',[]).rows[0][0];
+ const spS=new Set(sp);const common=A.filter(c=>B.includes(c));
+ const isKey=t=>{const c=common.join(', ');const r=q(ldb,`SELECT COUNT(*), (SELECT COUNT(*) FROM (SELECT DISTINCT ${c} FROM ${t})) FROM ${t}`,[]).rows[0];return r[0]===r[1]};
+ const dupOf=t=>q(ldb,`SELECT ${common.join(', ')}, COUNT(*) FROM ${t} GROUP BY ${common.join(', ')} HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC LIMIT 1`,[]).rows[0];
+ const k1=isKey('r1'),k2=isKey('r2');
+ $('#lparts').innerHTML=`<div class="sqlbox">${sqlHTML('CREATE TABLE r1 AS\n  SELECT DISTINCT '+A.join(', ')+'\n  FROM student_dept;\nCREATE TABLE r2 AS\n  SELECT DISTINCT '+B.join(', ')+'\n  FROM student_dept;')}</div>`+
+  `<div class="tpair" style="margin-top:8px"><div><div class="tname">R1 <small>(${R1.rows.length} rows)</small></div>${tableHTML(R1,{cellClass:(r,i,j,c)=>common.includes(c)?'x':''})}</div><div><div class="tname">R2 <small>(${R2.rows.length} rows)</small></div>${tableHTML(R2,{cellClass:(r,i,j,c)=>common.includes(c)?'x':''})}</div></div>`;
+ $('#lstats').innerHTML=`<span class="badge">Original <b>${O}</b> rows</span><span class="badge ${J.rows.length===O?'good':'bad'}">R1 ⋈ R2 <b>${J.rows.length}</b> rows</span><span class="badge ${sp.length?'bad':'good'}">Spurious <b>${sp.length}</b></span>`;
+ $('#ljoin').innerHTML=`<div class="sqlbox">${sqlHTML('SELECT * FROM r1 NATURAL JOIN r2;')}</div><div class="tname" style="margin-top:6px">R1 ⋈ R2 <small>(joined on ${common.map(fName).join(', ')})</small></div>`+
+  tableHTML(J,{rowClass:r=>spS.has(r.join('|'))?'bad':'',tag:sp.length?(r=>spS.has(r.join('|'))?'✗ spurious':''):null,cellClass:(r,i,j,c)=>common.includes(c)?'x':''});
+ const why=t=>{const d=dupOf(t);return d?` (${fName(common[0])} ${esc(d[0])} appears ${d[d.length-1]} times)`:''};
+ const v=$('#lv');const loss=sp.length===0&&lostN===0;
+ v.className='verdict '+(loss?'good':'bad');
+ v.innerHTML=`<b class="v">${loss?'✓ Lossless':'✗ Lossy'}.</b> ${loss?`The join gives back exactly the ${O} original rows.`:`The join gives ${J.rows.length} rows: ${sp.length} spurious tuple${sp.length===1?'':'s'} that were never facts.`} Test: the common attribute is ${common.map(fName).join(', ')}. Key of R1? <b>${k1?'yes':'no'}</b>${k1?'':why('r1')}. Key of R2? <b>${k2?'yes':'no'}</b>${k2?'':why('r2')}. ${k1||k2?'It is a key of one part, so the split is guaranteed lossless.':'It is a key of neither part, so the split is not guaranteed lossless.'}`;
+ Lab.done('ll')}
+Lab.seg('#lseg',SPLITS.map(s=>'Split on '+s[0]),i=>{lcur=i;lRender()});
+async function lInit(){const SQL=await SQLready;if(!SQL)return;if(ldb)ldb.close();ldb=newDB(SQL,'fd-sql');lcur=0;$$('#lseg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===0));lRender()}
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['A domain is atomic if its elements are…',['Numbers only','Treated as indivisible units','Stored in one table','Never NULL'],1,'Atomicity is about how the values are used: each value is treated as one indivisible unit.'],
+ ["A Phones column holds '9000000001, 9000000002' for one student. This value is…",['Atomic','Non-atomic','A key','A functional dependency'],1,'It is a set of values in one cell. Store phones in a separate relation STUDENT_PHONE(RegNo, Phone).'],
+ ["The office reads letters 5 and 6 of RegNo 'VC24CS01' to find the programme. Then RegNo is used as…",['An atomic value','A non-atomic value','A foreign key','A NULL'],1,'Programs extract a part of it, so it is being used as a non-atomic value. Store Programme as its own attribute.'],
+ ['A new department with no students cannot be stored in STUDENT_DEPT. This is…',['An insertion anomaly','A deletion anomaly','A modification anomaly','A spurious tuple'],0,'One fact (the department) cannot be stored without another (a student).'],
+ ['Deleting the only Commerce student also loses the Commerce HOD. This is…',['An insertion anomaly','A deletion anomaly','A modification anomaly','Lossless decomposition'],1,'Deleting one fact loses another fact.'],
+ ['X → Y holds in R if…',['Every X value is unique','Any two tuples that agree on X also agree on Y','Y is a key','X and Y are in different tables'],1,'That is the definition of a functional dependency: X functionally determines Y.'],
+ ['Two rows: (Arjun, VC24CS04) and (Arjun, VC24PH01). They show that…',['Name → RegNo holds','Name → RegNo does not hold','RegNo → Name does not hold','Name is the key'],1,'The rows agree on Name but differ on RegNo, so Name → RegNo is refuted.'],
+ ['Rows of today’s table show no violation of DeptNo → HOD. This means…',['The FD is proved','The FD holds in these rows; its truth comes from the meaning of the data','DeptNo is the key of STUDENT_DEPT','HOD → DeptNo also holds'],1,'Rows can disprove an FD but never prove it.'],
+ ['Splitting R into R1 and R2 is lossless when…',['R1 and R2 have the same number of rows','The common attributes form a key of R1 or of R2','R1 and R2 have no common attribute','Both parts have a NULL'],1,'If R1 ∩ R2 → R1 or R1 ∩ R2 → R2, the natural join gives back exactly R.'],
+ ['Extra, wrong tuples produced when relations are joined back are called…',['Anomalies','Spurious tuples','Duplicate keys','Atomic tuples'],1,'They appear after a lossy decomposition, e.g. splitting STUDENT_DEPT on DeptName.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-normalization-intro');
+const ALLREADY=Promise.all([aInit(),nInit(),fInit(),lInit()]);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function tap(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200);el.click();await sleep(150)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('anom');
+window.demo={
+ sleep,ready:ALLREADY,
+ async point(el){if(typeof el==='string')el=document.querySelector(el);moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(250)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ async atomInit(){await ALLREADY;await aInit();aBlank()},
+ async aq(id){await tap(`#aq .qbtn[data-q="${id}"]`);await sleep(300)},
+ async subject(t){const i=$('#asubj');moveTo(i);await sleep(700);i.value='';for(const ch of t){i.value+=ch;await sleep(120)}await sleep(200);await tap('#arun');await sleep(300)},
+ /* tool 2 */
+ async anomInit(){await ALLREADY;nFresh();nNote();nRender()},
+ async anom(k){await tap({ins:'#nIns',upd:'#nUpd',del:'#nDel',reset:'#nReset'}[k]);await sleep(400)},
+ /* tool 3 */
+ async fdInit(){await ALLREADY;await fInit()},
+ async fdPre(i){await tap(`#fpre button[data-p="${i}"]`);await sleep(300)},
+ async fdAll(){await tap('#fall');await sleep(300)},
+ /* tool 4 */
+ async llInit(){await ALLREADY;await lInit()},
+ async split(i){await tap(`#lseg button[data-i="${i}"]`);await sleep(300)}
+};
+</script>
+</body>
+</html>
