@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedules: Recoverability and Serializability Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:3px 11px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-size:14px}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.info{border-color:var(--c2);color:var(--c2)}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.cmsg{border-radius:12px;padding:8px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:8px}
+.cmsg.err{border-color:var(--bad)}.cmsg.err .h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok .h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn .h{color:var(--c4)}
+.cmsg.info{border-color:var(--c2)}.cmsg.info .h{color:var(--c2)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
+.sub2{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.olab{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pick{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:6px}
+.pick select{min-width:0;max-width:100%;font-weight:700}
+.pick input[type=text]{flex:1 1 260px;min-width:0;font:600 15px "Red Hat Mono",monospace}
+/* schedule table */
+.sch{width:100%;border-collapse:collapse;font:500 15px "Red Hat Mono",monospace}
+.sch th{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+.sch td{padding:3px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+.sch td.tm{width:34px;color:var(--muted);font-weight:700;text-align:right}
+.sch tr.todo td{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+.sch tr.now td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sch tr.now td.tm::before{content:"▶ ";color:var(--accent)}
+.sch .op{font-weight:800}
+.sch .op.cf{border-bottom:3px solid var(--c1)}
+.sch .op.ca{color:var(--good)}.sch .op.ab{color:var(--bad)}
+.sch .rf{display:inline-block;margin-left:6px;font:700 12.5px "Red Hat Text",sans-serif;color:var(--c2)}
+.sch .rf.dirty{color:var(--bad)}
+.schwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.cflist{display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:220px;overflow-y:auto}
+.cflist div{font:600 14px "Red Hat Mono",monospace;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
+.cflist div.new{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.cflist div small{font:700 12.5px "Red Hat Text",sans-serif;color:var(--muted);margin-left:6px}
+.cflist .empty{font-family:"Red Hat Text",sans-serif;font-style:italic;color:var(--muted);border:0;background:none}
+.gwrap{border:1px solid var(--line);border-radius:12px;background:var(--soft);display:flex;justify-content:center}
+.gwrap svg{width:100%;max-width:440px;height:auto;display:block}
+.gnode circle{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}
+.gnode text{font:900 20px "Red Hat Display",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.gedge path{fill:none;stroke:var(--c2);stroke-width:2.6}
+.gedge text{font:800 15px "Red Hat Mono",monospace;fill:var(--c2);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--soft);stroke-width:5px}
+.gedge.cyc path{stroke:var(--bad);stroke-width:3.4;stroke-dasharray:9 5}
+.gedge.cyc text{fill:var(--bad)}
+.gedge.new path{stroke-width:4.5}
+.rtab{width:100%;border-collapse:collapse;font-size:14px}
+.rtab th,.rtab td{border-bottom:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+.rtab th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.rtab td.e{font-weight:800}
+.rtab .res{font:700 14px "Red Hat Mono",monospace}
+.rtab .bad{color:var(--bad)}.rtab .good{color:var(--good)}
+.rtab tr.hl td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.rtab .msg{font:500 13px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.rwrap{overflow-x:auto;max-width:100%}
+.note{margin-top:10px;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+/* recoverability ladder */
+.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pc{border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--soft)}
+.pc h4{margin:0 0 2px;font:900 16px "Red Hat Display",sans-serif;display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap}
+.pc h4 .st{font:800 12.5px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.pc p{margin:0;font-size:14px;line-height:1.35}
+.pc.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}.pc.good .st{color:var(--good)}
+.pc.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--panel))}.pc.bad .st{color:var(--bad)}
+.pc.wait .st{color:var(--muted)}
+/* swap game */
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.chip2{font:800 17px "Red Hat Mono",monospace;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);white-space:nowrap}
+.chip2.t1{border-color:var(--c1);color:var(--c1)}.chip2.t2{border-color:var(--c3);color:var(--c3)}.chip2.t3{border-color:var(--c4);color:var(--c4)}.chip2.t4{border-color:var(--c2);color:var(--c2)}
+.chip2.hit{animation:shake 380ms}
+.chip2.moved{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.sw{min-width:34px;min-height:40px;padding:0 4px;border-radius:9px;border:1.5px dashed var(--line);background:transparent;font:900 16px "Red Hat Display",sans-serif;color:var(--muted)}
+.sw:hover{border-color:var(--accent);color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:6px;color:var(--muted);font-weight:700}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:32px;margin:0}
+.vhead span{font-size:17px;color:var(--muted);font-weight:700}
+/* video mode */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:16px 40px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:18px;min-height:46px}
+body.video .pick select,body.video .pick input[type=text]{font-size:19px;min-height:46px}
+body.video .olab{font-size:15px}
+body.video .pane h3{font-size:23px}
+body.video .pane h3 small{font-size:15px}
+body.video .sch{font-size:21px}
+body.video .sch th{font-size:15px}
+body.video .sch .rf{font-size:15px}
+body.video .cflist div{font-size:18px}
+body.video .cflist div small{font-size:15px}
+body.video .cflist{max-height:300px}
+body.video .gwrap svg{max-width:560px}
+body.video .cmsg{font-size:20px}
+body.video .rtab{font-size:17px}
+body.video .rtab th{font-size:14.5px}
+body.video .rtab .res{font-size:17px}
+body.video .rtab .msg{font-size:15px}
+body.video .note{font-size:16px}
+body.video .pc h4{font-size:21px}
+body.video .pc h4 .st{font-size:15px}
+body.video .pc p{font-size:17.5px}
+body.video .sub2{font-size:15px}
+body.video .chip2{font-size:26px;padding:8px 14px}
+body.video .sw{min-width:44px;min-height:52px;font-size:20px}
+body.video .legend{font-size:17px}
+body.video .badge{font-size:19px}
+body.video .tool.realv .two{grid-template-columns:minmax(0,1fr)}
+body.video .tool.realv .two>.pane:first-child{display:none}
+body.video .tool.realv .gwrap,body.video .tool.realv .note,body.video #ser.realv #sverd .note{display:none}
+body.video .tool.realv .rtab td,body.video .tool.realv .rtab th{padding:3px 9px}
+body.video .tool.realv .rtab .res,body.video .tool.realv .rtab td.e{white-space:nowrap}
+body.video .tool.realv .rtab .msg{font-size:15.5px}
+body.video #rec.realv p.hint{display:none}
+.sub2 code{text-transform:none}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ladder{grid-template-columns:minmax(0,1fr)}.sch{font-size:14px}.chip2{font-size:15px;padding:5px 8px}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 20</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Schedules: which interleavings are safe?</h1>
+  <p class="lead" style="margin-top:14px">Type or pick a schedule such as <code>r1(X); r2(X); w1(X); w2(X)</code> and this page works out everything the chapter asks about it: the conflicting operations, the precedence graph, whether it is conflict serializable and which serial order it is equal to, and whether it is recoverable, cascadeless and strict. Then swap operations by hand to turn a schedule into a serial one, and see what real MySQL, PostgreSQL and SQLite servers did with the same schedules. This is Module IV, Chapter 20: Schedules: Recoverability and Serializability.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 20</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: serializability -->
+<section class="band tool" id="ser" data-nav="Serializability">
+ <div class="wrap">
+  <div class="vhead"><h2>Conflicts and the precedence graph</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Conflicts and the precedence graph</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Two operations <b>conflict</b> when they belong to different transactions, use the same item, and at least one of them is a write. For every conflicting pair, the precedence graph gets an edge from the transaction that went first to the one that went second. If the graph has <b>no cycle</b>, the schedule is conflict serializable, and every topological order of the graph is a serial order it is equivalent to. Press <b>Next step</b> to add the operations one at a time and watch the edges appear. Write r for read_item, w for write_item, c for commit, a for abort, then the transaction number, for example <code>r1(X); w2(X); c1</code>.</p>
+  <div class="pick"><span class="olab">Schedule</span><select id="spre" aria-label="Choose a schedule"></select></div>
+  <div class="pick"><input type="text" id="sin" aria-label="Schedule in short form" spellcheck="false"><button class="btn" id="sgo">Use my schedule</button></div>
+  <div class="acts"><button class="btn" id="sback">◀ Back</button><button class="btn primary" id="snext">Next step ▶</button><button class="btn" id="send">All steps</button><button class="btn" id="sstart">Start again</button><span class="hint" id="sinfo"></span></div>
+  <div class="two">
+   <div class="pane">
+    <h3>Schedule <small>time goes down</small></h3>
+    <div class="schwrap"><table class="sch" id="stab"></table></div>
+    <div class="sub2">Conflicting pairs so far</div>
+    <div class="cflist" id="scf"></div>
+   </div>
+   <div class="pane">
+    <h3>Precedence graph <small id="sgi"></small></h3>
+    <div class="gwrap" id="sgraph"></div>
+    <div id="sverd" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><span class="seg" id="sview" aria-label="Below the graph"></span></div>
+    <div id="sbelow"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: recoverability -->
+<section class="band alt tool" id="rec" data-nav="Recoverability">
+ <div class="wrap">
+  <div class="vhead"><h2>Recoverable, cascadeless or strict?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Recoverable, cascadeless or strict?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Here commits (c) and aborts (a) matter. T2 <b>reads from</b> T1 when T2 reads an item whose last write was made by T1. A schedule is <b>recoverable</b> if no transaction commits before every transaction it read from has committed. It is <b>cascadeless</b> if transactions read only values written by committed transactions, so one abort never forces others to roll back. It is <b>strict</b> if no transaction reads or writes an item until the last transaction that wrote it has committed or aborted. Each level is stricter than the one before. Step through and watch where each rule is broken.</p>
+  <div class="pick"><span class="olab">Schedule</span><select id="rpre" aria-label="Choose a schedule"></select></div>
+  <div class="pick"><input type="text" id="rin" aria-label="Schedule in short form" spellcheck="false"><button class="btn" id="rgo">Use my schedule</button></div>
+  <div class="acts"><button class="btn" id="rback">◀ Back</button><button class="btn primary" id="rnext">Next step ▶</button><button class="btn" id="rend">All steps</button><button class="btn" id="rstart">Start again</button><span class="hint" id="rinfo"></span></div>
+  <div class="two">
+   <div class="pane">
+    <h3>Schedule <small>who reads from whom</small></h3>
+    <div class="schwrap"><table class="sch" id="rtab"></table></div>
+    <div id="rmsg" aria-live="polite"></div>
+   </div>
+   <div class="pane">
+    <h3>Classification <small id="rci"></small></h3>
+    <div class="row" style="margin-bottom:8px"><span class="seg" id="rview" aria-label="Right panel"></span></div>
+    <div id="rright" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: swap to serial -->
+<section class="band tool" id="swap" data-nav="Swap to serial">
+ <div class="wrap">
+  <div class="vhead"><h2>Swap game: reach a serial schedule</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Swap game: reach a serial schedule</h2>
+  <p class="hint not-video" style="margin-bottom:14px">Two schedules are <b>conflict equivalent</b> if every pair of conflicting operations is in the same order in both. So you may swap two neighbouring operations only if they are from different transactions and do <b>not</b> conflict: such a swap never changes the result. Press ⇄ between two operations to swap them. If you can reach a schedule where each transaction runs without a break (a serial schedule), the schedule you started with is conflict serializable. If a conflicting pair blocks every way, it is not.</p>
+  <div class="pick"><span class="olab">Start from</span><select id="gpre" aria-label="Choose a schedule"></select><button class="btn" id="greset">Start again</button><button class="btn" id="gsolve">Show me</button></div>
+  <div class="chips" id="gchips" aria-live="polite"></div>
+  <div class="legend" id="glegend"></div>
+  <div id="gmsg" aria-live="polite"></div>
+  <div class="two" style="margin-top:12px">
+   <div class="pane"><h3>The schedule now <small>time goes down</small></h3><div class="schwrap"><table class="sch" id="gtab"></table></div></div>
+   <div class="pane"><h3>Conflicting pairs <small>their order must never change</small></h3><div class="cflist" id="gcf"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). Every verdict on this page (conflicts, precedence graph, serial orders, recoverable, cascadeless, strict) is computed by code in this page; nothing is sent anywhere. The same verdicts were checked against a separate Python program on thousands of schedules while the lab was built. All "real engine" results were produced while this lab was built, by running the same schedules with one session per transaction on private MySQL and PostgreSQL servers and on SQLite files. Seat counts and names are made-up teaching data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+function msg(kind,a,b){const ic={ok:'✓',err:'✗',warn:'!',info:'i'}[kind];return `<div class="cmsg ${kind}"><span class="h">${ic} ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+function mark(id){Lab.done(id)}
+
+/* ================= real-engine results (written by work/inject_engine.py from work/engines.json) ================= */
+/*ENGINE-RESULTS-START*/
+const ENGINE={"v": {"my": "MySQL 8.0.46", "pg": "PostgreSQL 16.15", "sq": "SQLite 3.53.1"}, "notes": {"skew": "Each transaction ran in its own real session, in the order of the schedule. A step that could not finish within 1.5 seconds is shown as waiting for a lock; it went on when the other session ended. PostgreSQL READ UNCOMMITTED behaves as READ COMMITTED, so it is not repeated. SQLite lets only one transaction write at a time, so the second writer is refused.", "rec": "Each transaction ran in its own real session, in the order of the schedule. A step that could not finish within 1.5 seconds is shown as waiting for a lock; it went on when the other session ended. PostgreSQL READ UNCOMMITTED behaves as READ COMMITTED, so it is not repeated. SQLite lets only one transaction write at a time, so the second writer is refused."}, "skew": {"schedule": "r1(X); r1(Y); r2(X); r2(Y); w1(X); w2(Y); c1; c2", "rows": [{"engine": "MySQL 8.0.46", "level": "READ UNCOMMITTED", "def": false, "what": "both read X = 0, Y = 0; both claims committed.", "result": "X 1, Y 1", "good": false}, {"engine": "MySQL 8.0.46", "level": "READ COMMITTED", "def": false, "what": "both read X = 0, Y = 0; both claims committed.", "result": "X 1, Y 1", "good": false}, {"engine": "MySQL 8.0.46", "level": "REPEATABLE READ", "def": true, "what": "both read X = 0, Y = 0; both claims committed.", "result": "X 1, Y 1", "good": false}, {"engine": "MySQL 8.0.46", "level": "SERIALIZABLE", "def": false, "what": "both read X = 0, Y = 0; T1's claim waited for a lock; T2's claim refused: ERROR 1213: Deadlock found when trying to get lock; try restarting transaction; T2 rolled back.", "result": "X 1, Y 0", "good": true}, {"engine": "PostgreSQL 16.15", "level": "READ COMMITTED", "def": true, "what": "both read X = 0, Y = 0; both claims committed.", "result": "X 1, Y 1", "good": false}, {"engine": "PostgreSQL 16.15", "level": "REPEATABLE READ", "def": false, "what": "both read X = 0, Y = 0; both claims committed.", "result": "X 1, Y 1", "good": false}, {"engine": "PostgreSQL 16.15", "level": "SERIALIZABLE", "def": false, "what": "both read X = 0, Y = 0; T2's COMMIT refused: could not serialize access due to read/write dependencies among transactions; T2 rolled back.", "result": "X 1, Y 0", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, rollback journal", "def": true, "what": "both read X = 0, Y = 0; T2's claim refused: database is locked; T2 rolled back.", "result": "X 1, Y 0", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, WAL mode", "def": false, "what": "both read X = 0, Y = 0; T2's claim refused: database is locked; T2 rolled back.", "result": "X 1, Y 0", "good": true}]}, "nonrec": {"schedule": "r1(X); w1(X); r2(X); r2(Y); w2(Z); c2; a1", "rows": [{"engine": "MySQL 8.0.46", "level": "READ UNCOMMITTED", "def": false, "what": "T2 read X = 35 (T1’s uncommitted write); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 55", "good": false}, {"engine": "MySQL 8.0.46", "level": "READ COMMITTED", "def": false, "what": "T2 read X = 40 (the committed value); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "MySQL 8.0.46", "level": "REPEATABLE READ", "def": true, "what": "T2 read X = 40 (the committed value); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "MySQL 8.0.46", "level": "SERIALIZABLE", "def": false, "what": "T2's read of X waited for T1's lock; T1 aborted, then T2 read X = 40 (the committed value); T2 committed.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "PostgreSQL 16.15", "level": "READ COMMITTED", "def": true, "what": "T2 read X = 40 (the committed value); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "PostgreSQL 16.15", "level": "REPEATABLE READ", "def": false, "what": "T2 read X = 40 (the committed value); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "PostgreSQL 16.15", "level": "SERIALIZABLE", "def": false, "what": "T2 read X = 40 (the committed value); T2 committed, then T1 aborted.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, rollback journal", "def": true, "what": "T2 read X = 40 (the committed value); T2's write to the board refused: database is locked; T2 rolled back.", "result": "X 40, Y 20, Z 60", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, WAL mode", "def": false, "what": "T2 read X = 40 (the committed value); T2's write to the board refused: database is locked; T2 rolled back.", "result": "X 40, Y 20, Z 60", "good": true}]}, "strict": {"schedule": "w1(X, 5); w2(X, 8); a1; c2", "rows": [{"engine": "MySQL 8.0.46", "level": "READ UNCOMMITTED", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "MySQL 8.0.46", "level": "READ COMMITTED", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "MySQL 8.0.46", "level": "REPEATABLE READ", "def": true, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "MySQL 8.0.46", "level": "SERIALIZABLE", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "PostgreSQL 16.15", "level": "READ COMMITTED", "def": true, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "PostgreSQL 16.15", "level": "REPEATABLE READ", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "PostgreSQL 16.15", "level": "SERIALIZABLE", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, rollback journal", "def": true, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}, {"engine": "SQLite 3.53.1", "level": "serializable, WAL mode", "def": false, "what": "T2's write of X waited for T1's lock until T1 aborted.", "result": "X 8", "good": true}]}};
+/*ENGINE-RESULTS-END*/
+
+/* ================= the schedule model (same rules as work/sched.py) ================= */
+const MAXT=4,MAXOPS=24;
+function parse(s){const ops=[];const re=/([rwca])\s*(\d+)\s*(?:\(\s*([A-Za-z]\w*)\s*(?:,\s*(-?\d+)\s*)?\))?/iy;let i=0;s=String(s);
+ const skip=()=>{while(i<s.length&&/[\s;,]/.test(s[i]))i++};skip();
+ while(i<s.length){re.lastIndex=i;const m=re.exec(s);if(!m)throw new Error(`cannot read "${s.slice(i).split(/[;,]/)[0].trim()}"`);
+  const k=m[1].toLowerCase(),t=+m[2],x=m[3]?m[3].toUpperCase():null,v=m[4]!==undefined?+m[4]:null;
+  if(v!==null&&k!=='w')throw new Error(`"${m[0].trim()}": only a write can have a value`);
+  if('rw'.includes(k)&&!x)throw new Error(`"${m[0].trim()}" needs an item, for example ${k}${t}(X)`);
+  if('ca'.includes(k)&&x)throw new Error(`"${m[0].trim()}": commit and abort have no item`);
+  if(t<1||t>MAXT)throw new Error(`use transactions 1 to ${MAXT}`);
+  ops.push(v===null?{k,t,x}:{k,t,x,v});i=re.lastIndex;skip()}
+ if(!ops.length)throw new Error('the schedule is empty');
+ if(ops.length>MAXOPS)throw new Error(`at most ${MAXOPS} operations`);
+ const ended={};for(const o of ops){if(ended[o.t])throw new Error(`T${o.t} has an operation after its ${ended[o.t]==='c'?'commit':'abort'}`);if('ca'.includes(o.k))ended[o.t]=o.k}
+ return ops}
+const opTxt=o=>o.k+o.t+(o.x?`(${o.x}${o.v!=null?', '+o.v:''})`:'');
+/* committed projection C(S): leave out every transaction that aborted */
+const proj=ops=>{const ab=new Set(ops.filter(o=>o.k==='a').map(o=>o.t));return ops.filter(o=>!ab.has(o.t))};
+const fmt=ops=>ops.map(opTxt).join('; ');
+const txns=ops=>[...new Set(ops.map(o=>o.t))].sort((a,b)=>a-b);
+function conflicts(ops){const out=[];for(let i=0;i<ops.length;i++)for(let j=i+1;j<ops.length;j++){const a=ops[i],b=ops[j];
+ if('rw'.includes(a.k)&&'rw'.includes(b.k)&&a.t!==b.t&&a.x===b.x&&(a.k==='w'||b.k==='w'))out.push([i,j])}return out}
+const kindName=(a,b)=>({rw:'read–write',wr:'write–read',ww:'write–write'})[a.k+b.k];
+function graph(ops){const E=new Map();for(const [i,j] of conflicts(ops)){const key=ops[i].t+'>'+ops[j].t;if(!E.has(key))E.set(key,{a:ops[i].t,b:ops[j].t,items:new Set(),first:j});E.get(key).items.add(ops[i].x)}
+ return [...E.values()].map(e=>({...e,items:[...e.items].sort()}))}
+function reach(nodes,edges){const R={};for(const n of nodes){const seen=new Set(),st=[n];while(st.length){const u=st.pop();for(const e of edges)if(e.a===u&&!seen.has(e.b)){seen.add(e.b);st.push(e.b)}}R[n]=seen}return R}
+function topoOrders(nodes,edges){const res=[];const rec=(order,left)=>{if(!left.length){res.push(order);return}
+ for(const n of left)if(!edges.some(e=>e.b===n&&left.includes(e.a)))rec([...order,n],left.filter(x=>x!==n))};rec([],nodes);return res}
+function findCycle(nodes,edges){/* one cycle as a list of nodes, or null */
+ const col={},par={};nodes.forEach(n=>col[n]=0);let cyc=null;
+ const dfs=u=>{col[u]=1;for(const e of edges.filter(e=>e.a===u)){const v=e.b;if(cyc)return;if(col[v]===1){const c=[v];let w=u;while(w!==v){c.push(w);w=par[w]}cyc=c.reverse();return}if(col[v]===0){par[v]=u;dfs(v)}}col[u]=2};
+ for(const n of nodes){if(cyc)break;if(col[n]===0)dfs(n)}return cyc}
+function serial(ops,T=txns(ops)){const E=graph(ops),R=reach(T,E);E.forEach(e=>e.cyc=R[e.b].has(e.a));const cyc=E.some(e=>e.cyc);
+ return{T,E,serializable:!cyc,orders:cyc?[]:topoOrders(T,E),cycle:cyc?findCycle(T,E):null}}
+/* brute force: every serial order, compared pair by pair */
+function perms(a){if(a.length<=1)return [a];return a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))}
+function bruteForce(ops,T=txns(ops)){const C=conflicts(ops);return perms(T).map(order=>{const pos={};order.forEach((t,i)=>pos[t]=i);
+ const bad=C.find(([i,j])=>pos[ops[i].t]>pos[ops[j].t]);return{order,ok:!bad,bad}})}
+/* view serializability (brute force): same reads-from and same final writes */
+function opIds(ops){const c={};return ops.map(o=>{c[o.t]=(c[o.t]||0)+1;return o.t+'.'+c[o.t]})}
+function viewSig(ops){const ids=opIds(ops),rf=[],fw={};ops.forEach((o,p)=>{if(o.k==='r'){let src='init';for(let q=p-1;q>=0;q--)if(ops[q].k==='w'&&ops[q].x===o.x){src=ids[q];break}rf.push(ids[p]+'<'+src)}if(o.k==='w')fw[o.x]=ids[p]});
+ return rf.sort().join(',')+'|'+Object.keys(fw).sort().map(k=>k+'='+fw[k]).join(',')}
+function viewSerial(ops){const rw=ops.filter(o=>'rw'.includes(o.k)),sig=viewSig(rw);return perms(txns(rw)).filter(order=>viewSig(order.flatMap(t=>rw.filter(o=>o.t===t)))===sig)}
+/* recoverability (definitions of the textbook) */
+function ends(ops){const c={},a={};ops.forEach((o,p)=>{if(o.k==='c')c[o.t]=p;if(o.k==='a')a[o.t]=p});return{c,a}}
+function readsFrom(ops){/* for each read: the transaction whose write it reads (last write of the item before it, by a transaction not aborted before it) */
+ const {a}=ends(ops),out=[];ops.forEach((o,p)=>{if(o.k!=='r')return;for(let q=p-1;q>=0;q--){const w=ops[q];if(w.k==='w'&&w.x===o.x&&!(w.t in a&&a[w.t]<p)){if(w.t!==o.t)out.push({p,reader:o.t,writer:w.t,x:o.x,q});return}}});return out}
+function recov(ops){const {c,a}=ends(ops),RF=readsFrom(ops),T=txns(ops);
+ const complete=T.every(t=>t in c||t in a);
+ const r1=RF.find(d=>d.reader in c&&!(d.writer in c&&c[d.writer]<c[d.reader]));
+ const r2=RF.find(d=>!(d.writer in c&&c[d.writer]<d.p));
+ let r3=null;ops.forEach((o,p)=>{if(r3||!'rw'.includes(o.k))return;for(let q=p-1;q>=0;q--){const w=ops[q];if(w.k==='w'&&w.x===o.x){if(w.t!==o.t&&!((w.t in c&&c[w.t]<p)||(w.t in a&&a[w.t]<p)))r3={p,t:o.t,writer:w.t,x:o.x,q,k:o.k};return}}});
+ /* cascading rollback: for every abort, who read (directly or through others) from the aborted transaction */
+ const casc=[];Object.keys(a).map(Number).sort((x,y)=>a[x]-a[y]).forEach(t=>{const must=new Set([t]);let grew=true;while(grew){grew=false;for(const d of RF)if(must.has(d.writer)&&!must.has(d.reader)){must.add(d.reader);grew=true}}
+  must.delete(t);if(must.size)casc.push({t,must:[...must].sort(),committed:[...must].filter(x=>x in c&&c[x]<a[t]).sort(),commitLater:[...must].filter(x=>x in c&&c[x]>a[t]).sort()})});
+ return{complete,recoverable:!r1,cascadeless:!r2,strict:!r3,why:{r1,r2,r3},RF,casc,c,a}}
+
+/* ================= presets ================= */
+const SER=[
+ ['Sa: the lost update (slide 3)','r1(X); r2(X); w1(X); r1(Y); w2(X); w1(Y)','T1 moves a group of 5 passengers from bus Y onto bus X; T2 books 4 seats on X (the seat transactions of Chapter 18). Both read X before either writes it.'],
+ ['Sd without commits (slides 30, 31)','r1(X); w1(X); r2(X); r1(Y); w2(X); w1(Y)','Interleaved, but every conflict on X has T1 first.'],
+ ['Serial: T1 then T2','r1(X); w1(X); r1(Y); w1(Y); r2(X); w2(X)','Nothing is interleaved.'],
+ ['Serial: T2 then T1','r2(X); w2(X); r1(X); w1(X); r1(Y); w1(Y)','The other serial order of the same two transactions.'],
+ ['Three transactions (slide 32)','r1(X); r2(Z); r1(Z); r3(X); r3(Y); w1(X); w3(Y); r2(Y); w2(Z); w2(Y)','The three-transaction example of slide 32.'],
+ ['Blind writes (slide 33)','r1(X); w2(X); w1(X); w3(X); c1; c2; c3','T2 and T3 write X without reading it first (blind writes).'],
+ ['Complete schedule and C(S) (slide 22)','r1(X); w1(X); r2(Y); w2(Y); c1; r3(X); a2; w3(X); c3','T2 aborts, so the graph uses the committed projection C(S): T2 is left out.'],
+ ['Report during a transfer (Chapter 19)','r2(A); r1(A); w1(A); r1(B); w1(B); r2(B)','T1 moves Rs 500 from A to B; report T2 reads A before the transfer and B after it.'],
+ ['Fee concession claimed twice (real engines)','r1(X); r1(Y); r2(X); r2(Y); w1(X); w2(Y)','A one-time fee concession may be claimed at the office counter (X) or online (Y), but only once. Two requests arrive together; each checks both records, sees nothing claimed, and claims its own.']];
+const REC=[
+ ['Sa with commits c2, c1 (slide 27)','r1(X); r2(X); w1(X); r1(Y); w2(X); w1(Y); c2; c1','Nobody reads a value written by another transaction, so the commit order does not matter here.'],
+ ['Sc: not recoverable (slide 7)','r1(X); w1(X); r2(X); r1(Y); w2(X); c2; a1','T2 read X from T1 and committed; then T1 aborted.'],
+ ['Sd: recoverable (slide 7)','r1(X); w1(X); r2(X); r1(Y); w2(X); w1(Y); c1; c2','The same reads as Sc, but T2 commits only after T1 commits.'],
+ ['Se: cascading rollback (slide 8)','r1(X); w1(X); r2(X); r1(Y); w2(X); w1(Y); a1','T1 aborts before T2 commits, so T2 must be rolled back too.'],
+ ['Se made cascadeless (slide 25)','r1(X); w1(X); r1(Y); w1(Y); c1; r2(X); w2(X); c2','T2 reads X only after T1 has committed.'],
+ ['Sf: cascadeless but not strict (slide 10)','w1(X, 5); w2(X, 8); a1','X = 9 at the start. T1 writes 5, T2 writes 8 without reading X, then T1 aborts and undo puts back 9.'],
+ ['Display board (real engines)','r1(X); w1(X); r2(X); r2(Y); w2(Z); c2; a1','T1 moves 5 passengers onto bus X and later fails. T2 adds the free seats of X and Y and writes the total on the depot display board Z.']];
+
+/* ================= TOOL 1: serializability ================= */
+let sOps=[],sK=0,sView=0,sNote='',sErr='';
+function sLoad(str,note){try{sOps=parse(str);sErr=''}catch(e){sErr=e.message;return false}$('#sin').value=fmt(sOps);sK=0;sNote=note||'';sRender();return true}
+function schedTable(ops,k,opts={}){const T=txns(ops);const cf=opts.cf||new Set(),ann=opts.ann||{};
+ return `<thead><tr><th>Time</th>${T.map(t=>`<th>T${t}</th>`).join('')}</tr></thead><tbody>`+ops.map((o,i)=>{const cls=i<k?'':i===k&&k<ops.length?'now':'todo';
+  return `<tr class="${i<k?'':(i===k?'now':'todo')}"><td class="tm">${i+1}</td>${T.map(t=>`<td>${t===o.t&&i<k?`<span class="op ${cf.has(i)?'cf':''} ${o.k==='c'?'ca':o.k==='a'?'ab':''}">${esc(opTxt(o))}</span>${ann[i]||''}`:(t===o.t?`<span class="op">${esc(opTxt(o))}</span>`:'')}</td>`).join('')}</tr>`}).join('')+'</tbody>'}
+function svgGraph(T,E,newKeys=new Set()){const W=440,H=T.length>2?300:180,R=27;const pos={};
+ const P={1:[[W/2,H/2]],2:[[95,H/2],[W-95,H/2]],3:[[W/2,52],[95,H-48],[W-95,H-48]],4:[[95,55],[W-95,55],[W-95,H-50],[95,H-50]]}[Math.max(1,T.length)];
+ T.forEach((t,i)=>pos[t]=P[i]);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Precedence graph: ${E.length?E.map(e=>`T${e.a} to T${e.b} on ${e.items.join(', ')}${e.cyc?' (in a cycle)':''}`).join('; '):'no edges'}"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c2)"/></marker>
+  <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/></marker></defs>`;
+ for(const e of E){const [x1,y1]=pos[e.a],[x2,y2]=pos[e.b];const two=E.some(f=>f.a===e.b&&f.b===e.a);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;const bend=two?34:0;
+  const sx=x1+ux*R+nx*(two?10:0),sy=y1+uy*R+ny*(two?10:0),ex=x2-ux*(R+3)+nx*(two?10:0),ey=y2-uy*(R+3)+ny*(two?10:0);const mx=(x1+x2)/2+nx*bend,my=(y1+y2)/2+ny*bend;
+  const lx=(x1+x2)/2+nx*(bend?bend+4:16),ly=(y1+y2)/2+ny*(bend?bend+4:16);
+  s+=`<g class="gedge ${e.cyc?'cyc':''} ${newKeys.has(e.a+'>'+e.b)?'new':''}"><path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" marker-end="url(#${e.cyc?'ahr':'ah'})"/><text x="${lx}" y="${ly}">${e.items.join(',')}</text></g>`}
+ for(const t of T){const [x,y]=pos[t];s+=`<g class="gnode"><circle cx="${x}" cy="${y}" r="${R}"/><text x="${x}" y="${y}">T${t}</text></g>`}
+ return s+'</svg>'}
+function sRender(){const k=sK,ops=sOps,pre=ops.slice(0,k),N=ops.length;
+ $('#sinfo').textContent=sErr?'':`${k} of ${N} operations`;
+ if(sErr){$('#sverd').innerHTML=msg('err','Cannot read this schedule.',esc(sErr));return}
+ const ab=new Set(pre.filter(o=>o.k==='a').map(o=>o.t)),P=proj(pre);
+ const C=conflicts(pre).filter(([i,j])=>!ab.has(pre[i].t)&&!ab.has(pre[j].t)),cf=new Set(C.flat());
+ $('#stab').innerHTML=schedTable(ops,k,{cf});
+ $('#scf').innerHTML=C.length?C.map(([i,j])=>`<div class="${j===k-1?'new':''}">${opTxt(pre[i])} … ${opTxt(pre[j])}<small>${kindName(pre[i],pre[j])} on ${pre[i].x} · edge T${pre[i].t} → T${pre[j].t}</small></div>`).join(''):'<div class="empty">none yet</div>';
+ const Tall=txns(ops).filter(t=>!ab.has(t));
+ const S=serial(P,Tall),fresh=new Set(C.filter(([i,j])=>j===k-1).map(([i,j])=>pre[i].t+'>'+pre[j].t));
+ $('#sgraph').innerHTML=svgGraph(Tall,S.E,fresh);
+ $('#sgi').textContent=`${Tall.length} nodes, ${S.E.length} edge${S.E.length===1?'':'s'}`;
+ const done=k>=N;const pfx=done?'':'So far: ';
+ let v='';
+ if(!S.serializable){const cy=S.cycle;v=msg('err',`${pfx}cycle ${cy.map(t=>'T'+t).concat('T'+cy[0]).join(' → ')}: not conflict serializable.`,`No serial order can keep every conflicting pair in the same order.${done&&viewSerial(P).length?` (It is view serializable, equal in view to ${viewSerial(P).map(o=>o.map(t=>'T'+t).join(' → ')).join(' and ')}, because of blind writes.)`:''}`)}
+ else if(!S.E.length)v=msg('info',`${pfx}no conflicting pairs.`,done?'Every serial order is equivalent to it.':'Keep stepping.');
+ else{const ser=isSerialSched(P)&&done;v=msg('ok',`${pfx}no cycle: conflict serializable.`,`Equivalent serial order${S.orders.length>1?'s':''}: ${S.orders.map(o=>o.map(t=>'T'+t).join(' → ')).join(' or ')}.${ser?' (It is already a serial schedule.)':''}`)}
+ if(ab.size)v+=msg('warn',`${[...ab].map(t=>'T'+t).join(', ')} aborted, so ${ab.size>1?'they are':'it is'} left out of the graph.`,`Committed projection C(S): ${esc(fmt(proj(ops.slice(0,k))))}`);
+ if(done&&sNote)v+=`<div class="note">${esc(sNote)}</div>`;
+ $('#sverd').innerHTML=v;
+ $$('#sview button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sView));
+ $('#sbelow').innerHTML=sView===0?bruteHTML(P,Tall):sRealHTML();
+ $('#ser').classList.toggle('realv',sView===1);
+ $('#snext').disabled=done;$('#send').disabled=done;$('#sback').disabled=k===0;
+ if(done)mark('ser')}
+function isSerialSched(ops){const rw=ops.filter(o=>'rw'.includes(o.k));const seen=[];for(const o of rw){if(seen.length&&seen[seen.length-1]!==o.t){if(seen.includes(o.t))return false}if(seen[seen.length-1]!==o.t)seen.push(o.t)}return true}
+function bruteHTML(pre,Tall){const ops=pre;if(Tall.length>4)return '';
+ const B=bruteForce(ops,Tall);
+ const rows=B.map(b=>{const order=b.order;
+  return `<tr class="${b.ok?'hl':''}"><td class="res">${order.map(t=>'T'+t).join(' → ')}</td><td class="${b.ok?'good':'bad'}">${b.ok?'✓ every conflicting pair in the same order':`✗ ${esc(opTxt(ops[b.bad[0]]))} came before ${esc(opTxt(ops[b.bad[1]]))}, so T${ops[b.bad[0]].t} must come before T${ops[b.bad[1]].t}`}</td></tr>`}).join('');
+ return `<div class="sub2">Check by brute force: every serial order</div><div class="rwrap"><table class="rtab" id="sbrute"><thead><tr><th>Serial order</th><th>Same order for every conflicting pair?</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function sRealHTML(){if(!ENGINE||!ENGINE.skew)return msg('info','Real-engine results are not loaded.');const X=ENGINE.skew;
+ return `<div class="sub2">“Fee concession claimed twice” on real engines</div><p class="hint" style="margin:0 0 6px">Schedule <code>${esc(X.schedule)}</code>, one session per transaction. Each transaction claims only if it read X = 0 and Y = 0. Any serial order gives one claim.</p>`+engineTable(X.rows,'Claimed (X, Y)','tskew')+`<div class="note">${esc(ENGINE.notes.skew)}</div>`}
+function engineTable(rows,col,id){return `<div class="rwrap"><table class="rtab" id="${id}"><thead><tr><th>Engine</th><th>Isolation level</th><th>What happened</th><th>${esc(col)}</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.def?'hl':''}"><td class="e">${esc(r.engine)}</td><td>${esc(r.level)}${r.def?' <span class="hint">(default)</span>':''}</td><td class="msg">${esc(r.what)}</td><td class="res ${r.good?'good':'bad'}">${esc(r.result)} ${r.good?'✓':'✗'}</td></tr>`).join('')}</tbody></table></div>`}
+Lab.seg('#sview',['Serial orders','On real engines'],i=>{sView=i;sRender()},0);
+$('#spre').innerHTML=SER.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+$('#spre').onchange=()=>{const p=SER[+$('#spre').value];sView=0;sLoad(p[1],p[2])};
+$('#sgo').onclick=()=>{if(!sLoad($('#sin').value,'Your own schedule.'))sRender()};
+$('#sin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#sgo').click()});
+$('#snext').onclick=()=>{if(sK<sOps.length){sK++;sRender()}};$('#sback').onclick=()=>{if(sK>0){sK--;sRender()}};
+$('#send').onclick=()=>{sK=sOps.length;sRender()};$('#sstart').onclick=()=>{sK=0;sRender()};
+
+/* ================= TOOL 2: recoverability ================= */
+let rOps=[],rK=0,rView=0,rNote='',rErr='';
+function rLoad(str,note){try{rOps=parse(str);rErr=''}catch(e){rErr=e.message;return false}$('#rin').value=fmt(rOps);rK=0;rNote=note||'';rRender();return true}
+function rRender(){const ops=rOps,k=rK,N=ops.length,pre=ops.slice(0,k);$('#rinfo').textContent=rErr?'':`${k} of ${N} operations`;
+ if(rErr){$('#rmsg').innerHTML=msg('err','Cannot read this schedule.',esc(rErr));return}
+ const R=recov(pre);const ann={};
+ for(const d of R.RF){const dirty=!(d.writer in R.c&&R.c[d.writer]<d.p);ann[d.p]=`<span class="rf ${dirty?'dirty':''}">reads ${d.x} from T${d.writer}${dirty?' (not committed!)':''}</span>`}
+ for(const t in R.a){ann[R.a[t]]=(ann[R.a[t]]||'')+`<span class="rf dirty">undo T${t}</span>`}
+ $('#rtab').innerHTML=schedTable(ops,k,{ann});
+ const done=k>=N;
+ let m='';const last=k?pre[k-1]:null;
+ if(R.why.r1&&last&&last.k==='c'&&last.t===R.why.r1.reader)m=msg('err',`T${last.t} commits, but T${R.why.r1.writer}, which it read from, has not committed.`,`If T${R.why.r1.writer} now aborts, T${last.t} should be rolled back too, but a committed transaction can never be rolled back.`);
+ else if(R.casc.length&&last&&last.k==='a'){const cc=R.casc.find(x=>x.t===last.t);if(cc)m=msg(cc.committed.length?'err':'warn',`T${cc.t} aborts. ${cc.must.map(t=>'T'+t).join(', ')} read a value that T${cc.t} wrote.`,cc.committed.length?`${cc.committed.map(t=>'T'+t).join(', ')} already committed and cannot be undone: the schedule is not recoverable.`:`So ${cc.must.map(t=>'T'+t).join(', ')} must be rolled back too: a cascading rollback.`)}
+ else if(last&&last.k==='r'){const d=R.RF.find(d=>d.p===k-1);if(d&&!(d.writer in R.c&&R.c[d.writer]<d.p))m=msg('warn',`T${d.reader} reads ${d.x} written by T${d.writer}, which has not committed.`,'A dirty read: from here the schedule cannot be cascadeless.')}
+ if(!m&&last&&R.why.r3&&R.why.r3.p===k-1&&last.k==='w')m=msg('warn',`T${last.t} writes ${last.x} while T${R.why.r3.writer}, which wrote ${last.x} last, has not ended.`,'Not strict. If T'+R.why.r3.writer+' aborts, undo puts back the value from before its write and T'+last.t+'’s write is lost.');
+ if(!m&&done&&rNote)m=`<div class="note">${esc(rNote)}</div>`;
+ $('#rmsg').innerHTML=m;
+ $('#rci').textContent=done?(R.complete?'complete schedule':'not complete: some transaction has no commit or abort'):'so far';
+ $$('#rview button').forEach((b,i)=>b.setAttribute('aria-pressed',i===rView));
+ $('#rright').innerHTML=rView===0?ladderHTML(R,pre,done):rRealHTML();
+ $('#rec').classList.toggle('realv',rView===1);
+ $('#rnext').disabled=done;$('#rend').disabled=done;$('#rback').disabled=k===0;
+ if(done)mark('rec')}
+function ladderHTML(R,ops,done){const w=R.why;
+ const card=(name,ok,text)=>`<div class="pc ${ok?'good':'bad'}"><h4>${name}<span class="st">${ok?'✓ yes':'✗ no'}</span></h4><p>${text}</p></div>`;
+ const t1=w.r1?`T${w.r1.reader} read ${w.r1.x} from T${w.r1.writer} and committed before T${w.r1.writer} committed.`:'No transaction commits before the transactions it read from.';
+ const t2=w.r2?`At step ${w.r2.p+1}, T${w.r2.reader} reads ${w.r2.x} written by T${w.r2.writer}, which had not committed.`:'Every read sees only committed values (or the transaction’s own writes).';
+ const t3=w.r3?`At step ${w.r3.p+1}, T${w.r3.t} ${w.r3.k==='r'?'reads':'writes'} ${w.r3.x} while T${w.r3.writer}, its last writer, has not ended.`:'Nobody reads or writes an item until its last writer has committed or aborted.';
+ let cas='';if(R.casc.length)cas=R.casc.map(c=>msg(c.committed.length||c.commitLater.length?'err':'warn',`Abort of T${c.t} reaches ${c.must.map(t=>'T'+t).join(', ')}.`,c.committed.length?`${c.committed.map(t=>'T'+t).join(', ')} had already committed: it cannot be rolled back.`:c.commitLater.length?`${c.commitLater.map(t=>'T'+t).join(', ')} committed after the abort, using a value that was undone.`:'They must be rolled back too (cascading rollback).')).join('');
+ return `<div class="ladder">${card('Recoverable',R.recoverable,t1)}${card('Cascadeless',R.cascadeless,t2)}${card('Strict',R.strict,t3)}</div>`+cas+
+  `<div class="note">Strict ⊂ cascadeless ⊂ recoverable: every strict schedule is cascadeless, and every cascadeless schedule is recoverable. ${done?'':'These verdicts are for the steps shown so far.'}</div>`}
+function rRealHTML(){if(!ENGINE||!ENGINE.nonrec)return msg('info','Real-engine results are not loaded.');const X=ENGINE.nonrec,Y=ENGINE.strict;
+ return `<div class="sub2" style="margin-top:0">Display board: <code>${esc(X.schedule)}</code></div><p class="hint" style="margin:0 0 6px">Bus X has 40 free seats and Y has 20. T1 moves 5 passengers onto X (X = 35, not committed), then aborts. T2 writes X + Y on the board Z and commits. The true total is 60.</p>`+engineTable(X.rows,'X, Y, board Z','tnonrec')+
+ `<div class="sub2">Sf on real engines: <code>${esc(Y.schedule)}</code></div><p class="hint" style="margin:0 0 6px">Sf of slide 10: X = 9 at the start; T1 writes 5, T2 writes 8, then T1 aborts and T2 commits. Without strictness, undo of T1 would put back 9 and wipe out T2’s 8.</p>`+engineTable(Y.rows,'X','tstrict')+`<div class="note">${esc(ENGINE.notes.rec)}</div>`}
+Lab.seg('#rview',['This schedule','On real engines'],i=>{rView=i;rRender()},0);
+$('#rpre').innerHTML=REC.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+$('#rpre').onchange=()=>{const p=REC[+$('#rpre').value];rLoad(p[1],p[2])};
+$('#rgo').onclick=()=>{if(!rLoad($('#rin').value,'Your own schedule.'))rRender()};
+$('#rin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#rgo').click()});
+$('#rnext').onclick=()=>{if(rK<rOps.length){rK++;rRender()}};$('#rback').onclick=()=>{if(rK>0){rK--;rRender()}};
+$('#rend').onclick=()=>{rK=rOps.length;rRender()};$('#rstart').onclick=()=>{rK=0;rRender()};
+
+/* ================= TOOL 3: swap game ================= */
+const GAME=[1,0,4,5,7,8].map(i=>SER[i]);
+let gOps=[],gStart=[],gMoves=0,gMsg='',gHit=-1,gMoved=-1;
+function gLoad(i){gStart=parse(GAME[i][1]).filter(o=>'rw'.includes(o.k));gOps=gStart.slice();gMoves=0;gMsg='';gHit=-1;gMoved=-1;gRender()}
+function gCan(i){const a=gOps[i],b=gOps[i+1];if(a.t===b.t)return{ok:false,why:`Both belong to T${a.t}: a transaction’s own operations always stay in their order.`};
+ if(a.x===b.x&&(a.k==='w'||b.k==='w'))return{ok:false,why:`${opTxt(a)} and ${opTxt(b)} conflict (${kindName(a,b)} on ${a.x}): swapping them could change the result.`};
+ return{ok:true}}
+function gSwap(i){const c=gCan(i);if(!c.ok){gMsg=msg('err','Not allowed.',c.why);gHit=i;gMoved=-1}else{[gOps[i],gOps[i+1]]=[gOps[i+1],gOps[i]];gMoves++;gMsg='';gHit=-1;gMoved=i}gRender()}
+function gSerialOrder(ops){const ord=[];for(const o of ops){if(ord[ord.length-1]!==o.t){if(ord.includes(o.t))return null;ord.push(o.t)}}return ord}
+function gStuck(){/* no allowed swap moves any operation towards a serial schedule: the precedence graph has a cycle */return !serial(gStart).serializable}
+function gRender(){const so=gSerialOrder(gOps);
+ $('#gchips').innerHTML=gOps.map((o,i)=>`<span class="chip2 t${o.t} ${gHit>=0&&(i===gHit||i===gHit+1)?'hit':''} ${gMoved>=0&&(i===gMoved||i===gMoved+1)?'moved':''}">${esc(opTxt(o))}</span>`+(i<gOps.length-1?`<button type="button" class="sw" data-i="${i}" aria-label="Swap ${opTxt(o)} and ${opTxt(gOps[i+1])}">⇄</button>`:'')).join('');
+ $$('#gchips .sw').forEach(b=>b.onclick=()=>gSwap(+b.dataset.i));
+ $('#glegend').innerHTML=txns(gOps).map(t=>`<span class="chip2 t${t}" style="font-size:13px;padding:2px 8px">T${t}</span>`).join('')+`<span>Swaps made: ${gMoves}</span>`;
+ const S=serial(gStart);let m=gMsg;
+ if(so)m=msg('ok',`Serial schedule reached: ${so.map(t=>'T'+t).join(' → ')}${gMoves?` after ${gMoves} swap${gMoves===1?'':'s'}`:''}.`,gMoves?'Every swap kept the conflicting pairs in their order, so the starting schedule is conflict equivalent to this serial schedule: it is conflict serializable.':'This schedule is already serial.')+m;
+ else if(!m)m=msg('info','Swap neighbours that do not conflict.',S.serializable?`Target: a serial order such as ${S.orders[0].map(t=>'T'+t).join(' → ')}.`:'Try it: if you get stuck, press Show me.');
+ $('#gmsg').innerHTML=m;
+ $('#gtab').innerHTML=schedTable(gOps,gOps.length);
+ /* conflicting pairs of the starting schedule, identified by transaction and position inside it */
+ const id=ops=>{const c={};return ops.map(o=>{c[o.t]=(c[o.t]||0)+1;return o.t+'.'+c[o.t]})};const i0=id(gStart),i1=id(gOps);
+ $('#gcf').innerHTML=conflicts(gStart).map(([a,b])=>{const pa=i1.indexOf(i0[a]),pb=i1.indexOf(i0[b]);const okp=pa<pb;return `<div>${esc(opTxt(gStart[a]))} before ${esc(opTxt(gStart[b]))}<small>${kindName(gStart[a],gStart[b])} on ${gStart[a].x} · T${gStart[a].t} → T${gStart[b].t} · ${okp?'✓ still in this order':'✗ order changed'}</small></div>`}).join('')||'<div class="empty">no conflicting pairs</div>';
+ if(so&&gMoves)mark('swap')}
+async function gSolve(anim=0){const S=serial(gStart);
+ if(!S.serializable){const cy=S.cycle;gMsg=msg('err',`Impossible: the precedence graph has the cycle ${cy.map(t=>'T'+t).concat('T'+cy[0]).join(' → ')}.`,`The conflicting pairs need ${cy.map((t,i)=>`T${t} before T${cy[(i+1)%cy.length]}`).join(' and ')}. No serial order can do all of that, so no list of allowed swaps reaches a serial schedule.`);gHit=-1;gMoved=-1;gRender();return}
+ const rank={};S.orders[0].forEach((t,i)=>rank[t]=i);
+ let guard=0;while(guard++<400){let i=-1;for(let j=0;j<gOps.length-1;j++)if(rank[gOps[j].t]>rank[gOps[j+1].t]){i=j;break}if(i<0)break;
+  if(anim){const btn=$$('#gchips .sw')[i];if(btn){await movePtr(btn)}}gSwap(i);if(anim)await sleep(anim)}}
+$('#gpre').innerHTML=GAME.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+$('#gpre').onchange=()=>gLoad(+$('#gpre').value);$('#greset').onclick=()=>gLoad(+$('#gpre').value);$('#gsolve').onclick=()=>gSolve(0);
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['When do two operations in a schedule conflict?',['When they are in the same transaction','When they belong to different transactions, use the same item, and at least one is a write','When both are reads of the same item','When they use different items'],1,'All three conditions must hold. Two reads never conflict.'],
+ ['In r1(X); r2(X); w1(X); r1(Y); w2(X); w1(Y), which edges does the precedence graph have?',['Only T1 → T2','Only T2 → T1','T1 → T2 and T2 → T1, a cycle','No edges'],2,'r1(X) before w2(X) gives T1 → T2; r2(X) before w1(X) gives T2 → T1. A cycle: not conflict serializable.'],
+ ['A schedule’s precedence graph has no cycle. What can you say?',['It is serial','It is conflict serializable, equivalent to any topological order of the graph','It is not recoverable','Nothing'],1,'No cycle means conflict serializable. A serial schedule is only one special case.'],
+ ['r1(X); w1(X); r2(X); r1(Y); w2(X); c2; a1. Which class does it fail?',['Strict only','It is not recoverable: T2 read from T1 and committed before T1 ended','It is strict','It is serial'],1,'T2 read X from T1 and committed first. When T1 aborts, T2 cannot be rolled back.'],
+ ['What is a cascading rollback?',['Rolling back the whole database','One transaction’s abort forces other transactions that read its uncommitted data to roll back too','A backup copy','A deadlock'],1,'Cascadeless schedules avoid it: transactions read only committed values.'],
+ ['Which is the correct order, from the strongest condition to the weakest?',['Recoverable ⊂ cascadeless ⊂ strict','Strict ⊂ cascadeless ⊂ recoverable','Cascadeless ⊂ strict ⊂ recoverable','They are unrelated'],1,'Every strict schedule is cascadeless, and every cascadeless schedule is recoverable.'],
+ ['w1(X); w2(X); a1 is cascadeless. Why is it not strict?',['T2 reads X','T2 writes X before T1, the last writer of X, has ended','T1 commits','It has no reads'],1,'If T1 aborts, undo restores the value from before T1’s write, and T2’s write is lost.'],
+ ['Two operations next to each other may be swapped without changing the result when…',['they are in the same transaction','they are from different transactions and do not conflict','they conflict','one is a commit'],1,'That is why a schedule that can be swapped into a serial one is conflict equivalent to it.'],
+ ['In the lab, the “fee concession claimed twice” schedule ran on real engines. Which settings let both claims commit?',['Only SQLite','MySQL below SERIALIZABLE and PostgreSQL READ COMMITTED and REPEATABLE READ','None','Only PostgreSQL SERIALIZABLE'],1,'Only SERIALIZABLE (MySQL by a deadlock, PostgreSQL by a serialization failure) and SQLite stopped the second claim.'],
+ ['On the display-board schedule, which real setting committed a board total of 55 although X + Y was 60?',['PostgreSQL READ COMMITTED','MySQL READ UNCOMMITTED','MySQL SERIALIZABLE','SQLite'],1,'Only READ UNCOMMITTED lets T2 read the uncommitted 35, and nothing undoes T2’s commit when T1 aborts.'],
+ ['Which schedule is view serializable but not conflict serializable?',['r1(X); w1(X); r2(X); w2(X)','r1(X); w2(X); w1(X); w3(X)','r1(X); r2(X)','w1(X); c1; w2(X); c2'],1,'Blind writes by T2 and T3 make it view equivalent to T1 → T2 → T3, but its precedence graph has a cycle between T1 and T2.'],
+ ['How many serial orders do three transactions have?',['3','6','9','1'],1,'3! = 3 × 2 × 1 = 6. The brute-force table in the lab lists all six.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-schedules');
+
+/* ================= start ================= */
+$('#spre').value='2';sLoad(SER[2][1],SER[2][2]);
+$('#rpre').value='1';rLoad(REC[1][1],REC[1][2]);
+$('#gpre').value='2';gLoad(2);
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function movePtr(el){moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200)}
+const elOf=el=>typeof el==='string'?document.querySelector(el):el;
+async function tap(el){el=elOf(el);await movePtr(el);el.click();await sleep(150)}
+async function pickOpt(sel,i){sel=elOf(sel);await movePtr(sel);sel.value=String(i);sel.dispatchEvent(new Event('change'));await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('ser');
+window.demo={
+ sleep,
+ async point(el){el=elOf(el);await movePtr(el)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow({ser:'ser',rec:'rec',swap:'swap'}[k]||k)},
+ /* tool 1 */
+ async sInit(i,k=0,view=0){$('#spre').value=String(i);sView=view;sLoad(SER[i][1],SER[i][2]);sK=k;sRender()},
+ async sPick(i){await pickOpt('#spre',i)},
+ async sNext(n=1,gap=500){for(let j=0;j<n;j++){if($('#snext').disabled)break;await tap('#snext');await sleep(gap)}},
+ async sEnd(){await tap('#send')},
+ async sView(i){await tap($$('#sview button')[i])},
+ /* tool 2 */
+ async rInit(i,k=0,view=0){$('#rpre').value=String(i);rView=view;rLoad(REC[i][1],REC[i][2]);rK=k;rRender()},
+ async rPick(i){await pickOpt('#rpre',i)},
+ async rNext(n=1,gap=500){for(let j=0;j<n;j++){if($('#rnext').disabled)break;await tap('#rnext');await sleep(gap)}},
+ async rEnd(){await tap('#rend')},
+ async rView(i){await tap($$('#rview button')[i])},
+ /* tool 3 */
+ async gInit(i){$('#gpre').value=String(i);gLoad(i)},
+ async gPick(i){await pickOpt('#gpre',i)},
+ async gSwap(i){const b=$$('#gchips .sw')[i];await movePtr(b);gSwap(i);await sleep(300)},
+ async gSolve(){await tap('#gsolve')},
+ async gSolveAnim(gap=450){await gSolve(gap)},
+ /* test hooks (read-only) */
+ _parse:s=>{try{return fmt(parse(s))}catch(e){return 'ERR '+e.message}},
+ _an:s=>{const ops=parse(s),P=proj(ops);const S=serial(P),R=recov(ops),B=bruteForce(P);
+  return{edges:S.E.map(e=>[e.a,e.b,e.items]).sort(),serializable:S.serializable,orders:S.orders,cycle:S.cycle,brute:B.filter(b=>b.ok).map(b=>b.order),
+   view:viewSerial(P),complete:R.complete,recoverable:R.recoverable,cascadeless:R.cascadeless,strict:R.strict,
+   rf:R.RF.map(d=>[d.p,d.reader,d.writer]),casc:R.casc}},
+ _g:()=>({ops:fmt(gOps),moves:gMoves,serial:gSerialOrder(gOps)}),
+ _engine:()=>ENGINE
+};
+</script>
+</body>
+</html>
