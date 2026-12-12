@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concurrency Control and Two-Phase Locking Lab · Database Management System · VCAS Interactive Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/lab.css">
+<style>
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:2px 10px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-size:13.5px;white-space:nowrap}
+.badge.good{border-color:var(--good);color:var(--good)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.info{border-color:var(--c2);color:var(--c2)}.badge.warn{border-color:var(--c4);color:var(--c4)}
+.pane{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.pane h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
+.pane h3 small{font:600 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.cmsg{border-radius:12px;padding:7px 12px;font-weight:700;border:2px solid var(--line);background:var(--panel);overflow-wrap:anywhere;margin-top:8px}
+.cmsg.err{border-color:var(--bad)}.cmsg.err .h{color:var(--bad)}
+.cmsg.ok{border-color:var(--good)}.cmsg.ok .h{color:var(--good)}
+.cmsg.warn{border-color:var(--c4)}.cmsg.warn .h{color:var(--c4)}
+.cmsg.info{border-color:var(--c2)}.cmsg.info .h{color:var(--c2)}
+.cmsg .sub{display:block;font-weight:500;color:var(--ink);margin-top:3px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
+.sub2{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.olab{font:800 13px "Red Hat Text",sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pick{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:6px}
+.pick select{min-width:0;max-width:100%;font-weight:700}
+.pick label{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:15px}
+.note{margin-top:10px;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.t1{color:var(--c1)}.t2{color:var(--c3)}.t4{color:var(--c2)}.t5{color:var(--ink)}
+/* tables */
+.rtab{width:100%;border-collapse:collapse;font-size:14px}
+.rtab th,.rtab td{border-bottom:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+.rtab th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft)}
+.rtab td.e{font-weight:800}
+.rtab .res{font:700 14px "Red Hat Mono",monospace}
+.rtab .mono{font:600 13.5px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.rtab .bad{color:var(--bad)}.rtab .good{color:var(--good)}.rtab .warn{color:var(--c4)}
+.rtab tr.hl td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.rtab tr.dim td{opacity:.42}
+.rtab tr.bad td:last-child{color:var(--bad);font-weight:700}
+.rwrap{overflow-x:auto;max-width:100%}
+.logbox{max-height:330px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+/* lock table entries */
+.ltab{width:100%;border-collapse:collapse;font:600 15px "Red Hat Mono",monospace}
+.ltab th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft);text-align:left;padding:4px 8px}
+.ltab td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.lk{display:inline-block;padding:1px 9px;border-radius:999px;border:2px solid currentColor;font:800 13px "Red Hat Text",sans-serif}
+.lk.S{color:var(--c2)}.lk.X{color:var(--bad)}.lk.B{color:var(--bad)}.lk.U{color:var(--muted)}
+.qchip{display:inline-block;margin:1px 3px 1px 0;padding:0 7px;border-radius:8px;border:1.5px dashed var(--c4);color:var(--c4);font:700 13px "Red Hat Mono",monospace}
+.empty{font-style:italic;color:var(--muted);font-size:14px}
+/* compatibility matrix */
+.mat{border-collapse:separate;border-spacing:4px;font-size:14.5px}
+.mat th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);text-align:center;padding:3px 6px}
+.mat th.rh{text-align:right}
+.mat td{min-width:96px;text-align:center;padding:6px 8px;border-radius:10px;font-weight:800;border:2px solid var(--line)}
+.mat td.g{color:var(--good)}.mat td.w{color:var(--bad)}
+.mat td.on{outline:4px solid var(--accent);outline-offset:1px;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+/* programs + schedule (tool 2) */
+.progs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.prog{border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--soft)}
+.prog h4{margin:0 0 4px;font:900 17px "Red Hat Display",sans-serif;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
+.prog ol{margin:0;padding:0;list-style:none;font:600 14.5px "Red Hat Mono",monospace}
+.prog li{padding:1px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog li.done{opacity:.45}
+.prog li.cur{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:2px solid var(--accent)}
+.prog li.wt{background:color-mix(in srgb,var(--c4) 18%,transparent);outline:2px dashed var(--c4)}
+.prog li .g{color:var(--c2);font-weight:800}.prog li .s{color:var(--c4);font-weight:800}
+.prog li.first{text-decoration:underline;text-decoration-thickness:2px}
+.sch{width:100%;border-collapse:collapse;font:500 14.5px "Red Hat Mono",monospace}
+.sch th{font:800 12.5px "Red Hat Text",sans-serif;color:var(--muted);background:var(--soft);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);position:sticky;top:0}
+.sch td{padding:2px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+.sch td.tm{width:34px;color:var(--muted);font-weight:700;text-align:right}
+.sch tr.last td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sch .w{color:var(--c4);font-weight:800}.sch .gr{color:var(--good);font-weight:800}.sch .ab{color:var(--bad);font-weight:800}
+.sch .v{color:var(--muted);font-weight:700}
+.schwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:420px}
+.vals{display:flex;flex-wrap:wrap;gap:8px}
+.val{border:2px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--soft);font:800 16px "Red Hat Mono",monospace}
+.val small{display:block;font:700 12px "Red Hat Text",sans-serif;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font:700 12px "Red Hat Text",sans-serif;fill:var(--muted)}
+/* wait-for graph */
+.gwrap{border:1px solid var(--line);border-radius:12px;background:var(--soft);display:flex;justify-content:center}
+.gwrap svg{width:100%;max-width:440px;height:auto;display:block}
+.gnode circle{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}
+.gnode.off circle{stroke-dasharray:5 4;stroke:var(--muted)}
+.gnode text{font:900 19px "Red Hat Display",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.gnode text.ts{font:700 13px "Red Hat Text",sans-serif;fill:var(--muted)}
+.gedge path{fill:none;stroke:var(--c2);stroke-width:2.6}
+.gedge text{font:800 15px "Red Hat Mono",monospace;fill:var(--c2);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--soft);stroke-width:5px}
+.gedge.cyc path{stroke:var(--bad);stroke-width:3.4;stroke-dasharray:9 5}
+.gedge.cyc text{fill:var(--bad)}
+.dec td.on{outline:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:6px;color:var(--muted);font-weight:700}
+/* pointer + caption (video) */
+.ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(224,17,95,.25);border:3px solid #e0115f;pointer-events:none;z-index:70;transition:transform 650ms var(--ease-io),opacity 300ms;opacity:0}
+.ptr.click{animation:ripple 450ms ease-out}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(224,17,95,.6)}100%{box-shadow:0 0 0 26px rgba(224,17,95,0)}}
+.cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--band);color:#fff;font:800 24px "Red Hat Display",system-ui,sans-serif;padding:10px 22px;border-radius:14px;opacity:0;transition:opacity 300ms;z-index:65;max-width:90%;text-align:center;pointer-events:none}
+.cap.on{opacity:1}
+.vhead{display:none;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vhead h2{font-size:32px;margin:0}
+.vhead span{font-size:17px;color:var(--muted);font-weight:700}
+/* video mode */
+body.video{overflow:hidden}
+body.video nav.top,body.video .not-video,body.video header.hero,body.video footer{display:none!important}
+body.video section.band{display:none}
+body.video section.tool.vshow{display:flex;position:fixed;inset:0;padding:14px 36px;flex-direction:column;background:var(--bg);overflow:hidden}
+body.video .tool .wrap{max-width:none;width:100%}
+body.video .vhead{display:flex}
+body.video .btn{font-size:18px;min-height:46px}
+body.video .pick select{font-size:19px;min-height:46px}
+body.video .pick label{font-size:18px}
+body.video .olab,body.video .sub2{font-size:15px}
+body.video .pane h3{font-size:23px}
+body.video .pane h3 small{font-size:15px}
+body.video .cmsg{font-size:19px}
+body.video .rtab{font-size:17px}
+body.video .rtab th{font-size:14.5px}
+body.video .rtab .res,body.video .rtab .mono{font-size:16px}
+body.video .ltab{font-size:19px}
+body.video .ltab th{font-size:14.5px}
+body.video .lk{font-size:15px}
+body.video .qchip{font-size:16px}
+body.video .mat{font-size:18px}
+body.video .mat th{font-size:15px}
+body.video .mat td{min-width:130px;padding:9px 10px}
+body.video .prog ol{font-size:18px}
+body.video .prog h4{font-size:21px}
+body.video .sch{font-size:18px}
+body.video .sch th{font-size:14.5px}
+body.video .schwrap{max-height:545px}
+body.video .val{font-size:20px}
+body.video .val small{font-size:14px}
+body.video .chart text{font-size:14px}
+body.video .gwrap svg{max-width:520px}
+body.video .note{font-size:16px}
+body.video .badge{font-size:16px}
+body.video .legend{font-size:16px}
+body.video .logbox{max-height:none}
+body.video #rtabw{max-height:calc(100vh - 250px);overflow-y:auto}
+body.video .seg button{font-size:18px;min-height:44px}
+body.video #locks .two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+body.video #tpl .two{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+body.video #dl .two{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+body.video .hide-v{display:none!important}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.progs{grid-template-columns:minmax(0,1fr)}.mat td{min-width:72px;padding:5px}.sch{font-size:13px}.ltab{font-size:13.5px}}
+</style>
+</head>
+<body>
+<nav class="top" id="labnav" aria-label="Sections"></nav>
+
+<header class="hero band not-video">
+ <div class="wrap">
+  <div class="crumb"><a href="../../">VCAS Interactive Labs</a> › <a href="../">Database Management System</a> › Chapter 22</div>
+  <div class="kick">Database Management System · CYS4CJ204</div>
+  <h1>Locks, two-phase locking and deadlocks</h1>
+  <p class="lead" style="margin-top:14px">Be the lock manager: give read and write locks to transactions and watch the lock table, the waiting queue and the compatibility matrix decide who waits. Then interleave the chapter's T1 and T2 yourself, see the locked-but-wrong result, and see how two-phase locking (and its strict, rigorous and conservative variations) stops it. Make a deadlock, draw its wait-for graph, and break it by detection, wait-die or wound-wait. Every case is also shown as it really ran on MySQL and PostgreSQL servers. This is Module IV, Chapter 22: Concurrency Control and Two-Phase Locking.</p>
+  <div class="codes-row"><span>CYS4CJ204 · B.Sc Cyber Security S4</span><span>Module IV · Chapter 22</span></div>
+ </div>
+</header>
+
+<!-- TOOL 1: the lock manager -->
+<section class="band tool" id="locks" data-nav="Lock table">
+ <div class="wrap">
+  <div class="vhead"><h2>Be the lock manager</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Be the lock manager</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A <b>lock</b> is a variable on a data item that says what may be done with it now. With <b>binary locks</b> an item is either locked (1) or unlocked (0), and only one transaction can hold it. With <b>shared/exclusive locks</b> many transactions may hold a read (shared) lock together, but a write (exclusive) lock needs the item alone. Pick a ready-made example and press <b>Next step</b>, or choose a transaction and an item and send your own requests. The lock manager grants, makes the transaction wait in the queue, or refuses a request that breaks a locking rule.</p>
+  <div class="pick"><span class="olab">Lock type</span><span class="seg" id="lmode" aria-label="Lock type"></span><label class="hide-v"><input type="checkbox" id="lfcfs"> First come, first served queue</label></div>
+  <div class="pick"><span class="olab">Example</span><select id="lpre" aria-label="Choose an example"></select><button class="btn primary" id="lnext">Next step ▶</button><button class="btn" id="lall">All steps</button><button class="btn" id="lreset">Start again</button><span class="hint" id="linfo"></span></div>
+  <div class="pick not-video" id="lfree"><span class="olab">Your request</span><select id="lT" aria-label="Transaction"></select><select id="lI" aria-label="Data item"></select><span id="lops"></span></div>
+  <div class="two">
+   <div class="pane">
+    <h3>Requests <small>newest at the bottom</small></h3>
+    <div class="logbox rwrap"><table class="rtab" id="llog"></table></div>
+    <div id="lmsg" aria-live="polite"></div>
+   </div>
+   <div class="pane">
+    <h3>Lock table <small id="lsub"></small></h3>
+    <div class="rwrap"><table class="ltab" id="ltab"></table></div>
+    <div id="lmatw"><div class="sub2" id="lmatt">Compatibility: lock held by another vs lock requested</div><div class="rwrap" id="lmat"></div></div>
+    <div class="sub2">Who waits for whom</div><div id="lwf"></div>
+    <div id="lreal"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 2: two-phase locking -->
+<section class="band alt tool" id="tpl" data-nav="Two-phase locking">
+ <div class="wrap">
+  <div class="vhead"><h2>T1 and T2: locked, but correct?</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">T1 and T2: locked, but correct?</h2>
+  <p class="hint not-video" style="margin-bottom:14px">These are the two transactions of the chapter: T1 does X := X + Y and T2 does Y := X + Y, starting from X = 20 and Y = 30. Run one after the other they give X = 50, Y = 80 (T1 first) or X = 70, Y = 50 (T2 first); any correct interleaving must give one of these. Press <b>T1 next</b> and <b>T2 next</b> in any order you like, or use a ready-made order. A request that must wait is shown in amber, and the transaction cannot move until the lock manager grants it. A transaction follows <b>two-phase locking (2PL)</b> when every lock comes before its first unlock (the first unlock is underlined in each program).</p>
+  <div class="pick"><span class="olab">Programs</span><select id="tvar" aria-label="Which programs"></select></div>
+  <div class="acts"><button class="btn primary" id="tst1">T1 next ▶</button><button class="btn primary" id="tst2">T2 next ▶</button><button class="btn" id="to11">Slide 11 order</button><button class="btn" id="to37">Deadlock order</button><button class="btn" id="trest">Run the rest</button><button class="btn" id="treset">Start again</button><span class="hint" id="tinfo"></span></div>
+  <div class="two">
+   <div>
+    <div class="progs" id="tprogs"></div>
+    <div class="pane" style="margin-top:10px">
+     <h3>Schedule <small>time goes down</small></h3>
+     <div class="schwrap" id="tschw"><table class="sch" id="tsch"></table></div>
+    </div>
+   </div>
+   <div class="pane">
+    <h3>Database and locks <small id="tsub"></small></h3>
+    <div class="vals" id="tvals"></div>
+    <div class="rwrap" style="margin-top:8px"><table class="ltab" id="tltab"></table></div>
+    <div class="sub2">Number of locks held over time</div>
+    <div class="chart" id="tchart"></div>
+    <div id="tverd" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 3: deadlocks -->
+<section class="band tool" id="dl" data-nav="Deadlocks">
+ <div class="wrap">
+  <div class="vhead"><h2>Deadlock: detect it or prevent it</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">Deadlock: detect it or prevent it</h2>
+  <p class="hint not-video" style="margin-bottom:14px">A <b>deadlock</b> happens when each transaction in a set waits for an item locked by another one in the set. The <b>wait-for graph</b> has an edge Ti → Tj when Ti waits for an item locked by Tj; a cycle means deadlock. Choose how the DBMS handles it: do nothing, <b>detect</b> cycles and abort a victim (the youngest), or prevent deadlock with timestamps: in <b>wait-die</b> an older transaction may wait for a younger one, but a younger one that asks dies; in <b>wound-wait</b> an older one wounds (aborts) the younger holder, and a younger one waits. An aborted transaction restarts later with the same timestamp. Here commit releases all locks.</p>
+  <div class="pick"><span class="olab">Example</span><select id="dpre" aria-label="Choose an example"></select></div>
+  <div class="pick"><span class="olab">Handling</span><span class="seg" id="dpol" aria-label="Deadlock handling"></span></div>
+  <div class="acts"><button class="btn primary" id="dnext">Next step ▶</button><button class="btn" id="dall">All steps</button><button class="btn" id="dreset">Start again</button><span class="hint" id="dinfo"></span></div>
+  <div class="two">
+   <div class="pane">
+    <h3>What happens <small id="dsub"></small></h3>
+    <div class="logbox rwrap" id="dlogw"><table class="rtab" id="dlog"></table></div>
+    <div id="dmsg" aria-live="polite"></div>
+   </div>
+   <div class="pane">
+    <h3>Wait-for graph <small id="dgi"></small></h3>
+    <div class="gwrap" id="dgraph"></div>
+    <div id="ddec"></div>
+    <div class="rwrap"><table class="ltab" id="dltab"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- TOOL 4: real engines -->
+<section class="band alt tool" id="real" data-nav="Real engines">
+ <div class="wrap">
+  <div class="vhead"><h2>The same cases on real database servers</h2><span>VCAS Interactive Labs · CYS4CJ204 Database Management System</span></div>
+  <h2 class="not-video">The same cases on real database servers</h2>
+  <p class="hint not-video" style="margin-bottom:14px">While this lab was built, every case below was run on private MySQL and PostgreSQL servers, one real connection (session) per transaction, step by step in the order shown. In SQL, <code>SELECT … FOR SHARE</code> asks for a shared (read) lock on the rows it reads, <code>SELECT … FOR UPDATE</code> and <code>UPDATE</code> take an exclusive (write) lock, and the locks are kept until <code>COMMIT</code> or <code>ROLLBACK</code>: strict two-phase locking. A step that did not finish within 1.5 seconds is marked as waiting. Nothing here is typed by hand: the page shows the saved results.</p>
+  <div class="pick"><span class="olab">Case</span><select id="rcase" aria-label="Choose a case"></select><span class="seg" id="reng" aria-label="Engine"></span></div>
+  <div class="acts"><button class="btn" id="rback">◀ Back</button><button class="btn primary" id="rnext">Next step ▶</button><button class="btn" id="rend">All steps</button><span class="hint" id="rinfo"></span></div>
+  <div class="two">
+   <div class="pane"><h3>Sessions <small id="rsub"></small></h3><div class="rwrap" id="rtabw"><table class="rtab" id="rtab"></table></div></div>
+   <div class="pane"><h3 id="rrh">What the server says</h3><div id="rright"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band not-video" id="practice" data-nav="Practice">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><span id="qscore"></span><button class="btn" id="qreset">Try again</button></div>
+ </div>
+</section>
+
+<footer class="band alt not-video" style="padding-top:20px;padding-bottom:30px"><div class="wrap hint">© Vedavyasa College of Arts and Science · Database Management System lab for CYS4CJ204 (University of Calicut, CUFYUGP 2024). Every grant, wait, refusal, lock table, schedule value, wait-for graph, deadlock and timestamp decision on this page is computed by code in this page; nothing is sent anywhere. The same results were checked against a separate Python program on thousands of random cases while the lab was built. All "real engine" results were produced while this lab was built, by running the cases with one session per transaction on private MySQL and PostgreSQL servers. Names, register numbers, seat counts and timestamps are made-up teaching data.</div></footer>
+
+<div class="ptr" id="ptr"></div><div class="cap" id="cap"></div>
+<script src="../../assets/lab.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=Lab.esc,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VIDEO=new URLSearchParams(location.search).has('video');
+if(VIDEO)document.body.classList.add('video');
+function msg(kind,a,b){const ic={ok:'✓',err:'✗',warn:'!',info:'i'}[kind];return `<div class="cmsg ${kind}"><span class="h">${ic} ${a}</span>${b?`<span class="sub">${b}</span>`:''}</div>`}
+function mark(id){Lab.done(id)}
+const TMAP={1:'t1',2:'t2',3:'t4',4:'t5',5:'t1',6:'t2',7:'t2',8:'t5',9:'t4'};
+function tc(T){const n=parseInt(String(T).replace(/\D/g,''))||1;return TMAP[n]||'t1'}
+const tn=T=>`<b class="${tc(T)}">${esc(T)}</b>`;
+
+/* ================= real-engine results (written by work/inject_engine.py from work/engines.json) ================= */
+/*ENGINE-RESULTS-START*/
+const ENGINE={"v":{"my":"MySQL 8.0.46","pg":"PostgreSQL 16.15"},"settings":{"my_deadlock_detect":"ON","pg_deadlock_timeout":"1s","my_iso":"REPEATABLE READ","pg_iso":"READ COMMITTED","my_lock_wait_timeout_default":50},"compat":{"my:row":{"none/S":{"waited":false},"none/X":{"waited":false},"none/plain":{"waited":false},"S/S":{"waited":false},"S/X":{"waited":true},"S/plain":{"waited":false},"X/S":{"waited":true},"X/X":{"waited":true},"X/plain":{"waited":false},"plain/S":{"waited":false},"plain/X":{"waited":false},"plain/plain":{"waited":false}},"pg:row":{"none/S":{"waited":false},"none/X":{"waited":false},"none/plain":{"waited":false},"S/S":{"waited":false},"S/X":{"waited":true},"S/plain":{"waited":false},"X/S":{"waited":true},"X/X":{"waited":true},"X/plain":{"waited":false},"plain/S":{"waited":false},"plain/X":{"waited":false},"plain/plain":{"waited":false}},"pg:advisory":{"none/S":{"waited":false},"none/X":{"waited":false},"S/S":{"waited":false},"S/X":{"waited":true},"X/S":{"waited":true},"X/X":{"waited":true}}},"cases":[{"id":"rw","title":"Readers and a writer (slide 28)","about":"T3 and T5 read Fahad's CGPA (row VC24CS02) with FOR SHARE, a read lock. T7 asks for FOR UPDATE, a write lock. Then T8 asks to read while T7 holds the write lock.","runs":{"my":{"sessions":["T3","T5","T7","T8"],"steps":[{"T":"T3","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"locks":[{"T":"T3","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"}]},{"T":"T5","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"locks":[{"T":"T3","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"},{"T":"T5","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"}]},{"T":"T7","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR UPDATE","label":"write_lock(CGPA:VC24CS02)","result":7.9,"waited":true,"wait_s":2.4,"went_on_after":"T5: COMMIT","locks":[{"T":"T3","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"},{"T":"T5","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"},{"T":"T7","table":"STUDENT","mode":"X,REC_NOT_GAP","status":"WAITING","data":"'VC24CS02'"}]},{"T":"T3","sql":"COMMIT","result":"committed","locks":[{"T":"T5","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"},{"T":"T7","table":"STUDENT","mode":"X,REC_NOT_GAP","status":"WAITING","data":"'VC24CS02'"}]},{"T":"T5","sql":"COMMIT","result":"committed","locks":[{"T":"T7","table":"STUDENT","mode":"X,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"}]},{"T":"T8","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"waited":true,"wait_s":2.0,"went_on_after":"T7: COMMIT","locks":[{"T":"T7","table":"STUDENT","mode":"X,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"},{"T":"T8","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"WAITING","data":"'VC24CS02'"}]},{"T":"T7","sql":"COMMIT","result":"committed","locks":[{"T":"T8","table":"STUDENT","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'VC24CS02'"}]},{"T":"T8","sql":"COMMIT","result":"committed","locks":[]}],"summary":"T7 waited 2.4 s for write_lock(CGPA:VC24CS02), then went on after T5: COMMIT; T8 waited 2.0 s for read_lock(CGPA:VC24CS02), then went on after T7: COMMIT.","good":true},"pg":{"sessions":["T3","T5","T7","T8"],"steps":[{"T":"T3","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"locks":[]},{"T":"T5","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"locks":[]},{"T":"T7","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR UPDATE","label":"write_lock(CGPA:VC24CS02)","result":7.9,"waited":true,"wait_s":2.4,"went_on_after":"T5: COMMIT","locks":[{"T":"T7","locktype":"transactionid","mode":"ShareLock"}]},{"T":"T3","sql":"COMMIT","result":"committed","locks":[{"T":"T7","locktype":"transactionid","mode":"ShareLock"}]},{"T":"T5","sql":"COMMIT","result":"committed","locks":[]},{"T":"T8","sql":"SELECT CGPA FROM STUDENT WHERE RegNo = 'VC24CS02' FOR SHARE","label":"read_lock(CGPA:VC24CS02)","result":7.9,"waited":true,"wait_s":2.0,"went_on_after":"T7: COMMIT","locks":[{"T":"T8","locktype":"transactionid","mode":"ShareLock"}]},{"T":"T7","sql":"COMMIT","result":"committed","locks":[]},{"T":"T8","sql":"COMMIT","result":"committed","locks":[]}],"summary":"T7 waited 2.4 s for write_lock(CGPA:VC24CS02), then went on after T5: COMMIT; T8 waited 2.0 s for read_lock(CGPA:VC24CS02), then went on after T7: COMMIT.","good":true}}},{"id":"up","title":"An upgrade that must wait (slide 29)","about":"T1 and T2 both read X with FOR SHARE. T1 then asks for FOR UPDATE on the same row: an upgrade from a read lock to a write lock.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20,"locks":[{"T":"T1","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"}]},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20,"locks":[{"T":"T1","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"},{"T":"T2","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"}]},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":2.0,"went_on_after":"T2: COMMIT","locks":[{"T":"T1","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"},{"T":"T2","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"},{"T":"T1","table":"ITEM","mode":"X,REC_NOT_GAP","status":"WAITING","data":"'X'"}]},{"T":"T2","sql":"COMMIT","result":"committed","locks":[{"T":"T1","table":"ITEM","mode":"X,REC_NOT_GAP","status":"GRANTED","data":"'X'"},{"T":"T1","table":"ITEM","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"}]},{"T":"T1","sql":"COMMIT","result":"committed","locks":[]}],"summary":"T1 waited 2.0 s for write_lock(X), then went on after T2: COMMIT.","good":true},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":1.8,"went_on_after":"T2: COMMIT"},{"T":"T2","sql":"COMMIT","result":"committed"},{"T":"T1","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 1.8 s for write_lock(X), then went on after T2: COMMIT.","good":true}}},{"id":"up2","title":"Two upgrades at once (slide 29)","about":"Both T1 and T2 hold read locks on X, and both ask to upgrade. Each waits for the other to give up its read lock.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":1.8,"went_on_after":"T2: write_lock(X)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","error":"ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s)"},{"T":"T1","sql":"COMMIT","result":"committed"},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 1.8 s for write_lock(X), then went on after T2: write_lock(X); T2 got an error: ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s); the program then ran ROLLBACK for T2.","good":true},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":2.8,"went_on_after":"T2: write_lock(X)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","error":"deadlock detected (after 1.0 s)","detail":"Process 14966 waits for ShareLock on transaction 1013; blocked by process 14964.\nProcess 14964 waits for ShareLock on transaction 1014; blocked by process 14966."},{"T":"T1","sql":"COMMIT","result":"committed"},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 2.8 s for write_lock(X), then went on after T2: write_lock(X); T2 got an error: deadlock detected (after 1.0 s); the program then ran ROLLBACK for T2.","good":true}}},{"id":"bin","title":"Binary lock: one holder (slide 27)","about":"MySQL's named locks behave like binary locks: GET_LOCK('X', 20) returns 1 when the lock is granted, and waits (here up to 20 seconds) while another session holds it. In a second run, T2 asked with a 1 second limit while T1 held the lock, and GET_LOCK returned 0 (not granted).","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT GET_LOCK('X', 20)","label":"lock_item(X)","result":1},{"T":"T2","sql":"SELECT GET_LOCK('X', 20)","label":"lock_item(X)","result":1,"waited":true,"wait_s":1.8,"went_on_after":"T1: unlock_item(X)"},{"T":"T1","sql":"SELECT RELEASE_LOCK('X')","label":"unlock_item(X)","result":1},{"T":"T2","sql":"SELECT RELEASE_LOCK('X')","label":"unlock_item(X)","result":1}],"summary":"T2 waited 1.8 s for lock_item(X), then went on after T1: unlock_item(X).","good":true}}},{"id":"s11","title":"Slide 11 with explicit lock and unlock","about":"T1 and T2 of slide 10, run on PostgreSQL in the order of slide 11. read_lock, write_lock and unlock are PostgreSQL advisory locks (pg_advisory_lock_shared, pg_advisory_lock, pg_advisory_unlock…), which the program takes and releases itself; X and Y are rows of a table, read and written by each transaction from its own copies.","runs":{"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT pg_advisory_lock_shared(2)","label":"read_lock(Y)"},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'Y'","label":"read_item(Y)","result":30},{"T":"T1","sql":"SELECT pg_advisory_unlock_shared(2)","label":"unlock(Y)"},{"T":"T2","sql":"SELECT pg_advisory_lock_shared(1)","label":"read_lock(X)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","result":20},{"T":"T2","sql":"SELECT pg_advisory_unlock_shared(1)","label":"unlock(X)"},{"T":"T2","sql":"SELECT pg_advisory_lock(2)","label":"write_lock(Y)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'Y'","label":"read_item(Y)","result":30},{"T":"T2","label":"Y := X + Y","result":50},{"T":"T2","sql":"UPDATE ITEM SET Val = 50 WHERE Name = 'Y'","label":"write_item(Y)"},{"T":"T2","sql":"SELECT pg_advisory_unlock(2)","label":"unlock(Y)"},{"T":"T1","sql":"SELECT pg_advisory_lock(1)","label":"write_lock(X)"},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","result":20},{"T":"T1","label":"X := X + Y","result":50},{"T":"T1","sql":"UPDATE ITEM SET Val = 50 WHERE Name = 'X'","label":"write_item(X)"},{"T":"T1","sql":"SELECT pg_advisory_unlock(1)","label":"unlock(X)"}],"final":"X = 50, Y = 50: matches neither serial result (serial runs on the same server gave X = 50, Y = 80 and X = 70, Y = 50)","summary":"Nobody had to wait.","good":false}}},{"id":"s34","title":"T1′ and T2′ (2PL) in the same order","about":"The 2PL versions of slide 14, sent in the order of slide 34, with the same advisory locks on PostgreSQL.","runs":{"pg":{"sessions":["T1′","T2′"],"steps":[{"T":"T1′","sql":"SELECT pg_advisory_lock_shared(2)","label":"read_lock(Y)"},{"T":"T1′","sql":"SELECT Val FROM ITEM WHERE Name = 'Y'","label":"read_item(Y)","result":30},{"T":"T1′","sql":"SELECT pg_advisory_lock(1)","label":"write_lock(X)"},{"T":"T1′","sql":"SELECT pg_advisory_unlock_shared(2)","label":"unlock(Y)"},{"T":"T2′","sql":"SELECT pg_advisory_lock_shared(1)","label":"read_lock(X)","waited":true,"wait_s":2.7,"went_on_after":"T1′: unlock(X)"},{"T":"T2′","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","queued":true,"result":50},{"T":"T2′","sql":"SELECT pg_advisory_lock(2)","label":"write_lock(Y)","queued":true},{"T":"T2′","sql":"SELECT pg_advisory_unlock_shared(1)","label":"unlock(X)","queued":true},{"T":"T2′","sql":"SELECT Val FROM ITEM WHERE Name = 'Y'","label":"read_item(Y)","queued":true,"result":30},{"T":"T2′","label":"Y := X + Y","queued":true,"result":80},{"T":"T2′","sql":"UPDATE ITEM SET Val = 80 WHERE Name = 'Y'","label":"write_item(Y)","queued":true},{"T":"T2′","sql":"SELECT pg_advisory_unlock(2)","label":"unlock(Y)","queued":true},{"T":"T1′","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","result":20},{"T":"T1′","label":"X := X + Y","result":50},{"T":"T1′","sql":"UPDATE ITEM SET Val = 50 WHERE Name = 'X'","label":"write_item(X)"},{"T":"T1′","sql":"SELECT pg_advisory_unlock(1)","label":"unlock(X)"}],"final":"X = 50, Y = 80: the same as serial T1 then T2","summary":"T2′ waited 2.7 s for read_lock(X), then went on after T1′: unlock(X).","good":true}}},{"id":"s37a","title":"T1′ and T2′ deadlock (slide 37), explicit locks","about":"The order of slide 37: T1′ and T2′ each take a read lock, then each asks for a write lock on the item the other has read-locked.","runs":{"pg":{"sessions":["T1′","T2′"],"steps":[{"T":"T1′","sql":"SELECT pg_advisory_lock_shared(2)","label":"read_lock(Y)"},{"T":"T1′","sql":"SELECT Val FROM ITEM WHERE Name = 'Y'","label":"read_item(Y)","result":30},{"T":"T2′","sql":"SELECT pg_advisory_lock_shared(1)","label":"read_lock(X)"},{"T":"T2′","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","result":20},{"T":"T1′","sql":"SELECT pg_advisory_lock(1)","label":"write_lock(X)","waited":true,"wait_s":2.8,"went_on_after":"T2′: write_lock(Y)"},{"T":"T2′","sql":"SELECT pg_advisory_lock(2)","label":"write_lock(Y)","error":"deadlock detected","detail":"Process 15138 waits for ExclusiveLock on advisory lock [5,0,2,1]; blocked by process 15137.\nProcess 15137 waits for ExclusiveLock on advisory lock [5,0,1,1]; blocked by process 15138.","released":"pg_advisory_unlock_all()"},{"T":"T1′","sql":"SELECT pg_advisory_unlock_shared(2)","label":"unlock(Y)"},{"T":"T1′","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","label":"read_item(X)","result":20},{"T":"T1′","label":"X := X + Y","result":50},{"T":"T1′","sql":"UPDATE ITEM SET Val = 50 WHERE Name = 'X'","label":"write_item(X)"},{"T":"T1′","sql":"SELECT pg_advisory_unlock(1)","label":"unlock(X)"},{"T":"T2′","sql":null,"label":"unlock(X)","skipped":"this transaction was rolled back"},{"T":"T2′","sql":null,"label":"read_item(Y)","skipped":"this transaction was rolled back"},{"T":"T2′","label":"Y := X + Y","skipped":"this transaction was rolled back"},{"T":"T2′","sql":null,"label":"write_item(Y)","skipped":"this transaction was rolled back"},{"T":"T2′","sql":null,"label":"unlock(Y)","skipped":"this transaction was rolled back"}],"final":"X = 50, Y = 30: T1′ finished; T2′ was the deadlock victim, so its work was not done and it must be run again","summary":"T1′ waited 2.8 s for write_lock(X), then went on after T2′: write_lock(Y); T2′ got an error: deadlock detected; the program then ran ROLLBACK for T2′.","good":false}}},{"id":"dl2","title":"T1′ and T2′ deadlock (slide 37), row locks","about":"The same deadlock written as ordinary SQL: FOR SHARE is read_lock, FOR UPDATE is write_lock.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR SHARE","label":"read_lock(Y)","result":30},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":1.8,"went_on_after":"T2: write_lock(Y)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","error":"ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s)"},{"T":"T1","sql":"COMMIT","result":"committed"},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 1.8 s for write_lock(X), then went on after T2: write_lock(Y); T2 got an error: ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s); the program then ran ROLLBACK for T2.","good":true},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR SHARE","label":"read_lock(Y)","result":30},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","label":"read_lock(X)","result":20},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":2.8,"went_on_after":"T2: write_lock(Y)"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","error":"deadlock detected (after 1.0 s)","detail":"Process 15291 waits for ShareLock on transaction 1030; blocked by process 15289.\nProcess 15289 waits for ShareLock on transaction 1031; blocked by process 15291."},{"T":"T1","sql":"COMMIT","result":"committed"},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 2.8 s for write_lock(X), then went on after T2: write_lock(Y); T2 got an error: deadlock detected (after 1.0 s); the program then ran ROLLBACK for T2.","good":true}}},{"id":"dl3","title":"Three transactions in a cycle (slide 39)","about":"T1 locks Z, T2 locks X, T3 locks Y. Then T1 asks for X, T2 for Y, and T3 for Z: T1 → T2 → T3 → T1.","runs":{"my":{"sessions":["T1","T2","T3"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'Z' FOR UPDATE","label":"write_lock(Z)","result":10},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20},{"T":"T3","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","result":30},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":3.9,"went_on_after":"T2: COMMIT"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","result":30,"waited":true,"wait_s":1.8,"went_on_after":"T3: write_lock(Z)"},{"T":"T3","sql":"SELECT Val FROM ITEM WHERE Name = 'Z' FOR UPDATE","label":"write_lock(Z)","error":"ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s)"},{"T":"T1","sql":"COMMIT","result":"committed","queued":true},{"T":"T2","sql":"COMMIT","result":"committed"},{"T":"T3","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 3.9 s for write_lock(X), then went on after T2: COMMIT; T2 waited 1.8 s for write_lock(Y), then went on after T3: write_lock(Z); T3 got an error: ERROR 1213: Deadlock found when trying to get lock; try restarting transaction (after 0.0 s); the program then ran ROLLBACK for T3.","good":true},"pg":{"sessions":["T1","T2","T3"],"steps":[{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'Z' FOR UPDATE","label":"write_lock(Z)","result":10},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20},{"T":"T3","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","result":30},{"T":"T1","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","label":"write_lock(X)","result":20,"waited":true,"wait_s":4.9,"went_on_after":"T2: COMMIT"},{"T":"T2","sql":"SELECT Val FROM ITEM WHERE Name = 'Y' FOR UPDATE","label":"write_lock(Y)","result":30,"waited":true,"wait_s":2.8,"went_on_after":"T3: write_lock(Z)"},{"T":"T3","sql":"SELECT Val FROM ITEM WHERE Name = 'Z' FOR UPDATE","label":"write_lock(Z)","error":"deadlock detected (after 1.0 s)","detail":"Process 15299 waits for ShareLock on transaction 1038; blocked by process 15295.\nProcess 15295 waits for ShareLock on transaction 1039; blocked by process 15297.\nProcess 15297 waits for ShareLock on transaction 1040; blocked by process 15299."},{"T":"T1","sql":"COMMIT","result":"committed","queued":true},{"T":"T2","sql":"COMMIT","result":"committed"},{"T":"T3","sql":"COMMIT","result":"committed"}],"summary":"T1 waited 4.9 s for write_lock(X), then went on after T2: COMMIT; T2 waited 2.8 s for write_lock(Y), then went on after T3: write_lock(Z); T3 got an error: deadlock detected (after 1.0 s); the program then ran ROLLBACK for T3.","good":true}}},{"id":"sa","title":"Strict 2PL and an abort (slide 36)","about":"T1 sets the free seats of bus X from 40 to 35 (UPDATE takes a write lock), then rolls back. T2 asks to read X with FOR SHARE meanwhile.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35","locks":[{"T":"T1","table":"BUS","mode":"X,REC_NOT_GAP","status":"GRANTED","data":"'X'"}]},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X' FOR SHARE","label":"read_lock(X)","result":40,"waited":true,"wait_s":2.0,"went_on_after":"T1: ROLLBACK","locks":[{"T":"T1","table":"BUS","mode":"X,REC_NOT_GAP","status":"GRANTED","data":"'X'"},{"T":"T2","table":"BUS","mode":"S,REC_NOT_GAP","status":"WAITING","data":"'X'"}]},{"T":"T1","sql":"ROLLBACK","result":"rolled back","locks":[{"T":"T2","table":"BUS","mode":"S,REC_NOT_GAP","status":"GRANTED","data":"'X'"}]},{"T":"T2","sql":"COMMIT","result":"committed","locks":[]}],"summary":"T2 waited 2.0 s for read_lock(X), then went on after T1: ROLLBACK.","good":true,"final":"FreeSeats of bus X afterwards: 40"},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35"},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X' FOR SHARE","label":"read_lock(X)","result":40,"waited":true,"wait_s":1.8,"went_on_after":"T1: ROLLBACK"},{"T":"T1","sql":"ROLLBACK","result":"rolled back"},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"T2 waited 1.8 s for read_lock(X), then went on after T1: ROLLBACK.","good":true,"final":"FreeSeats of bus X afterwards: 40"}}},{"id":"sp","title":"The same abort with a plain SELECT","about":"As before, but T2 reads with a plain SELECT, which asks for no lock: it reads the last committed version instead of waiting.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35"},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X'","label":"read_item(X), no lock","result":40},{"T":"T1","sql":"ROLLBACK","result":"rolled back"},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X'","label":"read_item(X), no lock","result":40},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"Nobody had to wait.","good":true,"final":"FreeSeats of bus X afterwards: 40"},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35"},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X'","label":"read_item(X), no lock","result":40},{"T":"T1","sql":"ROLLBACK","result":"rolled back"},{"T":"T2","sql":"SELECT FreeSeats FROM BUS WHERE Bus = 'X'","label":"read_item(X), no lock","result":40},{"T":"T2","sql":"COMMIT","result":"committed"}],"summary":"Nobody had to wait.","good":true,"final":"FreeSeats of bus X afterwards: 40"}}},{"id":"to","title":"Lock wait timeout (slide 20)","about":"T1 changes bus X and keeps its write lock (it has not committed: think of a clerk who left the screen open). T2 wants to change the same row. T2 had set a 2 second limit first: MySQL \"SET SESSION innodb_lock_wait_timeout = 2\", PostgreSQL \"SET lock_timeout = '2s'\". Without such a limit MySQL waits 50 seconds by default.","runs":{"my":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35"},{"T":"T2","sql":"UPDATE BUS SET FreeSeats = 36 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 36","error":"ERROR 1205: Lock wait timeout exceeded; try restarting transaction (after 2.0 s)"},{"T":"T1","sql":"ROLLBACK","result":"rolled back"}],"summary":"T2 got an error: ERROR 1205: Lock wait timeout exceeded; try restarting transaction (after 2.0 s); the program then ran ROLLBACK for T2.","good":true},"pg":{"sessions":["T1","T2"],"steps":[{"T":"T1","sql":"UPDATE BUS SET FreeSeats = 35 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 35"},{"T":"T2","sql":"UPDATE BUS SET FreeSeats = 36 WHERE Bus = 'X'","label":"write_lock(X); write_item(X) = 36","error":"canceling statement due to lock timeout (after 2.0 s)"},{"T":"T1","sql":"ROLLBACK","result":"rolled back"}],"summary":"T2 got an error: canceling statement due to lock timeout (after 2.0 s); the program then ran ROLLBACK for T2.","good":true}}},{"id":"priv","title":"Who may lock rows? (least privilege)","about":"A read-only reporting account (SELECT privilege only) tries a plain read, a read lock and a write lock. A row lock blocks other users, so it should need more than read permission.","runs":{"my":{"sessions":["reader"],"steps":[{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","result":20,"label":"read_item(X), no lock"},{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","result":20,"label":"read_lock(X)"},{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","error":"ERROR 1142: SELECT with locking clause command denied to user 'reader'@'localhost' for table 'ITEM'","label":"write_lock(X)"}],"final":"The account was given only: GRANT SELECT ON u22.* TO 'reader'@'localhost'","summary":"plain SELECT: allowed; FOR SHARE: allowed; FOR UPDATE: refused.","good":true},"pg":{"sessions":["reader"],"steps":[{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X'","result":20,"label":"read_item(X), no lock"},{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR SHARE","error":"permission denied for table item","label":"read_lock(X)"},{"T":"reader","sql":"SELECT Val FROM ITEM WHERE Name = 'X' FOR UPDATE","error":"permission denied for table item","label":"write_lock(X)"}],"final":"The account was given only: GRANT SELECT ON ITEM TO reader","summary":"plain SELECT: allowed; FOR SHARE: refused; FOR UPDATE: refused.","good":true}}}]};
+/*ENGINE-RESULTS-END*/
+
+/* ================= the lock manager (same rules as work/locks.py) ================= */
+const conf=(a,b)=>a==='X'||b==='X'||a==='B'||b==='B';
+class LM{
+ constructor(binary=false,fcfs=false){this.binary=binary;this.fcfs=fcfs;this.hold={};this.q={}}
+ h(i){return this.hold[i]||(this.hold[i]={})}
+ qq(i){return this.q[i]||(this.q[i]=[])}
+ waiting(t){return Object.values(this.q).some(Q=>Q.some(r=>r.t===t))}
+ can(i,t,mode,up){const H=this.h(i),ks=Object.keys(H);if(up)return ks.length===1&&ks[0]===t;return ks.every(u=>u===t||!conf(mode,H[u]))}
+ request(t,i,mode){
+  if(this.waiting(t))return 'refused busy';
+  const H=this.h(i),held=H[t];
+  if(this.binary){if(held)return 'refused 3';if(!Object.keys(H).length){H[t]='B';return 'granted'}this.qq(i).push({t,m:'B',up:false});return 'wait'}
+  if(mode==='S'){if(held==='S')return 'refused 4';if(held==='X'){H[t]='S';this.process(i);return 'downgrade'}}
+  else{if(held==='X')return 'refused 5';
+   if(held==='S'){const ks=Object.keys(H);if(ks.length===1){H[t]='X';return 'upgrade'}this.qq(i).push({t,m:'X',up:true});return 'wait'}}
+  if(this.can(i,t,mode,false)&&!(this.fcfs&&this.qq(i).length)){H[t]=mode;return 'granted'}
+  this.qq(i).push({t,m:mode,up:false});return 'wait'}
+ unlock(t,i){const H=this.h(i);if(!(t in H))return this.binary?'refused 4':'refused 6';delete H[t];return{r:'unlocked',g:this.process(i)}}
+ process(i){const Q=this.qq(i),H=this.h(i),out=[];
+  if(this.binary){if(!Object.keys(H).length&&Q.length){const r=Q.shift();H[r.t]='B';out.push(r)}return out}
+  let k=0;while(k<Q.length){const r=Q[k];if(this.can(i,r.t,r.m,r.up)){Q.splice(k,1);H[r.t]=r.m;out.push(r);continue}if(this.fcfs)break;k++}
+  return out}
+ items(){return [...new Set([...Object.keys(this.hold),...Object.keys(this.q)])].sort()}
+ releaseAll(t){for(const i of Object.keys(this.q))this.q[i]=this.q[i].filter(r=>r.t!==t);
+  for(const i of Object.keys(this.hold))delete this.hold[i][t];
+  const out=[];for(const i of this.items())for(const g of this.process(i))out.push({i,...g});return out}
+ edges(){const E=new Map();
+  for(const i of Object.keys(this.q)){const Q=this.q[i],H=this.h(i);
+   Q.forEach((r,k)=>{for(const u of Object.keys(H))if(u!==r.t&&(r.up||conf(r.m,H[u])))E.set(r.t+'>'+u+'>'+i,{a:r.t,b:u,i});
+    if(this.fcfs)for(const s of Q.slice(0,k))if(s.t!==r.t&&conf(r.m,s.m))E.set(r.t+'>'+s.t+'>'+i,{a:r.t,b:s.t,i})})}
+  return [...E.values()].sort((x,y)=>(x.a+x.b+x.i).localeCompare(y.a+y.b+y.i))}
+ table(){const out={};for(const i of this.items()){const H=this.h(i),Q=this.qq(i);if(!Object.keys(H).length&&!Q.length)continue;
+  const ms=Object.values(H);out[i]={lock:!ms.length?'unlocked':this.binary?'locked':ms.includes('X')?'write-locked':'read-locked',
+   reads:ms.filter(m=>m==='S').length,holders:Object.keys(H).sort(),modes:{...H},queue:Q.map(r=>({...r}))}}return out}
+}
+/* nodes on a cycle: depth-first search from every node (the Python check uses a reachability closure instead) */
+function cycNodes(nodes,E){const adj={};nodes.forEach(n=>adj[n]=[]);E.forEach(e=>{(adj[e.a]=adj[e.a]||[]).push(e.b);adj[e.b]=adj[e.b]||[]});
+ const out=new Set();for(const n of Object.keys(adj)){const seen=new Set(),st=[...adj[n]];while(st.length){const u=st.pop();if(u===n){out.add(n);break}if(seen.has(u))continue;seen.add(u);st.push(...adj[u])}}return out}
+function oneCycle(nodes,E){/* the cycle as a node list, for the message */
+ const adj={};E.forEach(e=>{(adj[e.a]=adj[e.a]||[]).push(e.b)});
+ for(const s of nodes){const path=[s],seen=new Set([s]);const dfs=u=>{for(const v of adj[u]||[]){if(v===s)return true;if(!seen.has(v)){seen.add(v);path.push(v);if(dfs(v))return true;path.pop()}}return false};if(dfs(s))return path}
+ return null}
+const LOCKTXT={S:'read lock',X:'write lock',B:'lock'};
+const RULES={'3':'rule 3: do not issue lock_item(X) if you already hold the lock on X','4b':'rule 4: do not issue unlock_item(X) unless you hold the lock on X',
+ '4':'rule 4: no read_lock(X) if T already holds a read lock on X','5':'rule 5: no write_lock(X) if T already holds a write lock on X','6':'rule 6: no unlock(X) unless T holds a lock on X',busy:'this transaction is waiting, so it cannot send another request'};
+function lockTableHTML(lm,binary,itemsAll){const T=lm.table();const items=itemsAll||Object.keys(T);
+ const head=binary?'<tr><th>item</th><th>LOCK</th><th>locking transaction</th><th>waiting</th></tr>':'<tr><th>item</th><th>LOCK</th><th>no_of_reads</th><th>locking transaction(s)</th><th>waiting</th></tr>';
+ const rows=items.map(i=>{const e=T[i];if(!e)return `<tr><td>${esc(i)}</td><td><span class="lk U">${binary?'0':'unlocked'}</span></td>${binary?'':'<td>0</td>'}<td>–</td><td>–</td></tr>`;
+  const cls=e.lock==='read-locked'?'S':e.lock==='unlocked'?'U':'X';
+  const q=e.queue.length?e.queue.map(r=>`<span class="qchip">${esc(r.t)} ${r.m==='B'?'lock':r.up?'upgrade':r.m==='S'?'read':'write'}</span>`).join(''):'–';
+  return `<tr><td>${esc(i)}</td><td><span class="lk ${cls}">${binary?(e.lock==='locked'?'1':'0'):e.lock}</span></td>${binary?'':`<td>${e.reads}</td>`}<td>${e.holders.length?e.holders.map(t=>tn(t)+(binary?'':`<small class="v"> (${e.modes[t]==='S'?'read':'write'})</small>`)).join(', '):'–'}</td><td>${q}</td></tr>`}).join('');
+ return `<thead>${head}</thead><tbody>${rows||`<tr><td colspan="5" class="empty">no item is locked</td></tr>`}</tbody>`}
+
+/* ================= TOOL 1: lock manager ================= */
+const LPRE=[
+ {name:'Two transactions and one lock (slide 27)',bin:true,items:['X'],steps:[['T1','lock','X'],['T2','lock','X'],['T1','unlock','X'],['T2','unlock','X']]},
+ {name:'Readers and a writer (slide 28)',bin:false,items:['CGPA:VC24CS02'],steps:[['T3','rl','CGPA:VC24CS02'],['T5','rl','CGPA:VC24CS02'],['T7','wl','CGPA:VC24CS02'],['T3','ul','CGPA:VC24CS02'],['T5','ul','CGPA:VC24CS02'],['T8','rl','CGPA:VC24CS02'],['T7','ul','CGPA:VC24CS02'],['T8','ul','CGPA:VC24CS02']]},
+ {name:'An upgrade that must wait (slide 29)',bin:false,items:['X'],steps:[['T1','rl','X'],['T2','rl','X'],['T1','wl','X'],['T2','ul','X'],['T1','ul','X']]},
+ {name:'Two upgrades at once (slide 29)',bin:false,items:['X'],steps:[['T1','rl','X'],['T2','rl','X'],['T1','wl','X'],['T2','wl','X']]},
+ {name:'Breaking the rules (slides 5 and 8)',bin:false,items:['X'],steps:[['T1','rl','X'],['T1','rl','X'],['T1','wl','X'],['T1','wl','X'],['T2','ul','X'],['T1','rl','X'],['T1','ul','X']]},
+ {name:'A writer that never gets in (slide 21)',bin:false,items:['X'],steps:[['T1','rl','X'],['T7','wl','X'],['T2','rl','X'],['T1','ul','X'],['T3','rl','X'],['T2','ul','X'],['T4','rl','X'],['T3','ul','X']]},
+ {name:'Free play: send your own requests',bin:false,items:['X','Y','CGPA:VC24CS02'],steps:[]}];
+const LTS=['T1','T2','T3','T4','T5','T7','T8'];
+let lm,lBin=false,lFcfs=false,lPre=1,lK=0,lLog=[],lLast=null;
+function opName(op,bin,up){if(bin)return op==='unlock'?'unlock_item':'lock_item';return {rl:'read_lock',wl:'write_lock',ul:'unlock'}[op]}
+function lReset(){lm=new LM(lBin,lFcfs);lK=0;lLog=[];lLast=null;lRender()}
+function lApply(T,op,i){/* one request; returns the log entry */
+ const H={...lm.h(i)};const others=Object.keys(H).filter(u=>u!==T);
+ const othersMode=others.some(u=>H[u]==='X'||H[u]==='B')?'X':others.length?'S':'none';
+ const qBefore=lm.qq(i).length;
+ const e={n:lLog.length+1,T,op,i,name:opName(op,lBin)};
+ if(op==='unlock'||op==='ul'){const r=lm.unlock(T,i);
+  if(typeof r==='string'){e.res='refused';e.why=RULES[lBin&&r==='refused 4'?'4b':r.split(' ')[1]]}
+  else{e.res='unlocked';e.g=r.g;const nLeft=Object.keys(lm.h(i)).length-r.g.length;
+   e.why=lBin?`LOCK(${i}) := 0`+(r.g.length?`; ${r.g[0].t} is woken up and gets the lock (LOCK = 1)`:'; nobody was waiting'):
+    `${nLeft?`${nLeft} lock${nLeft>1?'s':''} still held by others`:'no other lock was left on the item'}`+(r.g.length?`; granted from the queue: ${r.g.map(g=>`${g.t}'s ${g.up?'upgrade to a write lock':LOCKTXT[g.m]}`).join(', ')}`:'')}}
+ else{const mode=lBin?'B':op==='rl'?'S':'X';const up=!lBin&&mode==='X'&&H[T]==='S';
+  const r=lm.request(T,i,mode);e.mode=mode;e.up=up;
+  if(r.startsWith('refused')){e.res='refused';e.why=RULES[r.split(' ')[1]]}
+  else{e.res=r==='wait'?'wait':'granted';
+   if(!lBin){e.cell=[{none:0,S:1,X:2}[othersMode],mode==='S'?0:1]}
+   if(r==='downgrade')e.why='downgrade: the write lock becomes a read lock';
+   else if(r==='upgrade')e.why=`upgrade granted: ${T} is the only reader`;
+   else if(lBin)e.why=r==='granted'?`LOCK(${i}) was 0, now 1`:`LOCK(${i}) is 1 (held by ${others.join(', ')}): ${T} waits`;
+   else if(up)e.why=`upgrade must wait: ${others.join(' and ')} also hold${others.length>1?'':'s'} a read lock`;
+   else if(r==='granted')e.why=othersMode==='none'?'no other transaction holds a lock on it':`shared with shared is compatible (${others.join(', ')} reading)`;
+   else if(othersMode==='none'||(othersMode==='S'&&mode==='S')){e.cell=null;e.why=`compatible, but ${qBefore} request${qBefore>1?'s are':' is'} already waiting: first come, first served`}
+   else e.why=`${others.map(u=>`${u} holds a ${LOCKTXT[H[u]]}`).join(' and ')}: ${mode==='S'?'a read lock':'a write lock'} must wait`}}
+ lLog.push(e);lLast=e;return e}
+function lStep(){const P=LPRE[lPre];if(lK>=P.steps.length)return;const [T,op,i]=P.steps[lK++];
+ if((op==='ul'||op==='unlock')&&lm.waiting(T)&&!(T in lm.h(i))){const e={n:lLog.length+1,T,op,i,name:opName(op,lBin),res:'skip',why:`${T} is still waiting in the queue, so it has nothing to unlock yet`};lLog.push(e);lLast=e}
+ else lApply(T,op,i);lRender()}
+function matHTML(cell){const rows=['None','Shared (read)','Exclusive (write)'],cols=['Request shared (read)','Request exclusive (write)'];
+ const G=[[1,1],[1,0],[0,0]];
+ return `<table class="mat" id="lmatrix"><thead><tr><th class="rh">Held by another</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r,ri)=>`<tr><th class="rh">${r}</th>${G[ri].map((g,ci)=>`<td class="${g?'g':'w'} ${cell&&cell[0]===ri&&cell[1]===ci?'on':''}">${g?'✓ Granted':'✗ Wait'}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function lRealHTML(){if(!ENGINE)return '';const C=ENGINE.compat;
+ const lab={none:'None',S:'Shared (FOR SHARE)',X:'Exclusive (FOR UPDATE)',plain:'Plain SELECT, no lock'};
+ const cell=(k,h,r)=>{const v=(C[k]||{})[h+'/'+r];return v?`<td class="${v.waited?'bad':'good'}">${v.waited?'✗ waited':'✓ at once'}</td>`:'<td>–</td>'};
+ const block=(k,title)=>`<div class="sub2">${esc(title)}</div><div class="rwrap"><table class="rtab"><thead><tr><th>Held by session H</th><th>R asks FOR SHARE</th><th>R asks FOR UPDATE</th><th>R plain SELECT</th></tr></thead><tbody>${['none','S','X','plain'].map(h=>`<tr><td class="e">${lab[h]}</td>${cell(k,h,'S')}${cell(k,h,'X')}${cell(k,h,'plain')}</tr>`).join('')}</tbody></table></div>`;
+ return block('my:row',`Measured on ${ENGINE.v.my}: row locks on one row`)+block('pg:row',`Measured on ${ENGINE.v.pg}: row locks on one row`)+
+  `<p class="hint" style="margin-top:6px">The first three rows follow the textbook matrix exactly. A plain SELECT asks for no lock at all: both engines answer it from the last committed version of the row (multiversion), so it never waits and never blocks a writer.</p>`}
+function lRender(){const P=LPRE[lPre];
+ $('#llog').innerHTML=`<thead><tr><th>#</th><th>Request</th><th>Result</th></tr></thead><tbody>`+(lLog.length?lLog.map(e=>`<tr class="${e===lLast?'hl':''}"><td>${e.n}</td><td class="mono">${tn(e.T)}: ${esc(e.name)}(${esc(e.i)})</td><td><span class="badge ${e.res==='granted'||e.res==='unlocked'?'good':e.res==='wait'?'warn':e.res==='skip'?'':'bad'}">${e.res==='granted'?'✓ granted':e.res==='unlocked'?'✓ unlocked':e.res==='wait'?'⏳ waits':e.res==='skip'?'– not sent':'✗ refused'}</span><br><small>${esc(e.why||'')}</small></td></tr>`).join(''):'<tr><td colspan="3" class="empty">no requests yet</td></tr>')+'</tbody>';
+ const lb=$('#llog').closest('.logbox');lb.scrollTop=lb.scrollHeight;
+ const items=P.items;$('#ltab').innerHTML=lockTableHTML(lm,lBin,items);
+ $('#lsub').textContent=lBin?'binary: <item, LOCK, locking transaction>':'<item, LOCK, no_of_reads, locking transaction(s)>';
+ $('#lmatw').style.display=lBin?'none':'';$('#lmat').innerHTML=matHTML(lLast&&lLast.cell);
+ const E=lm.edges(),cyc=cycNodes(LTS,E);
+ $('#lwf').innerHTML=E.length?E.map(e=>`<div class="mono" style="font-weight:700">${tn(e.a)} → ${tn(e.b)} <small class="v">(waits for ${esc(e.i)})</small>${cyc.has(e.a)&&cyc.has(e.b)?' <span class="badge bad">cycle</span>':''}</div>`).join(''):'<div class="empty">nobody is waiting</div>';
+ let m='';
+ if(cyc.size){const c=oneCycle([...cyc].sort(),E);m=msg('err',`Deadlock: ${c.concat(c[0]).join(' → ')}.`,'Each one waits for a lock the other holds, so neither will ever unlock. The Deadlocks tool below shows how the DBMS breaks it.')}
+ else if(lK>=P.steps.length&&P.steps.length){
+  if(lPre===5){const w=lm.qq('X').some(r=>r.t==='T7');m=w?msg('warn','T7 is still waiting, though readers keep finishing.','New readers are let in ahead of the waiting writer, so T7 can wait for ever: starvation. Tick “first come, first served” and run it again.'):msg('ok','T7 got in.','With a first-come-first-served queue, new readers wait behind T7.')}
+  else m=msg('info','End of the example.','Change the lock type or the queue rule and run it again, or choose Free play.')}
+ $('#lmsg').innerHTML=m;
+ $('#linfo').textContent=P.steps.length?`step ${lK} of ${P.steps.length}`:'';
+ $('#lnext').disabled=lK>=P.steps.length;$('#lall').disabled=lK>=P.steps.length;
+ $('#lfree').style.display=P.steps.length?'none':'';
+ $('#lops').innerHTML=lBin?'<button class="btn sm" data-op="lock">lock_item</button> <button class="btn sm" data-op="unlock">unlock_item</button>':'<button class="btn sm" data-op="rl">read_lock</button> <button class="btn sm" data-op="wl">write_lock</button> <button class="btn sm" data-op="ul">unlock</button>';
+ $$('#lops button').forEach(b=>b.onclick=()=>{lApply($('#lT').value,b.dataset.op,$('#lI').value);lRender()});
+ $('#lI').innerHTML=items.map(i=>`<option>${esc(i)}</option>`).join('');
+ if(lK>=P.steps.length&&P.steps.length)mark('locks')}
+Lab.seg('#lmode',['Shared / exclusive','Binary'],i=>{lBin=i===1;lReset()},0);
+$('#lpre').innerHTML=LPRE.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+$('#lT').innerHTML=LTS.map(t=>`<option>${t}</option>`).join('');
+function lPick(i){lPre=i;$('#lpre').value=String(i);lBin=LPRE[i].bin;$$('#lmode button').forEach((b,j)=>b.setAttribute('aria-pressed',j===(lBin?1:0)));lReset()}
+$('#lpre').onchange=()=>lPick(+$('#lpre').value);
+$('#lfcfs').onchange=()=>{lFcfs=$('#lfcfs').checked;lReset()};
+$('#lnext').onclick=lStep;$('#lall').onclick=()=>{while(lK<LPRE[lPre].steps.length)lStep()};$('#lreset').onclick=lReset;
+
+/* ================= TOOL 2: T1, T2 and two-phase locking (same rules as work/locks.py Stepper) ================= */
+const X0=20,Y0=30;
+const PROGS={
+ none:{T1:[['rl','Y'],['r','Y'],['ul','Y'],['wl','X'],['r','X'],['calc','X'],['w','X'],['ul','X']],
+       T2:[['rl','X'],['r','X'],['ul','X'],['wl','Y'],['r','Y'],['calc','Y'],['w','Y'],['ul','Y']]},
+ basic:{T1:[['rl','Y'],['r','Y'],['wl','X'],['ul','Y'],['r','X'],['calc','X'],['w','X'],['ul','X'],['c']],
+        T2:[['rl','X'],['r','X'],['wl','Y'],['ul','X'],['r','Y'],['calc','Y'],['w','Y'],['ul','Y'],['c']]},
+ strict:{T1:[['rl','Y'],['r','Y'],['wl','X'],['ul','Y'],['r','X'],['calc','X'],['w','X'],['c'],['ul','X']],
+         T2:[['rl','X'],['r','X'],['wl','Y'],['ul','X'],['r','Y'],['calc','Y'],['w','Y'],['c'],['ul','Y']]},
+ rigorous:{T1:[['rl','Y'],['r','Y'],['wl','X'],['r','X'],['calc','X'],['w','X'],['c'],['ul','Y'],['ul','X']],
+           T2:[['rl','X'],['r','X'],['wl','Y'],['r','Y'],['calc','Y'],['w','Y'],['c'],['ul','X'],['ul','Y']]},
+ conservative:{T1:[['la',[['S','Y'],['X','X']]],['r','Y'],['ul','Y'],['r','X'],['calc','X'],['w','X'],['ul','X'],['c']],
+               T2:[['la',[['S','X'],['X','Y']]],['r','X'],['ul','X'],['r','Y'],['calc','Y'],['w','Y'],['ul','Y'],['c']]}};
+const VARS=[['none','T1 and T2 (slide 10): not two-phase'],['basic','T1′ and T2′ (slide 14): basic 2PL'],['strict','Strict 2PL: keep write locks until commit'],['rigorous','Rigorous 2PL: keep all locks until commit'],['conservative','Conservative 2PL: lock everything first']];
+const PNAME=v=>v==='none'?{T1:'T1',T2:'T2'}:{T1:'T1′',T2:'T2′'};
+function opText(op,T){const k=op[0],i=op[1];
+ return k==='rl'?`read_lock(${i});`:k==='wl'?`write_lock(${i});`:k==='ul'?`unlock(${i});`:k==='r'?`read_item(${i});`:k==='w'?`write_item(${i});`:k==='c'?'commit;':
+  k==='calc'?`${i} := X + Y;`:`lock_all(${op[1].map(([m,x])=>(m==='S'?'read ':'write ')+x).join(', ')});`}
+function is2PL(prog){let u=false;for(const op of prog){if(op[0]==='ul')u=true;else if(['rl','wl','la'].includes(op[0])&&u)return false}return true}
+class Stepper{
+ constructor(v){this.v=v;this.P=PROGS[v];this.lm=new LM();this.db={X:X0,Y:Y0};this.t=0;this.S={};
+  for(const T of Object.keys(this.P))this.S[T]={pc:0,loc:{},wait:null,done:false,restarts:0,undo:[]};
+  this.events=[];this.rw=[];this.aborts=[];this.msgs=[]}
+ ev(T,code,html,cls=''){this.events.push({t:this.t,T,code,html,cls})}
+ canStep(T){const s=this.S[T];return !s.done&&s.wait===null}
+ laOk(T,reqs){return reqs.every(([m,i])=>this.lm.can(i,T,m,false))}
+ holders(i,T){const H=this.lm.h(i);return Object.keys(H).filter(u=>u!==T)}
+ step(T){if(!this.canStep(T))return false;const s=this.S[T],op=this.P[T][s.pc];this.t++;const k=op[0],N=PNAME(this.v);
+  if(k==='rl'||k==='wl'){const r=this.lm.request(T,op[1],k==='rl'?'S':'X');
+   if(r==='wait'){s.wait=op;this.ev(T,`wait ${k}(${op[1]})`,`${opText(op)} <span class="w">waits for ${this.holders(op[1],T).map(u=>N[u]).join(', ')}</span>`,'w');this.after();return true}
+   this.ev(T,`${k}(${op[1]})`,opText(op))}
+  else if(k==='la'){if(this.laOk(T,op[1])){for(const [m,i] of op[1])this.lm.request(T,i,m);this.ev(T,'la',opText(op))}
+   else{s.wait=op;this.ev(T,'wait la',`${opText(op)} <span class="w">waits (locks nothing yet)</span>`,'w');this.after();return true}}
+  else if(k==='ul'){this.lm.unlock(T,op[1]);this.ev(T,`ul(${op[1]})`,opText(op))}
+  else if(k==='r'){s.loc[op[1]]=this.db[op[1]];this.rw.push([this.t,T,'r',op[1]]);this.ev(T,`r(${op[1]})=${this.db[op[1]]}`,`${opText(op)} <span class="v">→ ${this.db[op[1]]}</span>`)}
+  else if(k==='calc'){s.loc[op[1]]=s.loc.X+s.loc.Y;this.ev(T,`calc ${op[1]}=${s.loc[op[1]]}`,`${opText(op)} <span class="v">(${s.loc[op[1]]})</span>`)}
+  else if(k==='w'){s.undo.push([op[1],this.db[op[1]]]);this.db[op[1]]=s.loc[op[1]];this.rw.push([this.t,T,'w',op[1]]);this.ev(T,`w(${op[1]})=${this.db[op[1]]}`,`${opText(op)} <span class="v">${op[1]} = ${this.db[op[1]]}</span>`)}
+  else if(k==='c')this.ev(T,'commit','commit;');
+  s.pc++;if(s.pc===this.P[T].length)s.done=true;
+  this.after();return true}
+ after(){let changed=true;
+  while(changed){changed=false;
+   for(const T of Object.keys(this.S)){const s=this.S[T],op=s.wait;if(op===null)continue;
+    if(op[0]==='la'){if(this.laOk(T,op[1])){for(const [m,i] of op[1])this.lm.request(T,i,m);this.grant(T);changed=true}}
+    else{const i=op[1],m=op[0]==='rl'?'S':'X';if(this.lm.h(i)[T]===m&&!this.lm.qq(i).some(r=>r.t===T)){this.grant(T);changed=true}}}}
+  const E=this.lm.edges(),cyc=cycNodes(Object.keys(this.S),E);
+  if(cyc.size){const v=[...cyc].sort((a,b)=>parseInt(b.slice(1))-parseInt(a.slice(1)))[0];const N=PNAME(this.v);
+   this.msgs.push(`Deadlock at time ${this.t}: ${[...cyc].sort().map(u=>N[u]).join(' and ')} wait for each other. The DBMS aborts the youngest, ${N[v]}, and restarts it.`);
+   this.abort(v);this.after()}}
+ grant(T){const s=this.S[T],op=s.wait;s.wait=null;
+  this.ev(T,'granted '+(op[0]==='la'?'la':`${op[0]}(${op[1]})`),`<span class="gr">${op[0]==='la'?'lock_all':opText(op).replace(';','')} granted</span>`,'g');
+  s.pc++;if(s.pc===this.P[T].length)s.done=true}
+ abort(T){const s=this.S[T];for(const [i,v] of [...s.undo].reverse())this.db[i]=v;
+  this.lm.releaseAll(T);this.rw=this.rw.filter(x=>x[1]!==T);
+  this.ev(T,'abort','<span class="ab">ABORT: deadlock victim, locks released, restarts</span>','a');this.aborts.push(T);
+  Object.assign(s,{pc:0,loc:{},wait:null,done:false,undo:[]});s.restarts++}
+ conflicts(){const E=new Map();for(let a=0;a<this.rw.length;a++)for(let b=a+1;b<this.rw.length;b++){const x=this.rw[a],y=this.rw[b];
+  if(x[1]!==y[1]&&x[3]===y[3]&&(x[2]==='w'||y[2]==='w'))E.set(x[1]+y[1]+x[3],{a:x[1],b:y[1],i:x[3]})}return [...E.values()]}
+}
+function serialRun(v,order){const st=new Stepper(v);for(const T of order)while(!st.S[T].done)st.step(T);return {...st.db}}
+function runOrder(v,order){/* like the buttons: a click on a transaction that cannot move does nothing; then 'Run the rest' */
+ const st=new Stepper(v);for(const T of order)if(st.canStep(T))st.step(T);restRun(st);return st}
+function restOne(st){for(const T of Object.keys(st.S).sort())if(st.canStep(T)){st.step(T);return true}return false}
+function restRun(st){let g=0;while(!Object.values(st.S).every(s=>s.done)&&g<400){g++;if(!restOne(st))break}}
+const S11=[...Array(3).fill('T1'),...Array(8).fill('T2'),...Array(5).fill('T1')];
+const S34=[...Array(4).fill('T1'),...Array(8).fill('T2'),...Array(5).fill('T1')];
+const S37=['T1','T1','T2','T2','T1','T2'];
+let tv='none',tst=null,tSer={},tBusy=false;
+function tReset(){tst=new Stepper(tv);tSer={T1T2:serialRun(tv,['T1','T2']),T2T1:serialRun(tv,['T2','T1'])};tRender()}
+function lockCounts(st){/* locks held after each event, per transaction, from the event list */
+ const out={T1:[[0,0]],T2:[[0,0]]},cnt={T1:0,T2:0},firstUl={},lastLock={},lateLock={};
+ for(const e of st.events){const T=e.T,c=e.code;
+  if(c==='abort'){cnt[T]=0;delete firstUl[T];delete lastLock[T];delete lateLock[T]}
+  else if(/^(granted )?(rl|wl)\(/.test(c)||c==='la'||c==='granted la'){cnt[T]+=/la$/.test(c)?2:1;lastLock[T]=e.t;if(T in firstUl)lateLock[T]=e.t}
+  else if(/^ul\(/.test(c)){cnt[T]--;if(!(T in firstUl))firstUl[T]=e.t}
+  out[T].push([e.t,cnt[T]])}
+ return {out,firstUl,lastLock,lateLock}}
+function chartHTML(st){const {out,firstUl,lastLock,lateLock}=lockCounts(st);const tmax=Math.max(8,st.t),W=560,H=150,L=34,R=10,TOP=12,B=26;
+ const xs=t=>L+(W-L-R)*t/tmax,ys=n=>TOP+(H-TOP-B)*(1-n/2.4);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Number of locks held by each transaction over time">`;
+ for(const n of [0,1,2])s+=`<line x1="${L}" x2="${W-R}" y1="${ys(n)}" y2="${ys(n)}" stroke="var(--line)"/><text x="${L-8}" y="${ys(n)+4}" text-anchor="end">${n}</text>`;
+ s+=`<text x="${W-R}" y="${H-6}" text-anchor="end">time →</text>`;
+ const col={T1:'var(--c1)',T2:'var(--c3)'},dash={T1:'',T2:'6 4'};const N=PNAME(tv);
+ for(const T of ['T1','T2']){const pts=out[T];let d='';pts.forEach(([t,n],k)=>{const x=xs(t),y=ys(n)+(T==='T2'?2:-2);d+=k?` H${x} V${y}`:`M${x},${y}`});d+=` H${xs(st.t)}`;
+  s+=`<path d="${d}" fill="none" stroke="${col[T]}" stroke-width="3.2" stroke-dasharray="${dash[T]}"/>`;
+  if(T in firstUl&&T in lastLock&&!(T in lateLock)){const x=xs(lastLock[T]),n=out[T].filter(p=>p[0]<=lastLock[T]).slice(-1)[0][1];const right=x>W*0.6;s+=`<circle cx="${x}" cy="${ys(n)+(T==='T2'?2:-2)}" r="6" fill="${col[T]}"/><text x="${right?x-10:x+8}" y="${ys(n)-8+(T==='T2'?26:0)}" text-anchor="${right?'end':'start'}" style="fill:${col[T]};paint-order:stroke;stroke:var(--panel);stroke-width:4px">${N[T]} lock point</text>`}
+  if(T in lateLock){const x=xs(lateLock[T]);s+=`<line x1="${x}" x2="${x}" y1="${TOP}" y2="${H-B}" stroke="var(--bad)" stroke-dasharray="3 3"/><text x="${L+6}" y="${TOP+4+(T==='T2'?16:0)}" style="fill:var(--bad)">${N[T]}: lock after unlock at time ${lateLock[T]} ✗</text>`}}
+ return s+'</svg>'+`<div class="legend"><span class="t1">━ ${N.T1}</span><span class="t2">╍ ${N.T2}</span><span>● lock point = last lock obtained</span></div>`}
+function tRender(){const st=tst,N=PNAME(tv);
+ $('#tprogs').innerHTML=['T1','T2'].map(T=>{const P=st.P[T],s=st.S[T];const fu=P.findIndex(o=>o[0]==='ul');const ok=is2PL(P);
+  return `<div class="prog"><h4><span class="${tc(T)}">${N[T]}</span><span class="badge ${ok?'good':'bad'}">${ok?'✓ 2PL':'✗ not 2PL'}</span></h4><ol>${P.map((op,k)=>{const cls=[k<s.pc?'done':'',k===s.pc&&!s.done?(s.wait?'wt':'cur'):'',k===fu?'first':''].join(' ');
+   const tag=['rl','wl','la'].includes(op[0])?'<span class="g">▲</span> ':op[0]==='ul'?'<span class="s">▼</span> ':'&nbsp;&nbsp;';return `<li class="${cls}">${tag}${esc(opText(op))}</li>`}).join('')}</ol></div>`}).join('');
+ const rows=st.events.map((e,k)=>`<tr class="${k===st.events.length-1?'last':''}"><td class="tm">${e.t}</td><td>${e.T==='T1'?e.html:''}</td><td>${e.T==='T2'?e.html:''}</td></tr>`).join('');
+ $('#tsch').innerHTML=`<thead><tr><th>Time</th><th class="t1">${N.T1}</th><th class="t2">${N.T2}</th></tr></thead><tbody>${rows||'<tr><td></td><td colspan="2" class="empty">press T1 next or T2 next</td></tr>'}</tbody>`;
+ const sw=$('#tschw');sw.scrollTop=sw.scrollHeight;
+ $('#tvals').innerHTML=`<div class="val"><small>database X</small>${st.db.X}</div><div class="val"><small>database Y</small>${st.db.Y}</div>`+
+  ['T1','T2'].map(T=>`<div class="val"><small class="${tc(T)}">${N[T]}'s copies</small>X ${st.S[T].loc.X??'–'} · Y ${st.S[T].loc.Y??'–'}</div>`).join('');
+ $('#tltab').innerHTML=lockTableHTML(st.lm,false,['X','Y']).replace(/>T1</g,'>'+N.T1+'<').replace(/>T2</g,'>'+N.T2+'<');
+ $('#tchart').innerHTML=chartHTML(st);
+ const all=Object.values(st.S).every(s=>s.done);let v='';
+ for(const m of st.msgs)v+=msg('err',m.split(':')[0]+':',esc(m.split(': ').slice(1).join(': ')));
+ if(all){const X=st.db.X,Y=st.db.Y,a=tSer.T1T2,b=tSer.T2T1;const C=st.conflicts();
+  const ord=C.map(c=>`${N[c.a]} before ${N[c.b]} on ${c.i}`).join('; ');const cyc=cycNodes(['T1','T2'],C).size>0;
+  if(X===a.X&&Y===a.Y)v+=msg('ok',`X = ${X}, Y = ${Y}: the same as serial ${N.T1} then ${N.T2}.`,`Conflicting operations: ${ord||'none'}. Every conflict puts them in one order, so the schedule is serializable.`);
+  else if(X===b.X&&Y===b.Y)v+=msg('ok',`X = ${X}, Y = ${Y}: the same as serial ${N.T2} then ${N.T1}.`,`Conflicting operations: ${ord||'none'}.`);
+  else v+=msg('err',`X = ${X}, Y = ${Y}: matches neither serial result (${a.X}, ${a.Y} or ${b.X}, ${b.Y}).`,`Conflicting operations: ${ord}.${cyc?' They point both ways: a cycle, so the schedule is not serializable, although every lock rule was obeyed.':''}`)}
+ $('#tverd').innerHTML=v;
+ $('#tsub').textContent=all?'finished':`time ${st.t}`;
+ $('#tst1').disabled=!st.canStep('T1');$('#tst2').disabled=!st.canStep('T2');$('#trest').disabled=all;
+ $('#tst1').textContent=st.S.T1.wait?`${N.T1} waits…`:`${N.T1} next ▶`;$('#tst2').textContent=st.S.T2.wait?`${N.T2} waits…`:`${N.T2} next ▶`;
+ $('#tinfo').textContent='';
+ if(all)mark('tpl')}
+$('#tvar').innerHTML=VARS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
+$('#tvar').onchange=()=>{tv=$('#tvar').value;tReset()};
+$('#tst1').onclick=()=>{tst.step('T1');tRender()};$('#tst2').onclick=()=>{tst.step('T2');tRender()};
+async function tPlay(order,gap=320){if(tBusy)return;tBusy=true;tReset();for(const T of order){if(tst.canStep(T)){tst.step(T);tRender();await sleep(gap)}}tBusy=false}
+async function tRest(gap=320){if(tBusy)return;tBusy=true;let g=0;while(!Object.values(tst.S).every(s=>s.done)&&g<400){g++;if(!restOne(tst))break;tRender();await sleep(gap)}tBusy=false;tRender()}
+$('#to11').onclick=()=>tPlay(tv==='none'?S11:S34);$('#to37').onclick=()=>tPlay(S37);$('#trest').onclick=()=>tRest();$('#treset').onclick=tReset;
+
+/* ================= TOOL 3: deadlock handling (same rules as work/locks.py run_policy) ================= */
+const DPRE=[
+ {name:"T1′ and T2′ deadlock (slide 37)",ts:{T1:10,T2:20},ops:[['T1','rl','Y'],['T2','rl','X'],['T1','wl','X'],['T2','wl','Y'],['T1','c'],['T2','c']]},
+ {name:'Three transactions in a cycle (slide 39)',ts:{T1:10,T2:20,T3:30},ops:[['T1','wl','Z'],['T2','wl','X'],['T3','wl','Y'],['T1','wl','X'],['T2','wl','Y'],['T3','wl','Z'],['T1','c'],['T2','c'],['T3','c']]},
+ {name:'Two upgrades at once (slide 29)',ts:{T1:10,T2:20},ops:[['T1','rl','X'],['T2','rl','X'],['T1','wl','X'],['T2','wl','X'],['T1','c'],['T2','c']]},
+ {name:'Older asks, then younger asks (slide 38)',ts:{T1:10,T2:20},ops:[['T1','wl','X'],['T2','wl','Y'],['T1','wl','Y'],['T2','wl','X'],['T1','c'],['T2','c']]}];
+const POLS=['none','detect','wait-die','wound-wait'],POLN=['No handling','Detect (wait-for graph)','Wait-die','Wound-wait'];
+class Policy{
+ constructor(P,pol,maxRestarts=3){this.P=P;this.ts=P.ts;this.pol=pol;this.max=maxRestarts;this.lm=new LM();this.st={};this.pend={};this.gen={};
+  for(const T of Object.keys(P.ts)){this.st[T]='active';this.pend[T]=[];this.gen[T]=0}
+  this.todo=P.ops.map(o=>[o,0]);this.log=[];this.view=[];this.k=0;this.dec=null}
+ L(tuple,html,cls=''){this.log.push(tuple);this.view.push({k:this.k,html,cls})}
+ abort(T,why,extra){this.pend[T]=[];
+  const html=why==='dies'?`${tn(T)} dies: ${extra}. It restarts later with TS ${this.ts[T]}.`:why==='wounded'?`${tn(T)} is wounded (aborted): ${extra}. It restarts later with TS ${this.ts[T]}.`:`${extra} Victim: ${tn(T)}, the youngest (TS ${this.ts[T]}). It is aborted and restarts later.`;
+  this.L([why,T],html,'bad');const g=this.lm.releaseAll(T);
+  if(this.gen[T]<this.max){this.gen[T]++;this.st[T]='waiting to restart';for(const o of this.P.ops)if(o[0]===T)this.todo.push([o,this.gen[T]])}else this.st[T]='aborted';
+  for(const x of g)this.unblock(x.t)}
+ unblock(T){if(this.st[T]!=='blocked')return;this.st[T]='active';this.L(['granted',T],`${tn(T)}'s waiting request is granted now`,'good');
+  while(this.pend[T].length&&this.st[T]==='active')this.run(this.pend[T].shift())}
+ run(o){const [T,k,i]=o;this.st[T]='active';
+  if(k==='c'){this.st[T]='committed';this.L(['commit',T],`${tn(T)} commits and releases all its locks`,'good');for(const g of this.lm.releaseAll(T))this.unblock(g.t);return}
+  if(k==='ul'){const r=this.lm.unlock(T,i);this.L(['unlock',T,i,typeof r==='string'?r:'ok'],`${tn(T)}: unlock(${i})`);if(typeof r!=='string')for(const g of r.g)this.unblock(g.t);return}
+  const mode=k==='rl'?'S':'X',H=this.lm.h(i),held=H[T],up=mode==='X'&&held==='S';
+  if(held&&(held==='X'||mode==='S')){this.L(['lock',T,i,'held'],`${tn(T)}: ${k==='rl'?'read_lock':'write_lock'}(${i}): it already holds a lock on ${i} that is strong enough`);return}
+  const cf=Object.keys(H).filter(u=>u!==T&&(up||conf(mode,H[u]))).sort();const nm=`${k==='rl'?'read_lock':'write_lock'}(${i})`;
+  if(cf.length&&(this.pol==='wait-die'||this.pol==='wound-wait')){const older=cf.every(u=>this.ts[T]<this.ts[u]);this.dec={row:older?0:1,col:this.pol==='wait-die'?0:1}}
+  if(cf.length&&this.pol==='wait-die'&&!cf.every(u=>this.ts[T]<this.ts[u])){const u=cf.find(u=>this.ts[T]>this.ts[u]);
+   this.L(['ask',T,i],`${tn(T)} (TS ${this.ts[T]}): ${nm}, held by ${cf.map(tn).join(', ')}`);this.abort(T,'dies',`it is younger than ${tn(u)} (TS ${this.ts[T]} > ${this.ts[u]})`);return}
+  if(cf.length&&this.pol==='wound-wait'){const yo=cf.filter(u=>this.ts[T]<this.ts[u]);if(yo.length)this.L(['ask',T,i],`${tn(T)} (TS ${this.ts[T]}): ${nm}, held by ${cf.map(tn).join(', ')}`);
+   for(const u of yo)this.abort(u,'wounded',`${tn(T)} (TS ${this.ts[T]}) is older than ${tn(u)} (TS ${this.ts[u]})`)}
+  const r=this.lm.request(T,i,mode);
+  if(r==='wait'){this.st[T]='blocked';const by=Object.keys(this.lm.h(i)).filter(u=>u!==T);
+   const why=this.pol==='wait-die'?' (it is older than the holder, so it may wait)':this.pol==='wound-wait'?' (it is younger than the holder, so it waits)':'';
+   this.L(['wait',T,i],`${tn(T)}: ${nm} <b class="warn">waits</b> for ${by.map(tn).join(', ')}${why}`,'warn');
+   if(this.pol==='detect'){const E=this.lm.edges(),cyc=cycNodes(Object.keys(this.ts),E);
+    if(cyc.size){const c=oneCycle([...cyc].sort(),E);const v=[...cyc].sort((a,b)=>this.ts[b]-this.ts[a])[0];this.cycle=c;
+     this.abort(v,'victim',`Cycle ${c.concat(c[0]).join(' → ')} in the wait-for graph: deadlock!`)}}}
+  else this.L(['lock',T,i,r],`${tn(T)}: ${nm} ${r==='upgrade'?'granted (upgrade: only reader)':'granted'}`,'')}
+ step(){if(!this.todo.length)return false;this.k++;this.dec=null;this.cycle=null;const [o,g]=this.todo.shift(),T=o[0];
+  const what=o[1]==='c'?'commit':`${o[1]==='rl'?'read_lock':'write_lock'}(${o[2]})`;
+  if(g!==this.gen[T]||this.st[T]==='committed'||this.st[T]==='aborted'){this.L(['skip',T],`${tn(T)}'s ${what} belongs to its aborted attempt: skipped`,'dim');return true}
+  if(this.st[T]==='blocked'){this.pend[T].push(o);this.L(['kept',T],`${tn(T)} is still waiting, so its ${what} is kept for later`,'dim');return true}
+  if(this.gen[T]>0&&!this.log.some(x=>x[0]==='restart'&&x[1]===T&&x[2]===this.gen[T])){this.view.push({k:this.k,html:`${tn(T)} restarts with its old timestamp, TS ${this.ts[T]}`,cls:'info'});this.log.push(['restart',T,this.gen[T]])}
+  this.run(o);return true}
+ stuck(){return Object.keys(this.ts).filter(T=>this.st[T]==='blocked')}
+}
+const pyLog=p=>p.log.filter(x=>x[0]!=='ask'&&x[0]!=='restart');
+let dPre=0,dPol=0,dp=null,dBusy=false;
+function dReset(){dp=new Policy(DPRE[dPre],POLS[dPol]);dRender()}
+function wfgSVG(nodes,E,cyc,ts,st){const W=440,H=nodes.length>2?290:170,R=29;const pos={};
+ const P={2:[[100,H/2],[W-100,H/2]],3:[[W/2,52],[100,H-52],[W-100,H-52]]}[nodes.length];nodes.forEach((t,i)=>pos[t]=P[i]);
+ const G=new Map();for(const e of E){const k=e.a+'>'+e.b;if(!G.has(k))G.set(k,{a:e.a,b:e.b,items:[]});G.get(k).items.push(e.i)}const ED=[...G.values()];
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wait-for graph: ${ED.length?ED.map(e=>`${e.a} waits for ${e.b} (${e.items.join(', ')})`).join('; '):'no edges'}"><defs>
+  <marker id="wah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c2)"/></marker>
+  <marker id="wahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/></marker></defs>`;
+ for(const e of ED){const [x1,y1]=pos[e.a],[x2,y2]=pos[e.b];const two=ED.some(f=>f.a===e.b&&f.b===e.a);const dx=x2-x1,dy=y2-y1,Ln=Math.hypot(dx,dy),ux=dx/Ln,uy=dy/Ln,nx=-uy,ny=ux;const bend=two?36:0,off=two?10:0;
+  const sx=x1+ux*R+nx*off,sy=y1+uy*R+ny*off,ex=x2-ux*(R+3)+nx*off,ey=y2-uy*(R+3)+ny*off,mx=(x1+x2)/2+nx*bend,my=(y1+y2)/2+ny*bend,lx=(x1+x2)/2+nx*(bend?bend+6:16),ly=(y1+y2)/2+ny*(bend?bend+6:16);
+  const c=cyc.has(e.a)&&cyc.has(e.b);s+=`<g class="gedge ${c?'cyc':''}"><path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" marker-end="url(#${c?'wahr':'wah'})"/><text x="${lx}" y="${ly}">${e.items.join(',')}</text></g>`}
+ for(const t of nodes){const [x,y]=pos[t];const off=st[t]!=='active'&&st[t]!=='blocked';s+=`<g class="gnode ${off?'off':''}"><circle cx="${x}" cy="${y}" r="${R}"/><text x="${x}" y="${y}">${t}</text><text class="ts" x="${x}" y="${y+R+13}">TS ${ts[t]}${st[t]==='committed'?' · committed':st[t]==='waiting to restart'?' · aborted':''}</text></g>`}
+ return s+'</svg>'}
+function decHTML(dec,pol){if(pol<2)return '';const rows=[['Ti is older than Tj','Ti waits','Tj is aborted (Ti wounds Tj)'],['Ti is younger than Tj','Ti is aborted (dies)','Ti waits']];
+ return `<div class="sub2">Ti asks for an item held by Tj</div><div class="rwrap"><table class="rtab dec" id="ddect"><thead><tr><th></th><th>Wait-die</th><th>Wound-wait</th></tr></thead><tbody>${rows.map((r,ri)=>`<tr><td class="e">${r[0]}</td>${[1,2].map(ci=>`<td class="${dec&&dec.row===ri&&dec.col===ci-1?'on':''} ${pol-2===ci-1?'':'hint'}">${r[ci]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function dRender(){const p=dp,P=DPRE[dPre],nodes=Object.keys(P.ts);
+ $('#dlog').innerHTML=`<thead><tr><th>Step</th><th>What happens</th></tr></thead><tbody>${p.view.length?p.view.map((v,j)=>`<tr class="${v.k===p.k?'hl':''} ${v.cls||''}"><td>${v.k}</td><td>${v.html}</td></tr>`).join(''):`<tr><td></td><td class="empty">Timestamps: ${nodes.map(t=>`${t} = ${P.ts[t]}`).join(', ')} (smaller = older). Press Next step.</td></tr>`}</tbody>`;
+ const lw=$('#dlogw');lw.scrollTop=lw.scrollHeight;
+ const E=p.lm.edges(),cyc=cycNodes(nodes,E);
+ $('#dgraph').innerHTML=wfgSVG(nodes,E,cyc,P.ts,p.st);$('#dgi').textContent=`${E.length} edge${E.length===1?'':'s'}`;
+ $('#ddec').innerHTML=decHTML(p.dec,dPol);
+ const items=[...new Set(P.ops.filter(o=>o[2]).map(o=>o[2]))].sort();$('#dltab').innerHTML=lockTableHTML(p.lm,false,items);
+ let m='';const done=!p.todo.length;
+ if(cyc.size){const c=oneCycle([...cyc].sort(),E);m=msg('err',`Deadlock: ${c.concat(c[0]).join(' → ')}.`,done||dPol===0?'Nobody in the cycle can ever move. With no handling, they wait for ever.':'')}
+ else if(done){const com=nodes.filter(t=>p.st[t]==='committed'),ab=nodes.filter(t=>p.gen[t]>0);
+  m=msg('ok',`All ${com.length===nodes.length?'transactions':com.join(', ')} committed.`,ab.length?`Aborted and restarted: ${ab.map(t=>`${t} (${p.gen[t]} time${p.gen[t]>1?'s':''})`).join(', ')}. Restarted transactions kept their timestamps.`:'Nobody had to be aborted.')}
+ $('#dmsg').innerHTML=m;
+ $('#dsub').textContent=`${POLN[dPol]}`;$('#dinfo').textContent=done?'finished':`${p.todo.length} step${p.todo.length===1?'':'s'} left`;
+ $('#dnext').disabled=done;$('#dall').disabled=done;
+ if(done)mark('dl')}
+$('#dpre').innerHTML=DPRE.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+$('#dpre').onchange=()=>{dPre=+$('#dpre').value;dReset()};
+Lab.seg('#dpol',POLN,i=>{dPol=i;dReset()},0);
+$('#dnext').onclick=()=>{dp.step();dRender()};
+$('#dall').onclick=async()=>{if(dBusy)return;dBusy=true;while(dp.step()){dRender();await sleep(VIDEO?380:120)}dBusy=false;dRender()};
+$('#dreset').onclick=dReset;
+
+/* ================= TOOL 4: real engines ================= */
+let rC=0,rE='my',rK=0;
+function rCases(){return ENGINE?ENGINE.cases:[]}
+function rCase(){const c=rCases()[rC];return c&&(c.runs[rE]?c.runs[rE]:c.runs[Object.keys(c.runs)[0]])}
+function rEngine(){const c=rCases()[rC];return c&&(c.runs[rE]?rE:Object.keys(c.runs)[0])}
+function stepOp(s){let r=`<div class="mono" style="font-weight:700">${esc(s.label||s.sql)}</div>`;if(s.label&&s.sql)r+=`<div class="hint mono">${esc(s.sql)}</div>`;return r}
+function stepRes(s){let r='';
+ if(s.skipped)return `<span class="badge">skipped: ${esc(s.skipped)}</span>`;
+ if(s.queued)r+=`<span class="hint">(queued) </span>`;
+ if(s.waited)r+=`<span class="badge warn">⏳ waited ${s.wait_s} s</span> `;
+ if(s.error)r+=`<span class="badge bad">✗ error</span><div class="mono bad">${esc(s.error)}</div>`;
+ else if(s.result!==undefined&&s.result!==null)r+=`<span class="badge good">✓ ${esc(s.result)}</span>`;
+ else if(!s.waited)r+='<span class="badge good">✓ done</span>';
+ if(s.went_on_after)r+=`<div class="hint">went on after ${esc(s.went_on_after)}</div>`;
+ if(s.released)r+=`<div class="hint">the victim's locks were released: ${esc(s.released)}</div>`;
+ return r}
+function rRender(){const cs=rCases();if(!cs.length){$('#rright').innerHTML=msg('info','Real-engine results are not loaded.');return}
+ const c=cs[rC],run=rCase(),eng=rEngine(),S=run.sessions,N=run.steps.length;
+ $$('#reng button').forEach((b,i)=>{const k=['my','pg'][i];b.disabled=!c.runs[k];b.setAttribute('aria-pressed',k===eng)});
+ $('#rtab').innerHTML=`<thead><tr><th>#</th><th>Session</th><th>Step</th><th>Result</th></tr></thead><tbody>${run.steps.map((s,j)=>`<tr class="${j===rK-1?'hl':''} ${j>=rK?'dim':''}"><td>${j+1}</td><td class="e ${tc(s.T)}">${esc(s.T)}</td><td>${stepOp(s)}</td><td>${j<rK?stepRes(s):''}</td></tr>`).join('')}</tbody>`;
+ $('#rsub').textContent=ENGINE.v[eng];
+ let right=`<p style="margin:0 0 8px">${esc(c.about)}</p>`;
+ const cur=run.steps[rK-1];
+ if(cur&&cur.locks&&eng==='my')right+=`<div class="sub2">MySQL lock table after step ${rK} (performance_schema.data_locks, row locks)</div><div class="rwrap"><table class="rtab" id="rlocks"><thead><tr><th>Transaction</th><th>Row</th><th>LOCK_MODE</th><th>LOCK_STATUS</th></tr></thead><tbody>${cur.locks.length?cur.locks.map(l=>`<tr><td class="e ${tc(l.T)}">${esc(l.T)}</td><td class="mono">${esc(l.table)} ${esc(l.data)}</td><td class="mono">${esc(l.mode)}</td><td class="${l.status==='GRANTED'?'good':'warn'}"><b>${esc(l.status)}</b></td></tr>`).join(''):'<tr><td colspan="4" class="empty">no row locks</td></tr>'}</tbody></table></div><p class="hint" style="margin-top:4px">S = shared (read) lock, X = exclusive (write) lock; REC_NOT_GAP = a lock on that one row.</p>`;
+ const dsrc=run.steps.slice(0,rK).filter(x=>x.detail).slice(-1)[0];
+ if(dsrc)right+=`<div class="sub2">The server's explanation (PostgreSQL DETAIL)</div><div class="note mono" id="rdetail">${esc(dsrc.detail).replace(/\n/g,'<br>')}</div><p class="hint">Each line is one edge of the wait-for graph: a process (session) waits for a lock held by another process.</p>`;
+ if(rK>=N){if(run.final)right+=`<div class="sub2">Afterwards</div><div class="note mono">${esc(run.final)}</div>`;if(run.summary)right+=msg(run.steps.some(x=>x.error)||!run.good?'warn':'ok',esc(run.summary))}
+ $('#rright').innerHTML=right;
+ const w=$('#rtabw'),tr=rK?$(`#rtab tbody tr:nth-child(${rK})`):null;
+ if(tr){const a=w.getBoundingClientRect(),b=tr.getBoundingClientRect();if(b.bottom>a.bottom)w.scrollTop+=b.bottom-a.bottom+8;else if(b.top<a.top+30)w.scrollTop-=a.top+30-b.top}else w.scrollTop=0;
+ $('#rinfo').textContent=`step ${rK} of ${N}`;$('#rnext').disabled=rK>=N;$('#rend').disabled=rK>=N;$('#rback').disabled=rK<=0;
+ if(rK>=N)mark('real')}
+function rInitUI(){const cs=rCases();$('#rcase').innerHTML=cs.map((c,i)=>`<option value="${i}">${esc(c.title)}</option>`).join('');
+ Lab.seg('#reng',[ENGINE?ENGINE.v.my:'MySQL',ENGINE?ENGINE.v.pg:'PostgreSQL'],i=>{rE=['my','pg'][i];rK=0;rRender()},0)}
+$('#rcase').onchange=()=>{rC=+$('#rcase').value;rK=0;rRender()};
+$('#rnext').onclick=()=>{rK++;rRender()};$('#rback').onclick=()=>{rK=Math.max(0,rK-1);rRender()};$('#rend').onclick=()=>{rK=rCase().steps.length;rRender()};
+
+/* ================= quiz ================= */
+Lab.quiz($('#quiz'),[
+ ['T3 holds a read lock on an item. T5 asks for a read lock on the same item. What does the lock manager do?',['T5 waits','T5 is granted: shared with shared is compatible','T3 is aborted','T5 is refused'],1,'Only shared with shared is compatible. Many transactions may read together.'],
+ ['T3 and T5 hold read locks on Fahad’s CGPA. T7 asks for a write lock. When does T7 get it?',['At once','After T3 unlocks','After both T3 and T5 unlock (no_of_reads = 0)','Never'],2,'A write lock needs the item alone, so every reader must unlock first.'],
+ ['With binary locks, what is the problem when two transactions only want to read X?',['Nothing','They still cannot hold X at the same time','They deadlock','They read wrong values'],1,'A binary lock has only locked and unlocked; it cannot tell readers from writers.'],
+ ['T1 and T2 of slide 10 obey every locking rule but give X = 50, Y = 50. Why?',['They forgot to lock X','T1 unlocked Y and later locked X, so T2 changed Y in between','The DBMS crashed','Y was read twice'],1,'T1 is not two-phase: it has a lock after an unlock. 2PL forbids exactly this.'],
+ ['When does a transaction follow two-phase locking?',['When it locks exactly two items','When all its lock operations come before its first unlock','When it commits twice','When it uses two kinds of locks'],1,'Growing phase first (only lock), then shrinking phase (only unlock).'],
+ ['What is the lock point of a transaction?',['Its first lock','The moment it gets its last lock','Its commit','The first unlock'],1,'Under 2PL the equivalent serial order is the order of the transactions’ lock points.'],
+ ['Which variation of 2PL is deadlock-free?',['Basic','Strict','Rigorous','Conservative'],3,'Conservative 2PL locks every item it needs before it starts, so it never holds a lock while waiting for another.'],
+ ['Which variation keeps every lock, read and write, until commit or abort?',['Basic','Conservative','Strict','Rigorous'],3,'Strict keeps only the write locks; rigorous keeps all locks.'],
+ ['TS(T1) = 10, TS(T2) = 20. Under wait-die, T2 asks for an item held by T1. What happens?',['T2 waits','T2 dies and restarts later with TS 20','T1 is aborted','Both wait'],1,'In wait-die only an older transaction may wait; the younger one dies.'],
+ ['Same timestamps, wound-wait: T1 asks for an item held by T2. What happens?',['T1 waits','T1 wounds T2: T2 is aborted and restarts later','T1 dies','Nothing'],1,'In wound-wait an older requester aborts the younger holder.'],
+ ['The wait-for graph has edges T1 → T2, T2 → T3 and T3 → T1. What does it mean?',['Serializable','A deadlock: abort one victim','Starvation only','Nothing'],1,'A cycle in the wait-for graph means deadlock. Aborting one transaction in the cycle breaks it.'],
+ ['In the lab, what did real MySQL and PostgreSQL do with the T1′/T2′ deadlock of slide 37?',['Both waited for ever','Each detected it and rolled back one transaction with a deadlock error, so the other could finish','Both gave wrong values','MySQL crashed'],1,'MySQL: ERROR 1213 Deadlock found; PostgreSQL: deadlock detected. The other session then got its lock.']
+],{scoreEl:$('#qscore'),resetEl:$('#qreset'),doneId:'practice'});
+Lab.init('db-two-phase-locking');
+
+/* ================= start ================= */
+lPick(1);
+tReset();
+dReset();
+rInitUI();rRender();
+
+/* ================= video mode + demo API (used to record the lecture) ================= */
+const ptr=$('#ptr');
+function centre(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function moveTo(el){const [x,y]=centre(el);ptr.style.opacity=1;ptr.style.transform=`translate(${x}px,${y}px)`}
+async function movePtr(el){moveTo(el);await sleep(700);ptr.classList.remove('click');void ptr.offsetWidth;ptr.classList.add('click');await sleep(200)}
+const elOf=el=>typeof el==='string'?document.querySelector(el):el;
+async function tap(el){el=elOf(el);await movePtr(el);el.click();await sleep(150)}
+async function pickOpt(sel,v){sel=elOf(sel);await movePtr(sel);sel.value=String(v);sel.dispatchEvent(new Event('change'));await sleep(250)}
+function vshow(k){$$('section.tool').forEach(s=>s.classList.toggle('vshow',s.id===k));window.scrollTo(0,0)}
+if(VIDEO)vshow('locks');
+window.demo={
+ sleep,
+ async point(el){el=elOf(el);await movePtr(el)},
+ cap(t){const c=$('#cap');if(t){c.textContent=t;c.classList.add('on')}else c.classList.remove('on')},
+ hide(){ptr.style.opacity=0;demo.cap('')},
+ show(k){vshow(k)},
+ /* tool 1 */
+ lInit(i,k=0,fcfs=false){lFcfs=fcfs;$('#lfcfs').checked=fcfs;lPick(i);for(let j=0;j<k;j++)lStep()},
+ async lPick(i){await pickOpt('#lpre',i)},
+ async lNext(n=1,gap=600){for(let j=0;j<n;j++){if($('#lnext').disabled)break;await tap('#lnext');await sleep(gap)}},
+ async lAll(){await tap('#lall')},
+ /* tool 2 */
+ tInit(v){tv=v;$('#tvar').value=v;tReset()},
+ async tPick(v){await pickOpt('#tvar',v)},
+ async tStep(T,n=1,gap=450){for(let j=0;j<n;j++){const b=T==='T1'?'#tst1':'#tst2';if($(b).disabled)break;await tap(b);await sleep(gap)}},
+ async t11(gap=300){await movePtr($('#to11'));await tPlay(tv==='none'?S11:S34,gap)},
+ async t37(gap=300){await movePtr($('#to37'));await tPlay(S37,gap)},
+ async tRest(gap=280){await movePtr($('#trest'));await tRest(gap)},
+ /* tool 3 */
+ dInit(i,pol){dPre=i;$('#dpre').value=String(i);dPol=pol;$$('#dpol button').forEach((b,j)=>b.setAttribute('aria-pressed',j===pol));dReset()},
+ async dPick(i){await pickOpt('#dpre',i)},
+ async dPol(i){await tap($$('#dpol button')[i])},
+ async dNext(n=1,gap=650){for(let j=0;j<n;j++){if($('#dnext').disabled)break;await tap('#dnext');await sleep(gap)}},
+ async dAll(){await movePtr($('#dall'));dBusy=true;while(dp.step()){dRender();await sleep(420)}dBusy=false;dRender()},
+ /* tool 4 */
+ rInit(c,eng,k=0){rC=c;$('#rcase').value=String(c);rE=eng;rK=k;rRender()},
+ async rPick(c){await pickOpt('#rcase',c)},
+ async rEng(i){await tap($$('#reng button')[i])},
+ async rNext(n=1,gap=600){for(let j=0;j<n;j++){if($('#rnext').disabled)break;await tap('#rnext');await sleep(gap)}},
+ async rEnd(){await tap('#rend')},
+ /* test hooks (read-only) */
+ _LM:LM,_Stepper:Stepper,_Policy:Policy,_PROGS:PROGS,_runOrder:runOrder,_serial:serialRun,_is2PL:is2PL,_cyc:cycNodes,_pyLog:pyLog,
+ _engine:()=>ENGINE,_tool1:()=>({log:lLog.map(e=>[e.T,e.name,e.i,e.res,e.why]),table:lm.table(),edges:lm.edges()}),
+ _tool2:()=>({db:{...tst.db},events:tst.events.map(e=>[e.t,e.T,e.code]),aborts:tst.aborts,msgs:tst.msgs,verdict:$('#tverd').textContent}),
+ _tool3:()=>({log:pyLog(dp),st:{...dp.st},edges:dp.lm.edges(),msg:$('#dmsg').textContent})
+};
+</script>
+</body>
+</html>
